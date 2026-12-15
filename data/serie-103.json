@@ -1,0 +1,2366 @@
+{
+  "formatVersion": 1,
+  "series": {
+    "setNumber": "103",
+    "code": "DLR",
+    "name": "Règne Delta",
+    "language": "FR",
+    "printedTotal": 103,
+    "totalCards": 141,
+    "imageBaseDir": "images/103",
+    "priceSource": "Cardmarket (via PokéCardex)",
+    "pricesUpdatedAt": "2026-12-12T21:27:40.823Z",
+    "source": "https://www.pokecardex.com"
+  },
+  "cards": [
+    {
+      "index": 1,
+      "number": "001/103",
+      "name": "Scarhino",
+      "rarity": "Commune",
+      "illustrator": "Satoshi Ito",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/001.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/1.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26642",
+      "sourceId": 26642
+    },
+    {
+      "index": 2,
+      "number": "002/103",
+      "name": "Arakdo",
+      "rarity": "Commune",
+      "illustrator": "Gemi",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/002.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/2.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26643",
+      "sourceId": 26643
+    },
+    {
+      "index": 3,
+      "number": "003/103",
+      "name": "Maskadra",
+      "rarity": "Commune",
+      "illustrator": "Kazumasa Yasukuni",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/003.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/3.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26644",
+      "sourceId": 26644
+    },
+    {
+      "index": 4,
+      "number": "004/103",
+      "name": "Cacnea",
+      "rarity": "Commune",
+      "illustrator": "Minato",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/004.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/4.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26645",
+      "sourceId": 26645
+    },
+    {
+      "index": 5,
+      "number": "005/103",
+      "name": "Cacturne",
+      "rarity": "Holographique",
+      "illustrator": "okayamatakatoshi",
+      "priceEur": 0.07,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/005.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/5.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26646",
+      "sourceId": 26646
+    },
+    {
+      "index": 6,
+      "number": "006/103",
+      "name": "Apitrini",
+      "rarity": "Commune",
+      "illustrator": "nisimono",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/006.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/6.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26647",
+      "sourceId": 26647
+    },
+    {
+      "index": 7,
+      "number": "007/103",
+      "name": "Apireine",
+      "rarity": "Commune",
+      "illustrator": "Masako Tomii",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/007.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/7.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26648",
+      "sourceId": 26648
+    },
+    {
+      "index": 8,
+      "number": "008/103",
+      "name": "Shaymin",
+      "rarity": "Unco",
+      "illustrator": "HYOGONOSUKE",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/008.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/8.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26649",
+      "sourceId": 26649
+    },
+    {
+      "index": 9,
+      "number": "009/103",
+      "name": "Viridium",
+      "rarity": "Unco",
+      "illustrator": "AKIRA EGAWA",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/009.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/9.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26650",
+      "sourceId": 26650
+    },
+    {
+      "index": 10,
+      "number": "010/103",
+      "name": "Sovkipou",
+      "rarity": "Commune",
+      "illustrator": "Jerky",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/010.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/10.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26651",
+      "sourceId": 26651
+    },
+    {
+      "index": 11,
+      "number": "011/103",
+      "name": "Méga-Sarmuraï ex",
+      "rarity": "Double Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 0.5,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/011.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/11.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26652",
+      "sourceId": 26652
+    },
+    {
+      "index": 12,
+      "number": "012/103",
+      "name": "Poussacha",
+      "rarity": "Commune",
+      "illustrator": "Makura Tami",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/012.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/12.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26653",
+      "sourceId": 26653
+    },
+    {
+      "index": 13,
+      "number": "013/103",
+      "name": "Matourgeon",
+      "rarity": "Unco",
+      "illustrator": "Sanosuke Sakuma",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/013.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/13.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26654",
+      "sourceId": 26654
+    },
+    {
+      "index": 14,
+      "number": "014/103",
+      "name": "Miascarade ex",
+      "rarity": "Double Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 0.39,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/014.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/14.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26655",
+      "sourceId": 26655
+    },
+    {
+      "index": 15,
+      "number": "015/103",
+      "name": "Olivini",
+      "rarity": "Commune",
+      "illustrator": "Kanami Ogata",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/015.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/15.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26656",
+      "sourceId": 26656
+    },
+    {
+      "index": 16,
+      "number": "016/103",
+      "name": "Olivado",
+      "rarity": "Commune",
+      "illustrator": "Eri Kamei",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/016.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/16.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26657",
+      "sourceId": 26657
+    },
+    {
+      "index": 17,
+      "number": "017/103",
+      "name": "Arboliva",
+      "rarity": "Unco",
+      "illustrator": "Aliya Chen",
+      "priceEur": 0.02,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/017.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/17.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26658",
+      "sourceId": 26658
+    },
+    {
+      "index": 18,
+      "number": "018/103",
+      "name": "Caninos",
+      "rarity": "Commune",
+      "illustrator": "Teeziro",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/018.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/18.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26659",
+      "sourceId": 26659
+    },
+    {
+      "index": 19,
+      "number": "019/103",
+      "name": "Arcanin",
+      "rarity": "Holographique",
+      "illustrator": "Felicia Chen",
+      "priceEur": 0.06,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/019.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/19.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26660",
+      "sourceId": 26660
+    },
+    {
+      "index": 20,
+      "number": "020/103",
+      "name": "Magmar",
+      "rarity": "Unco",
+      "illustrator": "GOSSAN",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/020.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/20.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26661",
+      "sourceId": 26661
+    },
+    {
+      "index": 21,
+      "number": "021/103",
+      "name": "Maganon",
+      "rarity": "Holographique",
+      "illustrator": "Ryuta Fuse",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse",
+        "Non Holo"
+      ],
+      "image": "images/103/021.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/21.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26662",
+      "sourceId": 26662
+    },
+    {
+      "index": 22,
+      "number": "022/103",
+      "name": "Chartor",
+      "rarity": "Commune",
+      "illustrator": "Tonji Matsuno",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/022.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/22.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26663",
+      "sourceId": 26663
+    },
+    {
+      "index": 23,
+      "number": "023/103",
+      "name": "Motisma Chaleur ex",
+      "rarity": "Double Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 0.37,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/023.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/23.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26664",
+      "sourceId": 26664
+    },
+    {
+      "index": 24,
+      "number": "024/103",
+      "name": "Aflamanoir",
+      "rarity": "Commune",
+      "illustrator": "Takeshi Nakamura",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/024.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/24.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26665",
+      "sourceId": 26665
+    },
+    {
+      "index": 25,
+      "number": "025/103",
+      "name": "Démanta",
+      "rarity": "Commune",
+      "illustrator": "kodama",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/025.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/25.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26666",
+      "sourceId": 26666
+    },
+    {
+      "index": 26,
+      "number": "026/103",
+      "name": "Kyogre",
+      "rarity": "Holographique",
+      "illustrator": "Anderson",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse",
+        "Tampon (Quel est ton préféré ?)"
+      ],
+      "image": "images/103/026.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/26.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26667",
+      "sourceId": 26667
+    },
+    {
+      "index": 27,
+      "number": "027/103",
+      "name": "Viskuse",
+      "rarity": "Commune",
+      "illustrator": "Mousho",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/027.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/27.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26668",
+      "sourceId": 26668
+    },
+    {
+      "index": 28,
+      "number": "028/103",
+      "name": "Moyade",
+      "rarity": "Unco",
+      "illustrator": "Nurikabe",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/028.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/28.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26669",
+      "sourceId": 26669
+    },
+    {
+      "index": 29,
+      "number": "029/103",
+      "name": "Froussardine ex",
+      "rarity": "Double Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 0.37,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/029.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/29.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26670",
+      "sourceId": 26670
+    },
+    {
+      "index": 30,
+      "number": "030/103",
+      "name": "Élektek",
+      "rarity": "Commune",
+      "illustrator": "kurumitsu",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/030.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/30.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26671",
+      "sourceId": 26671
+    },
+    {
+      "index": 31,
+      "number": "031/103",
+      "name": "Élekable",
+      "rarity": "Unco",
+      "illustrator": "hncl",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/031.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/31.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26672",
+      "sourceId": 26672
+    },
+    {
+      "index": 32,
+      "number": "032/103",
+      "name": "Voltali",
+      "rarity": "Unco",
+      "illustrator": "hncl",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/032.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/32.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26673",
+      "sourceId": 26673
+    },
+    {
+      "index": 33,
+      "number": "033/103",
+      "name": "Raikou-ex",
+      "rarity": "Double Rare",
+      "illustrator": "aky CG Works",
+      "priceEur": 0.46,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/033.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/33.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26674",
+      "sourceId": 26674
+    },
+    {
+      "index": 34,
+      "number": "034/103",
+      "name": "Motisma",
+      "rarity": "Commune",
+      "illustrator": "Yukiko Baba",
+      "priceEur": 0.02,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/034.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/34.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26675",
+      "sourceId": 26675
+    },
+    {
+      "index": 35,
+      "number": "035/103",
+      "name": "Fulguris",
+      "rarity": "Unco",
+      "illustrator": "Takumi Wada",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/035.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/35.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26676",
+      "sourceId": 26676
+    },
+    {
+      "index": 36,
+      "number": "036/103",
+      "name": "Wattapik",
+      "rarity": "Commune",
+      "illustrator": "OKUBO",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/036.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/36.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26677",
+      "sourceId": 26677
+    },
+    {
+      "index": 37,
+      "number": "037/103",
+      "name": "Pohm",
+      "rarity": "Commune",
+      "illustrator": "TOMATO MARKET",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/037.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/37.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26678",
+      "sourceId": 26678
+    },
+    {
+      "index": 38,
+      "number": "038/103",
+      "name": "Pohmotte",
+      "rarity": "Commune",
+      "illustrator": "Susumu Maeya",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/038.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/38.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26679",
+      "sourceId": 26679
+    },
+    {
+      "index": 39,
+      "number": "039/103",
+      "name": "Pohmarmotte",
+      "rarity": "Unco",
+      "illustrator": "kirisAki",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/039.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/39.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26680",
+      "sourceId": 26680
+    },
+    {
+      "index": 40,
+      "number": "040/103",
+      "name": "Zapétrel",
+      "rarity": "Commune",
+      "illustrator": "Yukihiro Tada",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/040.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/40.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26681",
+      "sourceId": 26681
+    },
+    {
+      "index": 41,
+      "number": "041/103",
+      "name": "Fulgulairo",
+      "rarity": "Unco",
+      "illustrator": "OKACHEKE",
+      "priceEur": 0.02,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/041.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/41.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26682",
+      "sourceId": 26682
+    },
+    {
+      "index": 42,
+      "number": "042/103",
+      "name": "Miraidon",
+      "rarity": "Unco",
+      "illustrator": "Atsushi Furusawa",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/042.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/42.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26683",
+      "sourceId": 26683
+    },
+    {
+      "index": 43,
+      "number": "043/103",
+      "name": "Soporifik",
+      "rarity": "Commune",
+      "illustrator": "Hachinana",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/043.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/43.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26684",
+      "sourceId": 26684
+    },
+    {
+      "index": 44,
+      "number": "044/103",
+      "name": "Hypnomade",
+      "rarity": "Commune",
+      "illustrator": "Yuta Kawazu",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/044.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/44.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26685",
+      "sourceId": 26685
+    },
+    {
+      "index": 45,
+      "number": "045/103",
+      "name": "Giratina",
+      "rarity": "Holographique",
+      "illustrator": "toriyufu",
+      "priceEur": 0.07,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse",
+        "Tampon (Quel est ton préféré ?)"
+      ],
+      "image": "images/103/045.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/45.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26686",
+      "sourceId": 26686
+    },
+    {
+      "index": 46,
+      "number": "046/103",
+      "name": "Gringolem",
+      "rarity": "Commune",
+      "illustrator": "Hideki Ishikawa",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/046.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/46.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26687",
+      "sourceId": 26687
+    },
+    {
+      "index": 47,
+      "number": "047/103",
+      "name": "Méga-Golemastoc ex",
+      "rarity": "Double Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 0.52,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/047.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/47.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26688",
+      "sourceId": 26688
+    },
+    {
+      "index": 48,
+      "number": "048/103",
+      "name": "Amovénus",
+      "rarity": "Unco",
+      "illustrator": "Anesaki Dynamic",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/048.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/48.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26689",
+      "sourceId": 26689
+    },
+    {
+      "index": 49,
+      "number": "049/103",
+      "name": "Sabelette",
+      "rarity": "Commune",
+      "illustrator": "Izucch",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/049.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/49.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26690",
+      "sourceId": 26690
+    },
+    {
+      "index": 50,
+      "number": "050/103",
+      "name": "Sablaireau",
+      "rarity": "Commune",
+      "illustrator": "aoki",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/050.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/50.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26691",
+      "sourceId": 26691
+    },
+    {
+      "index": 51,
+      "number": "051/103",
+      "name": "Onix",
+      "rarity": "Commune",
+      "illustrator": "Kedamahadaitai Yawarakai",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/051.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/51.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26692",
+      "sourceId": 26692
+    },
+    {
+      "index": 52,
+      "number": "052/103",
+      "name": "Steelix",
+      "rarity": "Holographique",
+      "illustrator": "Shin Nagasawa",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/052.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/52.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26693",
+      "sourceId": 26693
+    },
+    {
+      "index": 53,
+      "number": "053/103",
+      "name": "Groudon",
+      "rarity": "Holographique",
+      "illustrator": "Nisota Niso",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse",
+        "Tampon (Quel est ton préféré ?)"
+      ],
+      "image": "images/103/053.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/53.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26694",
+      "sourceId": 26694
+    },
+    {
+      "index": 54,
+      "number": "054/103",
+      "name": "Démétéros",
+      "rarity": "Unco",
+      "illustrator": "Oku",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/054.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/54.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26695",
+      "sourceId": 26695
+    },
+    {
+      "index": 55,
+      "number": "055/103",
+      "name": "Nidoran ♀",
+      "rarity": "Commune",
+      "illustrator": "tayu",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/055.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/55.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26696",
+      "sourceId": 26696
+    },
+    {
+      "index": 56,
+      "number": "056/103",
+      "name": "Nidorina",
+      "rarity": "Commune",
+      "illustrator": "Jiro Sasumo",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/056.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/56.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26697",
+      "sourceId": 26697
+    },
+    {
+      "index": 57,
+      "number": "057/103",
+      "name": "Nidoqueen",
+      "rarity": "Holographique",
+      "illustrator": "Aliya Chen",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/057.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/57.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26698",
+      "sourceId": 26698
+    },
+    {
+      "index": 58,
+      "number": "058/103",
+      "name": "Mimigal",
+      "rarity": "Commune",
+      "illustrator": "Apios",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/058.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/58.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26699",
+      "sourceId": 26699
+    },
+    {
+      "index": 59,
+      "number": "059/103",
+      "name": "Migalos",
+      "rarity": "Commune",
+      "illustrator": "UKUMO uiti",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/059.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/59.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26700",
+      "sourceId": 26700
+    },
+    {
+      "index": 60,
+      "number": "060/103",
+      "name": "Ténéfix",
+      "rarity": "Commune",
+      "illustrator": "Shinji Kanda",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/060.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/60.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26701",
+      "sourceId": 26701
+    },
+    {
+      "index": 61,
+      "number": "061/103",
+      "name": "Carvanha",
+      "rarity": "Commune",
+      "illustrator": "Julie Hang",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/061.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/61.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26702",
+      "sourceId": 26702
+    },
+    {
+      "index": 62,
+      "number": "062/103",
+      "name": "Sharpedo",
+      "rarity": "Commune",
+      "illustrator": "Kazumasa Yasukuni",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/062.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/62.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26703",
+      "sourceId": 26703
+    },
+    {
+      "index": 63,
+      "number": "063/103",
+      "name": "Darkrai",
+      "rarity": "Unco",
+      "illustrator": "Anesaki Dynamic",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/063.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/63.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26704",
+      "sourceId": 26704
+    },
+    {
+      "index": 64,
+      "number": "064/103",
+      "name": "Chacripan",
+      "rarity": "Commune",
+      "illustrator": "Hachinana",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/064.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/64.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26705",
+      "sourceId": 26705
+    },
+    {
+      "index": 65,
+      "number": "065/103",
+      "name": "Léopardus",
+      "rarity": "Commune",
+      "illustrator": "Souichirou Gunjima",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/065.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/65.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26706",
+      "sourceId": 26706
+    },
+    {
+      "index": 66,
+      "number": "066/103",
+      "name": "Zorua",
+      "rarity": "Commune",
+      "illustrator": "HYOGONOSUKE",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/066.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/66.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26707",
+      "sourceId": 26707
+    },
+    {
+      "index": 67,
+      "number": "067/103",
+      "name": "Zoroark ex",
+      "rarity": "Double Rare",
+      "illustrator": "Keisuke Azuma",
+      "priceEur": 0.4,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/067.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/67.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26708",
+      "sourceId": 26708
+    },
+    {
+      "index": 68,
+      "number": "068/103",
+      "name": "Sepiatop",
+      "rarity": "Commune",
+      "illustrator": "kawayoo",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/068.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/68.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26709",
+      "sourceId": 26709
+    },
+    {
+      "index": 69,
+      "number": "069/103",
+      "name": "Méga-Sépiatroce ex",
+      "rarity": "Double Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 0.45,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/069.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/69.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26710",
+      "sourceId": 26710
+    },
+    {
+      "index": 70,
+      "number": "070/103",
+      "name": "Morpeko",
+      "rarity": "Unco",
+      "illustrator": "kurumitsu",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/070.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/70.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26711",
+      "sourceId": 26711
+    },
+    {
+      "index": 71,
+      "number": "071/103",
+      "name": "Zarude",
+      "rarity": "Unco",
+      "illustrator": "Nisota Niso",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/071.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/71.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26712",
+      "sourceId": 26712
+    },
+    {
+      "index": 72,
+      "number": "072/103",
+      "name": "Drakkarmin",
+      "rarity": "Unco",
+      "illustrator": "AKIRA EGAWA",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/072.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/72.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26713",
+      "sourceId": 26713
+    },
+    {
+      "index": 73,
+      "number": "073/103",
+      "name": "Bébécaille",
+      "rarity": "Commune",
+      "illustrator": "June",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/073.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/73.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26714",
+      "sourceId": 26714
+    },
+    {
+      "index": 74,
+      "number": "074/103",
+      "name": "Écaïd",
+      "rarity": "Commune",
+      "illustrator": "Scav",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/074.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/74.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26715",
+      "sourceId": 26715
+    },
+    {
+      "index": 75,
+      "number": "075/103",
+      "name": "Ékaïser",
+      "rarity": "Holographique",
+      "illustrator": "Mitsuhiro Arita",
+      "priceEur": 0.1,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse",
+        "Non Holo"
+      ],
+      "image": "images/103/075.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/75.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26716",
+      "sourceId": 26716
+    },
+    {
+      "index": 76,
+      "number": "076/103",
+      "name": "Motorizard",
+      "rarity": "Commune",
+      "illustrator": "Saboteri",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/076.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/76.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26717",
+      "sourceId": 26717
+    },
+    {
+      "index": 77,
+      "number": "077/103",
+      "name": "Tauros",
+      "rarity": "Commune",
+      "illustrator": "Uta",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/077.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/77.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26718",
+      "sourceId": 26718
+    },
+    {
+      "index": 78,
+      "number": "078/103",
+      "name": "Évoli",
+      "rarity": "Commune",
+      "illustrator": "UKUMO uiti",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/078.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/78.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26719",
+      "sourceId": 26719
+    },
+    {
+      "index": 79,
+      "number": "079/103",
+      "name": "Cadoizo",
+      "rarity": "Unco",
+      "illustrator": "satoma",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/079.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/79.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26720",
+      "sourceId": 26720
+    },
+    {
+      "index": 80,
+      "number": "080/103",
+      "name": "Azurill",
+      "rarity": "Commune",
+      "illustrator": "TOMATO MARKET",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/080.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/80.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26721",
+      "sourceId": 26721
+    },
+    {
+      "index": 81,
+      "number": "081/103",
+      "name": "Tylton",
+      "rarity": "Commune",
+      "illustrator": "Shiburingaru",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/081.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/81.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26722",
+      "sourceId": 26722
+    },
+    {
+      "index": 82,
+      "number": "082/103",
+      "name": "Altaria",
+      "rarity": "Holographique",
+      "illustrator": "Atsushi Furusawa",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/082.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/82.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26723",
+      "sourceId": 26723
+    },
+    {
+      "index": 83,
+      "number": "083/103",
+      "name": "Kecleon",
+      "rarity": "Commune",
+      "illustrator": "Akira Komayama",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/083.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/83.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26724",
+      "sourceId": 26724
+    },
+    {
+      "index": 84,
+      "number": "084/103",
+      "name": "Méga-Rayquaza ex",
+      "rarity": "Double Rare",
+      "illustrator": "takuyoa",
+      "priceEur": 3.35,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/084.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/84.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26725",
+      "sourceId": 26725
+    },
+    {
+      "index": 85,
+      "number": "085/103",
+      "name": "Boréas",
+      "rarity": "Unco",
+      "illustrator": "Uta",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/085.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/85.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26726",
+      "sourceId": 26726
+    },
+    {
+      "index": 86,
+      "number": "086/103",
+      "name": "Passerouge",
+      "rarity": "Commune",
+      "illustrator": "takashi shiraishi",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/086.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/86.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26727",
+      "sourceId": 26727
+    },
+    {
+      "index": 87,
+      "number": "087/103",
+      "name": "Braisillon",
+      "rarity": "Commune",
+      "illustrator": "Souichirou Gunjima",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/087.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/87.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26728",
+      "sourceId": 26728
+    },
+    {
+      "index": 88,
+      "number": "088/103",
+      "name": "Flambusard ex",
+      "rarity": "Double Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 3.16,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/088.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/88.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26729",
+      "sourceId": 26729
+    },
+    {
+      "index": 89,
+      "number": "089/103",
+      "name": "Millepertuis",
+      "rarity": "Unco",
+      "illustrator": "Sanosuke Sakuma",
+      "priceEur": 0.06,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/089.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/89.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26730",
+      "sourceId": 26730
+    },
+    {
+      "index": 90,
+      "number": "090/103",
+      "name": "Lanterne Aventure",
+      "rarity": "Unco",
+      "illustrator": "inose yukie",
+      "priceEur": 0.07,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/090.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/90.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26731",
+      "sourceId": 26731
+    },
+    {
+      "index": 91,
+      "number": "091/103",
+      "name": "Veste Personnalisée",
+      "rarity": "Unco",
+      "illustrator": "Toyste Beach",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/091.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/91.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26732",
+      "sourceId": 26732
+    },
+    {
+      "index": 92,
+      "number": "092/103",
+      "name": "Engouement de la MC",
+      "rarity": "Commune",
+      "illustrator": "DOM",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/092.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/92.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26733",
+      "sourceId": 26733
+    },
+    {
+      "index": 93,
+      "number": "093/103",
+      "name": "Cendro",
+      "rarity": "Unco",
+      "illustrator": "Souichirou Gunjima",
+      "priceEur": 0.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/093.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/93.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26734",
+      "sourceId": 26734
+    },
+    {
+      "index": 94,
+      "number": "094/103",
+      "name": "Pyroconduit Légendaire",
+      "rarity": "Unco",
+      "illustrator": "akagi",
+      "priceEur": 0.34,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/094.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/94.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26735",
+      "sourceId": 26735
+    },
+    {
+      "index": 95,
+      "number": "095/103",
+      "name": "Pyroconduit Légendaire",
+      "rarity": "Unco",
+      "illustrator": "akagi",
+      "priceEur": 0.33,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/095.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/95.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26736",
+      "sourceId": 26736
+    },
+    {
+      "index": 96,
+      "number": "096/103",
+      "name": "Sommet Légendaire",
+      "rarity": "Unco",
+      "illustrator": "nagimiso",
+      "priceEur": 0.13,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/096.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/96.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26737",
+      "sourceId": 26737
+    },
+    {
+      "index": 97,
+      "number": "097/103",
+      "name": "Sommet Légendaire",
+      "rarity": "Unco",
+      "illustrator": "nagimiso",
+      "priceEur": 0.12,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/097.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/97.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26738",
+      "sourceId": 26738
+    },
+    {
+      "index": 98,
+      "number": "098/103",
+      "name": "Fosse Légendaire",
+      "rarity": "Unco",
+      "illustrator": "danciao",
+      "priceEur": 0.16,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/098.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/98.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26739",
+      "sourceId": 26739
+    },
+    {
+      "index": 99,
+      "number": "099/103",
+      "name": "Fosse Légendaire",
+      "rarity": "Unco",
+      "illustrator": "danciao",
+      "priceEur": 0.15,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/099.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/99.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26740",
+      "sourceId": 26740
+    },
+    {
+      "index": 100,
+      "number": "100/103",
+      "name": "Chapeau Méga-Rayquaza",
+      "rarity": "Unco",
+      "illustrator": "AYUMI ODASHIMA",
+      "priceEur": 0.06,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/100.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/100.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26741",
+      "sourceId": 26741
+    },
+    {
+      "index": 101,
+      "number": "101/103",
+      "name": "Boulette de Riz Savoureuse",
+      "rarity": "Commune",
+      "illustrator": "AYUMI ODASHIMA",
+      "priceEur": 0.07,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/101.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/101.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26742",
+      "sourceId": 26742
+    },
+    {
+      "index": 102,
+      "number": "102/103",
+      "name": "Entraînement de Lévy et Tatia",
+      "rarity": "Unco",
+      "illustrator": "Yuu Nishida",
+      "priceEur": 0.04,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse",
+        "Tampon (Professor Program)"
+      ],
+      "image": "images/103/102.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/102.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26743",
+      "sourceId": 26743
+    },
+    {
+      "index": 103,
+      "number": "103/103",
+      "name": "Confiance d’Amaryllis",
+      "rarity": "Unco",
+      "illustrator": "GIDORA",
+      "priceEur": 0.06,
+      "currency": "EUR",
+      "versions": [
+        "Standard",
+        "Reverse"
+      ],
+      "image": "images/103/103.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/103.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26744",
+      "sourceId": 26744
+    },
+    {
+      "index": 104,
+      "number": "104/103",
+      "name": "Maskadra",
+      "rarity": "Illustration Rare",
+      "illustrator": "REND",
+      "priceEur": 2.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/104.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/104.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26745",
+      "sourceId": 26745
+    },
+    {
+      "index": 105,
+      "number": "105/103",
+      "name": "Poussacha",
+      "rarity": "Illustration Rare",
+      "illustrator": "Jiro Sasumo",
+      "priceEur": 7.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/105.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/105.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26746",
+      "sourceId": 26746
+    },
+    {
+      "index": 106,
+      "number": "106/103",
+      "name": "Caninos",
+      "rarity": "Illustration Rare",
+      "illustrator": "Yoshimoto Yoshimon",
+      "priceEur": 9.59,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/106.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/106.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26747",
+      "sourceId": 26747
+    },
+    {
+      "index": 107,
+      "number": "107/103",
+      "name": "Maganon",
+      "rarity": "Illustration Rare",
+      "illustrator": "Taiga Kasai",
+      "priceEur": 3.2,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/107.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/107.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26748",
+      "sourceId": 26748
+    },
+    {
+      "index": 108,
+      "number": "108/103",
+      "name": "Élekable",
+      "rarity": "Illustration Rare",
+      "illustrator": "Rianti Hidayat",
+      "priceEur": 3.02,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/108.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/108.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26749",
+      "sourceId": 26749
+    },
+    {
+      "index": 109,
+      "number": "109/103",
+      "name": "Wattapik",
+      "rarity": "Illustration Rare",
+      "illustrator": "Tetsu Kayama",
+      "priceEur": 2.32,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/109.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/109.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26750",
+      "sourceId": 26750
+    },
+    {
+      "index": 110,
+      "number": "110/103",
+      "name": "Amovénus",
+      "rarity": "Illustration Rare",
+      "illustrator": "Taira Akitsu",
+      "priceEur": 2.56,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/110.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/110.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26751",
+      "sourceId": 26751
+    },
+    {
+      "index": 111,
+      "number": "111/103",
+      "name": "Groudon",
+      "rarity": "Illustration Rare",
+      "illustrator": "Ryota Murayama",
+      "priceEur": 17.63,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/111.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/111.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26752",
+      "sourceId": 26752
+    },
+    {
+      "index": 112,
+      "number": "112/103",
+      "name": "Zorua",
+      "rarity": "Illustration Rare",
+      "illustrator": "GOSSAN",
+      "priceEur": 6.49,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/112.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/112.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26753",
+      "sourceId": 26753
+    },
+    {
+      "index": 113,
+      "number": "113/103",
+      "name": "Sepiatop",
+      "rarity": "Illustration Rare",
+      "illustrator": "Rond",
+      "priceEur": 3.43,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/113.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/113.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26754",
+      "sourceId": 26754
+    },
+    {
+      "index": 114,
+      "number": "114/103",
+      "name": "Évoli",
+      "rarity": "Illustration Rare",
+      "illustrator": "Hideki Ishikawa",
+      "priceEur": 20.2,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/114.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/114.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26755",
+      "sourceId": 26755
+    },
+    {
+      "index": 115,
+      "number": "115/103",
+      "name": "Azurill",
+      "rarity": "Illustration Rare",
+      "illustrator": "Narumi Sato",
+      "priceEur": 5.36,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/115.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/115.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26756",
+      "sourceId": 26756
+    },
+    {
+      "index": 116,
+      "number": "116/103",
+      "name": "Altaria",
+      "rarity": "Illustration Rare",
+      "illustrator": "kodama",
+      "priceEur": 5.05,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/116.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/116.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26757",
+      "sourceId": 26757
+    },
+    {
+      "index": 117,
+      "number": "117/103",
+      "name": "Kecleon",
+      "rarity": "Illustration Rare",
+      "illustrator": "Tomokazu Komiya",
+      "priceEur": 12.24,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/117.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/117.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26758",
+      "sourceId": 26758
+    },
+    {
+      "index": 118,
+      "number": "118/103",
+      "name": "Méga-Sarmuraï ex",
+      "rarity": "Ultra Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 2.8,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/118.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/118.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26759",
+      "sourceId": 26759
+    },
+    {
+      "index": 119,
+      "number": "119/103",
+      "name": "Motisma Chaleur ex",
+      "rarity": "Ultra Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 1.8,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/119.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/119.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26760",
+      "sourceId": 26760
+    },
+    {
+      "index": 120,
+      "number": "120/103",
+      "name": "Froussardine ex",
+      "rarity": "Ultra Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 1.61,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/120.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/120.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26761",
+      "sourceId": 26761
+    },
+    {
+      "index": 121,
+      "number": "121/103",
+      "name": "Raikou ex",
+      "rarity": "Ultra Rare",
+      "illustrator": "aky CG Works",
+      "priceEur": 3.19,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/121.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/121.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26762",
+      "sourceId": 26762
+    },
+    {
+      "index": 122,
+      "number": "122/103",
+      "name": "Méga-Golemastoc ex",
+      "rarity": "Ultra Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 3.12,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/122.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/122.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26763",
+      "sourceId": 26763
+    },
+    {
+      "index": 123,
+      "number": "123/103",
+      "name": "Méga-Sépiatroce ex",
+      "rarity": "Ultra Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 2.75,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/123.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/123.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26764",
+      "sourceId": 26764
+    },
+    {
+      "index": 124,
+      "number": "124/103",
+      "name": "Flambusard ex",
+      "rarity": "Ultra Rare",
+      "illustrator": "5ban Graphics",
+      "priceEur": 6.85,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/124.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/124.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26765",
+      "sourceId": 26765
+    },
+    {
+      "index": 125,
+      "number": "125/103",
+      "name": "Millepertuis",
+      "rarity": "Ultra Rare",
+      "illustrator": "Sanosuke Sakuma",
+      "priceEur": 2.57,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/125.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/125.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26766",
+      "sourceId": 26766
+    },
+    {
+      "index": 126,
+      "number": "126/103",
+      "name": "Lanterne Aventure",
+      "rarity": "Ultra Rare",
+      "illustrator": "inose yukie",
+      "priceEur": 2.88,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/126.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/126.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26767",
+      "sourceId": 26767
+    },
+    {
+      "index": 127,
+      "number": "127/103",
+      "name": "Veste Personnalisée",
+      "rarity": "Ultra Rare",
+      "illustrator": "Toyste Beach",
+      "priceEur": 1.52,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/127.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/127.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26768",
+      "sourceId": 26768
+    },
+    {
+      "index": 128,
+      "number": "128/103",
+      "name": "Engouement de la MC",
+      "rarity": "Ultra Rare",
+      "illustrator": "DOM",
+      "priceEur": 1.89,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/128.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/128.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26769",
+      "sourceId": 26769
+    },
+    {
+      "index": 129,
+      "number": "129/103",
+      "name": "Attrape-Pokémon",
+      "rarity": "Ultra Rare",
+      "illustrator": "Studio Bora Inc",
+      "priceEur": 1.77,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/129.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/129.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26770",
+      "sourceId": 26770
+    },
+    {
+      "index": 130,
+      "number": "130/103",
+      "name": "Entraînement de Lévy et Tatia",
+      "rarity": "Ultra Rare",
+      "illustrator": "Yuu Nishida",
+      "priceEur": 1.95,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/130.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/130.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26771",
+      "sourceId": 26771
+    },
+    {
+      "index": 131,
+      "number": "131/103",
+      "name": "Confiance d’Amaryllis",
+      "rarity": "Ultra Rare",
+      "illustrator": "GIDORA",
+      "priceEur": 3.72,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/131.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/131.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26772",
+      "sourceId": 26772
+    },
+    {
+      "index": 132,
+      "number": "132/103",
+      "name": "Énergie Eau Pétillante",
+      "rarity": "Ultra Rare",
+      "illustrator": "—",
+      "priceEur": 2.1,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/132.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/132.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26773",
+      "sourceId": 26773
+    },
+    {
+      "index": 133,
+      "number": "133/103",
+      "name": "Énergie Plante Croissante",
+      "rarity": "Ultra Rare",
+      "illustrator": "—",
+      "priceEur": 2.2,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/133.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/133.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26774",
+      "sourceId": 26774
+    },
+    {
+      "index": 134,
+      "number": "134/103",
+      "name": "Énergie Feu Nitro",
+      "rarity": "Ultra Rare",
+      "illustrator": "—",
+      "priceEur": 1.89,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/134.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/134.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26775",
+      "sourceId": 26775
+    },
+    {
+      "index": 135,
+      "number": "135/103",
+      "name": "Méga-Sarmuraï ex",
+      "rarity": "Illustration Spéciale Rare",
+      "illustrator": "nagimiso",
+      "priceEur": 18.37,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/135.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/135.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26776",
+      "sourceId": 26776
+    },
+    {
+      "index": 136,
+      "number": "136/103",
+      "name": "Raikou ex",
+      "rarity": "Illustration Spéciale Rare",
+      "illustrator": "Oku",
+      "priceEur": 80.68,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/136.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/136.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26777",
+      "sourceId": 26777
+    },
+    {
+      "index": 137,
+      "number": "137/103",
+      "name": "Méga-Golemastoc ex",
+      "rarity": "Illustration Spéciale Rare",
+      "illustrator": "Takeshi Nakamura",
+      "priceEur": 20.51,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/137.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/137.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26778",
+      "sourceId": 26778
+    },
+    {
+      "index": 138,
+      "number": "138/103",
+      "name": "Méga-Rayquaza ex",
+      "rarity": "Illustration Spéciale Rare",
+      "illustrator": "Kazuki Minami",
+      "priceEur": 268.24,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/138.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/138.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26779",
+      "sourceId": 26779
+    },
+    {
+      "index": 139,
+      "number": "139/103",
+      "name": "Millepertuis",
+      "rarity": "Illustration Spéciale Rare",
+      "illustrator": "Shimaris Yukichi",
+      "priceEur": 12.53,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/139.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/139.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26780",
+      "sourceId": 26780
+    },
+    {
+      "index": 140,
+      "number": "140/103",
+      "name": "Confiance d’Amaryllis",
+      "rarity": "Illustration Spéciale Rare",
+      "illustrator": "Teeziro",
+      "priceEur": 22.55,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/140.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/140.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26781",
+      "sourceId": 26781
+    },
+    {
+      "index": 141,
+      "number": "141/103",
+      "name": "Méga-Rayquaza ex",
+      "rarity": "Mega Hyper Rare",
+      "illustrator": "takuyoa",
+      "priceEur": 177.29,
+      "currency": "EUR",
+      "versions": [
+        "Standard"
+      ],
+      "image": "images/103/141.webp",
+      "remoteImage": "https://pokecardex-scans.b-cdn.net/sets/DLR/FR/141.jpg?class=hd",
+      "sourceUrl": "https://www.pokecardex.com/carte/26782",
+      "sourceId": 26782
+    }
+  ]
+}

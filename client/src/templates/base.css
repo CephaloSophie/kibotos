@@ -1,0 +1,635 @@
+/*
+ * Mécanique commune à tous les modèles.
+ *
+ * Ce fichier ne contient AUCUNE couleur, aucune durée, aucun rayon en dur :
+ * il lit les variables --tpl-* (et les variables sémantiques --surface-*,
+ * --line, --text-*…) que chaque modèle définit dans son tokens.css. Changer de
+ * modèle ne touche donc jamais à ce fichier.
+ *
+ * Il réagit aux attributs que TemplateProvider pose sur <html> :
+ *   data-template      identifiant du modèle
+ *   data-device        phone | phoneLandscape | tablet | tabletLandscape | desktop
+ *   data-orientation   portrait | landscape
+ *   data-pointer       coarse | fine
+ *   data-nav           sidebar | rail | tabs
+ *   data-modal         dialog | sheet | fullscreen
+ *   data-density       compact | regular | comfortable
+ *   data-motion-page   rise | fade | none
+ *   data-motion-modal  pop | sheet
+ *   data-motion-leaf   turn | slide
+ *
+ * Les classes tpl-* ne sont PAS rangées dans une couche (@layer) : elles
+ * l'emportent sur les utilitaires Tailwind posés sur le même élément. C'est
+ * voulu — la disposition appartient au modèle. Ne pas les combiner avec un
+ * utilitaire qui règle la même propriété.
+ */
+
+/* Même ordre que Tailwind : si ce fichier est lu le premier, il ne doit pas
+   inverser la priorité des couches. */
+@layer theme, base, components, utilities;
+
+/* ================================================== aiguillage des variables
+   Ces règles changent la VALEUR de variables selon l'appareil. Elles sont
+   préfixées par `html` pour peser plus lourd que `[data-template="…"]` des
+   tokens, quel que soit l'ordre de chargement. */
+
+html[data-device="phoneLandscape"] {
+  /* En paysage, la hauteur est la ressource rare : barres plus basses. */
+  --tpl-header-height: var(--tpl-header-height-landscape);
+  --tpl-tabbar-height: var(--tpl-tabbar-height-landscape);
+}
+
+/* ================================================================ coquille */
+
+/* Contenu principal : il laisse la place à la navigation choisie. */
+.tpl-main {
+  min-width: 0;
+}
+html[data-nav="sidebar"] .tpl-main {
+  padding-left: var(--tpl-sidebar-width);
+}
+html[data-nav="rail"] .tpl-main {
+  padding-left: calc(var(--tpl-rail-width) + env(safe-area-inset-left, 0px));
+}
+html[data-nav="tabs"] .tpl-main {
+  padding-bottom: calc(var(--tpl-tabbar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Colonne de lecture : marges et largeur maximale suivent la densité. */
+.tpl-page {
+  width: 100%;
+  max-width: var(--tpl-page-max);
+  margin-inline: auto;
+  padding-top: var(--tpl-page-pad-top);
+  padding-bottom: var(--tpl-page-pad-bottom);
+  /* Téléphone couché : l'encoche mange un côté, le texte ne doit pas passer dessous. */
+  padding-left: max(var(--tpl-page-pad-x), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--tpl-page-pad-x), env(safe-area-inset-right, 0px));
+}
+/* Avec un rail, la zone sûre de gauche est déjà prise par le rail. */
+html[data-nav="rail"] .tpl-page {
+  padding-left: var(--tpl-page-pad-x);
+}
+
+/* Barre latérale complète. */
+.tpl-sidebar {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: var(--tpl-z-nav, 30);
+  display: flex;
+  flex-direction: column;
+  width: var(--tpl-sidebar-width);
+  background: var(--tpl-nav-bg);
+  border-right: 1px solid var(--line);
+  backdrop-filter: blur(var(--tpl-nav-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--tpl-nav-blur, 0px));
+}
+
+/* Rail : icône + libellé court, une colonne étroite. */
+.tpl-rail {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: var(--tpl-z-nav, 30);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: calc(var(--tpl-rail-width) + env(safe-area-inset-left, 0px));
+  padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0 max(0.75rem, env(safe-area-inset-bottom, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--tpl-nav-bg);
+  border-right: 1px solid var(--line);
+  backdrop-filter: blur(var(--tpl-nav-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--tpl-nav-blur, 0px));
+}
+.tpl-rail::-webkit-scrollbar { display: none; }
+
+/* Séparation entre deux groupes de navigation dans le rail. */
+.tpl-rail-divider {
+  flex-shrink: 0;
+  width: calc(var(--tpl-rail-width) - 2rem);
+  height: 1px;
+  margin-block: 0.375rem;
+  background: var(--line);
+}
+
+.tpl-rail-item {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: calc(var(--tpl-rail-width) - 0.5rem);
+  min-height: max(var(--tpl-touch-target), 3.5rem);
+  padding: 0.25rem 0.125rem;
+  border-radius: var(--tpl-radius-control);
+  color: var(--text-2);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  transition: color var(--tpl-dur-fast) ease, background-color var(--tpl-dur-fast) ease;
+}
+.tpl-rail-item:hover {
+  color: var(--text-1);
+}
+
+/* La pastille derrière l'icône : c'est elle qui porte l'état « page courante »,
+   avec un liseré à 3:1 — l'état ne se lit pas à la seule couleur du texte. */
+.tpl-rail-pill {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 2rem;
+  border-radius: 999px;
+  transition: background-color var(--tpl-dur-fast) ease, box-shadow var(--tpl-dur-fast) ease;
+}
+.tpl-rail-item:hover .tpl-rail-pill {
+  background: var(--surface-2);
+}
+.tpl-rail-item[aria-current="page"] {
+  color: var(--tpl-selected-fg);
+  font-weight: 600;
+}
+.tpl-rail-item[aria-current="page"] .tpl-rail-pill {
+  background: var(--tpl-selected-bg);
+  box-shadow: inset 0 0 0 1px var(--tpl-selected-border);
+}
+
+/* En-tête compact (téléphone, tablette en onglets). */
+.tpl-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--tpl-z-nav, 30);
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--tpl-header-height) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  background: var(--glass);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(var(--tpl-nav-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--tpl-nav-blur, 0px));
+}
+/* Couché, un en-tête collé en haut retirerait 15 % de l'écran en permanence :
+   il défile avec la page. */
+html[data-device="phoneLandscape"] .tpl-header {
+  position: relative;
+}
+
+/* Barre d'onglets du bas. */
+.tpl-tabbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: var(--tpl-z-nav, 30);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  background: var(--glass);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(var(--tpl-nav-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--tpl-nav-blur, 0px));
+}
+.tpl-tabbar-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  height: var(--tpl-tabbar-height);
+}
+.tpl-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: var(--tpl-touch-target);
+  color: var(--text-2);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  transition: color var(--tpl-dur-fast) ease;
+}
+.tpl-tab[aria-current="page"] {
+  color: var(--tpl-selected-fg);
+  font-weight: 600;
+}
+.tpl-tab-pill {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  transition: background-color var(--tpl-dur-fast) ease, box-shadow var(--tpl-dur-fast) ease;
+}
+.tpl-tab[aria-current="page"] .tpl-tab-pill {
+  background: var(--tpl-selected-bg);
+  box-shadow: inset 0 0 0 1px var(--tpl-selected-border);
+}
+/* Couché : icône et libellé côte à côte, la barre gagne en hauteur. */
+html[data-device="phoneLandscape"] .tpl-tab {
+  flex-direction: row;
+  gap: 0.375rem;
+}
+html[data-device="phoneLandscape"] .tpl-tab-pill {
+  width: 2.25rem;
+}
+
+/* Notifications : au-dessus de la barre d'onglets quand il y en a une. */
+.tpl-toasts {
+  position: fixed;
+  z-index: var(--tpl-z-toast, 60);
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+html[data-nav="tabs"] .tpl-toasts {
+  /* 2 rem : l'écart habituel, plus le bouton d'ajout qui dépasse au-dessus
+     de la barre et ne doit pas être masqué. */
+  bottom: calc(var(--tpl-tabbar-height) + env(safe-area-inset-bottom, 0px) + 2rem);
+}
+
+/* ============================================== changement de page (route)
+   L'enveloppe .tpl-route est remontée à chaque changement de chemin (voir
+   RouteTransition.jsx). Remplissage `backwards` et pas `both` : une fois
+   l'animation finie, il ne reste aucune transformation sur la page — sinon
+   tout `position: fixed` à l'intérieur (classeur plein écran) se calerait sur
+   elle au lieu de l'écran. */
+
+html[data-motion-page="rise"] .tpl-route {
+  animation: tpl-route-rise var(--tpl-page-duration) var(--tpl-page-ease) backwards;
+}
+html[data-motion-page="fade"] .tpl-route {
+  animation: tpl-route-fade var(--tpl-page-duration) var(--tpl-page-ease) backwards;
+}
+
+@keyframes tpl-route-rise {
+  from { opacity: 0; transform: translateY(var(--tpl-page-distance)); }
+}
+@keyframes tpl-route-fade {
+  from { opacity: 0; }
+}
+
+/* ================================================================ fenêtres
+   Structure attendue (voir README) :
+
+   <div class="tpl-overlay" data-presentation="dialog|sheet|fullscreen"
+        data-size="sm|md|lg|xl" data-state="open|closing">
+     <div class="tpl-scrim"></div>
+     <div class="tpl-panel" role="dialog">
+       <button class="tpl-sheet-handle"></button>   (visible en feuille seulement)
+       …en-tête, corps défilant, pied…
+     </div>
+   </div>
+*/
+
+.tpl-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--tpl-z-modal, 50);
+  display: flex;
+  justify-content: center;
+  --tpl-panel-width: var(--tpl-dialog-width-md);
+}
+.tpl-overlay[data-size="sm"] { --tpl-panel-width: var(--tpl-dialog-width-sm); }
+.tpl-overlay[data-size="md"] { --tpl-panel-width: var(--tpl-dialog-width-md); }
+.tpl-overlay[data-size="lg"] { --tpl-panel-width: var(--tpl-dialog-width-lg); }
+.tpl-overlay[data-size="xl"] { --tpl-panel-width: var(--tpl-dialog-width-xl); }
+
+/* Pendant la fermeture, un clic ne doit plus rien atteindre dans la fenêtre. */
+.tpl-overlay[data-state="closing"] {
+  pointer-events: none;
+}
+
+.tpl-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--tpl-scrim-color);
+  opacity: var(--tpl-scrim-opacity);
+  backdrop-filter: blur(var(--tpl-scrim-blur));
+  -webkit-backdrop-filter: blur(var(--tpl-scrim-blur));
+  animation: tpl-scrim-in var(--tpl-scrim-duration) ease-out backwards;
+}
+.tpl-overlay[data-state="closing"] .tpl-scrim {
+  animation: tpl-scrim-out var(--tpl-exit-duration) var(--tpl-ease-in) forwards;
+}
+
+.tpl-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-1);
+  color: var(--text-1);
+  border: 1px solid var(--line);
+  box-shadow: var(--tpl-shadow-dialog);
+}
+
+/* -- fenêtre centrée */
+.tpl-overlay[data-presentation="dialog"] {
+  align-items: center;
+  padding: var(--tpl-dialog-margin);
+}
+.tpl-overlay[data-presentation="dialog"] .tpl-panel {
+  max-width: var(--tpl-panel-width);
+  max-height: min(var(--tpl-dialog-max-height), 100%);
+  border-radius: var(--tpl-radius-dialog);
+}
+
+/* -- feuille qui monte du bas */
+.tpl-overlay[data-presentation="sheet"] {
+  align-items: flex-end;
+  padding-top: max(var(--tpl-sheet-top-gap), env(safe-area-inset-top, 0px));
+}
+html[data-device="phoneLandscape"] .tpl-overlay[data-presentation="sheet"] {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+}
+.tpl-overlay[data-presentation="sheet"] .tpl-panel {
+  max-width: var(--tpl-panel-width);
+  max-height: 100%;
+  border-bottom: 0;
+  border-radius: var(--tpl-radius-sheet) var(--tpl-radius-sheet) 0 0;
+  /* La barre de geste du téléphone ne doit pas recouvrir les boutons du pied. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* -- plein écran */
+.tpl-overlay[data-presentation="fullscreen"] .tpl-panel {
+  max-width: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Poignée de la feuille : un bouton (fermer), dessiné comme un trait. */
+.tpl-sheet-handle {
+  display: none;
+}
+.tpl-overlay[data-presentation="sheet"] .tpl-sheet-handle {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  align-self: center;
+  width: var(--tpl-touch-target);
+  height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tpl-sheet-handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.25rem;
+  height: 0.3125rem;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transform: translate(-50%, -50%);
+}
+
+/* -- entrées : la fenêtre centrée suit motion.modal, la feuille monte toujours */
+html[data-motion-modal="pop"] .tpl-overlay[data-presentation="dialog"] .tpl-panel {
+  animation: tpl-pop-in var(--tpl-dialog-duration) var(--tpl-ease-out) backwards;
+}
+html[data-motion-modal="sheet"] .tpl-overlay[data-presentation="dialog"] .tpl-panel {
+  animation: tpl-lift-in var(--tpl-dialog-duration) var(--tpl-ease-out) backwards;
+}
+.tpl-overlay[data-presentation="sheet"] .tpl-panel {
+  animation: tpl-sheet-in var(--tpl-sheet-duration) var(--tpl-sheet-ease) backwards;
+}
+html[data-motion-modal="pop"] .tpl-overlay[data-presentation="fullscreen"] .tpl-panel {
+  animation: tpl-lift-in var(--tpl-dialog-duration) var(--tpl-ease-out) backwards;
+}
+html[data-motion-modal="sheet"] .tpl-overlay[data-presentation="fullscreen"] .tpl-panel {
+  animation: tpl-sheet-in var(--tpl-sheet-duration) var(--tpl-sheet-ease) backwards;
+}
+
+/* -- sorties (data-state="closing", voir usePresence) */
+html[data-motion-modal="pop"] .tpl-overlay[data-presentation="dialog"][data-state="closing"] .tpl-panel {
+  animation: tpl-pop-out var(--tpl-exit-duration) var(--tpl-ease-in) forwards;
+}
+html[data-motion-modal="sheet"] .tpl-overlay[data-presentation="dialog"][data-state="closing"] .tpl-panel,
+html[data-motion-modal="pop"] .tpl-overlay[data-presentation="fullscreen"][data-state="closing"] .tpl-panel {
+  animation: tpl-lift-out var(--tpl-exit-duration) var(--tpl-ease-in) forwards;
+}
+.tpl-overlay[data-presentation="sheet"][data-state="closing"] .tpl-panel,
+html[data-motion-modal="sheet"] .tpl-overlay[data-presentation="fullscreen"][data-state="closing"] .tpl-panel {
+  animation: tpl-sheet-out var(--tpl-exit-duration) var(--tpl-ease-in) forwards;
+}
+
+@keyframes tpl-scrim-in {
+  from { opacity: 0; }
+  to { opacity: var(--tpl-scrim-opacity); }
+}
+@keyframes tpl-scrim-out {
+  from { opacity: var(--tpl-scrim-opacity); }
+  to { opacity: 0; }
+}
+@keyframes tpl-pop-in {
+  from { opacity: 0; transform: translateY(var(--tpl-dialog-distance)) scale(var(--tpl-dialog-scale)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tpl-pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(calc(var(--tpl-dialog-distance) / 2)) scale(var(--tpl-dialog-scale)); }
+}
+@keyframes tpl-lift-in {
+  from { opacity: 0; transform: translateY(calc(var(--tpl-dialog-distance) * 3)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tpl-lift-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(calc(var(--tpl-dialog-distance) * 2)); }
+}
+@keyframes tpl-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes tpl-sheet-out {
+  from { transform: none; }
+  to { transform: translateY(100%); }
+}
+
+/* ====================================================== feuille de classeur
+   Ce n'est pas le classeur qui bouge, c'est une feuille : elle pivote sur la
+   reliure, donc autour du bord intérieur de la page — à droite pour la planche
+   de gauche, à gauche pour celle de droite. La page d'en face se découvre
+   (.tpl-leaf-reveal). En mode `slide`, la feuille glisse à plat. */
+
+.tpl-binder-stage {
+  perspective: var(--tpl-leaf-perspective);
+  perspective-origin: 50% 46%;
+}
+
+.tpl-leaf-fall-left,
+.tpl-leaf-fall-right {
+  position: relative;
+  animation-duration: var(--tpl-leaf-duration);
+  animation-timing-function: var(--tpl-leaf-ease);
+  animation-fill-mode: both;
+}
+
+html[data-motion-leaf="turn"] .tpl-leaf-fall-left,
+html[data-motion-leaf="turn"] .tpl-leaf-fall-right {
+  backface-visibility: hidden;
+  will-change: transform;
+}
+html[data-motion-leaf="turn"] .tpl-leaf-fall-left {
+  animation-name: tpl-leaf-turn-left;
+  transform-origin: right center;
+}
+html[data-motion-leaf="turn"] .tpl-leaf-fall-right {
+  animation-name: tpl-leaf-turn-right;
+  transform-origin: left center;
+}
+html[data-motion-leaf="slide"] .tpl-leaf-fall-left {
+  animation-name: tpl-leaf-slide-next;
+}
+html[data-motion-leaf="slide"] .tpl-leaf-fall-right {
+  animation-name: tpl-leaf-slide-prev;
+}
+
+/* L'ombre que la feuille jette en tombant, puis le reflet qui la quitte. */
+html[data-motion-leaf="turn"] .tpl-leaf-fall-left::after,
+html[data-motion-leaf="turn"] .tpl-leaf-fall-right::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: var(--tpl-radius-panel);
+  pointer-events: none;
+  animation: tpl-leaf-shade var(--tpl-leaf-duration) var(--tpl-leaf-ease) both;
+}
+html[data-motion-leaf="turn"] .tpl-leaf-fall-left::after {
+  background: linear-gradient(
+    265deg,
+    var(--tpl-leaf-shade) 0%,
+    color-mix(in srgb, var(--tpl-leaf-shade) 34%, transparent) 55%,
+    transparent 100%
+  );
+}
+html[data-motion-leaf="turn"] .tpl-leaf-fall-right::after {
+  background: linear-gradient(
+    95deg,
+    var(--tpl-leaf-shade) 0%,
+    color-mix(in srgb, var(--tpl-leaf-shade) 34%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+.tpl-leaf-reveal {
+  animation: tpl-leaf-reveal var(--tpl-leaf-reveal-duration) var(--tpl-leaf-reveal-ease)
+    var(--tpl-leaf-reveal-delay) both;
+}
+
+@keyframes tpl-leaf-turn-left {
+  from { transform: rotateY(calc(var(--tpl-leaf-angle) * -1)); }
+  to { transform: rotateY(0deg); }
+}
+@keyframes tpl-leaf-turn-right {
+  from { transform: rotateY(var(--tpl-leaf-angle)); }
+  to { transform: rotateY(0deg); }
+}
+@keyframes tpl-leaf-slide-next {
+  from { opacity: 0; transform: translateX(var(--tpl-leaf-slide-distance)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tpl-leaf-slide-prev {
+  from { opacity: 0; transform: translateX(calc(var(--tpl-leaf-slide-distance) * -1)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tpl-leaf-shade {
+  from { opacity: 0.85; }
+  70% { opacity: 0.25; }
+  to { opacity: 0; }
+}
+@keyframes tpl-leaf-reveal {
+  from { opacity: 0.35; transform: scale(0.988); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ========================================================= écrans tactiles
+   Sur pointeur grossier (téléphone, tablette — pas une fenêtre de bureau
+   rétrécie), les cibles font au moins --tpl-touch-target (44 px). */
+
+/* `.tpl-hit` agrandit la zone cliquable sans changer le dessin du contrôle.
+   La position relative est rangée dans la couche components pour qu'un
+   utilitaire `absolute` posé sur le même bouton garde la main. */
+@layer components {
+  .tpl-hit { position: relative; }
+}
+html[data-pointer="coarse"] .tpl-hit::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--tpl-touch-target));
+  height: max(100%, var(--tpl-touch-target));
+  transform: translate(-50%, -50%);
+}
+
+/* iOS zoome sur tout champ écrit en dessous de 16 px : on ne descend pas
+   en dessous sur un écran tactile. */
+html[data-pointer="coarse"] :is(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+  select,
+  textarea
+) {
+  font-size: max(1rem, 16px);
+}
+
+/* ===================================================== mouvement réduit
+   Les animations restent déclarées mais deviennent instantanées : les
+   composants qui attendent `animationend` (le classeur) continuent de
+   recevoir l'évènement. */
+
+html[data-motion-page="none"] .tpl-route {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-template] {
+    --tpl-exit-duration: 0ms;
+  }
+
+  .tpl-route,
+  .tpl-scrim,
+  .tpl-panel,
+  .tpl-leaf-fall-left,
+  .tpl-leaf-fall-right,
+  .tpl-leaf-reveal {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  .tpl-binder-stage {
+    perspective: none;
+  }
+
+  .tpl-leaf-fall-left::after,
+  .tpl-leaf-fall-right::after {
+    content: none !important;
+  }
+
+  .tpl-rail-item,
+  .tpl-rail-pill,
+  .tpl-tab,
+  .tpl-tab-pill {
+    transition: none;
+  }
+}

@@ -1,0 +1,158 @@
+# Kibôtos · ΚΙΒΩΤΟΣ — l'objectif
+
+> **κιβωτός** — le coffre, l'arche : de chaque espèce, un exemplaire à l'abri.
+> Une édition **Cephalo Sophie** (ΚΕΦΑΛΗ ΣΟΦΙΑ), dans la famille de KANTO APLO et de Kýdos.
+
+Ce document dit **où va Kibôtos**. L'architecte du projet en décide ; les
+questions ouvertes y restent tant qu'elles n'ont pas reçu de vraie réponse
+(voir « Comment nous travaillons » dans `CLAUDE.md`).
+
+On écrit **Kibôtos** dans les textes (ô pour l'oméga, comme Tektôn) et
+`kibotos` dans les noms techniques : dépôt, paquet, domaine.
+
+---
+
+## Aujourd'hui : le prototype
+
+Ce dépôt est le **prototype** de Kibôtos : une application locale, pour une
+seule personne, qui sert à bien voir **ma** collection de cartes Pokémon — une
+série (Règne Delta, 103 cartes), mes exemplaires, mes classeurs.
+
+Il a servi à éprouver, sur une vraie collection, ce qu'un collectionneur
+attend :
+
+- un **classeur** fidèle au vrai : pochettes, pages, double page, pochettes à
+  deux faces qu'on voit au travers ;
+- les **niveaux** : faire une série plusieurs fois, sans rien affecter à la main ;
+- un **vocabulaire** des compteurs sans ambiguïté : exemplaires, cartes
+  différentes, doublons, exemplaires en trop ;
+- l'**ajout rapide** par référence (`51/103`), par lots, sur ordinateur comme
+  sur téléphone ;
+- l'**inventaire** : confronter l'application aux vraies cartes ;
+- les **échanges**, dons, ventes et pertes, tous annulables ;
+- la **valeur** de la collection ;
+- un **modèle d'affichage** qui s'adapte à chaque appareil et se duplique.
+
+L'interface affiche encore l'ancien nom, « Pokédex ». Elle sera renommée avec
+le produit, pas avant.
+
+---
+
+## Demain : Kibôtos pour tous les collectionneurs de cartes
+
+> **Objectif : faire de Kibôtos l'application des collectionneurs de cartes,
+> quel que soit le jeu, construite sur ce que le prototype a appris.**
+
+Concrètement :
+
+1. **N'importe quelle carte, n'importe quel jeu** — pas seulement Pokémon.
+2. **Trouver sa série déjà prête** — le collectionneur ne recopie pas 200
+   cartes à la main.
+3. **Rien de technique à installer** — ni Docker, ni base de données.
+4. **Sa collection sur tous ses appareils**, sans jamais la perdre.
+5. **Le soin du prototype** — le classeur, les niveaux, l'ajout rapide,
+   le vocabulaire juste.
+
+### Ce qui sépare le prototype du produit
+
+| Sujet | Prototype | Kibôtos |
+|---|---|---|
+| Public | une personne | tout collectionneur de cartes |
+| Jeux | Pokémon | tous les jeux de cartes |
+| Catalogue | récupéré sur PokéCardex, usage privé | sources autorisées, à trouver (Q2) |
+| Visuels | copiés de PokéCardex | droits à obtenir, ou photos de l'utilisateur |
+| Installation | Docker, MongoDB, Node | rien à installer |
+| Données | une base sur mon ordinateur | à décider (Q3) |
+| Nom | « Pokédex » à l'écran | Kibôtos, marque à vérifier (Q6) |
+
+---
+
+## Questions ouvertes
+
+Chaque question reste ici jusqu'à une réponse argumentée de l'architecte. La
+réponse — même contraire à la recommandation — passe alors dans
+**Décisions**, et la question est retirée.
+
+### Q1. Des cartes seulement, ou aussi des objets ?
+
+Le premier message parlait de « collectionneurs de cartes et d'objets », le
+suivant de « collectionneurs de cartes ».
+
+**Pourquoi ça compte.** Tout le prototype repose sur la carte : un numéro dans
+une série (`51/103`), une pochette au format 63 × 88, un recto et un verso, un
+classeur qu'on voit au travers. **Contre-exemple** : une figurine, une pièce de
+monnaie ou un vinyle n'a ni pochette, ni numéro `n/N`, ni dos. Les accepter,
+c'est changer le modèle de données et perdre ce qui rend le prototype juste.
+
+**Recommandation** : les cartes seulement pour la première version. Les objets
+plus tard, comme un module ou un produit à part.
+
+### Q2. D'où viendront les catalogues ?
+
+**Pourquoi ça compte.** C'est le problème le plus dur de Kibôtos — plus que
+l'interface. Le prototype vaut parce que la série est déjà là, mais elle a été
+récupérée sur PokéCardex : cela passe pour un usage privé, pas pour un produit
+public, car textes, prix et visuels appartiennent à d'autres.
+**Contre-exemple** : un joueur de Magic qui installe Kibôtos et ne trouve pas
+sa série doit saisir ses cartes une par une — il partira avant la dixième.
+
+**Pistes** : sources sous licence ou API publiques, jeu par jeu (conditions à
+lire une par une) ; contributions des utilisateurs ; import de fichiers.
+**À trancher avant d'écrire la première ligne du produit.**
+
+### Q3. Sur l'appareil, ou en ligne ?
+
+**Pourquoi ça compte.** Cela décide toute l'architecture. Le prototype demande
+Docker, MongoDB et Node sur un ordinateur : le grand public ne le fera pas.
+
+- **Sur l'appareil** : rien à héberger, pas de compte, données privées par
+  défaut — mais synchroniser téléphone et ordinateur devient difficile.
+- **En ligne** : synchronisation simple — mais comptes, serveurs, coûts,
+  sécurité, RGPD et sauvegardes à votre charge.
+
+**Recommandation** : aucune tant que Q4 n'est pas tranchée.
+
+### Q4. Qui paie ?
+
+**Pourquoi ça compte.** Un service en ligne coûte chaque mois — serveurs,
+stockage des images, licences de catalogue éventuelles — même sans aucun
+utilisateur payant. Gratuit, payant, abonnement, version gratuite limitée : la
+réponse décide de Q3.
+
+### Q5. Votre expérience suffit-elle ?
+
+« Suivre mon expérience » est la bonne base : le prototype en est la preuve.
+Mais c'est l'expérience **d'un** collectionneur, **d'un** jeu, **d'une** série.
+
+**Contre-exemples** — ce que d'autres attendront et que le prototype ignore :
+
+- l'**état** de la carte (neuve, jouée, abîmée) et la **gradation** (carte
+  notée et mise sous coque par un organisme) ;
+- la **langue** et la **variante** (première édition, reverse…) : deux
+  exemplaires de « 51/103 » peuvent ne pas valoir la même chose ;
+- le **volume** : des milliers de cartes, des dizaines de séries par personne.
+
+**Recommandation** : avant la première ligne du produit, interroger une
+dizaine de collectionneurs d'autres jeux et d'autres profils.
+
+### Q6. Le nom est-il libre ?
+
+« Kibôtos » n'a été vérifié que par une recherche rapide sur le web, qui n'a
+trouvé aucune application de ce nom. Ce n'est pas une recherche de marque : il
+faut consulter l'**INPI** et l'**EUIPO** (classes 9 et 42 pour une
+application), puis réserver les domaines et les comptes des magasins
+d'applications. En grec, κιβωτός désigne aussi l'arche de Noé et l'arche
+d'alliance : une connotation religieuse, à assumer.
+
+---
+
+## Décisions
+
+| Date | Décision | Raison |
+|---|---|---|
+| 2026-12-15 | Le projet s'appelle **Kibôtos** (κιβωτός) | l'arche qui garde un exemplaire de chaque espèce : l'image même de la collection |
+| 2026-12-15 | Cette application est le **prototype** de Kibôtos ; le produit suivra l'expérience acquise avec lui | éprouver les idées sur une vraie collection avant de bâtir le produit |
+| 2026-12-15 | Kibôtos s'adresse aux **collectionneurs de cartes** | le périmètre exact — objets ou non — reste ouvert (Q1) |
+| 2026-12-15 | Le prototype n'est pas modifié pour le renommage ; seuls les documents changent | décision de l'architecte |
+| 2026-12-15 | Kibôtos appartient **entièrement à Cephalo Sophie** ; le dépôt est `CephaloSophie/kibotos`, privé | propriété de la société, pas d'un compte |
+| 2026-12-15 | Tous les commits et tous les push sont **à l'architecte** : faits par lui, ou par Claude sur sa demande explicite, toujours à son nom | responsabilité légale ; Claude ne signe jamais |

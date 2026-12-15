@@ -1,0 +1,20 @@
+services:
+  mongo:
+    # mongo:8 refuse de démarrer sur les noyaux Linux >= 6.19 (SERVER-121912).
+    image: mongo:7
+    container_name: pokedex-mongo
+    restart: unless-stopped
+    # Réseau de l'hôte : sur cette machine, les ports publiés par Docker ne sont
+    # pas routés jusqu'au conteneur. Mongo écoute donc directement sur 127.0.0.1.
+    network_mode: host
+    volumes:
+      - pokedex-mongo-data:/data/db
+    command: ["--quiet", "--bind_ip", "127.0.0.1", "--port", "27019", "--wiredTigerCacheSizeGB", "0.5"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--port", "27019", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pokedex-mongo-data:

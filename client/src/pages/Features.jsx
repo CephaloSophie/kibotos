@@ -1,0 +1,264 @@
+import { Link } from 'react-router-dom';
+import {
+  ArrowLeftRight, ArrowRight, BookOpen, Boxes, Calculator, ClipboardCheck, Copy,
+  Download, Image, Layers, LayoutDashboard, Palette, Plus, Scan, Settings2, SlidersHorizontal,
+  Sparkles, Star,
+} from 'lucide-react';
+import { Badge, cx } from '../components/ui.jsx';
+
+/**
+ * Tout ce que l'application sait faire, au même endroit.
+ *
+ * Cette page tient lieu de mémoire des besoins : chaque fonctionnalité
+ * demandée y figure, pour qu'on voie d'un coup d'œil ce qui existe sans avoir
+ * à fouiller les écrans.
+ */
+const SECTIONS = [
+  {
+    title: 'Séries et catalogue',
+    icon: Boxes,
+    to: '/series',
+    items: [
+      ['Importer une série par JSON', 'Visuels en ZIP ou en base64 dans le JSON. Le format est documenté et sert de modèle.'],
+      ['Choisir les séries collectionnées', 'Une série « suivie » alimente « Mes séries », les statistiques et la fenêtre d\'ajout.'],
+      ['Voir la série avec ses cartes', 'Le catalogue affiche un aperçu des visuels de chaque série, pas seulement des chiffres.'],
+      ['Exporter une série', 'Au format d\'import, visuels inclus si besoin — réutilisable comme modèle.'],
+      ['Séries personnelles', 'Créez une série à vous pour les cartes qu\'aucun import ne déclare ; son nom vous appartient.'],
+      ['Couleur du catalogue', 'Chaque série choisit la couleur de son classeur parmi douze couvertures, dès la création ou dans ses réglages. Sans choix, une couleur stable lui est attribuée.'],
+    ],
+  },
+  {
+    title: 'Faire une série plusieurs fois',
+    icon: Layers,
+    to: '/mes-series',
+    items: [
+      ['Déclarer combien de fois', 'Une série peut être faite 1, 2, 3 fois… jusqu\'à 20.'],
+      ['Priorité automatique', 'Le 1ᵉʳ exemplaire d\'une carte garnit la série n° 1, le 2ᵉ la n° 2, et ainsi de suite.'],
+      ['Niveau 2, 3, 4…', 'Le niveau N montre la série avec les cartes détenues au moins N fois.'],
+      ['Mes séries en classeurs', 'Par défaut, vos séries sont rangées comme des classeurs sur une étagère : la couverture à la couleur choisie, le nom, la progression. Un clic ouvre le classeur.'],
+      ['Mes séries en liste, replié ou déplié', 'Replié : une ligne par série avec le nombre de fois. Déplié : une entrée par fois.'],
+      ['Un nom par série et par fois', 'Surnom libre pour la série, et un nom pour chaque classeur. Le nom officiel reste affiché et non modifiable.'],
+    ],
+  },
+  {
+    title: 'Vue classeur',
+    icon: BookOpen,
+    to: '/mes-series',
+    items: [
+      ['Format des pochettes', '3 × 3, 4 × 4, 3 × 5, 4 × 3, 4 × 5, 2 × 2, 2 × 3.'],
+      ['Une page ou double page', 'En double page, l\'écran reproduit un classeur ouvert, anneaux au milieu.'],
+      ['Couvertures respectées', 'La page 1 est seule à droite ; si la dernière page tombe à gauche, le dos ferme la double page.'],
+      ['Navigation page à page', 'Précédent / suivant, et saut direct à un numéro de page.'],
+      ['Aller à la page d\'une carte', 'Par numéro ou par nom, qu\'elle soit possédée ou manquante.'],
+      ['Sauter à la prochaine manquante', 'Dans un sens comme dans l\'autre, au format de classeur choisi.'],
+      ['Feuilleter depuis la reliure', 'Les flèches de page sont au milieu du classeur, là où on met les doigts. La feuille part de chant, pivote sur la reliure et retombe à plat, avec son ombre ; la page d\'en face se découvre.'],
+      ['Flèches du clavier et flèches flottantes', '← → feuillettent ; deux flèches restent aussi sur les côtés.'],
+      ['Plein écran', 'Il ne reste que le classeur : ni réglages ni légende, la planche tient dans la fenêtre, rien à faire défiler. Échap pour sortir.'],
+      ['Sur téléphone et tablette', 'Toujours une seule page : la double page est réservée aux grands écrans, votre préférence revient dès que l\'écran le permet. Une barre « ‹ Page N sur M › » aux boutons larges, et le balayage du doigt pour tourner.'],
+      ['Réglages derrière une icône', 'Sur petit écran, le classeur ouvert ne garde qu\'une ligne : le numéro de page, « Réglages » et le plein écran. Les réglages s\'ouvrent dans une feuille, sans cacher la page.'],
+      ['Pages complètes', 'Une option à cocher marque chaque page dont toutes les pochettes sont garnies, d\'une icône et d\'un liseré.'],
+      ['Toutes les pages d\'un coup d\'œil', 'Le nombre de pages complètes, incomplètes et vides, et une case par page avec sa jauge de remplissage : un clic y mène.'],
+      ['Pochettes vides opaques ou transparentes', 'Opaque : la carte manquante en noir. Transparent : on voit au travers, comme dans un vrai classeur, jusqu\'à la première pochette garnie.'],
+      ['Une pochette, deux faces', 'La page 1 et la page 2 sont les deux côtés d\'une même feuille : en 3 × 3, la pochette 1 de la page 1 est la pochette 3 de la page 2. Le regard part donc vers l\'avant depuis une page impaire, vers l\'arrière depuis une page paire.'],
+      ['Dos ou recto, selon la profondeur', 'Une feuille traversée montre le dos de la carte d\'en face ; deux feuilles, son recto ; et ainsi de suite. Si on sort du classeur sans rien trouver, la pochette reste noire.'],
+      ['La profondeur se voit', 'L\'image s\'efface et se trouble à mesure qu\'elle s\'éloigne, et des points comptent les feuilles traversées.'],
+      ['Repères de place', 'En transparent, une option assombrit les pochettes vides et numérote leur place dans la page.'],
+    ],
+  },
+  {
+    title: 'Tableaux de bord',
+    icon: LayoutDashboard,
+    to: '/',
+    items: [
+      ['Trois périmètres, un seul langage', 'Toute la collection, une série, une liste de favoris — mêmes mesures, mêmes mots.'],
+      ['Les totaux', 'Cartes différentes, exemplaires, en un seul exemplaire, en double, manquantes, valeur possédée et valeur du catalogue.'],
+      ['Exemplaires en trop', 'Ceux au-delà du premier : une carte détenue 3 fois en donne 2 — ce dont vous pouvez vous séparer.'],
+      ['Pièces maîtresses', 'La plus chère, la plus répétée, la plus rare, la dernière arrivée, et la plus chère qui vous manque encore.'],
+      ['Répartitions', 'Par nombre d\'exemplaires, par rareté, et les acquisitions dans le temps.'],
+      ['Favoris et étiquettes chiffrés', 'Chaque liste et chaque étiquette avec ses cartes, ses exemplaires et sa valeur.'],
+    ],
+  },
+  {
+    title: 'Mes cartes',
+    icon: Sparkles,
+    to: '/collection',
+    items: [
+      ['Vue globale hors série', 'Toutes vos cartes d\'un coup, toutes séries confondues.'],
+      ['Filtres', 'Possédées, manquantes, doublons, favorites, étiquetées, rareté, prix, date d\'obtention.'],
+      ['Tris', 'Numéro, date d\'obtention, valeur, nom, exemplaires, rareté, série.'],
+      ['Visuel en vraies couleurs', 'La fiche d\'une carte montre l\'illustration sans désaturation, et en plein écran avec zoom.'],
+      ['Pagination réglable', '24, 48, 96, 150 ou 300 cartes par page, et deux densités d\'affichage.'],
+    ],
+  },
+  {
+    title: 'Doublons',
+    icon: Copy,
+    to: '/doublons',
+    items: [
+      ['Module dédié', 'Toutes les cartes détenues en plusieurs exemplaires, au même endroit.'],
+      ['Filtrer par duplication', 'Au moins 2 fois, 3 fois, 4 fois… les niveaux sont cumulatifs.'],
+      ['Filtrer par série', 'Avec le nombre de cartes et d\'exemplaires concernés.'],
+      ['Valeur des doublons', 'Ce que représente la sélection, exemplaires compris.'],
+    ],
+  },
+  {
+    title: 'Inventaire',
+    icon: ClipboardCheck,
+    to: '/inventaire',
+    items: [
+      ['Synthèse', 'Exemplaires détenus, rangés en classeur, supplémentaires hors classeur, valeur, remplissage.'],
+      ['Inventaire par série', 'Possédée ou non, connue ou personnelle, suivie ou non : catalogue, différentes, exemplaires, manquantes, valeur.'],
+      ['Portées', 'Tout, en classeur, supplémentaires, en un seul exemplaire, en double ou plus.'],
+      ['Filtres', 'Par série, par liste de favoris, par étiquette, par nom ou numéro.'],
+      ['Pointage physique', 'L\'application fige ce qu\'elle croit détenir, vous comptez les vraies cartes, l\'écart se lit ligne par ligne.'],
+      ['Clôture au choix', 'Aligner la collection sur ce qui est compté — les manques sortent comme pertes — ou laisser les écarts ouverts.'],
+      ['Anomalies', 'Cartes perdues, écarts non tranchés, incohérences, valeurs désynchronisées, séries refaisables.'],
+    ],
+  },
+  {
+    title: 'Échanges et cessions',
+    icon: ArrowLeftRight,
+    to: '/echanges',
+    items: [
+      ['Échanger', 'Une carte part, une autre arrive : les deux mouvements sont enregistrés d\'un coup.'],
+      ['Donner', 'La carte quitte la collection sans contrepartie.'],
+      ['Vendre', 'Avec un prix facultatif — 10 centimes par défaut.'],
+      ['Déclarer une perte', 'Pour une carte égarée, abîmée ou introuvable au pointage.'],
+      ['Champs facultatifs', 'Avec qui, où, commentaire. La date et l\'heure sont enregistrées automatiquement.'],
+      ['Confirmation', 'Un récapitulatif complet avant écriture ; rien n\'est enregistré avant.'],
+      ['Annulation', 'Chaque mouvement est annulable : la collection revient exactement à son état d\'avant.'],
+    ],
+  },
+  {
+    title: 'Ajouter des cartes',
+    icon: Plus,
+    items: [
+      ['Sans préciser la série', 'Tapez 51/103, DLR-51, 51 ou un nom : l\'application retrouve la carte et demande en cas d\'ambiguïté.'],
+      ['Jusqu\'à 10 cartes par lot', 'La fenêtre reste ouverte, la liste défile à droite sur ordinateur et sous le champ sur mobile.'],
+      ['La dernière saisie en tête', 'Chaque carte saisie — nouvelle ou ajoutée une fois de plus — remonte en haut de la liste, marquée « Dernière » : on la vérifie sans faire défiler.'],
+      ['Pensée pour le téléphone', 'La fenêtre prend tout l\'écran, le champ de saisie reste en haut au-dessus du clavier, série et date tiennent sur une ligne repliée, et les boutons + / − sont assez larges pour le pouce.'],
+      ['Révision après validation', 'Corriger une quantité, remplacer une carte, incrémenter, ou annuler le lot entier.'],
+      ['Déclarer une carte inconnue', 'Si aucune série ne la contient, créez-la avec nom, numéro, valeur et visuel.'],
+      ['Vérifier une carte', 'Un bouton dit si une carte est possédée, en combien d\'exemplaires, et ouvre sa fiche.'],
+    ],
+  },
+  {
+    title: 'Favoris et étiquettes',
+    icon: Star,
+    to: '/favoris',
+    items: [
+      ['Plusieurs listes de favoris', 'Nom, emoji et couleur par liste ; une carte peut être dans plusieurs listes.'],
+      ['Étiquettes libres', 'Posez vos propres mots-clés et filtrez dessus partout.'],
+    ],
+  },
+  {
+    title: 'Sauvegarder et importer',
+    icon: Download,
+    to: '/import',
+    items: [
+      ['Exporter ma collection', 'Un fichier lisible : références, quantités, dates par exemplaire, étiquettes, favoris.'],
+      ['Format d\'import exigé', '« format »: « pokedex-collection/1 » obligatoire ; un fichier non conforme est refusé en entier, sans rien écrire.'],
+      ['Modèle téléchargeable', 'À remplir pour déclarer d\'un coup des cartes déjà possédées.'],
+      ['Saisie en masse', 'Collez « 1 x5, 005 x8, 7 » : tout est ajouté, avec un rapport ligne par ligne.'],
+      ['Sauvegardes automatiques', 'Une par tranche de 6 h au démarrage, 40 conservées, restaurables en une commande.'],
+    ],
+  },
+  {
+    title: 'Affichage sur tous les écrans',
+    icon: Palette,
+    items: [
+      ['Modèles d\'affichage', 'Couleurs, typographie, rayons, ombres et animations sont regroupés dans un modèle, séparé des écrans : on en édite un ou on en duplique un sans toucher au reste.'],
+      ['Studio et Atelier', 'Studio, le modèle par défaut — sobre, très contrasté, l\'or réservé à l\'action et les données en bleu. Atelier — papier chaud, sarcelle, angles nets. Le choix se fait dans « Apparence » (icône palette).'],
+      ['Une navigation par appareil', 'Barre latérale sur ordinateur, rail d\'icônes sur tablette, onglets en bas sur téléphone — debout comme couché.'],
+      ['Fenêtres adaptées', 'Centrées sur grand écran, en feuille qui monte du bas sur téléphone, en plein écran pour la saisie de cartes ; elles s\'ouvrent et se ferment en douceur.'],
+      ['Changement de page animé', 'Chaque écran apparaît par un léger glissement — désactivé si le système demande moins de mouvement.'],
+      ['Contraste mesuré', 'Texte à 4,5:1 au moins, contours de contrôle et états à 3:1, dans le thème sombre comme dans le clair.'],
+      ['Cibles tactiles', 'Sur écran tactile, chaque bouton offre au moins 44 px sous le doigt.'],
+    ],
+  },
+  {
+    title: 'Comment les cartes sont comptées',
+    icon: Calculator,
+    items: [
+      ['Exemplaires au total', 'Tout ce que vous détenez, doublons compris. 5 + 8 + 3 + 9 = 25.'],
+      ['Cartes différentes', 'Une carte compte une fois, quel que soit le nombre d\'exemplaires — c\'est la progression.'],
+      ['En un seul exemplaire', 'Les cartes sans doublon.'],
+      ['En double ou plus', 'Toute carte détenue plus d\'une fois, et on compte ses exemplaires : une carte en 2 exemplaires compte 2.'],
+      ['Deux égalités toujours vraies', 'exemplaires = uniques + en double · cartes différentes = uniques + cartes en double.'],
+      ['En classeur et supplémentaires', 'Une série faite N fois range min(quantité, N) exemplaires par carte ; le reste est supplémentaire.'],
+      ['Valeur retenue', 'Toute valorisation applique prix de référence + 60 % : pc = p + (6 × p) / 10.'],
+    ],
+  },
+];
+
+const EXTRAS = [
+  [Scan, 'Vérification instantanée', 'Dans une série ou dans la collection, sans quitter la page.'],
+  [Image, 'Visuels locaux', 'Les images vivent dans le projet ; aucun lien externe n\'est nécessaire.'],
+  [SlidersHorizontal, 'Filtres dans l\'URL', 'Un affichage se partage et survit au rafraîchissement.'],
+  [Settings2, 'Thème clair ou sombre', 'Et une navigation pensée pour l\'ordinateur comme pour le téléphone.'],
+];
+
+export default function Features() {
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">Fonctionnalités</h1>
+        <p className="mt-1 max-w-3xl text-[0.88rem] text-muted">
+          Tout ce que l'application sait faire. Chaque besoin exprimé figure ici : si une
+          fonctionnalité manque à cette liste, elle n'existe pas encore.
+        </p>
+      </header>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {SECTIONS.map(({ title, icon: Icon, to, items }) => (
+          <section key={title} className="surface rounded-2xl p-4 sm:p-5">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-volt-400/12 text-accent">
+                <Icon className="size-[1.1rem]" />
+              </span>
+              <h2 className="min-w-0 flex-1 truncate font-display text-[1.05rem] font-semibold">{title}</h2>
+              <Badge tone="neutral">{items.length}</Badge>
+            </div>
+
+            <ul className="space-y-2.5">
+              {items.map(([label, detail]) => (
+                <li key={label} className="flex gap-2.5">
+                  <span className="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-volt-400/70" />
+                  <div className="min-w-0">
+                    <p className="text-[0.86rem] font-medium leading-snug">{label}</p>
+                    <p className="text-[0.8rem] leading-snug text-muted">{detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {to && (
+              <Link
+                to={to}
+                className={cx(
+                  'mt-3.5 inline-flex items-center gap-1.5 text-[0.82rem] font-medium text-aqua',
+                  'hover:underline',
+                )}
+              >
+                Y aller <ArrowRight className="size-3.5" />
+              </Link>
+            )}
+          </section>
+        ))}
+      </div>
+
+      <section className="surface rounded-2xl p-4 sm:p-5">
+        <h2 className="mb-3 font-display text-[1.05rem] font-semibold">Et aussi</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {EXTRAS.map(([Icon, label, detail]) => (
+            <div key={label} className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/60 p-3">
+              <Icon className="size-4 text-accent" />
+              <p className="mt-1.5 text-[0.84rem] font-medium">{label}</p>
+              <p className="text-[0.78rem] text-muted">{detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

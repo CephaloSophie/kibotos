@@ -1,0 +1,99 @@
+import express from 'express';
+import { col } from '../db.js';
+import { HttpError, asyncRoute, oid } from '../lib.js';
+
+const router = express.Router();
+
+const PALETTE = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#eab308'];
+
+/** Listes de favoris + nombre de cartes et valeur de chacune. */
+router.get('/', asyncRoute(async (_req, res) => {
+  const lists = await col.favorites().find({}).sort({ order: 1, name: 1 }).toArray();
+
+  // Une agrégation par liste : le $match est servi par l'index { favoriteIds: 1 },
+  // là où un $unwind global parcourrait toute la collection.
+  const totals = await Promise.all(lists.map(async (l) => {
+    const [row] = await col.items().aggregate([
+      { $match: { favoriteIds: l._id } },
+      {
+        $group: {
+          _id: null,
+          cards: { $sum: 1 },
+          copies: { $sum: '$quantity' },
+          value: { $sum: { $multiply: [{ $ifNull: ['$card.priceEur', 0] }, '$quantity'] } },
+        },
+      },
+    ]).toArray();
+    return row ?? { cards: 0, copies: 0, value: 0 };
+  }));
+
+  res.json({
+    data: lists.map((l, i) => ({
+      ...l,
+      cards: totals[i].cards,
+      copies: totals[i].copies,
+      valueEur: Math.round(totals[i].value * 100) / 100,
+    })),
+  });
+}));
+
+router.post('/', asyncRoute(async (req, res) => {
+  const name = String(req.body?.name ?? '').trim();
+  if (!name) throw new HttpError(400, 'Nom requis');
+  if (await col.favorites().findOne({ name })) throw new HttpError(409, `« ${name} » existe déjà`);
+
+  const count = await col.favorites().countDocuments({});
+  const doc = {
+    name: name.slice(0, 60),
+    color: /^#[0-9a-f]{6}$/i.test(req.body?.color ?? '') ? req.body.color : PALETTE[count % PALETTE.length],
+    emoji: req.body?.emoji ? String(req.body.emoji).slice(0, 4) : '★',
+    order: count,
+    createdAt: new Date(),
+  };
+  const { insertedId } = await col.favorites().insertOne(doc);
+  res.status(201).json({ _id: insertedId, ...doc, cards: 0, copies: 0, valueEur: 0 });
+}));
+
+router.patch('/:id', asyncRoute(async (req, res) => {
+  const _id = oid(req.params.id, 'favori');
+  const set = {};
+  if (req.body.name !== undefined) {
+    const name = String(req.body.name).trim();
+    if (!name) throw new HttpError(400, 'Nom requis');
+    const clash = await col.favorites().findOne({ name, _id: { $ne: _id } });
+    if (clash) throw new HttpError(409, `« ${name} » existe déjà`);
+    set.name = name.slice(0, 60);
+  }
+  if (/^#[0-9a-f]{6}$/i.test(req.body.color ?? '')) set.color = req.body.color;
+  if (req.body.emoji !== undefined) set.emoji = String(req.body.emoji).slice(0, 4);
+  if (Number.isFinite(Number(req.body.order))) set.order = Number(req.body.order);
+
+  const fav = await col.favorites().findOneAndUpdate({ _id }, { $set: set }, { returnDocument: 'after' });
+  if (!fav) throw new HttpError(404, 'Favori introuvable');
+  res.json(fav);
+}));
+
+router.delete('/:id', asyncRoute(async (req, res) => {
+  const _id = oid(req.params.id, 'favori');
+  const { deletedCount } = await col.favorites().deleteOne({ _id });
+  if (!deletedCount) throw new HttpError(404, 'Favori introuvable');
+  await col.items().updateMany({ favoriteIds: _id }, { $pull: { favoriteIds: _id } });
+  res.json({ deleted: true });
+}));
+
+/** Assigne / retire une carte d'une liste de favoris. */
+router.post('/:id/cards/:cardId', asyncRoute(async (req, res) => {
+  const favoriteId = oid(req.params.id, 'favori');
+  const cardId = oid(req.params.cardId, 'carte');
+  const fav = await col.favorites().findOne({ _id: favoriteId });
+  if (!fav) throw new HttpError(404, 'Favori introuvable');
+
+  const remove = req.body?.remove === true;
+  const update = remove ? { $pull: { favoriteIds: favoriteId } } : { $addToSet: { favoriteIds: favoriteId } };
+  const { matchedCount } = await col.items().updateOne({ cardId }, update);
+  if (!matchedCount) throw new HttpError(400, 'Ajoutez d\'abord la carte à votre collection');
+
+  res.json({ ok: true, favoriteId, cardId, removed: remove });
+}));
+
+export default router;

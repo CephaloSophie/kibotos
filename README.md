@@ -1,0 +1,688 @@
+# Kibôtos · ΚΙΒΩΤΟΣ
+
+> **κιβωτός** — le coffre, l'arche : de chaque espèce, un exemplaire à l'abri.
+> Une édition Cephalo Sophie.
+
+**Ce dépôt est le prototype de Kibôtos** : la gestion personnelle d'une
+collection de cartes Pokémon — séries suivies, cartes possédées, manquantes,
+doublons, favoris, étiquettes, vérification et ajout rapide par référence
+(« 51/103 »). Tout tourne en local, sans compte ni service externe.
+
+Kibôtos, le produit à venir, s'adressera à **tous les collectionneurs de
+cartes**. Son objectif, ce qui le sépare du prototype et les questions encore
+ouvertes sont dans **[OBJECTIF.md](OBJECTIF.md)**.
+
+L'interface affiche encore l'ancien nom, « Pokédex Collection » : elle sera
+renommée avec le produit.
+
+---
+
+## Démarrer
+
+```bash
+npm install     # dépendances serveur + front
+npm start       # base, import initial, compilation du front, serveur
+```
+
+Puis ouvrez **http://127.0.0.1:4000**.
+
+`npm start` fait tout le travail :
+
+1. vérifie que MongoDB répond, et le démarre via Docker au besoin ;
+2. au premier lancement, importe les JSON présents dans `data/` ;
+3. compile le front s'il a changé ;
+4. lance le serveur, qui sert l'API, les visuels et l'interface sur un seul port.
+
+En développement, `npm run dev` lance l'API et Vite avec rechargement à chaud
+(interface sur le port 5173, API proxifiée).
+
+### Configuration
+
+Tout est dans `.env` :
+
+```ini
+MONGO_URL=mongodb://127.0.0.1:27019
+MONGO_DB=pokedex
+PORT=4000
+HOST=127.0.0.1
+```
+
+Le port **27019** est volontairement distinct du 27017 : une autre instance de
+MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
+(conteneur et volume dédiés). Pour utiliser une instance existante, changez
+`MONGO_URL`.
+
+> `docker-compose.yml` utilise `mongo:7` et le réseau de l'hôte : `mongo:8`
+> refuse de démarrer sur les noyaux Linux ≥ 6.19, et les ports publiés par
+> Docker ne sont pas routés sur cette machine.
+
+### Commandes utiles
+
+| Commande | Effet |
+| --- | --- |
+| `npm start` | Lance tout (production locale) |
+| `npm run dev` | API + Vite en rechargement à chaud |
+| `npm run db:up` / `db:down` | Démarre / arrête MongoDB |
+| `npm run backup` | Sauvegarde la collection dans `backups/` |
+| `npm run backups` | Liste les sauvegardes existantes |
+| `npm run restore -- backups/<fichier>.json` | Recharge une sauvegarde (`--replace` pour repartir de zéro) |
+| `npm run seed` | (Ré)importe les JSON de `data/` |
+| `npm run build` | Compile le front |
+| `npm run scrape -- --from 26642 --to 26782 --set 103` | Récupère une série depuis PokéCardex |
+
+---
+
+## Ce que fait l'application
+
+**Séries** — chaque série importée peut être *suivie* : les séries suivies
+alimentent le tableau de bord, le sélecteur de la fenêtre d'ajout et les
+statistiques de progression. Les autres restent consultables sans encombrer.
+
+**Comment les cartes sont comptées** — le même vocabulaire partout dans
+l'application, avec ces définitions :
+
+| Mesure | Ce qu'elle compte |
+| --- | --- |
+| **Exemplaires au total** | toutes les cartes détenues, doublons compris : une carte possédée en 2 exemplaires en apporte 2 |
+| **Cartes différentes** | les références distinctes possédées — c'est elle qui donne le pourcentage de complétion |
+| **En un seul exemplaire** | les cartes détenues une seule fois |
+| **En double ou plus** | les **exemplaires** des cartes détenues au moins deux fois, tous comptés |
+| **Manquantes** | les cartes de la série encore absentes de la collection |
+
+Exemple : 5 exemplaires de la carte X1, 8 de X5, 3 de X7, 9 de X11, plus
+6 cartes en un seul exemplaire. L'application affiche **25 en double ou plus**
+(5 + 8 + 3 + 9) répartis sur **4 cartes**, **6 en un seul exemplaire**,
+**10 cartes différentes** et **31 exemplaires au total**.
+
+Les deux égalités tenues par le serveur :
+
+```
+exemplaires au total = en un seul exemplaire + en double ou plus
+cartes différentes   = en un seul exemplaire + cartes en double ou plus
+```
+
+Ces compteurs sont stockés par série et recalculés à chaque modification ; la
+route `POST /api/stats/recompute` les reconstruit entièrement si besoin, et le
+serveur le fait tout seul au démarrage s'il détecte des compteurs d'une version
+antérieure.
+
+**Mes séries** — la page qui compte au quotidien : les séries réellement
+collectionnées, rangées par défaut comme des **classeurs sur une étagère** —
+chacun à la **couleur de catalogue** choisie (douze couvertures, à la création
+d'une série personnelle ou dans les réglages de n'importe quelle série), avec
+son nom, son code et sa progression ; un clic ouvre le classeur. La vue
+**Liste** donne pour chacune sa progression, un aperçu de ses cartes, et
+un accès direct à la grille ou au classeur. Repliée, chaque série tient sur une
+ligne et affiche **combien de fois vous la faites** (`×3`). Dépliée — bouton
+*Détailler chaque fois* — chaque fois devient sa propre entrée, avec son nom et
+sa progression.
+
+**Faire une série plusieurs fois** — un collectionneur qui possède beaucoup de
+doubles refait la série une deuxième, une troisième fois. L'application le
+gère par **niveaux** :
+
+- le **niveau N** d'une série, c'est la série garnie avec les cartes que vous
+  détenez **au moins N fois** ;
+- **la priorité est automatique** : le premier exemplaire d'une carte garnit la
+  série n° 1, le deuxième la n° 2, le troisième la n° 3. Rien à affecter à la
+  main — vous ajoutez vos cartes comme d'habitude ;
+- dans une série, une pastille par fois (`1ʳᵉ fois 83/141`, `2ᵉ fois 50/141`…)
+  bascule l'affichage entier — grille, filtres, compteurs et classeur ;
+- les niveaux se déduisent des quantités : **vos saisies antérieures
+  alimentent les niveaux sans aucune reprise de données** ;
+- l'application signale les niveaux que vous *pourriez* faire au vu de vos
+  doubles, même si vous ne les avez pas déclarés.
+
+**Les noms** — le nom officiel d'une série vient de l'import : il est toujours
+affiché et n'est pas modifiable, c'est la référence. À côté, vous posez vos
+propres noms : un **surnom** pour la série (« Mon classeur du salon »), et un
+**nom par fois** (« Ma vitrine », « Les échanges »). Ces noms n'entrent dans
+aucun calcul. Seule une **série personnelle**, que vous avez créée, peut être
+renommée pour de bon.
+
+**La vue classeur** — une série présentée comme le classeur posé à côté de
+vous, pour comparer page par page :
+
+- **format des pochettes** au choix : 3 × 3, 4 × 3, 4 × 4, 3 × 5, 4 × 5,
+  2 × 2, 2 × 3 ;
+- **une page ou double page** ; en double page, l'écran reproduit un classeur
+  ouvert, anneaux au milieu ;
+- les **couvertures** sont respectées : la page 1 est seule à droite, le carton
+  de couverture à sa gauche ; si la dernière page tombe à gauche, c'est le dos
+  du classeur qui ferme la double page ;
+- navigation **page à page**, saut à une **page exacte**, et saut à la **page
+  qui contient une carte précise** (par numéro ou par nom, qu'elle soit
+  possédée ou manquante) ;
+- boutons **Manquante ‹ ›** pour sauter directement à la prochaine page qui a
+  encore un trou ;
+- un clic ouvre la fiche, la loupe montre le visuel en grand ;
+- le format choisi est mémorisé par série.
+
+**Plein écran** — il ne reste que le classeur : les réglages, les repères et la
+légende disparaissent, la planche se cale exactement sur la fenêtre et il n'y a
+**rien à faire défiler**. Un bandeau rappelle la série et la page. Sur
+téléphone, une seule page à la fois, une barre « ‹ Page N sur M › » aux boutons
+larges, et le **balayage du doigt** pour tourner.
+
+**Feuilleter** — les flèches de page sont **au milieu du classeur**, dans la
+reliure, là où on met les doigts sur un vrai classeur ; deux flèches flottantes
+restent aussi sur les côtés, et les touches ← → du clavier font le même
+travail. Ce n'est pas le classeur qui bouge mais **une feuille** : elle part
+presque de chant, pivote sur la reliure et retombe à plat, avec l'ombre qu'elle
+jette en tombant, pendant que la page d'en face se découvre. L'animation se
+désactive si le système demande moins de mouvement. Un bouton **Plein écran**
+donne tout l'écran au classeur.
+
+**Pochettes vides : opaque ou transparent** — deux façons de lire un trou.
+
+- **Opaque** — la carte manquante apparaît en noir, à sa place.
+- **Transparent** — on voit au travers, comme dans un vrai classeur.
+
+  Une pochette a **deux faces** : la page 1 et la page 2 sont les deux côtés
+  d'une même feuille, et deux cartes y tiennent dos à dos. En 3 × 3, la
+  pochette 1 de la page 1 *est* la pochette 3 de la page 2 — mêmes rangées,
+  colonnes inversées, puisqu'on la regarde par l'autre côté.
+
+  Le regard part donc du bon côté : depuis une page **impaire** on va vers les
+  pages suivantes, depuis une page **paire** vers les précédentes. À chaque
+  feuille traversée, les colonnes s'inversent une fois sur deux, et la face
+  alterne : une feuille, c'est le **dos** de la carte d'en face ; deux
+  feuilles, son **recto** ; trois, un dos à nouveau. On s'arrête à la première
+  pochette garnie ; si on sort du classeur sans rien trouver, la pochette
+  **reste noire**.
+
+  Exemple, page 1 pochette 1 : la carte 1 vous manque mais la carte 12 est
+  posée de l'autre côté de la feuille — vous voyez **le dos de la carte 12**.
+  Si la carte 12 manquait aussi, vous verriez **la carte 19** de la page 3, de
+  face et plus floue, parce que ce n'est plus la même feuille.
+
+  La profondeur se lit trois fois : l'image s'efface, se trouble, et des points
+  en haut à droite comptent les feuilles traversées. Le dos est dessiné (aucun
+  visuel venu d'ailleurs) ; pour utiliser le vôtre, déposez
+  `public/images/<série>/dos.webp`.
+
+- **Repères de place** — en transparent, une option assombrit les pochettes
+  vides et numérote leur place dans la page : la structure du classeur reste
+  lisible même quand on voit à travers.
+
+**Pages complètes et carte des pages** — une case à cocher marque chaque page
+dont toutes les pochettes sont garnies. Au-dessus du classeur, le décompte des
+pages **complètes**, **incomplètes** et **vides**, et une case par page avec sa
+jauge de remplissage : un clic y mène.
+
+**Sur téléphone et tablette** — toujours une seule page. Le classeur ouvert ne
+garde qu'une ligne au-dessus de lui (la page, *Réglages*, le plein écran) ;
+réglages, carte des pages et saut à la prochaine manquante s'ouvrent dans une
+feuille, sans cacher la page.
+
+**Doublons** — un module à part entière : toutes vos cartes détenues en
+plusieurs exemplaires, filtrables **par série** et **par nombre de
+duplication** (au moins 2 fois, 3 fois, 4 fois…, cumulatif), triables par
+exemplaires, valeur, série, numéro, nom ou date. Avec le total d'exemplaires
+concernés et la valeur de la sélection.
+
+**Voir une carte en vraies couleurs** — ailleurs, une carte manquante est
+volontairement désaturée pour repérer les trous d'un coup d'œil. Dans la fiche
+d'une carte, jamais : l'illustration s'affiche telle quelle, possédée ou non,
+et le bouton **Visuel plein écran** l'ouvre en grand avec quatre niveaux de
+zoom (clic sur la carte, ou touches `+` et `−`, `Échap` pour fermer).
+
+**Cartes non déclarées** — une carte qu'aucun import ne connaît se déclare à la
+main : créez une **série personnelle** (depuis *Mes séries*), puis ajoutez-y la
+carte avec son nom, son numéro, sa valeur, sa rareté et un visuel. La fenêtre
+d'ajout le propose aussi directement quand une référence reste introuvable.
+
+**Fonctionnalités** — la page `/fonctionnalites` liste tout ce que
+l'application sait faire, besoin par besoin. Si une fonctionnalité n'y figure
+pas, elle n'existe pas encore.
+
+**Cartes d'une série** — filtres *toutes / possédées / manquantes / doublons /
+favorites / étiquetées*, tri par numéro, date d'obtention, valeur, nom,
+exemplaires ou rareté, recherche sur le nom, le numéro ou l'illustrateur, plus
+des filtres avancés (liste de favoris, étiquette, rareté, plage de prix). Les
+cartes absentes de la collection s'affichent en silhouette grisée avec la
+mention **« Non possédée »**.
+
+Chaque vignette porte son état : une **pastille verte** (possédée), **dorée**
+(en double) ou **grise barrée** (non possédée) en haut à gauche, le **nombre
+d'exemplaires** en haut à droite, et pour les doublons le calcul de la valeur
+cumulée (`9 × 0,50 € = 4,50 €`). Une barre d'action donne accès au détail et
+permet d'ajouter ou de retirer un exemplaire sans quitter la grille.
+
+**Vérifier une carte** — le bouton *Vérifier*, dans une série comme dans la vue
+globale, ouvre une fenêtre où l'on saisit une référence (dans une série, le
+numéro seul suffit) et qui répond aussitôt **« Carte possédée »** ou **« Carte
+non possédée »**, avec le nombre d'exemplaires, la valeur unitaire et cumulée,
+la date de dernière obtention, les étiquettes et le visuel. On enchaîne les
+vérifications sans fermer la fenêtre, on revient d'un clic sur une carte déjà
+vérifiée, et on peut ajouter un exemplaire ou ouvrir la fiche complète.
+
+**Affichage** — le nombre de cartes par page se choisit (24, 48, 96, 150 ou
+300) et la densité bascule entre *confortable* et *compact* ; le choix de
+densité est mémorisé.
+
+**Ma collection** — la même mécanique, toutes séries confondues, pour parcourir
+ce que vous possédez hors du contexte d'une série.
+
+**Ajout de cartes** — une fenêtre qui ne se ferme pas entre deux saisies :
+
+- on tape une référence (`51/103`, `DLR-51`, `51` avec une série en contexte, ou
+  un nom de carte) et on valide avec Entrée ;
+- la carte rejoint la liste du lot **en tête**, marquée « Dernière », avec son
+  visuel, son numéro et ce que vous possédez déjà (« Déjà en collection ×2 »
+  ou « Nouvelle carte ») ;
+- une référence déjà saisie incrémente sa ligne, qui remonte elle aussi en
+  tête ;
+- la liste est défilante, limitée à **10 cartes** par lot — au-delà, le champ de
+  saisie laisse place à une invitation à valider ;
+- sur téléphone, la fenêtre prend tout l'écran : le champ reste collé en haut
+  au-dessus du clavier, la série et la date tiennent sur une ligne repliée, la
+  liste suit juste dessous, et les boutons + / − sont à la taille du pouce.
+
+Après validation, le lot passe en **révision** : on corrige une quantité, on
+remplace une carte par une autre référence, on retire une ligne. Le lot reste
+consultable et modifiable plus tard depuis **Historique des ajouts**, et peut
+être annulé en entier — les exemplaires correspondants sont alors repris.
+
+**Exemplaires** — une carte possédée en plusieurs exemplaires garde une date
+d'obtention par exemplaire, modifiable ou supprimable individuellement depuis la
+fiche de la carte.
+
+**Favoris et étiquettes** — autant de listes de favoris que souhaité (nom,
+icône, couleur) ; une carte peut appartenir à plusieurs listes. Les étiquettes
+sont libres. Les deux servent de filtres, dans une série comme dans la vue
+globale.
+
+### Les tableaux de bord
+
+Le tableau de bord se décline en trois périmètres, avec le même contenu et le
+même vocabulaire : **toute la collection**, **une série** (onglet *Tableau de
+bord* sur sa page), **une liste de favoris**. Un sélecteur en haut de l'écran
+passe de l'un à l'autre.
+
+Chacun montre :
+
+- le total de cartes différentes, d'exemplaires, de cartes en un seul
+  exemplaire, de cartes en double, et de **cartes manquantes** ;
+- les **exemplaires en trop** — ceux au-delà du premier : une carte détenue
+  3 fois en donne 2, et ce sont ceux dont on peut se séparer ;
+- les **pièces maîtresses** : la plus chère, la plus répétée, la plus rare
+  (la rareté la moins représentée au catalogue, pas la plus chère), la dernière
+  arrivée, et la plus chère qui vous manque encore ;
+- la répartition **par nombre d'exemplaires** et **par rareté** ;
+- les **acquisitions dans le temps** ;
+- vos **listes de favoris** et vos **étiquettes**, chiffrées.
+
+Les graphiques sont en SVG écrit à la main — aucune librairie, aucun lien
+externe. Une seule teinte par graphique, parce que toutes ces mesures sont des
+grandeurs et pas des identités, et chaque barre porte sa valeur écrite pour que
+rien ne se lise à la couleur seule.
+
+### L'inventaire
+
+L'onglet **Inventaire** ne sert pas à afficher des chiffres de plus : il sert à
+vérifier que l'application dit bien ce que contiennent vos classeurs et vos
+boîtes.
+
+Deux mesures le structurent. Une série faite `R` fois range, pour chaque carte,
+`min(quantité, R)` exemplaires : ce sont les cartes **en classeur**. Tout le
+reste — `max(0, quantité − R)` — ce sont les **supplémentaires**, les doubles
+qui dorment à côté, ceux qu'on échange ou qu'on vend. Les deux s'additionnent
+toujours au nombre d'exemplaires détenus.
+
+- **Synthèse** — exemplaires, cartes différentes, en classeur, supplémentaires,
+  remplissage des classeurs, valeur, et ce qui est sorti de la collection.
+- **Par série** — une ligne par série : possédée ou non, connue (importée) ou
+  personnelle, suivie ou non, avec catalogue, cartes différentes, exemplaires,
+  classeur, supplémentaires, manquantes et valeur.
+- **Cartes** — la même collection vue par portée : tout, en classeur,
+  supplémentaires, en un seul exemplaire, en double ou plus ; filtrable par
+  série, par liste de favoris, par étiquette.
+- **Pointage** — le cœur du module (voir ci-dessous).
+- **Anomalies** — cartes perdues, écarts non tranchés, quantités incohérentes
+  avec les exemplaires datés, valeurs désynchronisées, cartes sans prix, séries
+  que vos doubles permettraient de refaire.
+
+### Le pointage
+
+On choisit une portée — le classeur, les supplémentaires, ou tout — et une
+série. L'application fige alors ce qu'elle croit détenir, carte par carte. Vous
+comptez vos vraies cartes et saisissez ce que vous avez en main ; un bouton
+confirme d'un coup toutes les lignes restantes comme conformes.
+
+À la clôture, deux voies :
+
+- **aligner la collection** sur ce qui a été compté. Les exemplaires manquants
+  sortent comme **pertes** — tracées dans les mouvements, et annulables ;
+- **laisser les écarts ouverts**, pour chercher la carte avant de trancher. Ils
+  remontent alors dans les anomalies.
+
+Un pointage peut aussi être abandonné : rien n'est modifié.
+
+### Échanger, donner, vendre
+
+Depuis la fiche d'une carte, **Céder cette carte** ouvre quatre opérations :
+
+| Opération | Ce qu'elle fait |
+|---|---|
+| **Échange** | une carte part, une autre arrive — les deux d'un coup |
+| **Don** | la carte quitte la collection sans contrepartie |
+| **Vente** | avec un prix facultatif, **10 centimes par défaut** |
+| **Perte** | carte égarée, abîmée, introuvable |
+
+Les champs *avec qui*, *où* et *commentaire* sont facultatifs ; la date et
+l'heure sont enregistrées seules. Un récapitulatif complet s'affiche avant
+écriture — rien n'est enregistré avant. Chaque mouvement reste **annulable**
+depuis la page *Échanges* : la collection revient exactement à son état d'avant.
+
+Les exemplaires cédés sont les **plus récents** : le premier exemplaire obtenu
+garnit le classeur, on se sépare des doubles.
+
+### La valeur d'une carte
+
+Le prix relevé à la source n'est pas la valeur affichée. Partout dans
+l'application, la valeur retenue est :
+
+```
+pc = p + (6 × p) / 10        soit le prix source + 60 %
+```
+
+Le prix source reste conservé (`basePriceEur`) et s'affiche sur la fiche d'une
+carte, sous la valeur retenue. Toutes les valorisations — carte, série, niveau,
+lot, doublons, inventaire — utilisent la valeur retenue. L'export d'une série
+rend le **prix source**, pour qu'un aller-retour n'applique jamais la
+majoration deux fois.
+
+---
+
+## Apparence et modèles d'affichage
+
+Tout ce qui se voit — couleurs, polices, rayons, ombres, animations — et la
+disposition selon l'appareil sont regroupés dans un **modèle d'affichage**,
+séparé des écrans, dans `client/src/templates/` :
+
+- **Studio** (par défaut) — sobre et très contrasté : ardoise nocturne, or
+  réservé à l'action et à la sélection, données en bleu ;
+- **Atelier** — papier chaud, sarcelle, angles nets, mouvements discrets.
+
+Le choix se fait dans **Apparence** (icône palette, en bas de la barre
+latérale, du rail, ou dans la feuille « Plus » du téléphone), avec le thème
+sombre ou clair. Selon l'écran, la navigation devient une **barre latérale**
+(ordinateur), un **rail** d'icônes (tablette) ou des **onglets** (téléphone),
+et les fenêtres sont centrées, en feuille ou en plein écran.
+
+Pour créer votre propre design, dupliquez un modèle : la marche à suivre est
+dans `client/src/templates/README.md`, et
+`node client/src/templates/check-contrast.mjs <modèle>` vérifie les contrastes.
+
+## Sauvegarder et recharger ma collection
+
+Les séries s'importent et s'exportent déjà (JSON + visuels). **Ce que vous
+possédez** se sauvegarde séparément, dans son propre fichier.
+
+### Depuis l'application
+
+*Importer / sauvegarder* → onglet **Mes cartes possédées** :
+
+- **Saisie rapide** — une référence par ligne, la quantité en option. Aucune
+  limite de 10 ici : c'est fait pour charger toute une collection d'un coup.
+
+  ```
+  1 x5          ← 5 exemplaires de la carte 001
+  005 x8
+  7 x3
+  011/103 x9    ← référence complète, la série est explicite
+  20
+  DLR-24
+  ```
+
+  Une **série par défaut** se choisit pour les références sans numéro de série.
+  Deux comportements : *ajouter aux exemplaires existants* (par défaut) ou
+  *fixer la quantité exacte*. Les références introuvables sont listées sans
+  bloquer le reste, et l'ensemble forme **un lot annulable** depuis
+  l'historique.
+
+- **Télécharger ma collection** — un JSON qui contient vos exemplaires avec
+  leurs dates, vos étiquettes, vos listes de favoris et les séries suivies.
+- **Recharger depuis un fichier** — au choix, fusionner avec l'existant ou
+  remplacer la collection.
+
+### Sauvegardes automatiques
+
+À chaque démarrage, l'application écrit une copie de la collection dans
+`backups/` (au plus une toutes les 6 heures, les 40 dernières conservées).
+Ce dossier reste local et n'est pas versionné.
+
+```bash
+npm run backup                                   # sauvegarde immédiate
+npm run backups                                  # liste les sauvegardes
+npm run restore -- backups/collection-….json     # recharge (fusionne)
+npm run restore -- backups/collection-….json --replace   # repart de cette sauvegarde
+```
+
+### Format exigé
+
+Un fichier de cartes possédées **doit se déclarer** : sans la ligne
+`"format": "pokedex-collection/1"`, il est refusé. C'est ce qui empêche un
+export de série — même extension, structure différente — d'écraser votre
+collection par erreur.
+
+Le contrôle a lieu **avant toute écriture** : un fichier non conforme est
+rejeté en entier, avec le détail de chaque problème (`cards[3] (051/103) :
+« quantity » doit être un entier`), et la collection reste intacte. Le modèle
+se télécharge depuis l'application, bouton **Modèle de fichier**.
+
+| Clé | Obligatoire | Règle |
+| --- | --- | --- |
+| `format` | oui | `pokedex-collection/1` |
+| `cards` | oui | tableau, 50 000 entrées au plus |
+| `cards[].ref` | oui¹ | `001/103`, `51/103`, `DLR-51` |
+| `cards[].number` + `setNumber` | ¹ | acceptés à la place de `ref` |
+| `cards[].quantity` | non | entier de 1 à 999 ; absent vaut 1 |
+| `cards[].acquiredAt` | non | tableau de dates (`2026-12-13` ou ISO) ; une par exemplaire |
+| `cards[].tags` | non | tableau de textes |
+| `cards[].favorites` | non | noms de listes ; celles qui manquent sont créées |
+| `cards[].note` | non | texte libre |
+| `favorites`, `series` | non | tableaux ; `series[].tracked` rétablit le suivi |
+
+¹ `ref`, ou le couple `number` + `setNumber`.
+
+Deux tolérances, signalées par un avertissement sans bloquer l'import : une
+référence citée plusieurs fois voit ses quantités additionnées, et les dates
+en trop par rapport à la quantité sont ignorées. Les références introuvables
+dans les séries importées sont listées à la fin, le reste est chargé.
+
+```jsonc
+{
+  "format": "pokedex-collection/1",
+  "favorites": [{ "name": "Pépites", "emoji": "✨", "color": "#f5b301" }],
+  "series":    [{ "setNumber": "103", "name": "Règne Delta", "tracked": true }],
+  "cards": [
+    {
+      "ref": "001/103",            // référence lisible, pas un identifiant de base
+      "quantity": 5,
+      "acquiredAt": ["2026-12-13T10:00:00.000Z", "…"],  // une date par exemplaire
+      "tags": ["échange"],
+      "favorites": ["Pépites"]
+    }
+  ]
+}
+```
+
+Un fichier réduit à
+`{ "format": "pokedex-collection/1", "cards": [{ "ref": "001/103" }] }` est
+accepté : hors `format` et `cards`, tout est facultatif.
+
+---
+
+## Importer une série
+
+Une série s'importe depuis l'interface (**Importer une série**) ou en déposant
+un fichier dans `data/` puis en lançant `npm run seed`.
+
+Le format est volontairement simple : deux clés, `series` et `cards`.
+
+```jsonc
+{
+  "formatVersion": 1,
+  "series": {
+    "setNumber": "103",            // requis — identifiant court, repris dans « 51/103 »
+    "code": "DLR",
+    "name": "Règne Delta",         // requis
+    "language": "FR",              // FR par défaut
+    "printedTotal": 103,
+    "releaseDate": "2026-01-31",
+    "priceSource": "Cardmarket",
+    "pricesUpdatedAt": "2026-12-12T21:27:40.823Z",
+    "source": "https://www.pokecardex.com",
+    "logo": { "base64": "data:image/png;base64,…" }   // facultatif
+  },
+  "cards": [
+    {
+      "index": 1,                  // déduit de « number » si absent
+      "number": "001/103",
+      "name": "Scarhino",          // requis
+      "rarity": "Commune",
+      "illustrator": "Satoshi Ito",
+      "priceEur": 0.03,
+      "currency": "EUR",
+      "versions": ["Standard", "Reverse"],
+
+      // Visuel : une seule de ces clés suffit
+      "image": "images/103/001.webp",        // fichier déjà présent sur le disque
+      "imageFile": "001.webp",               // nom du fichier dans le ZIP
+      "imageBase64": "data:image/webp;base64,…",  // visuel embarqué
+      "remoteImage": "https://…",            // secours si rien en local
+
+      "sourceUrl": "https://www.pokecardex.com/carte/26642",
+      "sourceId": 26642
+    }
+  ]
+}
+```
+
+Les alias français sont acceptés : `nom`, `numero`, `rarete`, `valeur`,
+`illustrateur`, `cartes`, `serie`.
+
+**Les visuels** arrivent de trois manières, au choix :
+
+- un **ZIP** déposé à côté du JSON : chaque fichier est associé par
+  `imageFile`, ou à défaut par son numéro (`001.webp`, `1.jpg`, `001-103.png`) ;
+- en **base64** dans le JSON (`imageBase64`) — pratique pour un fichier unique
+  et autonome ;
+- déjà présents dans `public/images/<setNumber>/`, référencés par `image`.
+
+Ils sont écrits dans `public/images/<setNumber>/` et servis par l'application.
+
+**Réimporter** la même série (même `setNumber` et même langue) met à jour les
+prix et les visuels sans toucher à votre collection ; le mode *Remplacer*
+réécrit en plus la liste des cartes.
+
+**Exporter** une série (bouton sur sa page, ou
+`/api/series/:id/export?images=base64`) produit un JSON au même format : c'est
+le gabarit le plus sûr pour en fabriquer une nouvelle.
+
+---
+
+## La série fournie — Règne Delta (103)
+
+`data/serie-103.json` contient les **141 cartes** de la série, relevées sur
+[PokéCardex](https://www.pokecardex.com) (fiches 26642 à 26782) : numéro
+(`001/103` → `141/103`), nom, rareté, illustrateur, versions et **prix moyen
+Cardmarket en euros**. Les 141 visuels sont dans `public/images/103/`.
+
+Pour rafraîchir les prix :
+
+```bash
+npm run scrape -- --from 26642 --to 26782 --set 103
+npm run seed          # réimporte, met à jour prix et instantanés
+```
+
+Le script ne lit que les données publiques de chaque fiche, avec une pause de
+350 ms entre deux requêtes ; les visuels déjà téléchargés ne sont pas repris.
+
+---
+
+## Organisation du projet
+
+```
+server/src/
+  index.js          serveur Express : API, visuels, front compilé
+  db.js             connexion MongoDB et index
+  lib.js            utilitaires partagés, compteurs par série
+  query.js          construction des filtres et des tris
+  import.js         import d'une série (JSON, ZIP, base64)
+  cache.js          cache court des agrégats du tableau de bord
+  routes/           series · collection · favorites · stats
+client/src/
+  pages/            tableau de bord, séries, collection, favoris, historique, import
+  components/       fenêtre d'ajout, grille, fiche carte, filtres, briques d'interface
+  hooks.js, api.js  accès à l'API et état des requêtes (URL + React Query)
+scripts/
+  launch.mjs        lanceur unique (npm start)
+  seed.mjs          import des JSON de data/
+  scrape.mjs        récupération depuis PokéCardex
+data/               séries au format d'import
+public/images/<set>/  visuels des cartes
+```
+
+### Modèle de données
+
+| Collection | Rôle |
+| --- | --- |
+| `series` | une série + ses compteurs (exemplaires, cartes différentes, uniques, en double, manquantes, valeur, niveaux) + vos réglages : surnom, nombre de fois, noms des niveaux, format de classeur |
+| `cards` | le catalogue : une ligne par carte de chaque série |
+| `items` | votre collection : une ligne par carte possédée, avec ses exemplaires, étiquettes et favoris |
+| `favorites` | les listes de favoris |
+| `batches` | les lots d'ajout, pour relire et corriger après coup |
+| `movements` | échanges, dons, ventes et pertes — avec un instantané des cartes, pour rester lisibles même si une carte disparaît du catalogue |
+| `inventories` | les pointages : ce que l'application croyait détenir, ce qui a été compté, ce qui a été décidé |
+
+Deux choix structurent les performances :
+
+- chaque ligne de `items` **embarque un instantané de la carte** (nom, numéro,
+  prix, visuel, série) : la vue globale filtre et trie sur des champs indexés,
+  sans jointure ;
+- chaque série **porte ses propres compteurs**, recalculés à chaque écriture :
+  la liste des séries et le tableau de bord ne parcourent jamais les cartes.
+
+Les **niveaux** ne sont stockés nulle part : ils se déduisent de l'histogramme
+des quantités, calculé en même temps que les compteurs. C'est ce qui permet
+d'ajouter la notion de « faire une série plusieurs fois » sans toucher une
+seule ligne de collection — et une invariante que les tests vérifient :
+
+```
+somme des cartes garnies de tous les niveaux = exemplaires au total
+```
+
+De la même façon, l'inventaire ne stocke pas « en classeur » et
+« supplémentaires » : les deux se déduisent des niveaux déjà calculés, puisque
+`Σ levels[n].owned` pour `n ≤ R` vaut exactement `Σ min(quantité, R)`. D'où une
+seconde invariante vérifiée par les tests :
+
+```
+exemplaires au total = rangés en classeur + supplémentaires
+```
+
+La **valeur retenue** (`priceEur`) est stockée en base, le prix source
+(`basePriceEur`) à côté : aucune requête n'a de multiplication à faire, et la
+majoration ne peut pas s'appliquer deux fois.
+
+### Tenue en charge
+
+Mesuré sur un jeu synthétique de **5 000 séries, 750 000 cartes et 390 000
+cartes possédées** (médiane sur 5 appels) :
+
+| Requête | Temps |
+| --- | --- |
+| Liste des séries (toutes pages, tous tris) | 9 – 17 ms |
+| Cartes d'une série (tous filtres et tris) | 22 – 29 ms |
+| Collection globale, tri par date / valeur / nom | 4 – 8 ms |
+| Collection globale, page 500 | 59 ms |
+| Filtre doublons · étiquette · plage de prix | 5 – 10 ms |
+| Recherche par nom | 10 ms |
+| Tableau de bord, favoris, étiquettes | 1 – 13 ms |
+| Ajout d'un lot de 3 cartes | 33 ms |
+
+Toutes les listes sont paginées, et la pagination reste stable : chaque tri
+s'appuie sur un index composé terminé par `_id`.

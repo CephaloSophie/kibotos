@@ -1,0 +1,30 @@
+{
+  "name": "pokedex-collection",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Gestionnaire personnel de collection de cartes Pokémon (Node + MongoDB + React)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/launch.mjs",
+    "server": "node server/src/index.js",
+    "dev": "node scripts/launch.mjs --dev",
+    "build": "npm --prefix client run build",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "seed": "node scripts/seed.mjs",
+    "scrape": "node scripts/scrape.mjs",
+    "postinstall": "npm --prefix client install --no-audit --no-fund",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/backup.mjs --restore",
+    "backups": "node scripts/backup.mjs --list"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0",
+    "multer": "^2.5.0"
+  }
+}

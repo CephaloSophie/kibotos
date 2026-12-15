@@ -1,0 +1,262 @@
+/*
+ * Atelier — second modèle, dupliqué de Studio (voir README, « Dupliquer un
+ * modèle »).
+ *
+ * Papier chaud et encre graphite, sarcelle pour l'action, encre bleue pour
+ * les données. Angles nets, pas de halo, pas de flou : un rendu d'imprimé.
+ * Mouvements plus brefs, en fondu ; la feuille de classeur glisse à plat.
+ *
+ * Organisation :
+ *   [data-template="atelier"]                     clair + tout ce qui ne dépend pas du thème
+ *   [data-template="atelier"].dark                sombre : couleurs, ombres, voile
+ *   [data-template="atelier"][data-density="…"]   marges de page selon la densité
+ */
+
+[data-template="atelier"] {
+  /* -------------------------------------------------------- typographie */
+  /* Inter partout : les titres se distinguent par la graisse, pas par la police. */
+  --tpl-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tpl-font-display: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --tpl-font-features: 'cv05', 'cv11', 'ss01';
+  --tpl-heading-weight: 650;
+  --tpl-heading-tracking: -0.022em;
+
+  --font-sans: var(--tpl-font-sans);
+  --font-display: var(--tpl-font-display);
+
+  /* -------------------------------------------------------------- rayons */
+  --tpl-radius-control: 0.3125rem;
+  --tpl-radius-card: 0.375rem;
+  --tpl-radius-panel: 0.375rem;
+  --tpl-radius-dialog: 0.5rem;
+  --tpl-radius-sheet: 0.5rem;
+  --tpl-binder-radius: 0.625rem;
+
+  --radius-md: 0.1875rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: var(--tpl-radius-control);
+  --radius-2xl: var(--tpl-radius-panel);
+  --radius-3xl: var(--tpl-radius-dialog);
+
+  /* ------------------------------------------------------------ gabarits */
+  --tpl-sidebar-width: 15rem;
+  --tpl-rail-width: 5rem;
+  --tpl-header-height: 3.25rem;
+  --tpl-header-height-landscape: 2.75rem;
+  --tpl-tabbar-height: 3.75rem;
+  --tpl-tabbar-height-landscape: 3rem;
+  --tpl-touch-target: 2.75rem;
+  --tpl-page-max: 90rem;
+  --tpl-dialog-margin: 2rem;
+  --tpl-dialog-max-height: 90dvh;
+  --tpl-dialog-width-sm: 28rem;
+  --tpl-dialog-width-md: 42rem;
+  --tpl-dialog-width-lg: 56rem;
+  --tpl-dialog-width-xl: 72rem;
+  --tpl-sheet-top-gap: 3rem;
+  --tpl-nav-blur: 0px;
+
+  --tpl-page-pad-x: 2.5rem;
+  --tpl-page-pad-top: 2.25rem;
+  --tpl-page-pad-bottom: 3rem;
+  --tpl-section-gap: 1.75rem;
+
+  /* ----------------------------------------------------------- mouvement */
+  --tpl-ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --tpl-ease-in: cubic-bezier(0.42, 0, 1, 1);
+  --tpl-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out-soft: var(--tpl-ease-out);
+  --tpl-dur-fast: 100ms;
+  --tpl-dur-base: 160ms;
+
+  --tpl-page-duration: 180ms;
+  --tpl-page-distance: 0px;
+  --tpl-page-ease: var(--tpl-ease-standard);
+
+  --tpl-dialog-duration: 200ms;
+  --tpl-dialog-distance: 6px;
+  --tpl-dialog-scale: 1;
+
+  --tpl-sheet-duration: 260ms;
+  --tpl-sheet-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --tpl-scrim-duration: 160ms;
+  --tpl-exit-duration: 140ms;
+
+  --tpl-leaf-duration: 320ms;
+  --tpl-leaf-ease: var(--tpl-ease-standard);
+  --tpl-leaf-angle: 80deg;
+  --tpl-leaf-perspective: 2000px;
+  --tpl-leaf-slide-distance: 1.5rem;
+  --tpl-leaf-reveal-duration: 260ms;
+  --tpl-leaf-reveal-delay: 60ms;
+  --tpl-leaf-reveal-ease: var(--tpl-ease-standard);
+
+  /* -------------------------------------------------- couleurs — clair */
+  color-scheme: light;
+  --tpl-theme-color: #f4f2ec;
+
+  --surface-0: #f4f2ec;
+  --surface-1: #fffefa;
+  --surface-2: #f0ede5;
+  --surface-3: #e6e1d6;
+  --line: #dfd9cc;
+  --line-strong: #857e70;
+  --text-1: #1b1915;
+  --text-2: #4a453b;
+  --text-3: #605a4e;
+  --accent: #0f766e;
+  --accent-soft: rgb(22 173 155 / 0.16);
+
+  --c-accent: #0b625b;
+  --c-aqua: #0e6a85;
+  --c-mint: #2f6a33;
+  --c-rose: #b42318;
+  --c-violet: #6941c6;
+
+  /* Encre bleue : même règle que Studio, une teinte, plus = plus foncé. */
+  --viz-1: #737bb2;
+  --viz-2: #5f67a3;
+  --viz-3: #4a5190;
+  --viz-4: #373d78;
+  --viz-5: #262a5c;
+  --viz-track: #ebe7de;
+  --viz-grid: #dfd9cc;
+
+  --tpl-selected-bg: rgb(22 173 155 / 0.12);
+  --tpl-selected-fg: var(--c-accent);
+  --tpl-selected-border: #138a7f;
+
+  /* Aplat : pas de dégradé, pas de lueur. */
+  --tpl-primary-bg: #20b3a0;
+  --tpl-primary-fg: #12110e;
+  --tpl-primary-shadow: 0 0 0 1px rgb(15 118 110 / 0.35);
+
+  --tpl-text-gradient: linear-gradient(100deg, #0f766e, #0b625b 50%, #4a5190);
+
+  --shadow-card: 0 1px 0 rgb(27 25 21 / 0.06);
+  --tpl-shadow-lift: 0 1px 2px rgb(27 25 21 / 0.1), 0 6px 18px -10px rgb(27 25 21 / 0.3);
+  --tpl-shadow-dialog: 0 18px 48px -18px rgb(27 25 21 / 0.35);
+  --glass: rgb(255 254 250 / 0.97);
+  --tpl-nav-bg: #fffefa;
+
+  --tpl-scrim-color: #12110e;
+  --tpl-scrim-opacity: 0.4;
+  --tpl-scrim-blur: 0px;
+
+  --tpl-backdrop: none;
+
+  --tpl-binder-shell: linear-gradient(145deg, #2e2a24, #1d1a16);
+  --tpl-binder-cover: linear-gradient(135deg, #3a3128, #221d17);
+  --tpl-leaf-shade: rgb(0 0 0 / 0.6);
+
+  /* -------------------------------------------- palette Tailwind (classes)
+     La famille « volt » est l'accent de l'application : ici, de la sarcelle. */
+  --color-ink-950: #12110e;
+  --color-ink-900: #1a1916;
+  --color-ink-850: #211f1c;
+  --color-ink-800: #2a2824;
+  --color-ink-700: #35322c;
+  --color-ink-600: #4a463e;
+  --color-ink-500: #6b665b;
+
+  --color-volt-50: #f0fdfa;
+  --color-volt-200: #99f6e4;
+  --color-volt-300: #6ee7d4;
+  --color-volt-400: #2cc9b4;
+  --color-volt-500: #16ad9b;
+  --color-volt-600: #11998a;
+
+  --color-aqua-300: #a5dcea;
+  --color-aqua-400: #4fb3cf;
+  --color-aqua-500: #0e6a85;
+  --color-aqua-600: #0b566c;
+
+  --color-mint-400: #6fbf73;
+  --color-mint-500: #2f6a33;
+  --color-rose-ko: #d92d20;
+  --color-rose-500: #d92d20;
+  --color-violet-500: #7a5af8;
+
+  /* Pont de compatibilité (voir Studio). */
+  --color-slate-100: var(--text-1);
+  --color-slate-200: var(--text-1);
+  --color-slate-300: var(--text-2);
+  --color-slate-400: var(--text-2);
+  --color-slate-500: var(--text-3);
+  --color-slate-600: var(--text-3);
+  --color-slate-900: var(--surface-2);
+  --color-amber-200: var(--c-accent);
+  --color-amber-300: var(--c-accent);
+  --color-amber-400: var(--accent);
+  --color-emerald-300: var(--c-mint);
+  --color-emerald-400: var(--c-mint);
+  --color-emerald-500: var(--c-mint);
+  --color-rose-300: var(--c-rose);
+  --color-rose-400: var(--c-rose);
+}
+
+/* ================================================================ sombre */
+
+[data-template="atelier"].dark {
+  color-scheme: dark;
+  --tpl-theme-color: #11100e;
+
+  --surface-0: #11100e;
+  --surface-1: #1a1916;
+  --surface-2: #211f1c;
+  --surface-3: #2a2824;
+  --line: #35322c;
+  --line-strong: #7d7669;
+  --text-1: #f4f1ea;
+  --text-2: #c9c3b6;
+  --text-3: #a29b8e;
+  --accent: #2dd4bf;
+  --accent-soft: rgb(45 212 191 / 0.14);
+
+  --c-accent: #5eead4;
+  --c-aqua: #67c7e0;
+  --c-mint: #8fd18f;
+  --c-rose: #f9837a;
+  --c-violet: #b9a6f7;
+
+  --viz-1: #6870a8;
+  --viz-2: #8790c4;
+  --viz-3: #a6addb;
+  --viz-4: #c4c9ec;
+  --viz-5: #e0e3f8;
+  --viz-track: #2a2824;
+  --viz-grid: #35322c;
+
+  --tpl-selected-bg: rgb(45 212 191 / 0.12);
+  --tpl-selected-fg: var(--c-accent);
+  --tpl-selected-border: #1f8f82;
+
+  --tpl-primary-shadow: 0 0 0 1px rgb(94 234 212 / 0.25);
+  --tpl-text-gradient: linear-gradient(100deg, #99f6e4, #5eead4 50%, #a6addb);
+
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.35);
+  --tpl-shadow-lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --tpl-shadow-dialog: 0 24px 60px -20px rgb(0 0 0 / 0.75);
+  --glass: rgb(26 25 22 / 0.97);
+  --tpl-nav-bg: #1a1916;
+
+  --tpl-scrim-color: #000000;
+  --tpl-scrim-opacity: 0.62;
+}
+
+/* ============================================================== densités */
+
+[data-template="atelier"][data-density="regular"] {
+  --tpl-page-pad-x: 1.75rem;
+  --tpl-page-pad-top: 1.75rem;
+  --tpl-page-pad-bottom: 2.5rem;
+  --tpl-section-gap: 1.5rem;
+}
+
+[data-template="atelier"][data-density="compact"] {
+  --tpl-page-pad-x: 1rem;
+  --tpl-page-pad-top: 1.25rem;
+  --tpl-page-pad-bottom: 2rem;
+  --tpl-section-gap: 1.125rem;
+}

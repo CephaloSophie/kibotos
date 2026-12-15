@@ -1,0 +1,294 @@
+/*
+ * Studio — le modèle par défaut.
+ *
+ * L'identité de l'application, resserrée : ardoise nocturne bleutée, or pour
+ * l'action et la sélection seulement, données en bleu. Contraste mesuré
+ * (check-contrast.mjs) : tout texte ≥ 4,5:1, tout bord de contrôle et tout
+ * indicateur d'état ≥ 3:1, dans les deux thèmes.
+ *
+ * Organisation :
+ *   [data-template="studio"]                     clair + tout ce qui ne dépend pas du thème
+ *   [data-template="studio"].dark                sombre : couleurs, ombres, voile
+ *   [data-template="studio"][data-density="…"]   marges de page selon la densité
+ *
+ * Les gabarits et le mouvement ne se déclarent QUE dans le premier bloc.
+ */
+
+[data-template="studio"] {
+  /* -------------------------------------------------------- typographie */
+  --tpl-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tpl-font-display: 'Outfit Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --tpl-font-features: 'cv05', 'ss03';
+  --tpl-heading-weight: 600;
+  --tpl-heading-tracking: -0.015em;
+
+  /* Tailwind lit ses polices par variable : font-sans, font-display suivent. */
+  --font-sans: var(--tpl-font-sans);
+  --font-display: var(--tpl-font-display);
+
+  /* -------------------------------------------------------------- rayons */
+  --tpl-radius-control: 0.625rem;   /* boutons, champs */
+  --tpl-radius-card: 0.875rem;      /* vignettes de carte */
+  --tpl-radius-panel: 0.875rem;     /* panneaux, sections */
+  --tpl-radius-dialog: 1.25rem;     /* fenêtre centrée */
+  --tpl-radius-sheet: 1.25rem;      /* coins hauts de la feuille */
+  --tpl-binder-radius: 1.5rem;      /* coque du classeur */
+
+  /* L'échelle de Tailwind (rounded-lg, -xl, -2xl, -3xl) suit le modèle : tous
+     les écrans existants changent de rayon sans toucher une classe. */
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: var(--tpl-radius-control);
+  --radius-2xl: var(--tpl-radius-panel);
+  --radius-3xl: var(--tpl-radius-dialog);
+
+  /* ------------------------------------------------------------ gabarits */
+  --tpl-sidebar-width: 16rem;
+  --tpl-rail-width: 5.5rem;
+  --tpl-header-height: 3.5rem;
+  --tpl-header-height-landscape: 3rem;
+  --tpl-tabbar-height: 4rem;
+  --tpl-tabbar-height-landscape: 3.25rem;
+  --tpl-touch-target: 2.75rem;
+  --tpl-page-max: 100rem;
+  --tpl-dialog-margin: 1.5rem;
+  --tpl-dialog-max-height: 94dvh;
+  --tpl-dialog-width-sm: 28rem;
+  --tpl-dialog-width-md: 42rem;
+  --tpl-dialog-width-lg: 56rem;
+  --tpl-dialog-width-xl: 72rem;
+  --tpl-sheet-top-gap: 2.5rem;
+  --tpl-nav-blur: 16px;
+
+  /* Densité « comfortable » par défaut ; les autres plus bas. */
+  --tpl-page-pad-x: 2rem;
+  --tpl-page-pad-top: 2rem;
+  --tpl-page-pad-bottom: 3rem;
+  --tpl-section-gap: 1.5rem;
+
+  /* ----------------------------------------------------------- mouvement */
+  --tpl-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --tpl-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --tpl-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-soft: var(--tpl-ease-out);   /* lu par anim-rise, anim-pop… */
+  --tpl-dur-fast: 120ms;
+  --tpl-dur-base: 200ms;
+
+  --tpl-page-duration: 240ms;
+  --tpl-page-distance: 6px;
+  --tpl-page-ease: var(--tpl-ease-out);
+
+  --tpl-dialog-duration: 220ms;
+  --tpl-dialog-distance: 8px;
+  --tpl-dialog-scale: 0.97;
+
+  /* Courbe des feuilles iOS : départ franc, arrivée très amortie. */
+  --tpl-sheet-duration: 340ms;
+  --tpl-sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --tpl-scrim-duration: 200ms;
+  --tpl-exit-duration: 160ms;
+
+  --tpl-leaf-duration: 560ms;
+  --tpl-leaf-ease: cubic-bezier(0.26, 0.72, 0.22, 1);
+  --tpl-leaf-angle: 94deg;
+  --tpl-leaf-perspective: 2600px;
+  --tpl-leaf-slide-distance: 2.5rem;
+  --tpl-leaf-reveal-duration: 420ms;
+  --tpl-leaf-reveal-delay: 120ms;
+  --tpl-leaf-reveal-ease: cubic-bezier(0.3, 0.8, 0.35, 1);
+
+  /* -------------------------------------------------- couleurs — clair */
+  color-scheme: light;
+  --tpl-theme-color: #f4f6fa;
+
+  --surface-0: #f4f6fa;
+  --surface-1: #ffffff;
+  --surface-2: #f1f3f8;
+  --surface-3: #e6e9f0;
+  /* --line est décoratif (séparateurs) ; --line-strong borde les contrôles
+     et tient 3:1 sur toutes les surfaces. */
+  --line: #dde1e9;
+  --line-strong: #7c859a;
+  --text-1: #10172a;
+  --text-2: #424b62;
+  --text-3: #5d667d;
+  --accent: #b45309;
+  --accent-soft: rgb(245 166 35 / 0.16);
+
+  /* Accents de texte, assombris pour tenir 4,5:1 sur leurs propres teintes. */
+  --c-accent: #9c4507;
+  --c-aqua: #0369a1;
+  --c-mint: #036b4e;
+  --c-rose: #be123c;
+  --c-violet: #6d28d9;
+
+  /* Graphiques : un seul bleu, du plus clair (moins) au plus foncé (plus).
+     Le bleu sépare la donnée de l'action (l'or) ; chaque pas tient 3:1 sur
+     la surface et sur la piste. */
+  --viz-1: #4a80e2;
+  --viz-2: #3567d6;
+  --viz-3: #2a50b8;
+  --viz-4: #22408f;
+  --viz-5: #1b3169;
+  --viz-track: #e9ecf2;
+  --viz-grid: #dde1e9;
+
+  /* État sélectionné (navigation, puces, bascules). */
+  --tpl-selected-bg: rgb(245 166 35 / 0.14);
+  --tpl-selected-fg: var(--c-accent);
+  --tpl-selected-border: #c2610c;
+
+  /* Bouton principal : or presque plat, l'arête dessinée par l'ombre. */
+  --tpl-primary-bg: linear-gradient(180deg, #fccb48 0%, #f4ae27 100%);
+  --tpl-primary-fg: #070a14;
+  --tpl-primary-shadow: 0 0 0 1px rgb(180 83 9 / 0.22), 0 1px 2px rgb(16 22 42 / 0.1), 0 4px 12px -6px rgb(180 83 9 / 0.35);
+
+  /* Mot mis en valeur dans un titre (« Tableau de bord »). */
+  --tpl-text-gradient: linear-gradient(100deg, #b45309, #9c4507 45%, #0369a1);
+
+  --shadow-card: 0 1px 2px rgb(16 22 42 / 0.05), 0 8px 24px -14px rgb(16 22 42 / 0.2);
+  --tpl-shadow-lift: 0 1px 2px rgb(16 22 42 / 0.08), 0 12px 32px -12px rgb(16 22 42 / 0.28);
+  --tpl-shadow-dialog: 0 0 0 1px rgb(16 22 42 / 0.04), 0 24px 64px -20px rgb(16 22 42 / 0.32);
+  --glass: rgb(255 255 255 / 0.86);
+  --tpl-nav-bg: rgb(255 255 255 / 0.82);
+
+  --tpl-scrim-color: #0b1020;
+  --tpl-scrim-opacity: 0.45;
+  --tpl-scrim-blur: 6px;
+
+  /* Halo derrière l'interface : à peine perceptible, il donne de la
+     profondeur sans colorer le texte. */
+  --tpl-backdrop:
+    radial-gradient(72rem 34rem at 12% -14%, rgb(53 103 214 / 0.06), transparent 62%),
+    radial-gradient(56rem 30rem at 96% -8%, rgb(245 166 35 / 0.06), transparent 58%);
+
+  /* Classeur : un objet physique, sombre dans les deux thèmes. */
+  --tpl-binder-shell: linear-gradient(145deg, rgb(24 28 46 / 0.96), rgb(12 15 28 / 0.98));
+  --tpl-binder-cover: linear-gradient(135deg, rgb(45 36 20 / 0.96), rgb(22 18 12 / 0.98));
+  --tpl-leaf-shade: rgb(0 0 0 / 0.82);
+
+  /* -------------------------------------------- palette Tailwind (classes)
+     bg-volt-400, text-ink-950… lisent ces variables. Les mêmes valeurs
+     servent aux deux thèmes. */
+  --color-ink-950: #070a14;
+  --color-ink-900: #0b1020;
+  --color-ink-850: #10162a;
+  --color-ink-800: #151c33;
+  --color-ink-700: #1e2744;
+  --color-ink-600: #2b3657;
+  --color-ink-500: #475074;
+
+  --color-volt-50: #fffbeb;
+  --color-volt-200: #fde68a;
+  --color-volt-300: #fcd04a;
+  --color-volt-400: #fbbf24;
+  --color-volt-500: #f6b631;
+  --color-volt-600: #eea623;
+
+  --color-aqua-300: #7dd3fc;
+  --color-aqua-400: #38bdf8;
+  /* Assez foncé pour porter un chiffre blanc (compteur de filtres) à 5,9:1. */
+  --color-aqua-500: #0369a1;
+  --color-aqua-600: #075985;
+
+  --color-mint-400: #34d399;
+  /* Idem pour la pastille « possédée » : blanc sur vert à 5,5:1. */
+  --color-mint-500: #047857;
+  --color-rose-ko: #e11d48;
+  --color-rose-500: #e11d48;
+  --color-violet-500: #7c3aed;
+
+  /* Pont de compatibilité. Inventaire et Échanges emploient encore les
+     couleurs par défaut de Tailwind (slate, amber, emerald, rose-300…),
+     pensées pour le seul thème sombre : illisibles en clair. On les rabat ici
+     sur les variables sémantiques, qui suivent le thème. À retirer quand ces
+     écrans liront --text-* et --c-* directement. */
+  --color-slate-100: var(--text-1);
+  --color-slate-200: var(--text-1);
+  --color-slate-300: var(--text-2);
+  --color-slate-400: var(--text-2);
+  --color-slate-500: var(--text-3);
+  --color-slate-600: var(--text-3);
+  --color-slate-900: var(--surface-2);
+  --color-amber-200: var(--c-accent);
+  --color-amber-300: var(--c-accent);
+  --color-amber-400: var(--accent);
+  --color-emerald-300: var(--c-mint);
+  --color-emerald-400: var(--c-mint);
+  --color-emerald-500: var(--c-mint);
+  --color-rose-300: var(--c-rose);
+  --color-rose-400: var(--c-rose);
+}
+
+/* ================================================================ sombre */
+
+[data-template="studio"].dark {
+  color-scheme: dark;
+  --tpl-theme-color: #070a14;
+
+  --surface-0: #070a14;
+  --surface-1: #0e1326;
+  --surface-2: #141a30;
+  --surface-3: #1b223a;
+  --line: #252d48;
+  --line-strong: #636d8d;
+  --text-1: #f0f3fa;
+  --text-2: #b4bcd2;
+  --text-3: #8a94af;
+  --accent: #fbbf24;
+  --accent-soft: rgb(251 191 36 / 0.14);
+
+  --c-accent: #fbbf24;
+  --c-aqua: #7dd3fc;
+  --c-mint: #34d399;
+  --c-rose: #fb7185;
+  --c-violet: #c4b5fd;
+
+  /* Sur fond sombre, « plus » se lit « plus de lumière » : l'échelle
+     s'inverse, sans changer de teinte. */
+  --viz-1: #3f6fd8;
+  --viz-2: #5a8af0;
+  --viz-3: #7ea6f7;
+  --viz-4: #a5c2fb;
+  --viz-5: #cbdcfd;
+  --viz-track: #1b223a;
+  --viz-grid: #252d48;
+
+  --tpl-selected-bg: rgb(251 191 36 / 0.12);
+  --tpl-selected-fg: var(--c-accent);
+  --tpl-selected-border: #a8801f;
+
+  --tpl-primary-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 18px -8px rgb(251 191 36 / 0.45);
+  --tpl-text-gradient: linear-gradient(100deg, #fde68a, #fbbf24 45%, #38bdf8);
+
+  /* Le liseré clair en haut détache la surface du fond sans l'éclairer. */
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.035), 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 34px -18px rgb(0 0 0 / 0.75);
+  --tpl-shadow-lift: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -12px rgb(0 0 0 / 0.55);
+  --tpl-shadow-dialog: 0 0 0 1px rgb(255 255 255 / 0.04), 0 32px 80px -24px rgb(0 0 0 / 0.8);
+  --glass: rgb(14 19 38 / 0.84);
+  --tpl-nav-bg: rgb(14 19 38 / 0.8);
+
+  --tpl-scrim-color: #04060d;
+  --tpl-scrim-opacity: 0.72;
+
+  --tpl-backdrop:
+    radial-gradient(72rem 34rem at 12% -14%, rgb(56 189 248 / 0.07), transparent 62%),
+    radial-gradient(56rem 30rem at 96% -8%, rgb(251 191 36 / 0.05), transparent 58%);
+}
+
+/* ============================================================== densités */
+
+[data-template="studio"][data-density="regular"] {
+  --tpl-page-pad-x: 1.5rem;
+  --tpl-page-pad-top: 1.5rem;
+  --tpl-page-pad-bottom: 2.5rem;
+  --tpl-section-gap: 1.25rem;
+}
+
+[data-template="studio"][data-density="compact"] {
+  --tpl-page-pad-x: 1rem;
+  --tpl-page-pad-top: 1.25rem;
+  --tpl-page-pad-bottom: 2rem;
+  --tpl-section-gap: 1rem;
+}
