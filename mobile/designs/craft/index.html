@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr" data-main="droite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b48a5a">
+<title>Kibôtos · Craft — l'atelier papier</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Icônes : papier découpé (forme pleine .p) + couture (points .s) + fil tendu (.f). -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Encre de tampon : bords qui bavent, encre qui manque par endroits. -->
+    <filter id="f-encre" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.3" xChannelSelector="R" yChannelSelector="G" result="bave"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".16 .5" numOctaves="3" seed="11" result="taches"/>
+      <feColorMatrix in="taches" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.05" result="masque"/>
+      <feComposite in="bave" in2="masque" operator="in"/>
+    </filter>
+    <!-- Bord déchiré du ruban adhésif. -->
+    <filter id="f-dechire" x="-4%" y="-20%" width="108%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="7" result="g"/>
+      <feDisplacementMap in="SourceGraphic" in2="g" scale="3.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <symbol id="i-accueil" viewBox="0 0 24 24">
+    <path class="p" d="M2.4 11.3 12 3.1l9.7 8.2-1 1.2-1.4-1.1v9.3H4.7v-9.4l-1.3 1.1z"/>
+    <path class="s" d="M6.6 11.5v7.3h10.8v-7.3M5.3 10.1 12 4.9l6.7 5.2"/>
+    <path class="f" d="M10.2 20.4v-4.7h3.6v4.7"/>
+  </symbol>
+  <symbol id="i-series" viewBox="0 0 24 24">
+    <path class="p" d="M4.2 3.9h14.3l.7 4.6H3.6z"/>
+    <path class="p" d="M2.5 9.8h18.2v4.6H2.7z"/>
+    <path class="p" d="M3.4 15.7h17.4l.4 4.6H3z"/>
+    <path class="s" d="M5.6 6.2h11.8M4.4 12.1h14.6M5 18h14.4"/>
+  </symbol>
+  <symbol id="i-classeur" viewBox="0 0 24 24">
+    <path class="p" d="M1.8 5c3.6-1 7.2-.6 9.6 1.3v14C9 18.6 5.4 18.2 1.8 19z"/>
+    <path class="p" d="M22.2 5c-3.6-1-7.2-.6-9.6 1.3v14c2.4-1.7 6-2.1 9.6-1.3z"/>
+    <path class="s" d="M4.1 7.6c1.9-.3 3.8-.1 5.3.7v8.9c-1.6-.8-3.4-1-5.3-.8zM19.9 7.6c-1.9-.3-3.8-.1-5.3.7v8.9c1.6-.8 3.4-1 5.3-.8z"/>
+  </symbol>
+  <symbol id="i-cartes" viewBox="0 0 24 24">
+    <rect class="p o" x="3.6" y="5.4" width="9.4" height="13.6" rx="1.3" transform="rotate(-16 8.3 12.2)"/>
+    <rect class="p o" x="11" y="4.6" width="9.4" height="13.6" rx="1.3" transform="rotate(12 15.7 11.4)"/>
+    <path class="s" d="M14 7.6l4.6 1-1.9 8.8-4.6-1z"/>
+  </symbol>
+  <symbol id="i-sommaire" viewBox="0 0 24 24">
+    <path class="p" d="M2.8 3.4h14.4v17.2H2.8z"/>
+    <path class="p" d="M17.2 4.2h3.4l.6 3.6h-4zM17.2 9.6h3.4l.6 3.6h-4zM17.2 15h3.4l.6 3.6h-4z"/>
+    <path class="f" d="M5.6 7.4h8.6M5.6 11.2h6.4M5.6 15h7.8"/>
+  </symbol>
+  <symbol id="i-ajout" viewBox="0 0 24 24">
+    <path class="p" d="M2.3 6.4h19.4v12.8H2.3z"/>
+    <path class="s" d="M3.6 7.6 12 13.4l8.4-5.8"/>
+    <path class="f f-gras" d="M17.6 1.6v5.6M14.8 4.4h5.6"/>
+  </symbol>
+  <symbol id="i-loupe" viewBox="0 0 24 24">
+    <path class="p" fill-rule="evenodd" d="M10.2 2.6a7.4 7.4 0 1 1 0 14.8 7.4 7.4 0 0 1 0-14.8zm0 3a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8z"/>
+    <path class="p" d="m14.6 15.6 2.2-2.1 5.4 5.6-2.2 2.2z"/>
+    <path class="s" d="M10.2 4.1a5.9 5.9 0 0 1 5.9 5.9"/>
+  </symbol>
+  <symbol id="i-etiquette" viewBox="0 0 24 24">
+    <path class="p" fill-rule="evenodd" d="M9.6 4.2h11.6v15.6H9.6L3 12zm-2 7.8a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 0 0-3.2 0z"/>
+    <path class="s" d="M12.6 7.6h6.2v8.8h-6.2"/>
+  </symbol>
+  <symbol id="i-reglages" viewBox="0 0 24 24">
+    <path class="f" d="M2.5 6h19M2.5 12h19M2.5 18h19"/>
+    <circle class="p" cx="8" cy="6" r="3.1"/>
+    <circle class="p" cx="16" cy="12" r="3.1"/>
+    <circle class="p" cx="10" cy="18" r="3.1"/>
+    <path class="s" d="M7.1 6h1.8M15.1 12h1.8M9.1 18h1.8"/>
+  </symbol>
+  <symbol id="i-prec" viewBox="0 0 24 24">
+    <path class="p" d="M10.6 3.4 2.2 12l8.4 8.6v-5h11.2V8.4H10.6z"/>
+    <path class="s" d="M9.1 7.3 4.5 12l4.6 4.7M10.6 10.1h9.4v3.8h-9.4"/>
+  </symbol>
+  <symbol id="i-suiv" viewBox="0 0 24 24">
+    <path class="p" d="M13.4 3.4 21.8 12l-8.4 8.6v-5H2.2V8.4h11.2z"/>
+    <path class="s" d="M14.9 7.3l4.6 4.7-4.6 4.7M13.4 10.1H4v3.8h9.4"/>
+  </symbol>
+  <symbol id="i-coeur" viewBox="0 0 24 24">
+    <path class="p" d="M12 21.2C6 17 2.2 13.4 2.2 8.9A5.1 5.1 0 0 1 12 6.6a5.1 5.1 0 0 1 9.8 2.3c0 4.5-3.8 8.1-9.8 12.3z"/>
+    <path class="s" d="M12 18.5c-4.6-3.3-7.3-6.1-7.3-9.4A2.8 2.8 0 0 1 12 8.6a2.8 2.8 0 0 1 7.3.5c0 3.3-2.7 6.1-7.3 9.4z"/>
+  </symbol>
+  <symbol id="i-doublons" viewBox="0 0 24 24">
+    <rect class="p o" x="3" y="2.8" width="11.4" height="15.4" rx="1.4"/>
+    <rect class="p o" x="9.6" y="5.8" width="11.4" height="15.4" rx="1.4"/>
+    <path class="s" d="M11.8 8.2h7v10.6h-7z"/>
+  </symbol>
+  <symbol id="i-inventaire" viewBox="0 0 24 24">
+    <path class="p" d="M4 4.2h16v17.4H4z"/>
+    <path class="p o" d="M8.4 2.2h7.2v4.2H8.4z"/>
+    <path class="f" d="m6.8 11 1.6 1.6 2.6-3M6.8 16.6l1.6 1.6 2.6-3M13.2 11h4.2M13.2 16.6h4.2"/>
+  </symbol>
+  <symbol id="i-echanges" viewBox="0 0 24 24">
+    <path class="p" d="M3 7.2 8.4 2.6v2.9H19v3.4H8.4v2.9z"/>
+    <path class="p" d="M21 16.8 15.6 21.4v-2.9H5v-3.4h10.6v-2.9z"/>
+    <path class="s" d="M9.6 7.2h7.8M6.6 16.8h7.8"/>
+  </symbol>
+  <symbol id="i-historique" viewBox="0 0 24 24">
+    <circle class="p" cx="12" cy="12" r="9.6"/>
+    <circle class="s" cx="12" cy="12" r="7.4"/>
+    <path class="f f-gras" d="M12 7v5.4l3.4 2.2"/>
+  </symbol>
+  <symbol id="i-catalogue" viewBox="0 0 24 24">
+    <path class="p" d="M2.6 4.4h4.6v16H2.6zM8.4 3h4.4v17.4H8.4z"/>
+    <path class="p" d="m13.8 5.2 4.3-1.2 3.6 15.4-4.3 1.1z"/>
+    <path class="s" d="M4.9 6.6v11.6M10.6 5.2v13"/>
+  </symbol>
+  <symbol id="i-boite" viewBox="0 0 24 24">
+    <path class="p" d="M3.6 9.6h16.8v11.2H3.6z"/>
+    <path class="p" d="M2.4 5.2h19.2v4.4H2.4z"/>
+    <path class="s" d="M5.6 12h12.8v6.6H5.6z"/>
+    <path class="f f-gras" d="M9.6 14.6h4.8"/>
+  </symbol>
+  <symbol id="i-fonctions" viewBox="0 0 24 24">
+    <path class="p" d="m12 1.8 3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.2l-6.2 3.5 1.4-6.9L2 9l7-.8z"/>
+    <path class="s" d="m12 5.4 1.9 4.1 4.5.5-3.3 3 .9 4.4-4-2.2-4 2.2.9-4.4-3.3-3 4.5-.5z"/>
+  </symbol>
+  <symbol id="i-fermer" viewBox="0 0 24 24">
+    <path class="f f-gras" d="M5 5.2 19 18.8M19 5.2 5 18.8"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24">
+    <path class="f f-gras" d="M12 4.6v14.8M4.6 12h14.8"/>
+  </symbol>
+  <symbol id="i-moins" viewBox="0 0 24 24">
+    <path class="f f-gras" d="M4.6 12h14.8"/>
+  </symbol>
+  <symbol id="i-coche" viewBox="0 0 24 24">
+    <path class="f f-gras" d="M3.6 12.8c2 1.4 3.6 3.2 5 5.4C11.4 12 15 7.2 20.6 3.8"/>
+  </symbol>
+  <symbol id="i-trier" viewBox="0 0 24 24">
+    <path class="p" d="m7.4 2.4 5 5.6H9.2v13.6H5.6V8H2.4z"/>
+    <path class="p" d="m16.6 21.6-5-5.6h3.2V2.4h3.6V16h3.2z"/>
+  </symbol>
+  <symbol id="i-manquante" viewBox="0 0 24 24">
+    <path class="s s-crayon" d="M3 3.4h11.4v17.2H3z"/>
+    <path class="p" d="m15.4 6.6 6.6 5.4-6.6 5.4v-3.4H9.8v-4h5.6z"/>
+  </symbol>
+  <symbol id="i-retour" viewBox="0 0 24 24">
+    <path class="p" d="M9.4 3.4 2 10.2l7.4 6.8v-4.2h5.2c3 0 4.6 1.6 4.6 4.2 0 1.4-.4 2.6-1.4 3.6 3.6-1 5.4-3.6 5.4-6.8 0-4.2-3-6.8-8.2-6.8H9.4z"/>
+  </symbol>
+  <symbol id="i-tampon" viewBox="0 0 24 24">
+    <path class="p" d="M9.4 2.4h5.2l-.8 8.6h-3.6z"/>
+    <path class="p" d="M4 11h16v4.6H4z"/>
+    <path class="f f-gras" d="M3.6 20.4h16.8"/>
+  </symbol>
+  <symbol id="i-main" viewBox="0 0 24 24">
+    <path class="p" d="M8.2 21.6c-2.4-1.8-4.6-4.4-5.4-7.2l-.4-1.8c-.2-1 1.2-1.6 1.8-.8l2.2 2.6V4.6a1.4 1.4 0 0 1 2.8 0V11V3.4a1.4 1.4 0 0 1 2.8 0V11V4.2a1.4 1.4 0 0 1 2.8 0V11.4V6.6a1.4 1.4 0 0 1 2.8 0v7.6c0 3.4-1.4 5.8-3.4 7.4z"/>
+  </symbol>
+</svg>
+
+<div class="etabli" id="etabli">
+  <a class="saut" href="#vue">Aller au contenu</a>
+
+  <main class="carnet" id="carnet" tabindex="-1">
+    <div id="vue" class="vue"></div>
+  </main>
+
+  <!-- Les onglets du carnet : intercalaires qui dépassent de la tranche, côté pouce. -->
+  <nav class="onglets" id="onglets" aria-label="Onglets du carnet">
+    <a class="onglet" data-sec="accueil" href="#/accueil" style="--tab:var(--corail)">
+      <svg class="ico" aria-hidden="true"><use href="#i-accueil"/></svg><span class="onglet-txt">Accueil</span></a>
+    <a class="onglet" data-sec="series" href="#/series" style="--tab:var(--moutarde)">
+      <svg class="ico" aria-hidden="true"><use href="#i-series"/></svg><span class="onglet-txt">Séries</span></a>
+    <a class="onglet" data-sec="classeur" href="#/classeur/1" style="--tab:var(--sauge)">
+      <svg class="ico" aria-hidden="true"><use href="#i-classeur"/></svg><span class="onglet-txt">Classeur</span></a>
+    <a class="onglet" data-sec="cartes" href="#/cartes" style="--tab:var(--ciel)">
+      <svg class="ico" aria-hidden="true"><use href="#i-cartes"/></svg><span class="onglet-txt">Cartes</span></a>
+    <button class="onglet onglet--sommaire" type="button" data-action="sommaire" aria-label="Sommaire : toutes les sections" aria-expanded="false" style="--tab:var(--carton)">
+      <svg class="ico" aria-hidden="true"><use href="#i-sommaire"/></svg></button>
+  </nav>
+
+  <!-- La pochette d'angle : on y glisse les nouvelles cartes. -->
+  <a class="pochette-angle" href="#/ajout" aria-label="Ajouter des cartes" id="pochetteAngle">
+    <span class="pa-carte pa-carte--1" aria-hidden="true"></span>
+    <span class="pa-carte pa-carte--2" aria-hidden="true"></span>
+    <span class="pa-poche" aria-hidden="true">
+      <svg class="pa-plus" viewBox="0 0 24 24"><use href="#i-plus"/></svg>
+      <span class="pa-txt">Ajouter</span>
+    </span>
+  </a>
+
+  <div class="voile" id="voile" hidden></div>
+
+  <!-- Sommaire : l'intercalaire de carton tiré hors du carnet. -->
+  <section class="sommaire" id="sommaire" role="dialog" aria-modal="true" aria-label="Sommaire du carnet" hidden></section>
+
+  <!-- Feuille du bas : planche d'autocollants ou fiche bristol des réglages. -->
+  <section class="feuille-bas" id="feuilleBas" role="dialog" aria-modal="false" hidden></section>
+
+  <!-- Fenêtre d'ajout : la pochette. -->
+  <section class="ajout" id="ajout" role="dialog" aria-modal="true" aria-label="Ajouter des cartes" hidden></section>
+
+  <div class="loupe-vue" id="loupeVue" role="dialog" aria-modal="true" aria-label="Carte en grand" hidden></div>
+
+  <div class="feuilletage" id="feuilletage" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="billet" id="billet" role="status" aria-live="polite"></div>
+</div>
+
+<script src="../_shared/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -79,6 +79,19 @@ codé ici.
 | `npm run backups` | Liste les sauvegardes |
 | `npm run restore -- <fichier>` | Recharge une sauvegarde |
 | `npm --prefix client run build` | Build du front seul |
+| `npm run pm2:start` | Kibôtos sous PM2 (`ecosystem.config.cjs`), base réelle, port 4000 |
+| `npm run pm2:test` | La base de test sous PM2, port 4100 |
+| `npm run pm2:status` · `pm2:logs` · `pm2:stop` | État, journaux, arrêt |
+
+PM2 lance `scripts/launch.mjs`, comme `npm start`. Les variables de
+`ecosystem.config.cjs` l'emportent sur `.env` (`process.loadEnvFile` ne
+remplace pas une variable déjà définie).
+
+**Piège connu** : la sauvegarde automatique au démarrage (`autoBackup`) écrit
+dans `backups/` quelle que soit la base. Démarrer la base de test y dépose
+donc une sauvegarde de test, qui peut aussi faire sauter la suivante de la vraie
+base (délai minimal entre deux sauvegardes). Après un essai sur la base de
+test, vérifier `npm run backups`.
 
 Mongo écoute sur le **port 27019** (27017 est déjà pris sur cette machine).
 Les conteneurs publient en `network_mode: host`.
@@ -115,6 +128,8 @@ client/src/
   templates/        modèles d'affichage (section 17) : studio, atelier
   binderThemes.js   couleurs de catalogue (section 7)
 scripts/            launch, scrape, seed, backup
+mobile/             maquettes mobiles de Kibôtos, hors application (mobile/README.md)
+  designs/          sept designs complets : electrique, plante, mer, sable, feu, craft, arcade
 ```
 
 Front : React 18 + Vite 6 + Tailwind v4 + React Router + TanStack Query.
@@ -573,3 +588,9 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     (`OBJECTIF.md`). Claude y travaille en partenaire honnête, qui contredit
     avec des contre-exemples (« Comment nous travaillons », en tête de ce
     document). Seuls les documents changent : l'application n'est pas touchée.
+26. **Sept maquettes mobiles** (`mobile/designs/`), une par thème —
+    électrique, plante, mer, sable, feu, craft, arcade —, totalement
+    différentes, qui touchent menu, classeur, filtres, icônes et couleurs, chaque
+    menu avec son geste propre. Elles ne sont pas branchées à l'application :
+    elles servent à choisir la direction de Kibôtos. Cahier des charges commun :
+    `mobile/designs/BRIEF.md`.

@@ -36,6 +36,20 @@ Puis ouvrez **http://127.0.0.1:4000**.
 En développement, `npm run dev` lance l'API et Vite avec rechargement à chaud
 (interface sur le port 5173, API proxifiée).
 
+### Avec PM2
+
+```bash
+npm run pm2:start    # Kibôtos en tâche de fond, relancé s'il s'arrête
+npm run pm2:status   # état
+npm run pm2:logs     # journaux en direct
+npm run pm2:stop     # arrêt
+```
+
+PM2 est installé avec le projet (`npm install`) ; sa configuration est dans
+`ecosystem.config.cjs`. `npm run pm2:test` lance la base de test sur le port
+4100. Pour relancer Kibôtos au démarrage de l'ordinateur : `npx pm2 startup`,
+puis `npx pm2 save`.
+
 ### Configuration
 
 Tout est dans `.env` :
@@ -414,6 +428,19 @@ et les fenêtres sont centrées, en feuille ou en plein écran.
 Pour créer votre propre design, dupliquez un modèle : la marche à suivre est
 dans `client/src/templates/README.md`, et
 `node client/src/templates/check-contrast.mjs <modèle>` vérifie les contrastes.
+
+## Maquettes mobiles de Kibôtos
+
+`mobile/designs/` contient **sept designs mobiles complets**, un par thème —
+électrique, plante, mer, sable, feu, craft, arcade. Ce sont des maquettes
+interactives, sur les vraies données, **non branchées** à l'application.
+
+```bash
+npm --prefix mobile run designs   # puis http://127.0.0.1:4200/
+```
+
+La galerie les montre côte à côte, avec un bouton pour comparer le même écran
+partout. Détails dans [mobile/README.md](mobile/README.md).
 
 ## Sauvegarder et recharger ma collection
 

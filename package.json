@@ -19,12 +19,20 @@
     "postinstall": "npm --prefix client install --no-audit --no-fund",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/backup.mjs --restore",
-    "backups": "node scripts/backup.mjs --list"
+    "backups": "node scripts/backup.mjs --list",
+    "pm2:start": "pm2 start ecosystem.config.cjs --only kibotos",
+    "pm2:test": "pm2 start ecosystem.config.cjs --only kibotos-test",
+    "pm2:status": "pm2 status",
+    "pm2:logs": "pm2 logs",
+    "pm2:stop": "pm2 delete ecosystem.config.cjs"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",
     "express": "^4.21.2",
     "mongodb": "^6.12.0",
     "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "pm2": "^7.1.4"
   }
 }
