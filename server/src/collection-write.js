@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb';
 import { col } from './db.js';
 import { HttpError, cardSnapshot, oid } from './lib.js';
+import { canSeeCard } from './access.js';
 
 /**
  * Primitives d'écriture de la collection.
@@ -9,6 +10,9 @@ import { HttpError, cardSnapshot, oid } from './lib.js';
  * retrait, lots, échanges, dons, ventes, régularisations d'inventaire. Une
  * seule implémentation, donc une seule définition de ce que vaut un
  * exemplaire et de la façon dont les dates sont tenues.
+ *
+ * Chaque fonction reçoit le collectionneur (`userId`) : une ligne de
+ * collection n'est jamais lue ni écrite hors de son propriétaire.
  */
 
 export const toDate = (value, fallback = new Date()) => {
@@ -32,21 +36,24 @@ export function recompute(item) {
 export async function persist(item) {
   const next = recompute(item);
   if (next.quantity === 0) {
-    await col.items().deleteOne({ _id: item._id });
+    await col.items().deleteOne({ _id: item._id, userId: item.userId });
     return null;
   }
-  await col.items().updateOne({ _id: item._id }, { $set: next });
+  await col.items().updateOne({ _id: item._id, userId: item.userId }, { $set: next });
   return { ...item, ...next };
 }
 
-export async function loadCard(cardId) {
+/** Une carte que le collectionneur a le droit de voir (catalogue publié ou sa série privée). */
+export async function loadCard(cardId, user) {
   const card = await col.cards().findOne({ _id: oid(cardId, 'carte') });
-  if (!card) throw new HttpError(404, 'Carte introuvable');
+  if (!canSeeCard(card, user)) throw new HttpError(404, 'Carte introuvable');
   return card;
 }
 
+export const findItem = (userId, cardId) => col.items().findOne({ userId, cardId });
+
 /** Ajoute `quantity` exemplaires d'une carte, en créant la ligne au besoin. */
-export async function addCopies(card, quantity, { acquiredAt, note, batchId, lineId, movementId } = {}) {
+export async function addCopies(userId, card, quantity, { acquiredAt, note, batchId, lineId, movementId } = {}) {
   const qty = Math.max(1, Math.min(999, Number(quantity) || 1));
   const date = toDate(acquiredAt);
   const copies = Array.from({ length: qty }, () => ({
@@ -58,7 +65,7 @@ export async function addCopies(card, quantity, { acquiredAt, note, batchId, lin
     movementId: movementId ?? null,
   }));
 
-  const existing = await col.items().findOne({ cardId: card._id });
+  const existing = await findItem(userId, card._id);
   if (existing) {
     const merged = { ...existing, copies: [...(existing.copies ?? []), ...copies] };
     const saved = await persist(merged);
@@ -68,8 +75,10 @@ export async function addCopies(card, quantity, { acquiredAt, note, batchId, lin
   const now = new Date();
   const base = recompute({ copies });
   const doc = {
+    userId,
     cardId: card._id,
     seriesId: card.seriesId,
+    categoryId: card.categoryId ?? null,
     setNumber: card.setNumber,
     card: cardSnapshot(card),
     tags: [],
@@ -83,8 +92,8 @@ export async function addCopies(card, quantity, { acquiredAt, note, batchId, lin
 }
 
 /** Retire les exemplaires issus d'une ligne de lot donnée. */
-export async function removeCopiesOfLine(cardId, batchId, lineId) {
-  const item = await col.items().findOne({ cardId });
+export async function removeCopiesOfLine(userId, cardId, batchId, lineId) {
+  const item = await findItem(userId, cardId);
   if (!item) return null;
   const kept = (item.copies ?? []).filter(
     (c) => !(String(c.batchId) === String(batchId) && String(c.lineId) === String(lineId)),
@@ -102,8 +111,8 @@ export async function removeCopiesOfLine(cardId, batchId, lineId) {
  * classeur, les suivants sont les doubles dont on se sépare. Céder une carte
  * ne vide donc jamais le classeur tant qu'il reste un double.
  */
-export async function removeCopies(cardId, quantity = 1) {
-  const item = await col.items().findOne({ cardId: oid(cardId, 'carte') });
+export async function removeCopies(userId, cardId, quantity = 1) {
+  const item = await findItem(userId, oid(cardId, 'carte'));
   if (!item || !item.quantity) throw new HttpError(400, 'Cette carte n\'est pas dans votre collection');
 
   const qty = Math.max(1, Math.min(999, Number(quantity) || 1));

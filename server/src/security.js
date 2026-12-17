@@ -1,0 +1,90 @@
+import express from 'express';
+import { HttpError } from './lib.js';
+
+/**
+ * En-têtes de sécurité, sans dépendance.
+ *
+ * La politique de contenu n'autorise que l'application elle-même : c'est la
+ * règle « aucun lien externe » du projet, appliquée par le navigateur.
+ */
+export function securityHeaders(_req, res, next) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self'",
+    // Les styles en ligne viennent de React (attribut style) : nécessaires.
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; '));
+  next();
+}
+
+/**
+ * Limiteur en mémoire, par clé (adresse IP, identifiant…), sur fenêtre
+ * glissante. Suffisant pour un processus ; à plusieurs instances, il faudra
+ * un compteur partagé (Redis ou Mongo).
+ */
+export function rateLimiter({ windowMs, max, key, message }) {
+  const hits = new Map();
+
+  const sweep = setInterval(() => {
+    const now = Date.now();
+    for (const [k, list] of hits) {
+      const fresh = list.filter((t) => now - t < windowMs);
+      if (fresh.length) hits.set(k, fresh); else hits.delete(k);
+    }
+  }, Math.min(windowMs, 60_000));
+  sweep.unref();
+
+  const middleware = (req, res, next) => {
+    const k = key(req);
+    const now = Date.now();
+    const list = (hits.get(k) ?? []).filter((t) => now - t < windowMs);
+    if (list.length >= max) {
+      const retry = Math.ceil((windowMs - (now - list[0])) / 1000);
+      res.setHeader('Retry-After', String(retry));
+      return next(new HttpError(429, message ?? 'Trop de tentatives, réessayez plus tard'));
+    }
+    list.push(now);
+    hits.set(k, list);
+    return next();
+  };
+  /** Efface le compteur d'une clé (connexion réussie). */
+  middleware.reset = (req) => hits.delete(key(req));
+  return middleware;
+}
+
+/*
+ * Corps JSON : 2 Mo par défaut. Seuls les imports (séries avec visuels en
+ * base64, collections, classeurs) et l'envoi d'un visuel ont droit à plus.
+ */
+const BIG_BODY = [
+  /\/import$/,
+  /\/series\/[a-f\d]{24}\/cards$/i,
+  /\/cards\/[a-f\d]{24}$/i,
+  /\/cards\/[a-f\d]{24}\/image$/i,
+];
+
+const smallJson = express.json({ limit: '2mb' });
+const bigJson = express.json({ limit: '400mb' });
+const smallForm = express.urlencoded({ extended: true, limit: '2mb' });
+const bigForm = express.urlencoded({ extended: true, limit: '400mb' });
+
+export function bodyParsers(req, res, next) {
+  const big = BIG_BODY.some((rx) => rx.test(req.path));
+  (big ? bigJson : smallJson)(req, res, (err) => {
+    if (err) return next(err);
+    return (big ? bigForm : smallForm)(req, res, next);
+  });
+}

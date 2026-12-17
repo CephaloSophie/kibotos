@@ -1,15 +1,28 @@
-import fs from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import express from 'express';
 import multer from 'multer';
+import { ObjectId } from 'mongodb';
+import { config } from '../config.js';
 import { col } from '../db.js';
 import {
-  BINDER_THEMES, HttpError, MAX_LEVELS, asyncRoute, escapeRegex, marketPrice, normalize, oid, pageMeta,
-  pagination, parseCardRef, parseLevel, refreshSeriesStats,
+  BINDER_THEMES, HttpError, MAX_LEVELS, asyncRoute, clampInt, escapeRegex, marketPrice, normalize, oid,
+  pageMeta, pagination, parseCardRef, parseLevel,
 } from '../lib.js';
 import { levelFields, ownershipFields, ownershipFilters, sortStage } from '../query.js';
-import { PUBLIC_DIR, importSeries, saveSeriesImage } from '../import.js';
+import { importSeries } from '../import.js';
+import {
+  STORAGE_DIR, absoluteImagePath, decodeBase64Image, imageBaseDirFor, seriesBackImage, writeSeriesImage,
+} from '../images.js';
+import {
+  attachCategories, loadOwnSeries, loadVisibleSeries, mergeUserState, userStateOf,
+  visibleCardsFilter, visibleSeriesFilter, withUserState,
+} from '../access.js';
+import {
+  USER_SERIES_DEFAULTS, refreshSeriesCatalog, refreshUserSeriesStats, seriesMirror,
+} from '../user-stats.js';
+import { actorOf } from '../audit.js';
+import { invalidateStats } from '../cache.js';
 
 const router = express.Router();
 const upload = multer({
@@ -17,54 +30,161 @@ const upload = multer({
   limits: { fileSize: 300 * 1024 * 1024, files: 2 },
 });
 
+/** Jointure « ce que ce collectionneur possède de cette carte ». */
+const itemLookup = (userId, project) => ({
+  $lookup: {
+    from: 'items',
+    localField: '_id',
+    foreignField: 'cardId',
+    as: 'item',
+    pipeline: [{ $match: { userId } }, { $project: project }],
+  },
+});
+
+/** Écrit un réglage de série propre au collectionneur (suivi, surnom, niveaux…). */
+async function setUserState(userId, series, set) {
+  const now = new Date();
+  const fields = Object.keys(set);
+  const defaults = Object.fromEntries(
+    Object.entries(USER_SERIES_DEFAULTS).filter(([k]) => !fields.includes(k)),
+  );
+  return col.userSeries().findOneAndUpdate(
+    { userId, seriesId: series._id },
+    {
+      $set: { ...set, ...seriesMirror(series), updatedAt: now },
+      $setOnInsert: { ...defaults, createdAt: now },
+    },
+    { upsert: true, returnDocument: 'after' },
+  );
+}
+
 /* ------------------------------------------------------------------ liste */
 
+const STATE_SORTS = {
+  name: { name: 1 },
+  set: { setNumber: 1 },
+  tracked: { name: 1 },
+  completion: { 'stats.completion': -1, name: 1 },
+  value: { 'stats.valueEur': -1, name: 1 },
+  owned: { 'stats.ownedQty': -1, name: 1 },
+  recent: { updatedAt: -1 },
+};
+const SERIES_SORTS = {
+  name: { name: 1 },
+  set: { setNumber: 1 },
+  release: { releaseDate: -1, name: 1 },
+};
+const STAT_SORTS = ['completion', 'value', 'owned', 'recent'];
+
+/**
+ * Liste des séries visibles du collectionneur, dans la catégorie active.
+ *
+ * Deux sources, selon la question posée :
+ *
+ * - « mes séries » (suivies, commencées, complètes) se lisent dans
+ *   `userSeries`, qui recopie nom, code et compteurs : un seul index ;
+ * - le catalogue se lit dans `series`. Pour les tris qui dépendent du
+ *   collectionneur (suivies d'abord, progression, valeur), ses séries
+ *   viennent en tête, puis le reste du catalogue par nom.
+ */
 router.get('/', asyncRoute(async (req, res) => {
-  const page = pagination(req.query, { defaultLimit: 24 });
-  const filter = {};
+  const { userId, categoryId } = req.scope;
+  const q = req.query;
+  const page = pagination(q, { defaultLimit: 24 });
+  const rx = q.q ? new RegExp(escapeRegex(String(q.q)), 'i') : null;
+  const language = q.language ? String(q.language).toUpperCase() : null;
 
-  if (req.query.tracked === 'true') filter.tracked = true;
-  if (req.query.tracked === 'false') filter.tracked = { $ne: true };
-  if (req.query.q) {
-    const rx = new RegExp(escapeRegex(String(req.query.q)), 'i');
-    filter.$or = [{ name: rx }, { setNumber: rx }, { code: rx }];
+  const seriesFilter = { ...visibleSeriesFilter(userId) };
+  if (categoryId) seriesFilter.categoryId = categoryId;
+  if (language) seriesFilter.language = language;
+  if (rx) seriesFilter.$and = [{ $or: [{ name: rx }, { setNumber: rx }, { code: rx }] }];
+
+  const stateFilter = { userId };
+  if (categoryId) stateFilter.categoryId = categoryId;
+  if (language) stateFilter.language = language;
+  if (rx) stateFilter.$or = [{ name: rx }, { setNumber: rx }, { code: rx }, { alias: rx }];
+
+  let docs;
+  let total;
+  const stateOnly = q.tracked === 'true' || q.status === 'started' || q.status === 'complete';
+
+  if (stateOnly) {
+    if (q.tracked === 'true') stateFilter.tracked = true;
+    if (q.status === 'started') {
+      stateFilter['stats.ownedDistinct'] = { $gt: 0 };
+      stateFilter['stats.missing'] = { $gt: 0 };
+    }
+    if (q.status === 'complete') {
+      stateFilter['stats.missing'] = 0;
+      stateFilter.totalCards = { $gt: 0 };
+    }
+    if (q.status === 'empty') stateFilter['stats.ownedDistinct'] = { $in: [0, null] };
+
+    const [rows, count] = await Promise.all([
+      col.userSeries().find(stateFilter).sort(STATE_SORTS[q.sort] ?? { name: 1 })
+        .skip(page.skip).limit(page.limit).toArray(),
+      col.userSeries().countDocuments(stateFilter),
+    ]);
+    const found = rows.length
+      ? await col.series().find({ ...seriesFilter, _id: { $in: rows.map((r) => r.seriesId) } }).toArray()
+      : [];
+    const byId = new Map(found.map((s) => [String(s._id), s]));
+    docs = rows
+      .filter((r) => byId.has(String(r.seriesId)))
+      .map((r) => mergeUserState(byId.get(String(r.seriesId)), r, userId));
+    total = count;
+  } else {
+    // Tête de liste : les séries du collectionneur, dans l'ordre demandé.
+    let head = [];
+    const sort = q.sort ?? 'tracked';
+    if (q.status !== 'empty') {
+      if (sort === 'tracked') {
+        head = await col.userSeries().find({ ...stateFilter, tracked: true }, { projection: { seriesId: 1 } })
+          .sort({ name: 1 }).limit(2000).toArray();
+      } else if (STAT_SORTS.includes(sort)) {
+        head = await col.userSeries().find({ ...stateFilter, 'stats.ownedQty': { $gt: 0 } }, { projection: { seriesId: 1 } })
+          .sort(STATE_SORTS[sort]).limit(5000).toArray();
+      }
+    }
+    const headIds = head.map((h) => h.seriesId);
+    const visibleHead = headIds.length
+      ? new Set((await col.series().find({ ...seriesFilter, _id: { $in: headIds } }, { projection: { _id: 1 } }).toArray()).map((s) => String(s._id)))
+      : new Set();
+    const ordered = headIds.filter((id) => visibleHead.has(String(id)));
+
+    const exclude = [...ordered];
+    if (q.status === 'empty') {
+      exclude.push(...await col.userSeries().distinct('seriesId', { userId, 'stats.ownedDistinct': { $gt: 0 } }));
+    }
+    const restFilter = exclude.length ? { ...seriesFilter, _id: { $nin: exclude } } : seriesFilter;
+
+    const fromHead = ordered.slice(page.skip, page.skip + page.limit);
+    const restLimit = page.limit - fromHead.length;
+    const [headDocs, restDocs, restTotal] = await Promise.all([
+      fromHead.length ? col.series().find({ _id: { $in: fromHead } }).toArray() : [],
+      restLimit > 0
+        ? col.series().find(restFilter).sort(SERIES_SORTS[sort] ?? { name: 1 })
+          .skip(Math.max(0, page.skip - ordered.length)).limit(restLimit).toArray()
+        : [],
+      col.series().countDocuments(restFilter),
+    ]);
+    const byId = new Map(headDocs.map((s) => [String(s._id), s]));
+    docs = await withUserState([...fromHead.map((id) => byId.get(String(id))).filter(Boolean), ...restDocs], userId);
+    total = ordered.length + restTotal;
   }
-  if (req.query.language) filter.language = String(req.query.language).toUpperCase();
-  if (req.query.status === 'complete') filter.$expr = { $gte: ['$stats.ownedDistinct', '$totalCards'] };
-  if (req.query.status === 'started') {
-    filter['stats.ownedDistinct'] = { $gt: 0 };
-    filter.$expr = { $lt: ['$stats.ownedDistinct', '$totalCards'] };
-  }
-  if (req.query.status === 'empty') filter['stats.ownedDistinct'] = { $in: [0, null] };
 
-  const sortMap = {
-    name: { name: 1 },
-    set: { setNumber: 1 },
-    release: { releaseDate: -1, name: 1 },
-    completion: { 'stats.completion': -1, name: 1 },
-    value: { 'stats.valueEur': -1, name: 1 },
-    owned: { 'stats.ownedQty': -1, name: 1 },
-    recent: { updatedAt: -1 },
-  };
-  const sort = sortMap[req.query.sort] ?? { tracked: -1, name: 1 };
-
-  const [data, total] = await Promise.all([
-    col.series().find(filter).sort(sort).skip(page.skip).limit(page.limit).toArray(),
-    col.series().countDocuments(filter),
-  ]);
+  let data = await attachCategories(docs);
 
   // ?withCards=N attache les N premières cartes de chaque série, pour que la
   // liste montre les séries *avec* leurs cartes et pas seulement des chiffres.
-  const preview = Math.min(24, Math.max(0, Number.parseInt(req.query.withCards, 10) || 0));
-  if (preview && data.length) {
-    await attachPreview(data, preview);
-  }
+  const preview = Math.min(24, Math.max(0, Number.parseInt(q.withCards, 10) || 0));
+  if (preview && data.length) data = await attachPreview(data, preview, userId);
 
   res.json({ data, meta: pageMeta(page, total) });
 }));
 
 /** Ajoute à chaque série un échantillon de ses cartes, état de possession inclus. */
-async function attachPreview(seriesList, limit) {
+async function attachPreview(seriesList, limit, userId) {
   const ids = seriesList.map((s) => s._id);
   const rows = await col.cards().aggregate([
     { $match: { seriesId: { $in: ids } } },
@@ -87,137 +207,157 @@ async function attachPreview(seriesList, limit) {
   const cardIds = rows.flatMap((r) => r.cards.map((c) => c._id));
 
   const owned = cardIds.length
-    ? await col.items().find({ cardId: { $in: cardIds } }, { projection: { cardId: 1, quantity: 1 } }).toArray()
+    ? await col.items().find({ userId, cardId: { $in: cardIds } }, { projection: { cardId: 1, quantity: 1 } }).toArray()
     : [];
   const qtyById = new Map(owned.map((o) => [String(o.cardId), o.quantity]));
 
-  for (const s of seriesList) {
-    s.preview = (byseries.get(String(s._id)) ?? []).map((c) => ({
+  return seriesList.map((s) => ({
+    ...s,
+    preview: (byseries.get(String(s._id)) ?? []).map((c) => ({
       ...c,
       quantity: qtyById.get(String(c._id)) ?? 0,
-    }));
-  }
+    })),
+  }));
 }
 
-/** Séries suivies, pour les sélecteurs — léger et non paginé (borné à 500). */
 /**
- * Recherche d'une carte dans **tout** le catalogue, par numéro ou par nom.
+ * Recherche d'une carte dans tout ce que le collectionneur peut voir, par
+ * numéro ou par nom.
  *
  * Sert à désigner une carte qu'on ne possède pas encore — celle qu'on reçoit
  * dans un échange, par exemple. Déclarée avant « /:id » pour ne pas être prise
  * pour un identifiant de série.
  */
 router.get('/cards/search', asyncRoute(async (req, res) => {
+  const { userId, categoryId } = req.scope;
   const term = String(req.query.q ?? '').trim();
   if (term.length < 2) return res.json({ data: [] });
 
   const limit = Math.max(1, Math.min(25, Number.parseInt(req.query.limit, 10) || 10));
   const rx = new RegExp(escapeRegex(term), 'i');
   const filter = {
-    $or: [{ number: rx }, { searchName: new RegExp(escapeRegex(normalize(term)), 'i') }, { name: rx }],
+    $and: [
+      visibleCardsFilter(userId),
+      { $or: [{ number: rx }, { searchName: new RegExp(escapeRegex(normalize(term)), 'i') }, { name: rx }] },
+    ],
   };
+  if (categoryId) filter.categoryId = categoryId;
   if (req.query.seriesId) filter.seriesId = oid(req.query.seriesId, 'série');
 
   const cards = await col.cards().find(filter, {
     projection: {
       name: 1, number: 1, index: 1, image: 1, remoteImage: 1, priceEur: 1,
-      basePriceEur: 1, rarity: 1, seriesId: 1, setNumber: 1,
+      basePriceEur: 1, rarity: 1, seriesId: 1, setNumber: 1, seriesName: 1,
     },
   }).sort({ setNumber: 1, index: 1 }).limit(limit).toArray();
 
   const ids = cards.map((c) => c._id);
   const owned = ids.length
-    ? await col.items().find({ cardId: { $in: ids } }, { projection: { cardId: 1, quantity: 1 } }).toArray()
+    ? await col.items().find({ userId, cardId: { $in: ids } }, { projection: { cardId: 1, quantity: 1 } }).toArray()
     : [];
   const qty = new Map(owned.map((o) => [String(o.cardId), o.quantity]));
-
-  const seriesIds = [...new Set(cards.map((c) => String(c.seriesId)))];
-  const series = seriesIds.length
-    ? await col.series().find(
-      { _id: { $in: cards.map((c) => c.seriesId) } },
-      { projection: { name: 1 } },
-    ).toArray()
-    : [];
-  const names = new Map(series.map((s) => [String(s._id), s.name]));
 
   res.json({
     data: cards.map((c) => ({
       ...c,
       quantity: qty.get(String(c._id)) ?? 0,
       owned: (qty.get(String(c._id)) ?? 0) > 0,
-      seriesName: names.get(String(c.seriesId)) ?? null,
+      seriesName: c.seriesName ?? null,
     })),
   });
 }));
 
-router.get('/tracked', asyncRoute(async (_req, res) => {
-  const data = await col.series()
-    .find({ tracked: true })
-    .project({
-      name: 1, setNumber: 1, code: 1, language: 1, totalCards: 1, stats: 1, logo: 1,
-      alias: 1, runs: 1, runLabels: 1, binder: 1, custom: 1, theme: 1,
-    })
-    .sort({ name: 1 })
-    .limit(500)
-    .toArray();
+/** Séries suivies, pour les sélecteurs — léger et non paginé (borné à 500). */
+router.get('/tracked', asyncRoute(async (req, res) => {
+  const { userId, categoryId } = req.scope;
+  const filter = { userId, tracked: true };
+  if (categoryId) filter.categoryId = categoryId;
+  const states = await col.userSeries().find(filter).sort({ name: 1 }).limit(500).toArray();
+  const series = states.length
+    ? await col.series().find(
+      { ...visibleSeriesFilter(userId), _id: { $in: states.map((s) => s.seriesId) } },
+      {
+        projection: {
+          name: 1, setNumber: 1, code: 1, language: 1, totalCards: 1, logo: 1, ownerId: 1,
+          categoryId: 1, catalogValueEur: 1, imageBaseDir: 1,
+        },
+      },
+    ).toArray()
+    : [];
+  const byId = new Map(series.map((s) => [String(s._id), s]));
+  const data = states
+    .filter((st) => byId.has(String(st.seriesId)))
+    .map((st) => mergeUserState(byId.get(String(st.seriesId)), st, userId));
   res.json({ data });
 }));
 
 /* ----------------------------------------------------------------- import */
 
+/** Catégorie publiée, prise dans le corps de la requête ou dans le périmètre. */
+async function publishedCategory(raw, fallback) {
+  const id = raw ? oid(raw, 'catégorie') : fallback;
+  if (!id) throw new HttpError(400, 'Choisissez la catégorie de la série');
+  const category = await col.categories().findOne({ _id: id, status: 'published' }, { projection: { _id: 1 } });
+  if (!category) throw new HttpError(400, 'Catégorie inconnue');
+  return category._id;
+}
+
+/** Lit le JSON d'une série : fichier envoyé, texte collé ou corps JSON. */
+export function readSeriesPayload(req) {
+  const jsonFile = req.files?.json?.[0];
+  if (jsonFile) {
+    try {
+      return JSON.parse(jsonFile.buffer.toString('utf8'));
+    } catch (err) {
+      throw new HttpError(400, `Fichier JSON illisible : ${err.message}`);
+    }
+  }
+  if (typeof req.body?.json === 'string' && req.body.json.trim()) {
+    try {
+      return JSON.parse(req.body.json);
+    } catch (err) {
+      throw new HttpError(400, `JSON illisible : ${err.message}`);
+    }
+  }
+  if (req.body && (req.body.series || req.body.cards)) return req.body;
+  throw new HttpError(400, 'Aucun JSON fourni');
+}
+
+/**
+ * Import d'une série **privée** : elle n'est visible que de celui qui
+ * l'importe. Le catalogue partagé, lui, se prépare dans l'administration.
+ */
 router.post(
   '/import',
   upload.fields([{ name: 'json', maxCount: 1 }, { name: 'images', maxCount: 1 }]),
   asyncRoute(async (req, res) => {
-    let payload = null;
-    let zipBuffer = null;
+    const payload = readSeriesPayload(req);
     const mode = req.body?.mode === 'replace' ? 'replace' : 'merge';
+    const categoryId = await publishedCategory(req.body?.categoryId, req.scope.categoryId);
+    const zip = req.files?.images?.[0]?.buffer ?? null;
 
-    const jsonFile = req.files?.json?.[0];
-    if (jsonFile) {
-      try {
-        payload = JSON.parse(jsonFile.buffer.toString('utf8'));
-      } catch (err) {
-        throw new HttpError(400, `Fichier JSON illisible : ${err.message}`);
-      }
-    } else if (typeof req.body?.json === 'string' && req.body.json.trim()) {
-      try {
-        payload = JSON.parse(req.body.json);
-      } catch (err) {
-        throw new HttpError(400, `JSON illisible : ${err.message}`);
-      }
-    } else if (req.body && (req.body.series || req.body.cards)) {
-      payload = req.body;
-    }
-
-    const zipFile = req.files?.images?.[0];
-    if (zipFile) zipBuffer = zipFile.buffer;
-
-    if (!payload) throw new HttpError(400, 'Aucun JSON fourni');
-
-    const result = await importSeries(payload, zipBuffer, mode);
-    res.status(201).json(result);
+    const result = await importSeries(payload, zip, mode, {
+      ownerId: req.user._id,
+      categoryId,
+      actor: req.user,
+      status: 'published',
+    });
+    await setUserState(req.user._id, result.series, { tracked: true, trackedAt: new Date() });
+    await refreshUserSeriesStats(req.user._id, result.seriesId);
+    res.status(201).json({ ...result, private: true });
   }),
 );
 
 /* ------------------------------------------------------------- une série */
 
 router.get('/:id', asyncRoute(async (req, res) => {
-  const series = await col.series().findOne({ _id: oid(req.params.id, 'série') });
-  if (!series) throw new HttpError(404, 'Série introuvable');
-
+  const series = await loadVisibleSeries(req.params.id, req.user);
+  const state = await userStateOf(req.user._id, series._id);
   const rarities = await col.cards().distinct('rarity', { seriesId: series._id });
-  res.json({ ...series, rarities: rarities.filter(Boolean).sort() });
+  const [withCategory] = await attachCategories([mergeUserState(series, state, req.user._id)]);
+  res.json({ ...withCategory, rarities: rarities.filter(Boolean).sort() });
 }));
 
-/**
- * Réglages d'une série.
- *
- * Le vrai nom (`name`) vient de la série importée : il reste affiché partout et
- * n'est modifiable que sur une série personnelle, créée par vous. Ce que vous
- * pouvez toujours changer, c'est le *surnom* (`alias`) et le nom donné à chaque
- * niveau (`runLabels`) — un nom pour « ma série », un autre pour le 2ᵉ classeur.
- */
 /** Couleur de catalogue : une clé connue, ou null pour revenir à la couleur par défaut. */
 function parseTheme(raw) {
   if (raw === null || raw === '') return null;
@@ -228,12 +368,19 @@ function parseTheme(raw) {
   return key;
 }
 
+/**
+ * Réglages d'une série.
+ *
+ * Le vrai nom (`name`) vient du catalogue : il reste affiché partout et n'est
+ * modifiable que sur une série privée, créée par le collectionneur. Ce que
+ * chacun peut toujours changer, **pour lui seul**, c'est le suivi, le surnom
+ * (`alias`), le nombre de fois, le nom de chaque niveau, le classeur et la
+ * couleur : ils vivent dans `userSeries`.
+ */
 router.patch('/:id', asyncRoute(async (req, res) => {
-  const _id = oid(req.params.id, 'série');
-  const current = await col.series().findOne({ _id }, { projection: { custom: 1 } });
-  if (!current) throw new HttpError(404, 'Série introuvable');
-
-  const set = { updatedAt: new Date() };
+  const series = await loadVisibleSeries(req.params.id, req.user);
+  const userId = req.user._id;
+  const set = {};
 
   if (req.body.tracked !== undefined) {
     set.tracked = Boolean(req.body.tracked);
@@ -243,8 +390,14 @@ router.patch('/:id', asyncRoute(async (req, res) => {
 
   // Le nom officiel n'est renommable que sur une série que vous avez créée.
   if (typeof req.body.name === 'string' && req.body.name.trim()) {
-    if (!current.custom) throw new HttpError(400, 'Le nom officiel d\'une série importée n\'est pas modifiable — utilisez le surnom');
-    set.name = req.body.name.trim().slice(0, 120);
+    if (String(series.ownerId ?? '') !== String(userId)) {
+      throw new HttpError(400, 'Le nom officiel d\'une série du catalogue n\'est pas modifiable — utilisez le surnom');
+    }
+    const name = req.body.name.trim().slice(0, 120);
+    await col.series().updateOne({ _id: series._id }, { $set: { name, updatedAt: new Date(), updatedBy: actorOf(req.user) } });
+    await col.cards().updateMany({ seriesId: series._id }, { $set: { seriesName: name } });
+    await col.items().updateMany({ userId, seriesId: series._id }, { $set: { 'card.seriesName': name } });
+    series.name = name;
   }
 
   if (req.body.alias !== undefined) {
@@ -278,28 +431,33 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     }
   }
 
-  if (req.body.binder !== undefined) {
-    set.binder = normalizeBinder(req.body.binder);
-  }
+  if (req.body.binder !== undefined) set.binder = normalizeBinder(req.body.binder);
+  if (req.body.theme !== undefined) set.theme = parseTheme(req.body.theme);
 
-  if (req.body.theme !== undefined) {
-    set.theme = parseTheme(req.body.theme);
-  }
-
-  const series = await col.series().findOneAndUpdate({ _id }, { $set: set }, { returnDocument: 'after' });
-  if (!series) throw new HttpError(404, 'Série introuvable');
-  res.json(series);
+  const state = await setUserState(userId, series, set);
+  if (!state.stats) await refreshUserSeriesStats(userId, series._id);
+  invalidateStats(userId);
+  const fresh = await userStateOf(userId, series._id);
+  const [out] = await attachCategories([mergeUserState(series, fresh, userId)]);
+  res.json(out);
 }));
 
-/* ------------------------------------------------------- séries personnelles */
+/* ------------------------------------------------------- séries privées */
 
 /**
- * Crée une série vide, à remplir avec des cartes non déclarées par un import.
- * Son nom est libre — c'est vous qui le définissez, et lui seul est renommable.
+ * Crée une série privée vide, à remplir de cartes libres. Son nom est libre —
+ * c'est vous qui le définissez, et lui seul est renommable. Elle n'est visible
+ * que de vous.
  */
 router.post('/custom', asyncRoute(async (req, res) => {
   const name = String(req.body?.name ?? '').trim();
   if (!name) throw new HttpError(400, 'Donnez un nom à votre série');
+  const ownerId = req.user._id;
+  const categoryId = await publishedCategory(req.body?.categoryId, req.scope.categoryId);
+
+  if (await col.series().countDocuments({ ownerId }) >= config.maxPrivateSeries()) {
+    throw new HttpError(409, `Limite de ${config.maxPrivateSeries()} séries privées atteinte`);
+  }
 
   const language = String(req.body?.language ?? 'FR').toUpperCase().slice(0, 5);
   let setNumber = String(req.body?.setNumber ?? '').trim().toUpperCase();
@@ -307,62 +465,63 @@ router.post('/custom', asyncRoute(async (req, res) => {
   if (setNumber && !/^[A-Za-z0-9_-]{1,16}$/.test(setNumber)) {
     throw new HttpError(400, 'Le code de série doit être court et alphanumérique (ex. « PERSO1 »)');
   }
+  const key = { ownerId, categoryId, language };
   if (!setNumber) {
+    const used = new Set(await col.series().distinct('setNumber', { ...key, setNumber: /^PERSO\d+$/ }));
     for (let i = 1; i <= 999; i += 1) {
-      const candidate = `PERSO${i}`;
-      // eslint-disable-next-line no-await-in-loop
-      if (!(await col.series().findOne({ setNumber: candidate, language }, { projection: { _id: 1 } }))) {
-        setNumber = candidate;
-        break;
-      }
+      if (!used.has(`PERSO${i}`)) { setNumber = `PERSO${i}`; break; }
     }
   }
   if (!setNumber) throw new HttpError(409, 'Trop de séries personnelles — donnez un code explicite');
-
-  const exists = await col.series().findOne({ setNumber, language }, { projection: { _id: 1 } });
-  if (exists) throw new HttpError(409, `Le code « ${setNumber} » est déjà utilisé`);
+  if (await col.series().findOne({ ...key, setNumber }, { projection: { _id: 1 } })) {
+    throw new HttpError(409, `Le code « ${setNumber} » est déjà utilisé`);
+  }
 
   const now = new Date();
+  const _id = new ObjectId();
+  const signature = actorOf(req.user);
   const doc = {
+    _id,
+    ...key,
     setNumber,
-    language,
     code: setNumber,
     name: name.slice(0, 120),
-    custom: true,
+    status: 'published',
     printedTotal: 0,
     totalCards: 0,
+    catalogValueEur: 0,
     releaseDate: null,
     logo: null,
-    imageBaseDir: `images/${setNumber}`,
+    imageBaseDir: imageBaseDirFor({ ownerId, seriesId: _id }),
     priceSource: null,
     pricesUpdatedAt: null,
     source: 'Création personnelle',
     notes: String(req.body?.notes ?? '').slice(0, 2000) || null,
-    tracked: true,
-    trackedAt: now,
-    runs: 1,
-    runLabels: {},
-    theme: req.body?.theme !== undefined ? parseTheme(req.body.theme) : null,
     createdAt: now,
     updatedAt: now,
+    createdBy: signature,
+    updatedBy: signature,
+    publishedAt: now,
+    publishedBy: signature,
   };
 
-  const { insertedId } = await col.series().insertOne(doc);
-  await refreshSeriesStats(insertedId);
-  res.status(201).json({ ...doc, _id: insertedId });
+  await col.series().insertOne(doc);
+  const state = await setUserState(ownerId, doc, {
+    tracked: true,
+    trackedAt: now,
+    theme: req.body?.theme !== undefined ? parseTheme(req.body.theme) : null,
+  });
+  await refreshUserSeriesStats(ownerId, _id);
+  res.status(201).json(mergeUserState(doc, state, ownerId));
 }));
 
 /**
- * Ajoute une carte non déclarée à une série personnelle. Le numéro est
- * attribué à la suite si vous n'en donnez pas.
+ * Ajoute une carte libre à une série privée. Le numéro est attribué à la
+ * suite si vous n'en donnez pas.
  */
 router.post('/:id/cards', asyncRoute(async (req, res) => {
-  const seriesId = oid(req.params.id, 'série');
-  const series = await col.series().findOne({ _id: seriesId });
-  if (!series) throw new HttpError(404, 'Série introuvable');
-  if (!series.custom) {
-    throw new HttpError(400, 'On n\'ajoute de carte libre qu\'à une série personnelle (créez-en une depuis « Mes séries »)');
-  }
+  const series = await loadOwnSeries(req.params.id, req.user);
+  const seriesId = series._id;
 
   const name = String(req.body?.name ?? '').trim();
   if (!name) throw new HttpError(400, 'Donnez un nom à la carte');
@@ -375,29 +534,38 @@ router.post('/:id/cards', asyncRoute(async (req, res) => {
   if (clash) throw new HttpError(409, `La carte n° ${index} existe déjà dans cette série`);
 
   const price = req.body?.priceEur;
+  const basePriceEur = price === null || price === undefined || price === '' ? null : Number(price);
+  if (basePriceEur !== null && (!Number.isFinite(basePriceEur) || basePriceEur < 0)) {
+    throw new HttpError(400, '« priceEur » doit être un nombre positif');
+  }
   const now = new Date();
+  const signature = actorOf(req.user);
 
   let image = null;
   if (req.body?.imageBase64) {
-    image = await saveSeriesImage(series.setNumber, String(index).padStart(3, '0'), req.body.imageBase64);
+    const { buf, ext } = decodeBase64Image(req.body.imageBase64, 'Visuel');
+    image = await writeSeriesImage(series, String(index).padStart(3, '0'), buf, ext);
   }
 
   const doc = {
     seriesId,
+    categoryId: series.categoryId,
+    ownerId: series.ownerId,
+    published: true,
     setNumber: series.setNumber,
     seriesCode: series.code,
     seriesName: series.name,
     language: series.language,
     index,
-    number: String(req.body?.number ?? '').trim() || `${String(index).padStart(3, '0')}/${series.setNumber}`,
+    number: String(req.body?.number ?? '').trim().slice(0, 40) || `${String(index).padStart(3, '0')}/${series.setNumber}`,
     name: name.slice(0, 160),
     searchName: normalize(name),
-    rarity: String(req.body?.rarity ?? '').trim() || null,
-    illustrator: String(req.body?.illustrator ?? '').trim() || null,
-    basePriceEur: price === null || price === undefined || price === '' ? null : Number(price),
-    priceEur: marketPrice(price),
+    rarity: String(req.body?.rarity ?? '').trim().slice(0, 60) || null,
+    illustrator: String(req.body?.illustrator ?? '').trim().slice(0, 80) || null,
+    basePriceEur,
+    priceEur: marketPrice(basePriceEur),
     currency: 'EUR',
-    versions: Array.isArray(req.body?.versions) ? req.body.versions.map(String) : [],
+    versions: Array.isArray(req.body?.versions) ? req.body.versions.map(String).slice(0, 20) : [],
     image,
     remoteImage: null,
     sourceUrl: null,
@@ -405,34 +573,45 @@ router.post('/:id/cards', asyncRoute(async (req, res) => {
     extra: null,
     createdAt: now,
     updatedAt: now,
+    createdBy: signature,
+    updatedBy: signature,
   };
-  if (doc.basePriceEur !== null && !Number.isFinite(doc.basePriceEur)) {
-    throw new HttpError(400, '« priceEur » doit être un nombre');
-  }
 
   const { insertedId } = await col.cards().insertOne(doc);
   const totalCards = await col.cards().countDocuments({ seriesId });
-  await col.series().updateOne({ _id: seriesId }, { $set: { totalCards, printedTotal: totalCards, updatedAt: now } });
-  const stats = await refreshSeriesStats(seriesId);
+  await col.series().updateOne({ _id: seriesId }, { $set: { printedTotal: totalCards, updatedAt: now } });
+  await refreshSeriesCatalog(seriesId);
+  const state = await userStateOf(req.user._id, seriesId);
 
-  res.status(201).json({ card: { ...doc, _id: insertedId }, totalCards, stats });
+  res.status(201).json({ card: { ...doc, _id: insertedId }, totalCards, stats: state?.stats ?? null });
 }));
 
+/**
+ * Supprime une série privée, ses cartes, et ce que vous en possédiez. Les
+ * séries du catalogue ne se suppriment pas ici : on cesse de les suivre.
+ */
 router.delete('/:id', asyncRoute(async (req, res) => {
-  const _id = oid(req.params.id, 'série');
-  const series = await col.series().findOne({ _id });
-  if (!series) throw new HttpError(404, 'Série introuvable');
+  const series = await loadOwnSeries(req.params.id, req.user);
+  const _id = series._id;
 
-  await col.items().deleteMany({ seriesId: _id });
+  await col.items().deleteMany({ userId: req.user._id, seriesId: _id });
   await col.cards().deleteMany({ seriesId: _id });
-  await col.series().deleteOne({ _id });
+  await col.userSeries().deleteMany({ seriesId: _id });
+  await col.series().deleteOne({ _id, ownerId: req.user._id });
+
+  const dir = absoluteImagePath(`${series.imageBaseDir}/x`);
+  if (dir && dir.startsWith(STORAGE_DIR + path.sep)) {
+    await rm(path.dirname(dir), { recursive: true, force: true });
+  }
+  invalidateStats(req.user._id);
   res.json({ deleted: true, series: series.name });
 }));
 
 /* ------------------------------------------------- cartes d'une série */
 
 router.get('/:id/cards', asyncRoute(async (req, res) => {
-  const seriesId = oid(req.params.id, 'série');
+  const series = await loadVisibleSeries(req.params.id, req.user, { projection: { _id: 1, ownerId: 1, status: 1 } });
+  const seriesId = series._id;
   const page = pagination(req.query);
   const level = parseLevel(req.query.level);
   const { stages, filter } = ownershipFilters(req.query, { level });
@@ -440,12 +619,7 @@ router.get('/:id/cards', asyncRoute(async (req, res) => {
 
   const pipeline = [
     { $match: { seriesId } },
-    {
-      $lookup: {
-        from: 'items', localField: '_id', foreignField: 'cardId', as: 'item',
-        pipeline: [{ $project: { quantity: 1, tags: 1, favoriteIds: 1, copies: 1, firstAcquiredAt: 1, lastAcquiredAt: 1, note: 1 } }],
-      },
-    },
+    itemLookup(req.user._id, { quantity: 1, tags: 1, favoriteIds: 1, copies: 1, firstAcquiredAt: 1, lastAcquiredAt: 1, note: 1 }),
     { $addFields: { item: { $first: '$item' } } },
     { $addFields: ownershipFields },
     { $addFields: levelFields(level) },
@@ -476,12 +650,13 @@ router.get('/:id/cards', asyncRoute(async (req, res) => {
  * `duplicatedCopies` compte leurs exemplaires (ce que les totaux affichent).
  */
 router.get('/:id/counts', asyncRoute(async (req, res) => {
-  const seriesId = oid(req.params.id, 'série');
+  const series = await loadVisibleSeries(req.params.id, req.user, { projection: { _id: 1, ownerId: 1, status: 1 } });
+  const seriesId = series._id;
   const level = parseLevel(req.query.level);
 
   const [row] = await col.cards().aggregate([
     { $match: { seriesId } },
-    { $lookup: { from: 'items', localField: '_id', foreignField: 'cardId', as: 'item', pipeline: [{ $project: { quantity: 1, tags: 1, favoriteIds: 1 } }] } },
+    itemLookup(req.user._id, { quantity: 1, tags: 1, favoriteIds: 1 }),
     { $addFields: { item: { $first: '$item' }, qty: { $ifNull: [{ $first: '$item.quantity' }, 0] } } },
     // Exemplaires restants à partir du niveau demandé : au niveau 2, une carte
     // détenue 2 fois en garnit l'emplacement, une carte détenue 1 fois non.
@@ -512,18 +687,12 @@ router.get('/:id/counts', asyncRoute(async (req, res) => {
 }));
 
 router.post('/:id/refresh-stats', asyncRoute(async (req, res) => {
-  const stats = await refreshSeriesStats(oid(req.params.id, 'série'));
-  if (!stats) throw new HttpError(404, 'Série introuvable');
-  res.json(stats);
+  const series = await loadVisibleSeries(req.params.id, req.user, { projection: { _id: 1, ownerId: 1, status: 1 } });
+  const stats = await refreshUserSeriesStats(req.user._id, series._id);
+  res.json(stats ?? mergeUserState(series, null, req.user._id).stats);
 }));
 
 /* ---------------------------------------------------------------- classeur */
-
-function clampInt(value, min, max, fallback) {
-  const n = Number.parseInt(value, 10);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
-}
 
 /** Format de classeur : grille par page, simple ou double page, transparence. */
 function normalizeBinder(raw) {
@@ -534,36 +703,6 @@ function normalizeBinder(raw) {
     spread: Number.parseInt(raw?.spread, 10) === 2 ? 2 : 1,
     transparent: flag === true || flag === 'true' || flag === 1 || flag === '1',
   };
-}
-
-/**
- * Position que l'on voit **au travers** d'une pochette vide.
- *
- * Une feuille de classeur a deux faces : la pochette de la page P partage son
- * plastique avec celle de la page P−1, mais vue de l'autre côté — les colonnes
- * sont donc inversées. En remontant d'une page de plus, on retrouve le sens
- * d'origine, et ainsi de suite.
- *
- * Exemple en 3 × 3 : la 3ᵉ pochette de la page 4 (carte 30) donne sur la 1ʳᵉ
- * pochette de la page 3 (carte 19) ; si celle-ci est vide aussi, on voit la 3ᵉ
- * pochette de la page 2 (carte 12). On s'arrête à la première carte possédée :
- * c'est exactement ce qu'un vrai classeur laisse apparaître.
- */
-/*
- * Dos de carte propre à la série, si l'utilisateur en a déposé un.
- *
- * Aucun visuel ne vient d'ailleurs : on ne cherche qu'un fichier déjà présent
- * dans le dossier d'images de la série, nommé « dos ». Sans lui, le client
- * dessine un dos générique.
- */
-function seriesBackImage(series) {
-  const set = series?.setNumber;
-  if (!set) return null;
-  for (const ext of ['webp', 'png', 'jpg', 'jpeg']) {
-    const rel = `images/${set}/dos.${ext}`;
-    if (fs.existsSync(path.join(PUBLIC_DIR, rel))) return `/${rel}`;
-  }
-  return null;
 }
 
 /**
@@ -633,12 +772,12 @@ function sheetFor(page, pages, spread) {
  * (sauter à la prochaine carte manquante ou possédée).
  */
 router.get('/:id/binder', asyncRoute(async (req, res) => {
-  const seriesId = oid(req.params.id, 'série');
-  const series = await col.series().findOne(
-    { _id: seriesId },
-    { projection: { name: 1, alias: 1, setNumber: 1, language: 1, totalCards: 1, runs: 1, runLabels: 1, binder: 1, stats: 1, theme: 1, custom: 1 } },
-  );
-  if (!series) throw new HttpError(404, 'Série introuvable');
+  const userId = req.user._id;
+  const seen = await loadVisibleSeries(req.params.id, req.user, {
+    projection: { name: 1, setNumber: 1, language: 1, totalCards: 1, catalogValueEur: 1, ownerId: 1, status: 1, imageBaseDir: 1 },
+  });
+  const series = mergeUserState(seen, await userStateOf(userId, seen._id), userId);
+  const seriesId = series._id;
 
   const layout = normalizeBinder({
     rows: req.query.rows ?? series.binder?.rows,
@@ -703,7 +842,7 @@ router.get('/:id/binder', asyncRoute(async (req, res) => {
    */
   const qtyById = new Map();
   {
-    const items = await col.items().find({ seriesId }, { projection: { cardId: 1, quantity: 1 } }).toArray();
+    const items = await col.items().find({ userId, seriesId }, { projection: { cardId: 1, quantity: 1 } }).toArray();
     for (const i of items) qtyById.set(String(i.cardId), i.quantity);
   }
 
@@ -775,12 +914,7 @@ router.get('/:id/binder', asyncRoute(async (req, res) => {
   const cards = slice.length
     ? await col.cards().aggregate([
       { $match: { _id: { $in: slice.map((p) => p._id) } } },
-      {
-        $lookup: {
-          from: 'items', localField: '_id', foreignField: 'cardId', as: 'item',
-          pipeline: [{ $project: { quantity: 1, tags: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1 } }],
-        },
-      },
+      itemLookup(userId, { quantity: 1, tags: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1 }),
       { $addFields: { item: { $first: '$item' } } },
       { $addFields: ownershipFields },
       { $addFields: levelFields(level) },
@@ -912,8 +1046,7 @@ router.get('/:id/binder', asyncRoute(async (req, res) => {
  * ?images=base64 embarque les visuels dans le JSON (fichier plus lourd).
  */
 router.get('/:id/export', asyncRoute(async (req, res) => {
-  const series = await col.series().findOne({ _id: oid(req.params.id, 'série') });
-  if (!series) throw new HttpError(404, 'Série introuvable');
+  const series = await loadVisibleSeries(req.params.id, req.user);
 
   const cards = await col.cards().find({ seriesId: series._id }).sort({ index: 1 }).toArray();
   const withBase64 = req.query.images === 'base64';
@@ -921,6 +1054,7 @@ router.get('/:id/export', asyncRoute(async (req, res) => {
   const out = {
     formatVersion: 1,
     series: {
+      category: (await col.categories().findOne({ _id: series.categoryId }, { projection: { slug: 1 } }))?.slug ?? null,
       setNumber: series.setNumber,
       code: series.code,
       name: series.name,
@@ -956,8 +1090,8 @@ router.get('/:id/export', asyncRoute(async (req, res) => {
     };
     if (withBase64 && c.image) {
       try {
-        const abs = path.join(PUBLIC_DIR, c.image);
-        if (abs.startsWith(PUBLIC_DIR)) {
+        const abs = absoluteImagePath(c.image);
+        if (abs) {
           const buf = await readFile(abs);
           const ext = path.extname(abs).toLowerCase();
           const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';

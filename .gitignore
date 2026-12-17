@@ -5,3 +5,7 @@ client/dist/
 .DS_Store
 backups/
 mobile/.captures/
+# Visuels envoyés depuis l'application : données, pas code.
+storage/
+public/images/s/
+logs/

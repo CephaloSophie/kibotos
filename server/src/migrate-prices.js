@@ -1,5 +1,6 @@
 import { col } from './db.js';
-import { marketPrice, recomputeAllSeriesStats } from './lib.js';
+import { marketPrice } from './lib.js';
+import { recomputeAllStats } from './user-stats.js';
 
 /**
  * Applique la majoration de prix aux données déjà en base.
@@ -79,6 +80,6 @@ export async function migratePrices() {
     );
   }
 
-  await recomputeAllSeriesStats();
+  await recomputeAllStats();
   return { cards: pending.length, items: items.length, batches: batches.length };
 }

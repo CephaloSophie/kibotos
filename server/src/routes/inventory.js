@@ -3,10 +3,11 @@ import { ObjectId } from 'mongodb';
 import { col } from '../db.js';
 import {
   HttpError, asyncRoute, cardSnapshot, escapeRegex, oid, pageMeta, pagination,
-  refreshSeriesStatsMany,
 } from '../lib.js';
 import { addCopies, removeCopies } from '../collection-write.js';
-import { cached } from '../cache.js';
+import { cached, userKey } from '../cache.js';
+import { canSeeCard, loadVisibleSeries, mergeUserState, userStateOf } from '../access.js';
+import { refreshUserSeriesStatsMany } from '../user-stats.js';
 
 const router = express.Router();
 
@@ -51,17 +52,28 @@ function binderOf(series) {
   };
 }
 
+/*
+ * Les séries d'un collectionneur se lisent dans `userSeries` : niveaux,
+ * nombre de fois et compteurs y sont déjà, avec nom et code recopiés.
+ */
 const SERIES_FIELDS = {
-  name: 1, setNumber: 1, language: 1, totalCards: 1, stats: 1, runs: 1,
+  seriesId: 1, name: 1, setNumber: 1, language: 1, totalCards: 1, stats: 1, runs: 1,
   alias: 1, runLabels: 1, tracked: 1, custom: 1,
+};
+
+const stateMatch = (req) => {
+  const match = { userId: req.user._id };
+  if (req.scope.categoryId) match.categoryId = req.scope.categoryId;
+  return match;
 };
 
 /* ---------------------------------------------------------------- synthèse */
 
 /** Les compteurs d'ensemble de l'inventaire. */
-router.get('/overview', asyncRoute(async (_req, res) => {
-  const payload = await cached('inventory:overview', async () => {
-    const series = await col.series().find({}, { projection: SERIES_FIELDS }).toArray();
+router.get('/overview', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
+  const payload = await cached(userKey(userId, 'inventory', 'overview', req.scope.categoryId), async () => {
+    const series = await col.userSeries().find(stateMatch(req), { projection: SERIES_FIELDS }).toArray();
 
     const acc = {
       catalog: 0, owned: 0, copies: 0, singles: 0, duplicatedCards: 0, duplicatedCopies: 0,
@@ -94,11 +106,11 @@ router.get('/overview', asyncRoute(async (_req, res) => {
 
     const [movements, openInventories, lastClosed] = await Promise.all([
       col.movements().aggregate([
-        { $match: { cancelled: { $ne: true } } },
+        { $match: { userId, cancelled: { $ne: true } } },
         { $group: { _id: '$kind', n: { $sum: '$out.quantity' } } },
       ]).toArray(),
-      col.inventories().countDocuments({ status: 'open' }),
-      col.inventories().find({ status: 'closed' }).sort({ closedAt: -1 }).limit(1)
+      col.inventories().countDocuments({ userId, status: 'open' }),
+      col.inventories().find({ userId, status: 'closed' }).sort({ closedAt: -1 }).limit(1)
         .project({ closedAt: 1, scope: 1, seriesName: 1, result: 1 }).toArray(),
     ]);
 
@@ -161,7 +173,7 @@ router.get('/overview', asyncRoute(async (_req, res) => {
  */
 router.get('/series', asyncRoute(async (req, res) => {
   const page = pagination(req.query, { defaultLimit: 25, maxLimit: 200 });
-  const filter = {};
+  const filter = stateMatch(req);
 
   if (req.query.q) {
     const rx = new RegExp(escapeRegex(String(req.query.q)), 'i');
@@ -184,16 +196,16 @@ router.get('/series', asyncRoute(async (req, res) => {
   const sort = sortMap[req.query.sort] ?? { tracked: -1, name: 1 };
 
   const [rows, total] = await Promise.all([
-    col.series().find(filter, { projection: SERIES_FIELDS })
+    col.userSeries().find(filter, { projection: SERIES_FIELDS })
       .sort(sort).skip(page.skip).limit(page.limit).toArray(),
-    col.series().countDocuments(filter),
+    col.userSeries().countDocuments(filter),
   ]);
 
   const data = rows.map((s) => {
     const st = s.stats ?? {};
     const b = binderOf(s);
     return {
-      _id: s._id,
+      _id: s.seriesId,
       name: s.name,
       alias: s.alias ?? null,
       setNumber: s.setNumber,
@@ -239,8 +251,10 @@ router.get('/cards', asyncRoute(async (req, res) => {
   const page = pagination(req.query);
   const scope = SCOPES.includes(req.query.scope) ? req.query.scope : 'all';
 
-  const match = {};
+  const userId = req.user._id;
+  const match = { userId };
   if (req.query.seriesId) match.seriesId = oid(req.query.seriesId, 'série');
+  else if (req.scope.categoryId) match.categoryId = req.scope.categoryId;
   if (req.query.favorite) match.favoriteIds = oid(req.query.favorite, 'favori');
   if (req.query.tag) match.tags = String(req.query.tag);
   if (req.query.q) {
@@ -269,8 +283,8 @@ router.get('/cards', asyncRoute(async (req, res) => {
     { $match: match },
     {
       $lookup: {
-        from: 'series', localField: 'seriesId', foreignField: '_id', as: 'serie',
-        pipeline: [{ $project: { runs: 1, name: 1, tracked: 1, custom: 1 } }],
+        from: 'userSeries', localField: 'seriesId', foreignField: 'seriesId', as: 'serie',
+        pipeline: [{ $match: { userId } }, { $project: { runs: 1, name: 1, tracked: 1, custom: 1 } }],
       },
     },
     { $addFields: { serie: { $first: '$serie' } } },
@@ -356,26 +370,32 @@ router.get('/cards', asyncRoute(async (req, res) => {
  * manuelle qui tranche, parce qu'une divergence peut venir de la vraie vie
  * (carte prêtée, carte retrouvée) autant que d'une erreur de saisie.
  */
-router.get('/issues', asyncRoute(async (_req, res) => {
-  const payload = await cached('inventory:issues', async () => {
+router.get('/issues', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
+  const payload = await cached(userKey(userId, 'inventory', 'issues'), async () => {
     const issues = [];
     const push = (kind, severity, label, detail, cards) => {
       if (cards.length) issues.push({ kind, severity, label, detail, count: cards.length, cards: cards.slice(0, 50) });
     };
 
-    const items = await col.items().find({}, {
+    const items = await col.items().find({ userId }, {
       projection: { cardId: 1, seriesId: 1, quantity: 1, copies: 1, card: 1, setNumber: 1 },
     }).toArray();
 
     const cardIds = items.map((i) => i.cardId);
     const cards = cardIds.length
       ? await col.cards().find({ _id: { $in: cardIds } },
-        { projection: { priceEur: 1, name: 1, number: 1, seriesId: 1 } }).toArray()
+        { projection: { priceEur: 1, name: 1, number: 1, seriesId: 1, ownerId: 1, published: 1 } }).toArray()
       : [];
-    const byCard = new Map(cards.map((c) => [String(c._id), c]));
+    const byCard = new Map(cards.filter((c) => canSeeCard(c, req.user)).map((c) => [String(c._id), c]));
 
-    const series = await col.series().find({}, { projection: { name: 1, tracked: 1, runs: 1 } }).toArray();
-    const bySeries = new Map(series.map((s) => [String(s._id), s]));
+    // Ce que le collectionneur dit de ses séries (suivi, nombre de fois)…
+    const states = await col.userSeries().find({ userId }, { projection: { seriesId: 1, name: 1, tracked: 1, runs: 1, stats: 1 } }).toArray();
+    const bySeries = new Map(states.map((s) => [String(s.seriesId), { ...s, _id: s.seriesId }]));
+    // … et les séries qui existent encore.
+    const seriesIds = [...new Set(items.map((i) => String(i.seriesId)))].map((id) => oid(id));
+    const existing = new Set((await col.series().find({ _id: { $in: seriesIds } }, { projection: { _id: 1 } }).toArray()).map((s) => String(s._id)));
+    const series = states.map((s) => ({ ...s, _id: s.seriesId }));
 
     const label = (it) => ({
       cardId: it.cardId,
@@ -393,7 +413,7 @@ router.get('/issues', asyncRoute(async (_req, res) => {
     push('serie-absente', 'erreur',
       'Cartes rattachées à une série disparue',
       'La série n\'existe plus : la carte ne figure dans aucun classeur.',
-      items.filter((it) => !bySeries.has(String(it.seriesId))).map(label));
+      items.filter((it) => !existing.has(String(it.seriesId))).map(label));
 
     push('exemplaires-incoherents', 'erreur',
       'Quantité et exemplaires datés qui ne concordent pas',
@@ -428,7 +448,7 @@ router.get('/issues', asyncRoute(async (_req, res) => {
     });
     const withExtras = [];
     for (const s of refaisables) {
-      const full = await col.series().findOne({ _id: s._id }, { projection: { stats: 1, name: 1, runs: 1 } });
+      const full = bySeries.get(String(s._id));
       const second = (full?.stats?.levels ?? []).find((l) => l.level === 2);
       if (second && second.owned > 0) {
         withExtras.push({
@@ -443,7 +463,7 @@ router.get('/issues', asyncRoute(async (_req, res) => {
 
     /* Écarts laissés ouverts par un pointage. */
     const open = await col.inventories().find(
-      { status: 'closed', 'result.unresolved': { $gt: 0 } },
+      { userId, status: 'closed', 'result.unresolved': { $gt: 0 } },
       { projection: { seriesName: 1, scope: 1, closedAt: 1, lines: 1, result: 1 } },
     ).sort({ closedAt: -1 }).limit(20).toArray();
 
@@ -468,7 +488,7 @@ router.get('/issues', asyncRoute(async (_req, res) => {
       gaps);
 
     const losses = await col.movements().find(
-      { kind: 'loss', cancelled: { $ne: true } },
+      { userId, kind: 'loss', cancelled: { $ne: true } },
       { projection: { out: 1, at: 1, note: 1 } },
     ).sort({ at: -1 }).limit(50).toArray();
 
@@ -509,15 +529,15 @@ const SESSION_SCOPES = ['binder', 'extras', 'all'];
  * comptez les vraies cartes, et l'écart se lit ensuite ligne par ligne.
  */
 router.post('/sessions', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
   const scope = SESSION_SCOPES.includes(req.body?.scope) ? req.body.scope : 'binder';
   const seriesId = req.body?.seriesId ? oid(req.body.seriesId, 'série') : null;
 
   const series = seriesId
-    ? await col.series().findOne({ _id: seriesId }, { projection: SERIES_FIELDS })
+    ? mergeUserState(await loadVisibleSeries(seriesId, req.user), await userStateOf(userId, seriesId), userId)
     : null;
-  if (seriesId && !series) throw new HttpError(404, 'Série introuvable');
 
-  const match = seriesId ? { seriesId } : {};
+  const match = seriesId ? { userId, seriesId } : stateMatch(req);
   const runs = Math.max(1, series?.runs ?? 1);
 
   const items = await col.items()
@@ -534,8 +554,8 @@ router.post('/sessions', asyncRoute(async (req, res) => {
   // Sans série en contexte, chaque carte suit le `runs` de la sienne.
   const runsBySeries = new Map();
   if (!seriesId) {
-    const all = await col.series().find({}, { projection: { runs: 1 } }).toArray();
-    for (const s of all) runsBySeries.set(String(s._id), Math.max(1, s.runs ?? 1));
+    const all = await col.userSeries().find({ userId }, { projection: { seriesId: 1, runs: 1 } }).toArray();
+    for (const s of all) runsBySeries.set(String(s.seriesId), Math.max(1, s.runs ?? 1));
   }
 
   const lines = [];
@@ -564,6 +584,7 @@ router.post('/sessions', asyncRoute(async (req, res) => {
   if (!lines.length) throw new HttpError(400, 'Rien à pointer dans cette portée');
 
   const doc = {
+    userId,
     scope,
     seriesId,
     seriesName: series?.name ?? 'Toutes les séries',
@@ -584,7 +605,7 @@ router.post('/sessions', asyncRoute(async (req, res) => {
 
 router.get('/sessions', asyncRoute(async (req, res) => {
   const page = pagination(req.query, { defaultLimit: 20, maxLimit: 100 });
-  const filter = {};
+  const filter = { userId: req.user._id };
   if (req.query.status) filter.status = String(req.query.status);
 
   const [rows, total] = await Promise.all([
@@ -597,7 +618,7 @@ router.get('/sessions', asyncRoute(async (req, res) => {
 }));
 
 router.get('/sessions/:id', asyncRoute(async (req, res) => {
-  const session = await col.inventories().findOne({ _id: oid(req.params.id, 'pointage') });
+  const session = await col.inventories().findOne({ _id: oid(req.params.id, 'pointage'), userId: req.user._id });
   if (!session) throw new HttpError(404, 'Pointage introuvable');
   res.json(session);
 }));
@@ -606,7 +627,7 @@ router.get('/sessions/:id', asyncRoute(async (req, res) => {
 router.patch('/sessions/:id/lines/:lineId', asyncRoute(async (req, res) => {
   const _id = oid(req.params.id, 'pointage');
   const lineId = oid(req.params.lineId, 'ligne');
-  const session = await col.inventories().findOne({ _id });
+  const session = await col.inventories().findOne({ _id, userId: req.user._id });
   if (!session) throw new HttpError(404, 'Pointage introuvable');
   if (session.status !== 'open') throw new HttpError(400, 'Ce pointage est clôturé');
 
@@ -622,14 +643,14 @@ router.patch('/sessions/:id/lines/:lineId', asyncRoute(async (req, res) => {
   const lines = session.lines.map((l) => (String(l._id) === String(lineId) ? { ...l, counted } : l));
   const countedCopies = lines.reduce((n, l) => n + (l.counted ?? 0), 0);
 
-  await col.inventories().updateOne({ _id }, { $set: { lines, countedCopies } });
+  await col.inventories().updateOne({ _id, userId: req.user._id }, { $set: { lines, countedCopies } });
   res.json({ lineId, counted, countedCopies });
 }));
 
 /** Marque d'un coup toutes les lignes non pointées comme conformes. */
 router.post('/sessions/:id/confirm-rest', asyncRoute(async (req, res) => {
   const _id = oid(req.params.id, 'pointage');
-  const session = await col.inventories().findOne({ _id });
+  const session = await col.inventories().findOne({ _id, userId: req.user._id });
   if (!session) throw new HttpError(404, 'Pointage introuvable');
   if (session.status !== 'open') throw new HttpError(400, 'Ce pointage est clôturé');
 
@@ -638,7 +659,7 @@ router.post('/sessions/:id/confirm-rest', asyncRoute(async (req, res) => {
     : l));
   const countedCopies = lines.reduce((n, l) => n + (l.counted ?? 0), 0);
 
-  await col.inventories().updateOne({ _id }, { $set: { lines, countedCopies } });
+  await col.inventories().updateOne({ _id, userId: req.user._id }, { $set: { lines, countedCopies } });
   res.json({ confirmed: lines.length, countedCopies });
 }));
 
@@ -651,8 +672,9 @@ router.post('/sessions/:id/confirm-rest', asyncRoute(async (req, res) => {
  * ressortent dans les anomalies, à trancher plus tard.
  */
 router.post('/sessions/:id/close', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
   const _id = oid(req.params.id, 'pointage');
-  const session = await col.inventories().findOne({ _id });
+  const session = await col.inventories().findOne({ _id, userId });
   if (!session) throw new HttpError(404, 'Pointage introuvable');
   if (session.status !== 'open') throw new HttpError(400, 'Ce pointage est déjà clôturé');
 
@@ -681,11 +703,13 @@ router.post('/sessions/:id/close', asyncRoute(async (req, res) => {
     if (!apply) { result.unresolved += 1; lines.push({ ...line, resolved: false }); continue; }
 
     const card = await col.cards().findOne({ _id: line.cardId });
-    if (!card) { result.unresolved += 1; lines.push({ ...line, resolved: false }); continue; }
+    if (!canSeeCard(card, req.user)) { result.unresolved += 1; lines.push({ ...line, resolved: false }); continue; }
 
     if (gap < 0) {
       // Sortie tracée : on saura d'où vient la différence, et on peut revenir dessus.
       const movement = {
+        userId,
+        categoryId: card.categoryId ?? null,
         kind: 'loss',
         at: new Date(),
         out: {
@@ -706,15 +730,15 @@ router.post('/sessions/:id/close', asyncRoute(async (req, res) => {
       };
       const { insertedId } = await col.movements().insertOne(movement);
       try {
-        await removeCopies(card._id, -gap);
+        await removeCopies(userId, card._id, -gap);
       } catch {
-        await col.movements().deleteOne({ _id: insertedId });
+        await col.movements().deleteOne({ _id: insertedId, userId });
         result.unresolved += 1;
         lines.push({ ...line, resolved: false });
         continue;
       }
     } else {
-      await addCopies(card, gap, { note: 'Exemplaire retrouvé au pointage' });
+      await addCopies(userId, card, gap, { note: 'Exemplaire retrouvé au pointage' });
     }
 
     touched.add(String(card.seriesId));
@@ -722,9 +746,9 @@ router.post('/sessions/:id/close', asyncRoute(async (req, res) => {
     lines.push({ ...line, resolved: true });
   }
 
-  if (touched.size) await refreshSeriesStatsMany([...touched]);
+  if (touched.size) await refreshUserSeriesStatsMany(userId, [...touched]);
 
-  await col.inventories().updateOne({ _id }, {
+  await col.inventories().updateOne({ _id, userId }, {
     $set: {
       status: 'closed',
       closedAt: new Date(),
@@ -741,11 +765,11 @@ router.post('/sessions/:id/close', asyncRoute(async (req, res) => {
 /** Abandonne un pointage sans rien changer à la collection. */
 router.post('/sessions/:id/abandon', asyncRoute(async (req, res) => {
   const _id = oid(req.params.id, 'pointage');
-  const session = await col.inventories().findOne({ _id }, { projection: { status: 1 } });
+  const session = await col.inventories().findOne({ _id, userId: req.user._id }, { projection: { status: 1 } });
   if (!session) throw new HttpError(404, 'Pointage introuvable');
   if (session.status !== 'open') throw new HttpError(400, 'Ce pointage est déjà clôturé');
 
-  await col.inventories().updateOne({ _id }, { $set: { status: 'abandoned', closedAt: new Date() } });
+  await col.inventories().updateOne({ _id, userId: req.user._id }, { $set: { status: 'abandoned', closedAt: new Date() } });
   res.json({ abandoned: true });
 }));
 

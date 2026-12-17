@@ -1,6 +1,11 @@
 import { ObjectId } from 'mongodb';
 import { col } from './db.js';
-import { cardSnapshot, normalize, recomputeAllSeriesStats } from './lib.js';
+import { cardSnapshot, normalize } from './lib.js';
+import { categoriesById, visibleSeriesFilter } from './access.js';
+import { USER_SERIES_DEFAULTS, recomputeUserStats } from './user-stats.js';
+
+// Réglages par défaut, sans le suivi : il est posé à part par l'import.
+const { tracked: _t, trackedAt: _ta, ...UNTRACKED_DEFAULTS } = USER_SERIES_DEFAULTS;
 
 export const COLLECTION_FORMAT = 'pokedex-collection/1';
 export const COLLECTION_FORMAT_PREFIX = 'pokedex-collection/';
@@ -17,26 +22,31 @@ const MAX_QTY = 999;
  * leur référence lisible (« 001/103 »), jamais par un identifiant de base, pour
  * qu'un export reste valable après un réimport des séries.
  */
-export async function exportCollection() {
-  const [series, favorites, items] = await Promise.all([
-    col.series().find({}, { projection: { setNumber: 1, name: 1, language: 1, tracked: 1 } }).toArray(),
-    col.favorites().find({}).sort({ createdAt: 1 }).toArray(),
-    col.items().find({}).sort({ setNumber: 1, 'card.index': 1 }).toArray(),
+export async function exportCollection(user) {
+  const userId = user._id;
+  const [states, favorites, items, categories] = await Promise.all([
+    col.userSeries().find({ userId }, { projection: { setNumber: 1, name: 1, language: 1, tracked: 1, categoryId: 1 } }).toArray(),
+    col.favorites().find({ userId }).sort({ createdAt: 1 }).toArray(),
+    col.items().find({ userId }).sort({ setNumber: 1, 'card.index': 1 }).toArray(),
+    categoriesById(),
   ]);
 
   const favName = new Map(favorites.map((f) => [String(f._id), f.name]));
+  const slugOf = (id) => (id ? categories.get(String(id))?.slug ?? null : null);
 
   return {
     format: COLLECTION_FORMAT,
     exportedAt: new Date().toISOString(),
+    owner: { username: user.username, displayName: user.displayName ?? user.username },
     counts: {
       cards: items.length,
       copies: items.reduce((s, i) => s + (i.quantity ?? 0), 0),
     },
-    series: series.map((s) => ({
+    series: states.map((s) => ({
       setNumber: s.setNumber,
       name: s.name,
       language: s.language ?? 'FR',
+      category: slugOf(s.categoryId),
       tracked: !!s.tracked,
     })),
     favorites: favorites.map((f) => ({
@@ -47,6 +57,9 @@ export async function exportCollection() {
         ? i.card.number
         : `${i.card?.number ?? ''}/${i.setNumber}`,
       setNumber: i.setNumber,
+      // Deux jeux peuvent avoir chacun leur série « 103 » : la catégorie lève
+      // l'ambiguïté au réimport.
+      category: slugOf(i.categoryId ?? i.card?.categoryId),
       name: i.card?.name ?? null,
       quantity: i.quantity ?? 0,
       acquiredAt: (i.copies ?? []).map((c) => new Date(c.acquiredAt).toISOString()),
@@ -77,30 +90,42 @@ export function parseBulkText(text) {
     .filter((l) => l.ref);
 }
 
-/** Toutes les cartes d'une série, indexées par numéro et par nom normalisé. */
-async function cardIndexFor(setNumbers) {
-  const series = await col.series()
-    .find(setNumbers?.length ? { setNumber: { $in: setNumbers } } : {})
-    .project({ setNumber: 1 })
-    .toArray();
+/**
+ * Toutes les cartes visibles du collectionneur, indexées par numéro et par nom
+ * normalisé. Une clé préfixée par la catégorie (`pokemon|001/103`) sert quand
+ * le fichier la précise.
+ */
+async function cardIndexFor(setNumbers, user, categoryId = null, seriesId = null) {
+  const filter = { ...visibleSeriesFilter(user._id) };
+  if (seriesId) filter._id = seriesId;
+  else if (setNumbers?.length) filter.setNumber = { $in: setNumbers };
+  if (categoryId) filter.categoryId = categoryId;
+  const series = await col.series().find(filter).project({ setNumber: 1 }).toArray();
   const ids = series.map((s) => s._id);
   const cards = await col.cards().find({ seriesId: { $in: ids } }).toArray();
+  const categories = await categoriesById();
 
   const byRef = new Map();
+  const put = (key, card) => {
+    const k = key.toLowerCase();
+    byRef.set(k, card);
+    const slug = card.categoryId ? categories.get(String(card.categoryId))?.slug : null;
+    if (slug) byRef.set(`${slug}|${k}`, card);
+  };
   for (const c of cards) {
     const num = String(c.number ?? '');
     const bare = num.split('/')[0];
-    byRef.set(`${num}`.toLowerCase(), c);
-    byRef.set(`${bare}/${c.setNumber}`.toLowerCase(), c);
-    byRef.set(`${String(Number(bare) || bare)}/${c.setNumber}`.toLowerCase(), c);
-    byRef.set(`${c.setNumber}-${bare}`.toLowerCase(), c);
-    byRef.set(normalize(`${c.name}/${c.setNumber}`), c);
+    put(`${num}`, c);
+    put(`${bare}/${c.setNumber}`, c);
+    put(`${String(Number(bare) || bare)}/${c.setNumber}`, c);
+    put(`${c.setNumber}-${bare}`, c);
+    put(normalize(`${c.name}/${c.setNumber}`), c);
   }
   return byRef;
 }
 
 /** Résout une référence, en s'aidant de la série par défaut si elle est seule. */
-function resolveRef(byRef, ref, defaultSet) {
+function resolveRef(byRef, ref, defaultSet, category = null) {
   const raw = String(ref ?? '').trim().toLowerCase();
   if (!raw) return null;
   const candidates = [raw];
@@ -118,6 +143,13 @@ function resolveRef(byRef, ref, defaultSet) {
     if (n) candidates.push(`${String(n).padStart(3, '0')}/${set}`.toLowerCase());
   }
   candidates.push(normalize(defaultSet ? `${ref}/${defaultSet}` : String(ref)));
+  // La catégorie précisée l'emporte : « 001/103 » de Pokémon, pas celui d'un autre jeu.
+  if (category) {
+    for (const key of candidates) {
+      const hit = byRef.get(`${String(category).toLowerCase()}|${key}`);
+      if (hit) return hit;
+    }
+  }
   for (const key of candidates) {
     const hit = byRef.get(key);
     if (hit) return hit;
@@ -134,32 +166,35 @@ function resolveRef(byRef, ref, defaultSet) {
  *                 'set'     : fixe la quantité des cartes citées, garde le reste
  */
 export async function importCollectionEntries(entries, {
-  mode = 'merge', defaultSet = null, favorites = [], batchNote = null,
+  user, mode = 'merge', defaultSet = null, categoryId = null, seriesId = null, favorites = [], batchNote = null,
 } = {}) {
+  if (!user?._id) throw new Error('importCollectionEntries : collectionneur manquant');
+  const userId = user._id;
   const list = (entries ?? []).filter((e) => e && e.ref);
 
-  // « replace » vide la collection même si le contenu reçu est vide :
-  // c'est ainsi qu'on repart d'une collection propre.
+  // « replace » vide la collection **de ce collectionneur** même si le contenu
+  // reçu est vide : c'est ainsi qu'il repart d'une collection propre.
   if (mode === 'replace') {
-    await col.items().deleteMany({});
-    await col.batches().deleteMany({});
+    await col.items().deleteMany({ userId });
+    await col.batches().deleteMany({ userId });
     if (!list.length) {
-      await recomputeAllSeriesStats();
+      await recomputeUserStats(userId);
       return { added: 0, copies: 0, unknown: [], mode };
     }
   }
   if (!list.length) return { added: 0, copies: 0, unknown: [], mode };
 
   const sets = [...new Set(list.map((e) => e.setNumber).filter(Boolean))];
-  const byRef = await cardIndexFor(sets.length ? sets : null);
+  const byRef = await cardIndexFor(sets.length ? sets : null, user, categoryId, seriesId);
 
   // Listes de favoris : on crée celles qui manquent, on réutilise les autres.
-  const favDocs = await col.favorites().find({}).toArray();
+  const favDocs = await col.favorites().find({ userId }).toArray();
   const favByName = new Map(favDocs.map((f) => [normalize(f.name), f]));
   for (const f of favorites) {
     if (!f?.name || favByName.has(normalize(f.name))) continue;
     const doc = {
-      name: f.name,
+      userId,
+      name: String(f.name).slice(0, 60),
       emoji: f.emoji ?? '★',
       color: f.color ?? '#f5b301',
       createdAt: new Date(),
@@ -171,14 +206,14 @@ export async function importCollectionEntries(entries, {
   const unknown = [];
   const resolved = [];
   for (const e of list) {
-    const card = resolveRef(byRef, e.ref, e.setNumber ?? defaultSet);
+    const card = resolveRef(byRef, e.ref, e.setNumber ?? defaultSet, e.category);
     if (!card) { unknown.push(e.line ? `ligne ${e.line} : ${e.ref}` : e.ref); continue; }
     resolved.push({ ...e, card });
   }
   if (!resolved.length) return { added: 0, copies: 0, unknown, mode };
 
   const existing = await col.items()
-    .find({ cardId: { $in: resolved.map((r) => r.card._id) } })
+    .find({ userId, cardId: { $in: resolved.map((r) => r.card._id) } })
     .toArray();
   const byCard = new Map(existing.map((i) => [String(i.cardId), i]));
 
@@ -230,11 +265,13 @@ export async function importCollectionEntries(entries, {
 
     ops.push({
       updateOne: {
-        filter: { cardId: r.card._id },
+        filter: { userId, cardId: r.card._id },
         update: {
           $set: {
+            userId,
             cardId: r.card._id,
             seriesId: r.card.seriesId,
+            categoryId: r.card.categoryId ?? null,
             setNumber: r.card.setNumber,
             card: cardSnapshot(r.card),
             copies: all,
@@ -262,6 +299,7 @@ export async function importCollectionEntries(entries, {
   // Un lot unique, donc l'import reste annulable depuis l'historique.
   await col.batches().insertOne({
     _id: batchId,
+    userId,
     createdAt: now,
     note: batchNote ?? `Import de ${resolved.length} carte(s)`,
     source: 'import',
@@ -276,7 +314,7 @@ export async function importCollectionEntries(entries, {
     },
   });
 
-  await recomputeAllSeriesStats();
+  await recomputeUserStats(userId);
   return { added: resolved.length, copies, unknown, mode, batchId: String(batchId) };
 }
 
@@ -392,6 +430,7 @@ export function validateCollectionPayload(payload) {
     const entry = {
       ref,
       setNumber: typeof raw.setNumber === 'string' ? raw.setNumber : undefined,
+      category: typeof raw.category === 'string' ? raw.category : undefined,
       quantity,
       acquiredAt,
       notes: Array.isArray(raw.notes) ? raw.notes : undefined,
@@ -444,19 +483,42 @@ export function collectionTemplate() {
 }
 
 /** Charge un fichier de cartes possédées, après contrôle strict du format. */
-export async function importCollectionPayload(payload, { mode = 'merge' } = {}) {
+export async function importCollectionPayload(payload, { user, mode = 'merge', categoryId = null } = {}) {
   const { entries, warnings } = validateCollectionPayload(payload);
 
   const result = await importCollectionEntries(entries, {
+    user,
     mode,
+    categoryId,
     favorites: payload.favorites ?? [],
     batchNote: `Import de collection du ${new Date().toLocaleDateString('fr-FR')}`,
   });
 
   // Rétablit le suivi des séries tel qu'il était à l'export.
+  const categories = await categoriesById();
+  const slugToId = new Map([...categories.values()].map((c) => [c.slug, c._id]));
+  const now = new Date();
   for (const s of payload.series ?? []) {
     if (!s?.setNumber) continue;
-    await col.series().updateOne({ setNumber: s.setNumber }, { $set: { tracked: !!s.tracked } });
+    const filter = { ...visibleSeriesFilter(user._id), setNumber: String(s.setNumber) };
+    if (s.language) filter.language = String(s.language).toUpperCase();
+    if (s.category && slugToId.has(s.category)) filter.categoryId = slugToId.get(s.category);
+    const series = await col.series().findOne(filter, { projection: { _id: 1, categoryId: 1, name: 1, setNumber: 1, code: 1, language: 1, totalCards: 1, ownerId: 1 } });
+    if (!series) continue;
+    await col.userSeries().updateOne(
+      { userId: user._id, seriesId: series._id },
+      {
+        $set: { tracked: !!s.tracked, trackedAt: s.tracked ? now : null, updatedAt: now },
+        $setOnInsert: {
+          ...UNTRACKED_DEFAULTS,
+          categoryId: series.categoryId ?? null, name: series.name, setNumber: series.setNumber,
+          code: series.code ?? null, language: series.language ?? null, totalCards: series.totalCards ?? 0,
+          custom: !!series.ownerId, createdAt: now,
+        },
+      },
+      { upsert: true },
+    );
   }
+  await recomputeUserStats(user._id);
   return { ...result, warnings };
 }

@@ -1,6 +1,4 @@
 import { ObjectId } from 'mongodb';
-import { col } from './db.js';
-import { invalidateStats } from './cache.js';
 
 export class HttpError extends Error {
   constructor(status, message, extra = {}) {
@@ -89,92 +87,20 @@ export function cardSnapshot(card) {
     setNumber: card.setNumber,
     seriesCode: card.seriesCode ?? null,
     seriesName: card.seriesName ?? null,
+    categoryId: card.categoryId ?? null,
   };
 }
 
-/**
- * Recalcule les compteurs d'une série (possédées, doublons, manquantes,
- * valeur). Stockés sur la série pour que la liste reste instantanée même
- * avec des milliers de séries.
- */
-export async function refreshSeriesStats(seriesId) {
-  const _id = oid(seriesId, 'série');
-  const series = await col.series().findOne({ _id }, { projection: { totalCards: 1 } });
-  if (!series) return null;
+/** Identifiant lisible d'une catégorie ou d'un compte : minuscules, chiffres, tirets. */
+export const slugify = (s) => normalize(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
-  const histRows = await col.items()
-    .aggregate([
-      { $match: { seriesId: _id } },
-      {
-        $group: {
-          _id: '$quantity',
-          cards: { $sum: 1 },
-          value: { $sum: { $ifNull: ['$card.priceEur', 0] } },
-        },
-      },
-    ])
-    .toArray();
-
-  const [agg] = await col.items()
-    .aggregate([
-      { $match: { seriesId: _id } },
-      {
-        $group: {
-          _id: null,
-          ownedDistinct: { $sum: 1 },
-          ownedQty: { $sum: '$quantity' },
-          singles: { $sum: { $cond: [{ $eq: ['$quantity', 1] }, 1, 0] } },
-          duplicatedCards: { $sum: { $cond: [{ $gt: ['$quantity', 1] }, 1, 0] } },
-          duplicatedCopies: { $sum: { $cond: [{ $gt: ['$quantity', 1] }, '$quantity', 0] } },
-          extraCopies: { $sum: { $max: [{ $subtract: ['$quantity', 1] }, 0] } },
-          valueEur: { $sum: { $multiply: [{ $ifNull: ['$card.priceEur', 0] }, '$quantity'] } },
-          duplicatedValueEur: {
-            $sum: {
-              $cond: [
-                { $gt: ['$quantity', 1] },
-                { $multiply: [{ $ifNull: ['$card.priceEur', 0] }, '$quantity'] },
-                0,
-              ],
-            },
-          },
-        },
-      },
-    ])
-    .toArray();
-
-  const [totalValue] = await col.cards()
-    .aggregate([
-      { $match: { seriesId: _id } },
-      { $group: { _id: null, v: { $sum: { $ifNull: ['$priceEur', 0] } } } },
-    ])
-    .toArray();
-
-  const ownedDistinct = agg?.ownedDistinct ?? 0;
-  const total = series.totalCards ?? 0;
-
-  const stats = buildStats({
-    total,
-    ownedDistinct,
-    ownedQty: agg?.ownedQty ?? 0,
-    singles: agg?.singles ?? 0,
-    duplicatedCards: agg?.duplicatedCards ?? 0,
-    duplicatedCopies: agg?.duplicatedCopies ?? 0,
-    extraCopies: agg?.extraCopies ?? 0,
-    valueEur: agg?.valueEur ?? 0,
-    duplicatedValueEur: agg?.duplicatedValueEur ?? 0,
-    catalogValueEur: totalValue?.v ?? 0,
-    histogram: histRows.map((h) => ({ q: h._id ?? 0, cards: h.cards, value: h.value ?? 0 })),
-  });
-
-  await col.series().updateOne({ _id }, { $set: { stats, statsAt: new Date() } });
-  invalidateStats();
-  return stats;
+/** Entier borné, avec valeur par défaut. */
+export function clampInt(value, min, max, fallback) {
+  const n = Number.parseInt(value, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
 }
 
-/**
- * Nombre maximum de fois qu'une même série peut être refaite. Borne les
- * boucles de niveaux, côté serveur comme côté affichage.
- */
 /*
  * Couleurs de catalogue qu'on peut donner à une série : la couverture de son
  * classeur. Le serveur ne connaît que les clés — les couleurs elles-mêmes sont
@@ -186,6 +112,10 @@ export const BINDER_THEMES = [
   'corail', 'glace', 'nuit', 'rose', 'ardoise', 'cuivre',
 ];
 
+/**
+ * Nombre maximum de fois qu'une même série peut être refaite. Borne les
+ * boucles de niveaux, côté serveur comme côté affichage.
+ */
 export const MAX_LEVELS = 20;
 
 /** Niveau demandé, ramené dans les bornes (1 par défaut). */
@@ -274,97 +204,6 @@ export function buildStats(raw) {
     duplicatedValueEur: round(raw.duplicatedValueEur),
     catalogValueEur: round(raw.catalogValueEur),
   };
-}
-
-/**
- * Recalcule les compteurs de toutes les séries en deux agrégations, quel que
- * soit leur nombre. Sert à la migration au démarrage et à une remise à plat
- * manuelle si les totaux semblent décalés.
- */
-export async function recomputeAllSeriesStats() {
-  const [owned, catalog, hist] = await Promise.all([
-    col.items().aggregate([
-      {
-        $group: {
-          _id: '$seriesId',
-          ownedDistinct: { $sum: 1 },
-          ownedQty: { $sum: '$quantity' },
-          singles: { $sum: { $cond: [{ $eq: ['$quantity', 1] }, 1, 0] } },
-          duplicatedCards: { $sum: { $cond: [{ $gt: ['$quantity', 1] }, 1, 0] } },
-          duplicatedCopies: { $sum: { $cond: [{ $gt: ['$quantity', 1] }, '$quantity', 0] } },
-          extraCopies: { $sum: { $max: [{ $subtract: ['$quantity', 1] }, 0] } },
-          valueEur: { $sum: { $multiply: [{ $ifNull: ['$card.priceEur', 0] }, '$quantity'] } },
-          duplicatedValueEur: {
-            $sum: {
-              $cond: [
-                { $gt: ['$quantity', 1] },
-                { $multiply: [{ $ifNull: ['$card.priceEur', 0] }, '$quantity'] },
-                0,
-              ],
-            },
-          },
-        },
-      },
-    ], { allowDiskUse: true }).toArray(),
-
-    col.cards().aggregate([
-      { $group: { _id: '$seriesId', total: { $sum: 1 }, catalogValueEur: { $sum: { $ifNull: ['$priceEur', 0] } } } },
-    ], { allowDiskUse: true }).toArray(),
-
-    // Histogramme des quantités, dont se déduisent les niveaux de chaque série.
-    col.items().aggregate([
-      {
-        $group: {
-          _id: { seriesId: '$seriesId', q: '$quantity' },
-          cards: { $sum: 1 },
-          value: { $sum: { $ifNull: ['$card.priceEur', 0] } },
-        },
-      },
-    ], { allowDiskUse: true }).toArray(),
-  ]);
-
-  const byOwned = new Map(owned.map((o) => [String(o._id), o]));
-  const byCatalog = new Map(catalog.map((c) => [String(c._id), c]));
-
-  const byHistogram = new Map();
-  for (const row of hist) {
-    const key = String(row._id.seriesId);
-    if (!byHistogram.has(key)) byHistogram.set(key, []);
-    byHistogram.get(key).push({ q: row._id.q ?? 0, cards: row.cards, value: row.value ?? 0 });
-  }
-
-  const series = await col.series().find({}, { projection: { totalCards: 1 } }).toArray();
-  const ops = series.map((s) => {
-    const key = String(s._id);
-    const cat = byCatalog.get(key);
-    return {
-      updateOne: {
-        filter: { _id: s._id },
-        update: {
-          $set: {
-            stats: buildStats({
-              ...(byOwned.get(key) ?? {}),
-              total: s.totalCards ?? cat?.total ?? 0,
-              catalogValueEur: cat?.catalogValueEur ?? 0,
-              histogram: byHistogram.get(key) ?? [],
-            }),
-            statsAt: new Date(),
-          },
-        },
-      },
-    };
-  });
-
-  for (let i = 0; i < ops.length; i += 500) {
-    await col.series().bulkWrite(ops.slice(i, i + 500), { ordered: false });
-  }
-  invalidateStats();
-  return ops.length;
-}
-
-export async function refreshSeriesStatsMany(seriesIds) {
-  const unique = [...new Set(seriesIds.map((id) => String(id)))];
-  for (const id of unique) await refreshSeriesStats(id);
 }
 
 /**

@@ -1,8 +1,10 @@
 import express from 'express';
 import { col } from '../db.js';
 import {
-  HttpError, asyncRoute, cardSnapshot, oid, pageMeta, pagination, refreshSeriesStatsMany,
+  HttpError, asyncRoute, cardSnapshot, oid, pageMeta, pagination,
 } from '../lib.js';
+import { refreshUserSeriesStatsMany } from '../user-stats.js';
+import { canSeeCard } from '../access.js';
 import { addCopies, loadCard, removeCopies, toDate } from '../collection-write.js';
 
 const router = express.Router();
@@ -54,13 +56,14 @@ router.post('/', asyncRoute(async (req, res) => {
     throw new HttpError(400, `Type de mouvement inconnu — attendu : ${Object.keys(KINDS).join(', ')}`);
   }
 
+  const userId = req.user._id;
   const quantity = Math.max(1, Math.min(99, Number.parseInt(req.body?.quantity, 10) || 1));
-  const outCard = await loadCard(req.body?.outCardId);
+  const outCard = await loadCard(req.body?.outCardId, req.user);
 
   let inCard = null;
   if (KINDS[kind].needsIn) {
     if (!req.body?.inCardId) throw new HttpError(400, 'Précisez la carte reçue en échange');
-    inCard = await loadCard(req.body.inCardId);
+    inCard = await loadCard(req.body.inCardId, req.user);
     if (String(inCard._id) === String(outCard._id)) {
       throw new HttpError(400, 'La carte cédée et la carte reçue sont la même');
     }
@@ -76,6 +79,8 @@ router.post('/', asyncRoute(async (req, res) => {
 
   const at = toDate(req.body?.at);
   const doc = {
+    userId,
+    categoryId: outCard.categoryId ?? null,
     kind,
     at,
     out: side(outCard, quantity),
@@ -92,17 +97,17 @@ router.post('/', asyncRoute(async (req, res) => {
 
   // On retire d'abord : si la collection ne suit pas, rien n'a été ajouté.
   try {
-    await removeCopies(outCard._id, quantity);
+    await removeCopies(userId, outCard._id, quantity);
   } catch (err) {
-    await col.movements().deleteOne({ _id: insertedId });
+    await col.movements().deleteOne({ _id: insertedId, userId });
     throw err;
   }
 
   if (inCard) {
-    await addCopies(inCard, quantity, { acquiredAt: at, movementId: insertedId });
+    await addCopies(userId, inCard, quantity, { acquiredAt: at, movementId: insertedId });
   }
 
-  await refreshSeriesStatsMany([outCard.seriesId, inCard?.seriesId].filter(Boolean));
+  await refreshUserSeriesStatsMany(userId, [outCard.seriesId, inCard?.seriesId].filter(Boolean));
   res.status(201).json({ ...doc, _id: insertedId });
 }));
 
@@ -110,7 +115,9 @@ router.post('/', asyncRoute(async (req, res) => {
 
 router.get('/', asyncRoute(async (req, res) => {
   const page = pagination(req.query, { defaultLimit: 25, maxLimit: 200 });
-  const filter = {};
+  const userId = req.user._id;
+  const filter = { userId };
+  if (req.scope.categoryId) filter.categoryId = req.scope.categoryId;
 
   if (req.query.kind && KINDS[req.query.kind]) filter.kind = req.query.kind;
   if (req.query.seriesId) {
@@ -127,7 +134,7 @@ router.get('/', asyncRoute(async (req, res) => {
     col.movements().find(filter).sort({ at: -1, _id: -1 }).skip(page.skip).limit(page.limit).toArray(),
     col.movements().countDocuments(filter),
     col.movements().aggregate([
-      { $match: { cancelled: { $ne: true } } },
+      { $match: { userId, cancelled: { $ne: true }, ...(req.scope.categoryId ? { categoryId: req.scope.categoryId } : {}) } },
       {
         $group: {
           _id: '$kind',
@@ -156,25 +163,26 @@ router.get('/', asyncRoute(async (req, res) => {
 
 /** Annule un mouvement : la carte cédée revient, la carte reçue repart. */
 router.delete('/:id', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
   const _id = oid(req.params.id, 'mouvement');
-  const movement = await col.movements().findOne({ _id });
+  const movement = await col.movements().findOne({ _id, userId });
   if (!movement) throw new HttpError(404, 'Mouvement introuvable');
   if (movement.cancelled) throw new HttpError(400, 'Mouvement déjà annulé');
 
   if (movement.in) {
     try {
-      await removeCopies(movement.in.cardId, movement.in.quantity);
+      await removeCopies(userId, movement.in.cardId, movement.in.quantity);
     } catch {
       throw new HttpError(400, 'La carte reçue n\'est plus en collection : annulation impossible sans la remettre');
     }
   }
 
   const outCard = await col.cards().findOne({ _id: movement.out.cardId });
-  if (!outCard) throw new HttpError(400, 'La carte cédée n\'existe plus au catalogue');
-  await addCopies(outCard, movement.out.quantity, { acquiredAt: movement.at, movementId: _id });
+  if (!canSeeCard(outCard, req.user)) throw new HttpError(400, 'La carte cédée n\'existe plus au catalogue');
+  await addCopies(userId, outCard, movement.out.quantity, { acquiredAt: movement.at, movementId: _id });
 
-  await col.movements().updateOne({ _id }, { $set: { cancelled: true, cancelledAt: new Date() } });
-  await refreshSeriesStatsMany([movement.out.seriesId, movement.in?.seriesId].filter(Boolean));
+  await col.movements().updateOne({ _id, userId }, { $set: { cancelled: true, cancelledAt: new Date() } });
+  await refreshUserSeriesStatsMany(userId, [movement.out.seriesId, movement.in?.seriesId].filter(Boolean));
 
   res.json({ cancelled: true });
 }));
