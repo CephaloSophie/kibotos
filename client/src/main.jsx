@@ -13,12 +13,14 @@ import './templates/base.css';
 import App from './App.jsx';
 import { ToastProvider } from './components/ui.jsx';
 import { TemplateProvider } from './templates/TemplateProvider.jsx';
+import { AuthProvider } from './auth.jsx';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
-      retry: 1,
+      // Pas de nouvel essai sur un refus : 401, 403 et 404 ne changeront pas.
+      retry: (n, err) => n < 1 && !(err?.status >= 400 && err?.status < 500),
       staleTime: 5_000,
     },
   },
@@ -30,7 +32,9 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <TemplateProvider>
           <ToastProvider>
-            <App />
+            <AuthProvider>
+              <App />
+            </AuthProvider>
           </ToastProvider>
         </TemplateProvider>
       </BrowserRouter>

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   ArrowLeftRight, Boxes, ClipboardCheck, Copy, Download, Ellipsis, History, Layers,
-  LayoutDashboard, ListChecks, Moon, Palette, Plus, Star, Sun, Sparkles, X,
+  LayoutDashboard, ListChecks, LogOut, Moon, Palette, Plus, Shield, Star, Sun, Sparkles, UserRound, X,
 } from 'lucide-react';
 import { count, moneyShort } from '../api.js';
 import { useStats, useTheme } from '../hooks.js';
@@ -11,6 +11,8 @@ import { AddCardsModal } from './AddCardsModal.jsx';
 import { usePresence, useTemplate } from '../templates/TemplateProvider.jsx';
 import { RouteTransition } from '../templates/RouteTransition.jsx';
 import { TemplatePicker } from '../templates/TemplatePicker.jsx';
+import { useAuth } from '../auth.jsx';
+import { CategorySwitcher } from './CategorySwitcher.jsx';
 
 /**
  * Navigation, rangée par groupes.
@@ -167,7 +169,7 @@ function Logo({ small }) {
       'grid shrink-0 place-items-center grad-volt font-display font-bold text-[var(--tpl-primary-fg,#070a14)]',
       small ? 'size-8 rounded-lg text-base' : 'size-9 rounded-xl text-lg',
     )}>
-      P
+      K
     </span>
   );
 }
@@ -188,6 +190,32 @@ function AppearanceButton({ onAppearance }) {
   );
 }
 
+/** Initiale du compte, dans une pastille. */
+function Avatar({ user, small }) {
+  return (
+    <span className={cx(
+      'grid shrink-0 place-items-center rounded-full bg-[var(--surface-3)] font-semibold text-[var(--text-1)]',
+      small ? 'size-7 text-[0.75rem]' : 'size-8 text-[0.8rem]',
+    )}>
+      {(user?.displayName ?? user?.username ?? '?').slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+/**
+ * Lien vers l'espace d'administration : une autre application, chargée en
+ * page entière — on n'y navigue pas comme dans une rubrique.
+ */
+function AdminLink({ className, children }) {
+  const { can } = useAuth();
+  if (!can('admin.access')) return null;
+  return (
+    <a href="/admin" className={className} title="Espace d'administration">
+      {children ?? <Shield className="size-4" />}
+    </a>
+  );
+}
+
 /** Ordinateur : barre latérale complète, groupée. */
 function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
   return (
@@ -195,12 +223,13 @@ function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
       <div className="flex items-center gap-2.5 px-5 py-5">
         <Logo />
         <div className="min-w-0">
-          <div className="truncate font-display text-[0.98rem] font-semibold leading-tight">Pokédex</div>
-          <div className="truncate text-[0.72rem] text-faint">Collection personnelle</div>
+          <div className="truncate font-display text-[0.98rem] font-semibold leading-tight">Kibôtos</div>
+          <div className="truncate text-[0.72rem] text-faint">Le coffre de vos collections</div>
         </div>
       </div>
 
-      <div className="px-4">
+      <div className="space-y-3 px-4">
+        <CategorySwitcher />
         <Button variant="primary" size="lg" className="w-full" onClick={onAdd}>
           <Plus className="size-5" /> Ajouter des cartes
         </Button>
@@ -249,9 +278,10 @@ function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-1 border-t border-[var(--line)] px-4 py-3">
-        <span className="text-[0.72rem] text-faint">Thème {theme === 'dark' ? 'sombre' : 'clair'}</span>
+      <div className="flex items-center justify-between gap-1 border-t border-[var(--line)] px-3 py-3">
+        <AccountLink />
         <span className="flex items-center gap-0.5">
+          <AdminLink className="tpl-hit grid h-9 w-9 place-items-center rounded-xl text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]" />
           <AppearanceButton onAppearance={onAppearance} />
           <ThemeButton theme={theme} toggleTheme={toggleTheme} />
         </span>
@@ -260,11 +290,32 @@ function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
   );
 }
 
+function AccountLink() {
+  const { user } = useAuth();
+  return (
+    <NavLink
+      to="/compte"
+      className={({ isActive }) => cx(
+        'flex min-w-0 items-center gap-2 rounded-xl px-1.5 py-1 transition-colors',
+        isActive ? 'bg-[var(--tpl-selected-bg)]' : 'hover:bg-[var(--surface-2)]',
+      )}
+      title="Mon compte"
+    >
+      <Avatar user={user} />
+      <span className="min-w-0">
+        <span className="block truncate text-[0.82rem] font-semibold leading-tight">{user?.displayName}</span>
+        <span className="block truncate text-[0.68rem] text-faint">{user?.roleLabel}</span>
+      </span>
+    </NavLink>
+  );
+}
+
 /** Tablette : rail étroit — toutes les rubriques à un geste, sans feuille. */
 function Rail({ theme, toggleTheme, onAdd, onAppearance }) {
   return (
     <aside className="tpl-rail" aria-label="Navigation principale">
       <Logo />
+      <div className="mt-2"><CategorySwitcher variant="icon" /></div>
       <button
         type="button"
         onClick={onAdd}
@@ -288,6 +339,11 @@ function Rail({ theme, toggleTheme, onAdd, onAppearance }) {
       ))}
 
       <div className="mt-auto flex shrink-0 flex-col items-center gap-0.5 pt-2">
+        <NavLink to="/compte" className="tpl-rail-item" title="Mon compte">
+          <span className="tpl-rail-pill"><UserRound className="size-5" /></span>
+          <span className="w-full truncate px-0.5">Compte</span>
+        </NavLink>
+        <AdminLink className="tpl-hit grid h-9 w-9 place-items-center rounded-xl text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]" />
         <AppearanceButton onAppearance={onAppearance} />
         <ThemeButton theme={theme} toggleTheme={toggleTheme} />
       </div>
@@ -301,13 +357,13 @@ function PhoneHeader({ theme, toggleTheme, stats }) {
     <header className="tpl-header gap-2">
       <Logo small />
       <div className="min-w-0 flex-1">
-        <div className="truncate font-display text-[0.92rem] font-semibold leading-tight">Pokédex</div>
-        {stats && (
-          <div className="tabular truncate text-[0.68rem] text-faint">
-            {count(stats.cards.owned)} cartes · {moneyShort(stats.value.ownedEur)}
-          </div>
-        )}
+        <CategorySwitcher variant="compact" />
       </div>
+      {stats && (
+        <div className="tabular hidden shrink-0 text-right text-[0.68rem] leading-tight text-faint min-[400px]:block">
+          {count(stats.cards.owned)} cartes<br />{moneyShort(stats.value.ownedEur)}
+        </div>
+      )}
       <ThemeButton theme={theme} toggleTheme={toggleTheme} />
     </header>
   );
@@ -388,7 +444,7 @@ function MoreSheet({ open, onClose, theme, toggleTheme, onAppearance }) {
       <div className="tpl-panel" role="dialog" aria-modal="true" aria-label="Toute la navigation">
         <button type="button" className="tpl-sheet-handle" onClick={onClose} tabIndex={-1} aria-hidden />
         <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2">
-          <h2 className="font-display text-[1.05rem] font-semibold">Tout le Pokédex</h2>
+          <h2 className="font-display text-[1.05rem] font-semibold">Tout Kibôtos</h2>
           <div className="flex items-center gap-1">
             <AppearanceButton onAppearance={onAppearance} />
             <ThemeButton theme={theme} toggleTheme={toggleTheme} />
@@ -428,8 +484,32 @@ function MoreSheet({ open, onClose, theme, toggleTheme, onAppearance }) {
               </div>
             </section>
           ))}
+          <SheetAccount onClose={onClose} />
         </div>
       </div>
     </div>
+  );
+}
+
+/** Feuille « Plus » : le compte, l'administration, la déconnexion. */
+function SheetAccount({ onClose }) {
+  const { user, logout } = useAuth();
+  const tile = 'flex min-h-[3.25rem] items-center gap-2.5 rounded-2xl border border-[var(--line)] bg-[var(--surface-2)]/60 px-3 py-2.5 text-[0.86rem] font-semibold active:bg-[var(--surface-3)]';
+  return (
+    <section>
+      <p className="px-1 pb-1.5 text-[0.66rem] font-semibold uppercase tracking-wider text-faint">Compte</p>
+      <div className="grid grid-cols-2 gap-2">
+        <NavLink to="/compte" onClick={onClose} className={tile}>
+          <Avatar user={user} small />
+          <span className="min-w-0 truncate">{user?.displayName}</span>
+        </NavLink>
+        <AdminLink className={tile}>
+          <Shield className="size-[1.05rem]" /> Administration
+        </AdminLink>
+        <button type="button" onClick={logout} className={cx(tile, 'text-left')}>
+          <LogOut className="size-[1.05rem]" /> Se déconnecter
+        </button>
+      </div>
+    </section>
   );
 }

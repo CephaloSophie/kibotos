@@ -112,7 +112,10 @@ export default function SeriesDetail() {
                 <h1 className="font-display text-xl font-semibold sm:text-2xl lg:text-[1.7rem]">{series.name}</h1>
                 <Badge tone="volt">{series.setNumber}</Badge>
                 <Badge tone="neutral">{series.language}</Badge>
-                {series.custom && <Badge tone="aqua">Série personnelle</Badge>}
+                {series.custom && <Badge tone="aqua" title="Visible de vous seul">Série privée</Badge>}
+                {series.category && !series.custom && (
+                  <Badge tone="neutral" title="Catégorie">{series.category.icon ? `${series.category.icon} ` : ''}{series.category.name}</Badge>
+                )}
                 {/* Quelle fois on regarde, et le nom que vous lui avez donné. */}
                 {(level > 1 || levelLabel) && (
                   <Badge tone="aqua">
@@ -173,24 +176,35 @@ export default function SeriesDetail() {
             </Button>
 
             <Button
-              variant="ghost" size="icon" title="Exporter au format d'import"
+              variant="ghost" size="icon"
+              title="Exporter mon classeur : réglages et cartes possédées, pour le recharger ailleurs"
+              as="a" href={api.binders.exportUrl(series._id, series.custom)} download
+            >
+              <BookOpen className="size-4" />
+            </Button>
+
+            <Button
+              variant="ghost" size="icon" title="Exporter la série au format d'import"
               as="a" href={api.series.exportUrl(series._id)} download
             >
               <Download className="size-4" />
             </Button>
 
-            <Button
-              variant="ghost" size="icon" title="Supprimer la série et ses cartes"
-              className="hover:text-rose"
-              onClick={async () => {
-                if (!window.confirm(`Supprimer « ${series.name} », ses ${series.totalCards} cartes et votre suivi ?`)) return;
-                await m.deleteSeries.mutateAsync({ seriesId: series._id });
-                toast.info('Série supprimée');
-                window.location.href = '/mes-series';
-              }}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            {/* Seule une série privée se supprime, et seulement par son propriétaire. */}
+            {series.isOwner && (
+              <Button
+                variant="ghost" size="icon" title="Supprimer la série et ses cartes"
+                className="hover:text-rose"
+                onClick={async () => {
+                  if (!window.confirm(`Supprimer « ${series.name} », ses ${series.totalCards} cartes et votre suivi ?`)) return;
+                  await m.deleteSeries.mutateAsync({ seriesId: series._id });
+                  toast.info('Série supprimée');
+                  window.location.href = '/mes-series';
+                }}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            )}
           </div>
         </div>
 

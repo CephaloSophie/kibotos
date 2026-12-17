@@ -2,12 +2,14 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BulkCollection } from '../components/BulkCollection.jsx';
 import {
-  ArrowRight, Boxes, CheckCircle2, FileJson, FileArchive, Info, ListPlus, Upload, X,
+  ArrowRight, BookOpen, Boxes, CheckCircle2, FileJson, FileArchive, Info, ListPlus, Lock, Upload, X,
 } from 'lucide-react';
 import { api, count } from '../api.js';
+import { useActiveCategory } from '../auth.jsx';
 import { useRefreshCollection } from '../hooks.js';
+import { BinderImport } from '../components/BinderImport.jsx';
 import {
-  Badge, Button, Chip, Field, Spinner, Textarea, cx, useToast,
+  Badge, Button, Chip, Field, Select, Spinner, Textarea, cx, useToast,
 } from '../components/ui.jsx';
 
 /** Modèle minimal, téléchargeable, qui documente chaque champ accepté. */
@@ -35,7 +37,6 @@ const TEMPLATE = {
       priceEur: 0.03,
       currency: 'EUR',
       versions: ['Standard', 'Reverse'],
-      image: 'images/103/001.webp',
       imageFile: '001.webp',
       imageBase64: 'data:image/webp;base64,…  (alternative au ZIP)',
       remoteImage: 'https://exemple.test/001.webp',
@@ -65,6 +66,9 @@ export default function Import() {
   const [error, setError] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState('series');
+  const { id: activeCategoryId, followed } = useActiveCategory();
+  const [categoryId, setCategoryId] = useState(null);
+  const targetCategory = categoryId ?? activeCategoryId ?? (followed[0] ? String(followed[0]._id) : '');
 
   const jsonInput = useRef(null);
   const zipInput = useRef(null);
@@ -89,9 +93,10 @@ export default function Import() {
         else if (pasted.trim()) fd.append('json', pasted);
         if (zipFile) fd.append('images', zipFile);
         fd.append('mode', mode);
+        if (targetCategory) fd.append('categoryId', targetCategory);
         res = await api.series.importFiles(fd);
       } else if (pasted.trim()) {
-        res = await api.series.importJson(JSON.parse(pasted), mode);
+        res = await api.series.importJson(JSON.parse(pasted), mode, targetCategory);
       } else {
         throw new Error('Choisissez un fichier JSON ou collez son contenu');
       }
@@ -121,14 +126,17 @@ export default function Import() {
         <h1 className="font-display text-2xl font-semibold sm:text-3xl">Importer et sauvegarder</h1>
         <p className="mt-1 text-[0.86rem] text-muted">
           {tab === 'series'
-            ? 'Un fichier JSON décrit la série et ses cartes. Les visuels arrivent soit dans une archive ZIP, soit directement en base64 dans le JSON.'
-            : 'Chargez d\u2019un coup les cartes que vous possédez déjà, et gardez une sauvegarde de votre collection.'}
+            ? 'Importez votre propre série : elle reste privée, vous seul la voyez. Un fichier JSON décrit la série et ses cartes ; les visuels arrivent dans une archive ZIP ou en base64 dans le JSON.'
+            : tab === 'binders'
+              ? 'Rechargez un classeur exporté : la série, vos réglages et les cartes que vous y aviez rangées.'
+              : 'Chargez d\u2019un coup les cartes que vous possédez déjà, et gardez une sauvegarde de votre collection.'}
         </p>
       </header>
 
       <div className="flex flex-wrap gap-1.5">
         {[
-          { key: 'series', label: 'Une série', icon: Boxes },
+          { key: 'series', label: 'Ma propre série', icon: Boxes },
+          { key: 'binders', label: 'Un classeur', icon: BookOpen },
           { key: 'collection', label: 'Mes cartes possédées', icon: ListPlus },
         ].map(({ key, label, icon: Icon }) => (
           <button
@@ -148,9 +156,28 @@ export default function Import() {
       </div>
 
       {tab === 'collection' && <BulkCollection />}
+      {tab === 'binders' && <BinderImport />}
 
       <div className={cx('grid gap-5 lg:grid-cols-[1fr_22rem]', tab !== 'series' && 'hidden')}>
         <div className="space-y-5">
+          <div className="flex items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface-1)] p-4">
+            <Lock className="mt-0.5 size-4 shrink-0 text-aqua" />
+            <p className="text-[0.82rem] text-muted">
+              Une série importée ici est <strong className="text-[var(--text-1)]">privée</strong> : elle n'apparaît
+              que pour vous. Les séries du catalogue partagé sont préparées puis validées par l'équipe d'administration.
+            </p>
+          </div>
+
+          {followed.length > 0 && (
+            <Field label="Catégorie de la série" id="imp-cat">
+              <Select id="imp-cat" value={targetCategory} onChange={(e) => setCategoryId(e.target.value)}>
+                {followed.map((c) => (
+                  <option key={c._id} value={c._id}>{c.icon ? `${c.icon} ` : ''}{c.name}</option>
+                ))}
+              </Select>
+            </Field>
+          )}
+
           {/* ------------------------------------------------- dépôt */}
           <div
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -255,6 +282,7 @@ export default function Import() {
                 <Badge tone={result.created ? 'mint' : 'volt'}>
                   {result.created ? 'série créée' : 'série mise à jour'}
                 </Badge>
+                <Badge tone="aqua"><Lock className="size-3" /> privée</Badge>
               </div>
 
               <dl className="grid grid-cols-2 gap-2 text-[0.82rem] sm:grid-cols-4">
@@ -304,7 +332,6 @@ export default function Import() {
               <Doc label="cards[].priceEur">Valeur unitaire en euros.</Doc>
               <Doc label="cards[].imageBase64">Visuel embarqué (<code>data:image/…;base64,…</code>).</Doc>
               <Doc label="cards[].imageFile">Nom du fichier à prendre dans le ZIP.</Doc>
-              <Doc label="cards[].image">Chemin déjà présent sur le disque.</Doc>
             </ul>
 
             <p className="mt-3 text-[0.78rem] text-faint">
@@ -326,7 +353,8 @@ export default function Import() {
             <h3 className="font-display text-[1.02rem] font-semibold">Exporter comme modèle</h3>
             <p className="mt-2 text-[0.82rem] text-muted">
               Depuis une série, le bouton d'export produit un JSON au même format — avec ou sans
-              visuels en base64. C'est le gabarit le plus sûr pour en créer une nouvelle.
+              visuels en base64. C'est le gabarit le plus sûr pour en créer une nouvelle. Pour
+              emporter aussi vos cartes et vos réglages, exportez plutôt le classeur.
             </p>
           </div>
         </aside>

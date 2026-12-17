@@ -293,7 +293,7 @@ router.get('/tracked', asyncRoute(async (req, res) => {
 
 /* ----------------------------------------------------------------- import */
 
-/** Catégorie publiée, prise dans le corps de la requête ou dans le périmètre. */
+/** Catégorie publiée : celle demandée, sinon la catégorie active, sinon la première suivie. */
 async function publishedCategory(raw, fallback) {
   const id = raw ? oid(raw, 'catégorie') : fallback;
   if (!id) throw new HttpError(400, 'Choisissez la catégorie de la série');
@@ -333,7 +333,7 @@ router.post(
   asyncRoute(async (req, res) => {
     const payload = readSeriesPayload(req);
     const mode = req.body?.mode === 'replace' ? 'replace' : 'merge';
-    const categoryId = await publishedCategory(req.body?.categoryId, req.scope.categoryId);
+    const categoryId = await publishedCategory(req.body?.categoryId, req.scope.categoryId ?? req.user.categoryIds?.[0]);
     const zip = req.files?.images?.[0]?.buffer ?? null;
 
     const result = await importSeries(payload, zip, mode, {
@@ -453,7 +453,7 @@ router.post('/custom', asyncRoute(async (req, res) => {
   const name = String(req.body?.name ?? '').trim();
   if (!name) throw new HttpError(400, 'Donnez un nom à votre série');
   const ownerId = req.user._id;
-  const categoryId = await publishedCategory(req.body?.categoryId, req.scope.categoryId);
+  const categoryId = await publishedCategory(req.body?.categoryId, req.scope.categoryId ?? req.user.categoryIds?.[0]);
 
   if (await col.series().countDocuments({ ownerId }) >= config.maxPrivateSeries()) {
     throw new HttpError(409, `Limite de ${config.maxPrivateSeries()} séries privées atteinte`);

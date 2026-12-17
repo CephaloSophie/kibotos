@@ -1,5 +1,16 @@
 const BASE = '/api';
 
+/*
+ * Catégorie active (Pokémon, One Piece…) : envoyée avec chaque requête, le
+ * serveur restreint tout à elle. `null` = toutes les catégories.
+ */
+let activeCategory = null;
+export const setActiveCategory = (id) => { activeCategory = id ? String(id) : null; };
+export const getActiveCategory = () => activeCategory;
+
+/** Événement émis quand la session a expiré : l'application revient à la connexion. */
+export const UNAUTHORIZED_EVENT = 'kibotos:unauthorized';
+
 export class ApiError extends Error {
   constructor(message, status, body) {
     super(message);
@@ -8,8 +19,9 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, signal, raw } = {}) {
-  const init = { method, signal, headers: {} };
+export async function request(path, { method = 'GET', body, signal, raw, quiet } = {}) {
+  const init = { method, signal, headers: {}, credentials: 'same-origin' };
+  if (activeCategory) init.headers['X-Kibotos-Category'] = activeCategory;
   if (body instanceof FormData) {
     init.body = body;
   } else if (body !== undefined) {
@@ -25,6 +37,7 @@ async function request(path, { method = 'GET', body, signal, raw } = {}) {
   if (text) {
     try { data = JSON.parse(text); } catch { data = { error: text.slice(0, 300) }; }
   }
+  if (res.status === 401 && !quiet) window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
   if (!res.ok) throw new ApiError(data?.error ?? `Erreur ${res.status}`, res.status, data);
   return data;
 }
@@ -43,6 +56,29 @@ export function qs(params = {}) {
 export const api = {
   health: () => request('/health'),
 
+  /** Compte : connexion, profil, catégories suivies, appareils. */
+  auth: {
+    config: () => request('/auth/config', { quiet: true }),
+    me: () => request('/auth/me', { quiet: true }),
+    login: (body) => request('/auth/login', { method: 'POST', body, quiet: true }),
+    register: (body) => request('/auth/register', { method: 'POST', body, quiet: true }),
+    logout: () => request('/auth/logout', { method: 'POST', quiet: true }),
+    update: (body) => request('/auth/me', { method: 'PATCH', body }),
+    password: (body) => request('/auth/password', { method: 'POST', body }),
+    sessions: () => request('/auth/sessions'),
+    revokeSession: (id) => request(`/auth/sessions/${id}`, { method: 'DELETE' }),
+  },
+
+  categories: {
+    list: () => request('/categories'),
+  },
+
+  /** Classeur d'une série : réglages et cartes possédées, à emporter ailleurs. */
+  binders: {
+    exportUrl: (seriesId, withImages) => `${BASE}/binders/${seriesId}/export${withImages ? '?images=1' : ''}`,
+    import: (binder, mode = 'merge') => request('/binders/import', { method: 'POST', body: { binder, mode } }),
+  },
+
   series: {
     list: (params) => request(`/series${qs(params)}`),
     tracked: () => request('/series/tracked'),
@@ -59,8 +95,8 @@ export const api = {
     createCustom: (body) => request('/series/custom', { method: 'POST', body }),
     addCard: (id, body) => request(`/series/${id}/cards`, { method: 'POST', body }),
     remove: (id) => request(`/series/${id}`, { method: 'DELETE' }),
-    importJson: (payload, mode = 'merge') =>
-      request('/series/import', { method: 'POST', body: { ...payload, mode } }),
+    importJson: (payload, mode = 'merge', categoryId = null) =>
+      request('/series/import', { method: 'POST', body: { ...payload, mode, ...(categoryId ? { categoryId } : {}) } }),
     importFiles: (formData) => request('/series/import', { method: 'POST', body: formData }),
     exportUrl: (id, withImages) => `${BASE}/series/${id}/export${withImages ? '?images=base64' : ''}`,
   },
