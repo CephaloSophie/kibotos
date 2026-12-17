@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeftRight, ArrowRight, BookOpen, Boxes, Calculator, ClipboardCheck, Copy,
   Download, Image, Layers, LayoutDashboard, Palette, Plus, Scan, Settings2, SlidersHorizontal,
-  Sparkles, Star,
+  Shield, Sparkles, Star, UserRound,
 } from 'lucide-react';
 import { Badge, cx } from '../components/ui.jsx';
 
@@ -15,15 +15,39 @@ import { Badge, cx } from '../components/ui.jsx';
  */
 const SECTIONS = [
   {
+    title: 'Compte et collections',
+    icon: UserRound,
+    to: '/compte',
+    items: [
+      ['Un compte par collectionneur', 'Connexion par identifiant et mot de passe ; chacun ne voit que sa propre collection, ses favoris, ses lots et ses échanges.'],
+      ['Plusieurs collections', 'Pokémon, One Piece, Dragon Ball, football… Choisissez celles qui vous intéressent, ajoutez-en à tout moment depuis « Mon compte ».'],
+      ['Passer de l\'une à l\'autre', 'Le sélecteur en haut de la navigation change de collection d\'un geste : séries, cartes et tableaux de bord suivent. « Toutes mes collections » les réunit.'],
+      ['Appareils connectés', 'Voyez où vous êtes connecté et coupez une session. Changer de mot de passe déconnecte les autres appareils.'],
+      ['Prête pour le mobile', 'L\'API est aussi servie sous /api/v1 avec un jeton : la future application mobile s\'y branchera telle quelle.'],
+    ],
+  },
+  {
+    title: 'Administration',
+    icon: Shield,
+    items: [
+      ['Un espace à part', 'L\'administration est une autre application, sous /admin. On y passe depuis son compte, on en revient par « Ma collection ».'],
+      ['Trois rôles', 'Contributeur : prépare des séries, propose des catégories. Administrateur : valide les séries. Super administrateur : catégories, prix, publication directe, comptes.'],
+      ['Circuit de validation', 'Une série préparée part en validation chez une personne précise, de rôle supérieur ; elle la valide (publication) ou la refuse avec un commentaire.'],
+      ['Éditeur de séries', 'Liste paginée et filtrée, cartes dépliables pour les modifier, filtres par nom, numéro, rareté, visuel ou prix manquant.'],
+      ['Qui a fait quoi, et quand', 'Chaque modification porte le nom de son auteur, la date et l\'heure ; le journal garde le détail avant → après.'],
+      ['Prix des cartes', 'Fixés par le super administrateur ; la valeur retenue (+60 %) suit dans toutes les collections.'],
+    ],
+  },
+  {
     title: 'Séries et catalogue',
     icon: Boxes,
     to: '/series',
     items: [
-      ['Importer une série par JSON', 'Visuels en ZIP ou en base64 dans le JSON. Le format est documenté et sert de modèle.'],
+      ['Importer sa propre série', 'Par JSON, visuels en ZIP ou en base64. Elle reste privée : vous seul la voyez. Le catalogue partagé est préparé et validé par l\'administration.'],
       ['Choisir les séries collectionnées', 'Une série « suivie » alimente « Mes séries », les statistiques et la fenêtre d\'ajout.'],
       ['Voir la série avec ses cartes', 'Le catalogue affiche un aperçu des visuels de chaque série, pas seulement des chiffres.'],
       ['Exporter une série', 'Au format d\'import, visuels inclus si besoin — réutilisable comme modèle.'],
-      ['Séries personnelles', 'Créez une série à vous pour les cartes qu\'aucun import ne déclare ; son nom vous appartient.'],
+      ['Séries personnelles', 'Créez une série à vous pour les cartes qu\'aucun import ne déclare ; son nom vous appartient, et elle reste privée.'],
       ['Couleur du catalogue', 'Chaque série choisit la couleur de son classeur parmi douze couvertures, dès la création ou dans ses réglages. Sans choix, une couleur stable lui est attribuée.'],
     ],
   },
@@ -160,7 +184,9 @@ const SECTIONS = [
       ['Format d\'import exigé', '« format »: « pokedex-collection/1 » obligatoire ; un fichier non conforme est refusé en entier, sans rien écrire.'],
       ['Modèle téléchargeable', 'À remplir pour déclarer d\'un coup des cartes déjà possédées.'],
       ['Saisie en masse', 'Collez « 1 x5, 005 x8, 7 » : tout est ajouté, avec un rapport ligne par ligne.'],
-      ['Sauvegardes automatiques', 'Une par tranche de 6 h au démarrage, 40 conservées, restaurables en une commande.'],
+      ['Exporter un classeur', 'Depuis une série : vos réglages et vos cartes, à recharger sur un autre compte ou une autre installation. Une série privée voyage avec sa définition et ses visuels.'],
+      ['Importer un classeur', 'Rechargez un classeur déjà réalisé : recharger deux fois le même fichier ne double rien.'],
+      ['Sauvegardes automatiques', 'Une par compte et par tranche de 6 h au démarrage, 40 conservées, restaurables en une commande ; la base entière en une autre.'],
     ],
   },
   {

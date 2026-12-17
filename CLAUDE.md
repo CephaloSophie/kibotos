@@ -27,33 +27,39 @@ approuve.
 ## 1. Ce qu'est ce projet
 
 **Kibôtos** (ΚΙΒΩΤΟΣ — *κιβωτός*, le coffre, l'arche), édité par Cephalo
-Sophie. Ce dépôt en est le **prototype** : un gestionnaire **personnel** de
-collection de cartes Pokémon, utilisé en local par une seule personne, sur son
-ordinateur et sur son téléphone.
+Sophie. Ce dépôt en est le **prototype** : un gestionnaire de collection de
+cartes — Pokémon d'abord, d'autres jeux rangés par **catégories** —, avec des
+**comptes** : chaque collectionneur ne voit que sa collection. Il tourne en
+local, sur un ordinateur, et s'utilise aussi depuis un téléphone.
 
 Le produit visé — Kibôtos pour tous les collectionneurs de cartes — est décrit
 dans **`OBJECTIF.md`**, avec ses questions ouvertes et ses décisions. Ce qui
 relève du produit (autres jeux, comptes, hébergement) s'y discute avant d'être
 codé ici.
 
-- **Dans le prototype : pas d'authentification, pas de multi-utilisateur, pas
-  de complexité inutile.** C'est un outil privé, pas un service.
-- Le dossier (`pokemon`), le paquet (`pokedex-collection`), le conteneur
-  (`pokedex-mongo`) et l'interface portent encore l'ancien nom : lire la
-  section 3 avant d'en renommer un.
-- Les données vivent dans MongoDB en local ; les visuels dans `public/images/`.
+- **Comptes, rôles et administration depuis le 17 décembre 2026** (section 18).
+  L'architecte a levé l'ancienne règle « pas d'authentification, pas de
+  multi-utilisateur ». Celle-ci demeure : **pas de complexité inutile**.
+- L'interface s'appelle **Kibôtos**. Le dossier (`pokemon`), le paquet
+  (`pokedex-collection`), le conteneur (`pokedex-mongo`) et la base (`pokedex`)
+  portent encore l'ancien nom : lire la section 3 avant d'en renommer un.
+- Les données vivent dans MongoDB en local ; les visuels du catalogue dans
+  `public/images/`, ceux des séries privées dans `storage/`, servis à leur
+  seul propriétaire.
 - La langue de l'interface, des messages d'erreur, des commentaires de code et
   des commits est le **français**.
 
 ## 2. Règles absolues
 
 1. **Ne jamais supprimer de données de collection** (`items`, `batches`,
-   `favorites`) sans accord explicite de l'utilisateur **dans le message
+   `favorites`, `userSeries`, `movements`, `inventories`) ni de compte sans accord explicite de l'utilisateur **dans le message
    courant**. MongoDB est en mode *standalone* : pas d'oplog, aucune
    récupération possible. Une suppression est définitive.
 2. **Sauvegarder avant toute opération qui écrit** : `npm run backup`.
 3. **Tester sur la base de test**, jamais sur la base réelle :
-   `MONGO_DB=pokedex_test PORT=4100 node server/src/index.js`.
+   `MONGO_DB=pokedex_test PORT=4100 node server/src/index.js`. Les tests
+   automatiques (`npm test`) créent leur propre base `kibotos_autotest_<pid>`
+   et la suppriment à la fin.
 4. **Aucun lien externe dans le projet** : pas de CDN, pas de police distante,
    pas d'image hébergée ailleurs. Les dépendances passent par npm, les polices
    par npm, les visuels sont copiés dans `public/images/`.
@@ -75,23 +81,28 @@ codé ici.
 |---|---|
 | `npm start` | MongoDB si besoin, build du front, serveur sur <http://127.0.0.1:4000> |
 | `npm run dev` | Même chose avec rechargement à chaud |
-| `npm run backup` | Sauvegarde horodatée dans `backups/` |
-| `npm run backups` | Liste les sauvegardes |
-| `npm run restore -- <fichier>` | Recharge une sauvegarde |
-| `npm --prefix client run build` | Build du front seul |
+| `npm test` | Tests d'API (comptes, rôles, validation, isolement, classeurs) sur une base jetable |
+| `npm run setup:admin -- --username <id>` | Crée ou promeut le super administrateur et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
+| `npm run backup` | Une sauvegarde par compte : `backups/collection-<id>-<horodatage>.json` |
+| `npm run backup:full` | Toute la base, en EJSON, dans `backups/raw/` |
+| `npm run backups` | Liste les sauvegardes de la base courante |
+| `npm run restore -- <fichier> --user <id> [--replace]` | Recharge une sauvegarde sur un compte |
+| `npm --prefix client run build` | Build du front seul (application et administration) |
 | `npm run pm2:start` | Kibôtos sous PM2 (`ecosystem.config.cjs`), base réelle, port 4000 |
 | `npm run pm2:test` | La base de test sous PM2, port 4100 |
-| `npm run pm2:status` · `pm2:logs` · `pm2:stop` | État, journaux, arrêt |
+| `npm run pm2:restart` · `pm2:status` · `pm2:logs` · `pm2:stop` · `pm2:save` | Relance, état, journaux (`logs/`), arrêt, mémorisation |
+
+Deux adresses, une seule connexion : l'application sur `/`, l'administration
+sur `/admin`.
 
 PM2 lance `scripts/launch.mjs`, comme `npm start`. Les variables de
 `ecosystem.config.cjs` l'emportent sur `.env` (`process.loadEnvFile` ne
 remplace pas une variable déjà définie).
 
-**Piège connu** : la sauvegarde automatique au démarrage (`autoBackup`) écrit
-dans `backups/` quelle que soit la base. Démarrer la base de test y dépose
-donc une sauvegarde de test, qui peut aussi faire sauter la suivante de la vraie
-base (délai minimal entre deux sauvegardes). Après un essai sur la base de
-test, vérifier `npm run backups`.
+**Sauvegardes et base de test** : la vraie base (`pokedex`) sauvegarde dans
+`backups/`, toute autre base dans `backups/<base>/`. La base de test a elle
+aussi un compte `ameur` : sans ce rangement, ses sauvegardes auraient pris la
+place de celles de la vraie dans la rotation des 40.
 
 Mongo écoute sur le **port 27019** (27017 est déjà pris sur cette machine).
 Les conteneurs publient en `network_mode: host`.
@@ -108,26 +119,46 @@ puis fixer `name: pokemon_pokedex-mongo-data` sur le volume dans
 
 ```
 server/src/
-  index.js          point d'entrée Express, sauvegarde auto au démarrage
-  db.js             connexion Mongo + index
+  index.js          point d'entrée : .env, connexion, sauvegarde auto, écoute
+  app.js            createApp() : en-têtes, /images, /media, /api et /api/v1, /admin
+  config.js         réglages lus dans l'environnement (KIBOTOS_*)
+  auth/             mots de passe (scrypt), sessions, rôles, middlewares
+  security.js       en-têtes, CSRF, limiteur, taille des corps
+  access.js         ce qu'un compte peut voir (catalogue publié, ses séries privées)
+  workflow.js       circuit de validation : envoi, décision, réassignation
+  audit.js          journal signé : qui, quoi, quand, avant → après
+  users.js · user-stats.js   comptes ; compteurs par (compte, série)
+  images.js         visuels : catalogue dans public/images/s/, privés dans storage/
+  db.js             connexion Mongo + index (userId en tête)
   lib.js            compteurs, niveaux, pagination, références, prix
   query.js          filtres et tris partagés
   import.js         import d'une série (JSON + ZIP ou base64)
   collection-io.js  export / import de la collection possédée
   collection-write.js  primitives d'écriture : ajout, retrait d'exemplaires
   migrate-prices.js conversion unique des valeurs (prix source → valeur retenue)
-  routes/           series, collection, favorites, stats, inventory, movements
+  migrate-multiuser.js  rattache les données du prototype à un compte
+  routes/           auth, categories, series, collection, favorites, stats,
+                    board, inventory, movements, binders, media
+  routes/admin/     series, categories, reviews, users, journal (index.js)
+server/test/        tests d'API (node --test), base jetable
+client/
+  index.html        l'application des collectionneurs
+  admin.html        l'administration, application à part (src/admin/)
 client/src/
-  pages/            Dashboard, SeriesList, MySeries, SeriesDetail, Collection,
-                    Duplicates, Inventory, Movements, Favorites, Batches,
-                    Import, Features
+  auth.jsx          session, compte, collection (catégorie) active
+  pages/            Login, Welcome, Account, Dashboard, SeriesList, MySeries,
+                    SeriesDetail, Collection, Duplicates, Inventory, Movements,
+                    Favorites, Batches, Import, Features
   components/       CardTile, CardGrid, CardDetail, CardZoom, Binder,
                     AddCardsModal, CheckCardModal, NewCardModal,
                     SeriesSettings, InventorySession, MovementModal,
-                    FilterBar, Layout, BinderBook, ui
+                    FilterBar, Layout, BinderBook, BinderImport,
+                    CategorySwitcher, ui
+  admin/            AdminApp, AdminLayout, adminApi, pages/ (Overview, Reviews,
+                    SeriesAdmin, SeriesEditor, Categories, Users, Audit)
   templates/        modèles d'affichage (section 17) : studio, atelier
   binderThemes.js   couleurs de catalogue (section 7)
-scripts/            launch, scrape, seed, backup
+scripts/            launch, scrape, seed, backup, setup-admin
 mobile/             maquettes mobiles de Kibôtos, hors application (mobile/README.md)
   designs/          sept designs complets : electrique, plante, mer, sable, feu, craft, arcade
 ```
@@ -137,22 +168,25 @@ Serveur : Express 4 + driver MongoDB 6.
 
 ### Collections Mongo
 
-- `series` — une série du catalogue. Champs ajoutés par l'usage :
-  `tracked`, `alias` (surnom), `runs` (combien de fois on la fait),
-  `runLabels` ({ niveau: nom }), `binder` ({ rows, cols, spread }),
-  `custom` (série créée par l'utilisateur), `theme` (couleur du catalogue,
-  section 7), `stats`.
-- `cards` — le catalogue, une ligne par carte.
-- `items` — **ce que l'utilisateur possède**. Une ligne par carte possédée,
-  avec `quantity`, `copies[]` (une entrée par exemplaire, avec sa date),
-  `tags`, `favoriteIds`, et un instantané `card` pour que les tris globaux
-  soient servis par un index.
-- `batches` — lots d'ajout, annulables.
-- `favorites` — listes de favoris.
-- `movements` — échanges, dons, ventes, pertes. Chaque mouvement garde un
-  instantané des cartes concernées, sa date, et reste **annulable**.
-- `inventories` — pointages physiques : ce que l'application croyait détenir,
-  ce qui a été compté, et ce qui a été décidé.
+**Règle d'or : toute donnée d'un collectionneur porte `userId`, et chacun de
+ses index commence par `userId`.** Une requête ne parcourt que les lignes de
+celui qui la fait, quel que soit le nombre de comptes.
+
+| Collection | Contenu |
+|---|---|
+| `users` | comptes : identifiant, nom affiché, rôle, statut, `categoryIds` (collections choisies), `activeCategoryId` |
+| `sessions` | empreinte SHA-256 du jeton (jamais le jeton), expiration TTL, client (`web` ou `mobile`), navigateur |
+| `categories` | Pokémon, One Piece… : nom, `slug`, icône, couleur, ordre, statut |
+| `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
+| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `stats` |
+| `cards` | le catalogue, une ligne par carte, avec `categoryId`, `ownerId`, `published` |
+| `items` | **ce qu'un compte possède** : `quantity`, `copies[]` (une entrée datée par exemplaire), `tags`, `favoriteIds`, et un instantané `card` pour que les tris globaux soient servis par un index |
+| `batches` | lots d'ajout, annulables |
+| `favorites` | listes de favoris, 100 par compte au plus |
+| `movements` | échanges, dons, ventes, pertes, avec un instantané des cartes concernées ; **annulables** |
+| `inventories` | pointages physiques : ce que l'application croyait détenir, ce qui a été compté, ce qui a été décidé |
+| `reviews` | envois en validation : cible, auteur, validateur assigné, décision, historique |
+| `auditLogs` | journal de l'administration : auteur signé, action, cible, changements avant → après |
 
 ## 5. Vocabulaire des compteurs — à respecter partout
 
@@ -183,7 +217,7 @@ les exemplaires supplémentaires.
 
 Modèle central, à comprendre avant de toucher aux séries.
 
-- Une série peut être faite **plusieurs fois** (`series.runs`, 1 à 20).
+- Une série peut être faite **plusieurs fois** (`userSeries.runs`, 1 à 20 — un réglage propre à chaque compte).
 - Le **niveau N** d'une série = les cartes détenues **au moins N fois**.
 - **La priorité est automatique** : le 1ᵉʳ exemplaire d'une carte garnit la
   série n° 1, le 2ᵉ la n° 2, etc. Rien n'est affecté ni stocké par exemplaire.
@@ -197,16 +231,16 @@ Modèle central, à comprendre avant de toucher aux séries.
 ## 7. Nommage des séries
 
 - Le **nom officiel** (`series.name`) vient de l'import. Il est **toujours
-  affiché** et **non modifiable** — sauf sur une série personnelle
-  (`custom: true`), que l'utilisateur a créée lui-même.
-- Le **surnom** (`series.alias`) est libre et s'affiche sous le nom officiel.
-- Chaque **niveau** peut avoir son nom (`series.runLabels[n]`), affiché sur sa
+  affiché** et **non modifiable** par le collectionneur — sauf sur sa série
+  privée (`ownerId` = lui). Au catalogue, seule l'administration le corrige.
+- Le **surnom** (`userSeries.alias`) est libre et s'affiche sous le nom officiel.
+- Chaque **niveau** peut avoir son nom (`userSeries.runLabels[n]`), affiché sur sa
   pastille et dans « Mes séries » déplié.
 - Les noms n'entrent dans aucun calcul.
 
 ### Couleur du catalogue
 
-Chaque série a la couleur de son classeur (`series.theme`) : une des douze
+Chaque série a la couleur de son classeur (`userSeries.theme`) : une des douze
 couvertures de `client/src/binderThemes.js` — classique, écarlate, océan,
 forêt, soleil, améthyste, corail, glace, nuit, rose, ardoise, cuivre.
 
@@ -222,7 +256,8 @@ forêt, soleil, améthyste, corail, glace, nuit, rose, ardoise, cuivre.
 
 ## 8. Tableaux de bord
 
-Un seul calcul (`GET /api/board`) sert trois écrans : la collection entière,
+Un seul calcul (`GET /api/board`), toujours limité au compte et à sa
+collection active, sert trois écrans : la collection entière,
 une série, une liste de favoris. Le périmètre vient de `seriesId`, `favorite`
 ou `tag`. Côté client, c'est le même composant `<Board>` dans les trois cas —
 mêmes mesures, mêmes mots, mêmes graphiques.
@@ -309,7 +344,7 @@ Pas de librairie : du SVG écrit à la main dans `components/charts.jsx`.
 
 ### Pochettes vides : opaque ou transparent
 
-`transparent` (dans `series.binder`, ou `?transparent=1`) change ce qu'on voit
+`transparent` (dans `userSeries.binder`, ou `?transparent=1`) change ce qu'on voit
 dans une pochette vide.
 
 - **Opaque** — la carte manquante apparaît en noir, à sa place.
@@ -458,6 +493,11 @@ La forme de la navigation dépend de l'appareil et du modèle d'affichage
 (section 17) : **barre latérale** sur ordinateur, **rail** (icône et nom
 court, tout à un geste) sur tablette, **onglets** en bas sur téléphone.
 
+Le **sélecteur de collection** (Pokémon, One Piece…, ou « Toutes mes
+collections ») est en tête de la navigation, sous toutes ses formes ; le compte
+et le lien vers l'administration sont en pied de barre latérale et dans la
+feuille « Plus ».
+
 Sur téléphone : **quatre onglets** (Accueil, Mes séries, Mes cartes, Catalogue)
 — deux de chaque côté du bouton d'ajout —, et tout le reste dans la feuille
 « Plus », groupée, chaque entrée avec son nom complet et ce qu'elle fait.
@@ -520,6 +560,112 @@ Tout ce qui se **voit** — couleurs, polices, rayons, ombres, mouvement — et 
   bords de contrôle et indicateurs d'état ≥ 3:1, chaque pas de `--viz-*` ≥ 3:1.
 - Les fenêtres jouent une **animation de sortie** (`usePresence`) : pendant
   ce temps, `Modal` affiche le contenu qu'elle avait ouverte.
+
+## 18. Comptes, catégories et administration
+
+Demandé par l'architecte le 17 décembre 2026. Tout est couvert par `npm test`.
+
+### Comptes et sessions
+
+- Un compte = un collectionneur. Mots de passe hachés par **scrypt** ; une
+  connexion manquée prend le même temps que le compte existe ou non.
+- Session : un jeton opaque, dont seule l'**empreinte** est stockée, à durée
+  glissante (`KIBOTOS_SESSION_DAYS`, 30 j). Sur le web, cookie
+  `kibotos_session` HttpOnly SameSite=Lax ; pour la future application mobile,
+  `Authorization: Bearer` (connexion avec `client: 'mobile'`).
+- Inscription libre par défaut ; `KIBOTOS_SIGNUP=closed` la réserve au super
+  administrateur. Le premier super administrateur se crée **uniquement** par
+  `npm run setup:admin`.
+- Changer de mot de passe ferme les autres sessions ; un compte désactivé est
+  déconnecté sur-le-champ.
+
+### Middlewares (`server/src/auth/middleware.js`, `security.js`)
+
+Dans l'ordre : en-têtes de sécurité (CSP `'self'`) → corps JSON (2 Mo, 400 Mo
+pour les imports) → `authenticate` (cookie ou jeton, sans rien exiger) →
+`csrfGuard` (une écriture par cookie doit venir du même site) → `scope`
+(`req.scope = { userId, categoryId }`, catégorie lue dans l'en-tête
+`X-Kibotos-Category`) → `requireAuth` → `requirePermission('…')` sur chaque
+route qui le demande. Limiteur sur la connexion et l'inscription.
+
+### Catégories
+
+Le niveau au-dessus des séries : Pokémon, One Piece, Dragon Ball, football…
+Chaque série appartient à une catégorie. Chaque collectionneur choisit les
+siennes (`users.categoryIds`), en ajoute à tout moment depuis « Mon compte »,
+et passe de l'une à l'autre par le sélecteur ; « Toutes mes collections » les
+réunit. Seul le super administrateur les crée et les publie ; les autres rôles
+d'administration en **proposent**, qu'un super administrateur valide.
+
+### Rôles
+
+| Rôle | Nom à l'écran | Ce qu'il ajoute |
+|---|---|---|
+| `user` | Collectionneur | sa collection, ses séries privées, ses classeurs |
+| `editor` | Contributeur | l'administration : préparer des séries (saisie ou JSON), proposer une catégorie, les envoyer en validation |
+| `admin` | Administrateur | valider les séries des contributeurs, modifier tout brouillon, lire tout le journal |
+| `superadmin` | Super administrateur | catégories, prix des cartes, publication directe, modification d'une série publiée, comptes |
+
+Chaque rôle a les droits de ceux d'en dessous ; les permissions sont écrites
+une fois, dans `server/src/auth/roles.js`.
+
+### Circuit de validation
+
+`draft` → envoi → `pending` → `published` ou `rejected` (commentaire exigé).
+
+- Un envoi est **assigné à une personne précise**, de rang strictement
+  supérieur (administrateur au moins ; super administrateur pour une
+  catégorie). Personne ne valide son propre envoi. On peut retirer un envoi,
+  ou le réassigner.
+- Qui modifie quoi : publiée → super administrateur ; en validation → super
+  administrateur ou validateur assigné ; brouillon ou refusée → son auteur ou
+  un administrateur.
+- **Chaque écriture est signée** `{ _id, username, displayName, role }` avec
+  sa date et son heure, et le journal (`auditLogs`) garde le détail
+  avant → après. Un contributeur n'y voit que ses propres actions.
+- Le **prix** d'une carte publiée ne change que par le super administrateur ;
+  la valeur retenue (+60 %, section 10) suit dans toutes les collections.
+
+### Séries privées et visibilité
+
+- Un collectionneur importe **sa propre série** (JSON, visuels en ZIP ou en
+  base64) : `ownerId` = lui, il est seul à la voir. Ses visuels vont dans
+  `storage/<compte>/<série>/` et sont servis par `/media/…` à lui seul.
+- Une série est visible si elle est publiée au catalogue, ou si elle est à
+  soi. Sinon : **404**, jamais 403 — on ne confirme pas qu'elle existe.
+
+### Classeurs
+
+`GET /api/binders/:seriesId/export` rend un fichier `kibotos-binder/1` :
+la série, les réglages du classeur, les cartes possédées et, pour une série
+privée, sa définition (visuels compris avec `?images=1`).
+`POST /api/binders/import` le recharge : `merge` complète jusqu'à la quantité
+du fichier — le recharger deux fois ne double rien —, `add` ajoute.
+
+### L'administration, une application à part
+
+`client/admin.html` → `src/admin/`, servie sur `/admin`. Même connexion, autre
+application : ses propres écrans, sa propre navigation. On y entre depuis
+« Mon compte » ou le bouclier en pied de barre latérale, on en sort par « Ma
+collection ». Elle n'est pas prévue pour l'application mobile.
+
+### Application mobile à venir
+
+Toute l'API des collectionneurs est aussi servie sous **`/api/v1`**, avec un
+jeton `Bearer` : l'application mobile s'y branchera sans changement du
+serveur. Les routes d'administration y répondent aussi, mais l'application
+mobile n'est pas faite pour elles.
+
+### Limites connues
+
+- Cache et limiteur vivent **en mémoire, par processus** : une seule instance
+  (PM2 en `fork`, 1 instance). Plusieurs instances demanderaient Redis ou
+  équivalent.
+- MongoDB en standalone : **pas de transactions**. Une écriture en plusieurs
+  temps interrompue (import, publication) peut laisser un état partiel ;
+  `POST /api/stats/recompute` remet les compteurs du compte à plat.
+- Les visuels du catalogue (`public/images/`) sont publics, ceux d'un
+  brouillon compris : il faut deviner leur adresse, mais rien ne l'interdit.
 
 ## 16. Historique des besoins exprimés
 
@@ -594,3 +740,12 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     menu avec son geste propre. Elles ne sont pas branchées à l'application :
     elles servent à choisir la direction de Kibôtos. Cahier des charges commun :
     `mobile/designs/BRIEF.md`.
+27. **Kibôtos multi-utilisateur** (section 18) : authentification et
+    middlewares ; catégories au-dessus des séries, choisies par chacun ; trois
+    rôles d'administration, avec validation assignée à une personne précise ;
+    nom, date et heure sur chaque modification ; séries par JSON avec visuels
+    en base64 ; séries privées ; export et import de classeurs ;
+    administration en application à part (`/admin`) ; PM2 ; base pensée pour
+    beaucoup de comptes ; API prête pour une application mobile. Les données
+    du prototype appartiennent au compte `ameur`, collectionneur et super
+    administrateur.

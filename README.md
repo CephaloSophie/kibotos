@@ -6,14 +6,16 @@
 **Ce dépôt est le prototype de Kibôtos** : la gestion personnelle d'une
 collection de cartes Pokémon — séries suivies, cartes possédées, manquantes,
 doublons, favoris, étiquettes, vérification et ajout rapide par référence
-(« 51/103 »). Tout tourne en local, sans compte ni service externe.
+(« 51/103 »). Tout tourne en local, sans service externe. Chaque
+collectionneur a son compte et ne voit que sa collection ; une administration,
+application à part, prépare et valide le catalogue partagé.
 
 Kibôtos, le produit à venir, s'adressera à **tous les collectionneurs de
 cartes**. Son objectif, ce qui le sépare du prototype et les questions encore
 ouvertes sont dans **[OBJECTIF.md](OBJECTIF.md)**.
 
-L'interface affiche encore l'ancien nom, « Pokédex Collection » : elle sera
-renommée avec le produit.
+L'interface s'appelle Kibôtos ; le dossier, le paquet et la base gardent
+l'ancien nom (`pokemon`, `pokedex-collection`, `pokedex`).
 
 ---
 
@@ -24,7 +26,19 @@ npm install     # dépendances serveur + front
 npm start       # base, import initial, compilation du front, serveur
 ```
 
-Puis ouvrez **http://127.0.0.1:4000**.
+**Premier lancement** : créez le super administrateur, une fois pour toutes.
+
+```bash
+npm run setup:admin -- --username ameur --display-name Ameur
+```
+
+Le mot de passe est demandé sans écho (ou lu dans `KIBOTOS_ADMIN_PASSWORD`,
+entre apostrophes simples s'il contient un `$`). Le même script rattache à ce
+compte toutes les données sans propriétaire, celles du prototype comprises ;
+relancé, il ne refait rien.
+
+Puis ouvrez **http://127.0.0.1:4000** — l'administration est sur
+**http://127.0.0.1:4000/admin**, avec la même connexion.
 
 `npm start` fait tout le travail :
 
@@ -40,15 +54,19 @@ En développement, `npm run dev` lance l'API et Vite avec rechargement à chaud
 
 ```bash
 npm run pm2:start    # Kibôtos en tâche de fond, relancé s'il s'arrête
+npm run pm2:restart  # relance après une mise à jour du code
 npm run pm2:status   # état
-npm run pm2:logs     # journaux en direct
+npm run pm2:logs     # journaux en direct, copiés dans logs/
 npm run pm2:stop     # arrêt
 ```
 
 PM2 est installé avec le projet (`npm install`) ; sa configuration est dans
 `ecosystem.config.cjs`. `npm run pm2:test` lance la base de test sur le port
-4100. Pour relancer Kibôtos au démarrage de l'ordinateur : `npx pm2 startup`,
-puis `npx pm2 save`.
+4100, avec ses visuels privés dans `storage-test/`. Pour relancer Kibôtos au
+démarrage de l'ordinateur : `npx pm2 startup`, puis `npm run pm2:save`.
+
+Une seule instance, volontairement : le cache et le limiteur de connexions
+vivent en mémoire.
 
 ### Configuration
 
@@ -60,6 +78,20 @@ MONGO_DB=pokedex
 PORT=4000
 HOST=127.0.0.1
 ```
+
+Réglages facultatifs, avec leur valeur par défaut :
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `KIBOTOS_SIGNUP` | `open` | `closed` : seul un super administrateur crée les comptes |
+| `KIBOTOS_SESSION_DAYS` | `30` | durée d'une session, prolongée à chaque usage |
+| `KIBOTOS_COOKIE_SECURE` | `0` | `1` derrière HTTPS |
+| `KIBOTOS_ALLOWED_ORIGINS` | Vite (5173) | origines admises pour une écriture par cookie |
+| `KIBOTOS_TRUST_PROXY` | `loopback` | derrière un proxy (nginx…) |
+| `KIBOTOS_LOGIN_MAX` · `KIBOTOS_LOGIN_WINDOW_MIN` | `10` · `15` | tentatives de connexion par adresse et par fenêtre |
+| `KIBOTOS_MAX_PRIVATE_SERIES` · `KIBOTOS_MAX_IMAGE_MB` | `200` · `8` | plafonds des séries privées |
+| `KIBOTOS_STORAGE_DIR` | `storage/` | visuels des séries privées |
+| `KIBOTOS_AUTO_BACKUP_MAX_USERS` | `20` | au-delà, plus de sauvegarde par compte au démarrage |
 
 Le port **27019** est volontairement distinct du 27017 : une autre instance de
 MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
@@ -77,12 +109,56 @@ MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
 | `npm start` | Lance tout (production locale) |
 | `npm run dev` | API + Vite en rechargement à chaud |
 | `npm run db:up` / `db:down` | Démarre / arrête MongoDB |
-| `npm run backup` | Sauvegarde la collection dans `backups/` |
+| `npm test` | Tests d'API, sur une base jetable supprimée à la fin |
+| `npm run setup:admin -- --username <id>` | Crée ou promeut le super administrateur |
+| `npm run backup` | Une sauvegarde par compte dans `backups/` |
+| `npm run backup:full` | Toute la base (EJSON) dans `backups/raw/` |
 | `npm run backups` | Liste les sauvegardes existantes |
-| `npm run restore -- backups/<fichier>.json` | Recharge une sauvegarde (`--replace` pour repartir de zéro) |
+| `npm run restore -- backups/<fichier>.json --user <id>` | Recharge une sauvegarde sur un compte (`--replace` pour repartir de zéro) |
 | `npm run seed` | (Ré)importe les JSON de `data/` |
 | `npm run build` | Compile le front |
 | `npm run scrape -- --from 26642 --to 26782 --set 103` | Récupère une série depuis PokéCardex |
+
+---
+
+## Comptes, collections et administration
+
+**Un compte par collectionneur.** Chacun ne voit que ses cartes, ses favoris,
+ses lots, ses échanges et ses pointages. *Mon compte* change le nom affiché,
+le mot de passe, montre les appareils connectés et en déconnecte un.
+
+**Des collections par jeu.** Les séries sont rangées en **catégories** —
+Pokémon, One Piece, Dragon Ball, football… À la première connexion, on choisit
+ce qu'on collectionne ; on en ajoute à tout moment. Le sélecteur en tête de la
+navigation passe de l'une à l'autre ; *Toutes mes collections* les réunit.
+
+**Des séries privées.** *Importer / sauvegarder* → *Ma propre série* : une
+série importée par un collectionneur n'est visible que de lui, visuels
+compris.
+
+**Des classeurs qui voyagent.** Depuis une série, l'icône *Exporter mon classeur* donne
+un fichier `kibotos-binder/1` : les réglages du classeur et les cartes
+possédées (et la série elle-même si elle est privée). *Importer / sauvegarder*
+→ *Un classeur* le recharge, sur ce compte ou un autre ; le recharger deux
+fois ne double rien.
+
+**L'administration** (`/admin`) est une application à part, ouverte aux
+rôles d'administration :
+
+| Rôle | Ce qu'il fait |
+| --- | --- |
+| Contributeur | prépare des séries — saisie carte par carte ou import JSON avec visuels en base64 — et propose des catégories ; les envoie en validation |
+| Administrateur | valide ou refuse les séries qu'on lui assigne |
+| Super administrateur | crée les catégories, fixe les prix, publie directement, gère les comptes |
+
+Une série préparée part en validation **chez une personne précise**, de rang
+supérieur, qui la valide (elle est alors publiée pour tous) ou la refuse avec
+un commentaire. Chaque modification porte **le nom de son auteur, la date et
+l'heure** ; le *Journal* garde le détail avant → après.
+
+L'éditeur de séries liste les cartes par pages, avec recherche (nom, numéro,
+illustrateur), filtre par rareté, *sans visuel*, *sans prix*, et des lignes
+qui se **déplient** pour modifier la carte.
 
 ---
 
@@ -476,15 +552,18 @@ possédez** se sauvegarde séparément, dans son propre fichier.
 
 ### Sauvegardes automatiques
 
-À chaque démarrage, l'application écrit une copie de la collection dans
-`backups/` (au plus une toutes les 6 heures, les 40 dernières conservées).
-Ce dossier reste local et n'est pas versionné.
+À chaque démarrage, l'application écrit une copie de chaque collection dans
+`backups/collection-<compte>-<date>.json` (au plus une toutes les 6 heures, les
+40 dernières conservées par compte). Une autre base que la vraie — la base de
+test — range les siennes dans `backups/<base>/`. Ce dossier reste local et
+n'est pas versionné.
 
 ```bash
 npm run backup                                   # sauvegarde immédiate
 npm run backups                                  # liste les sauvegardes
-npm run restore -- backups/collection-….json     # recharge (fusionne)
-npm run restore -- backups/collection-….json --replace   # repart de cette sauvegarde
+npm run restore -- backups/collection-….json --user ameur   # recharge (fusionne)
+npm run restore -- backups/collection-….json --user ameur --replace   # repart de cette sauvegarde
+npm run backup:full                              # toute la base, types Mongo compris
 ```
 
 ### Format exigé
@@ -544,8 +623,14 @@ accepté : hors `format` et `cards`, tout est facultatif.
 
 ## Importer une série
 
-Une série s'importe depuis l'interface (**Importer une série**) ou en déposant
-un fichier dans `data/` puis en lançant `npm run seed`.
+Trois chemins, le même format :
+
+- **au catalogue partagé**, par l'administration (*Séries* → *Importer un
+  JSON*) : la série arrive en brouillon, puis passe en validation ;
+- **pour soi seul**, depuis l'application (*Importer / sauvegarder* → *Ma
+  propre série*) : elle reste privée ;
+- en déposant un fichier dans `data/` puis en lançant `npm run seed` : il est
+  publié directement au catalogue.
 
 Le format est volontairement simple : deux clés, `series` et `cards`.
 
@@ -634,32 +719,54 @@ Le script ne lit que les données publiques de chaque fiche, avec une pause de
 
 ```
 server/src/
-  index.js          serveur Express : API, visuels, front compilé
+  index.js          point d'entrée : configuration, sauvegarde, écoute
+  app.js            l'application Express : sécurité, API (/api et /api/v1), front
+  auth/             mots de passe, sessions, rôles, middlewares
+  workflow.js       circuit de validation ; audit.js : le journal
   db.js             connexion MongoDB et index
   lib.js            utilitaires partagés, compteurs par série
   query.js          construction des filtres et des tris
   import.js         import d'une série (JSON, ZIP, base64)
   cache.js          cache court des agrégats du tableau de bord
-  routes/           series · collection · favorites · stats
+  routes/           auth · categories · series · collection · favorites · stats ·
+                    board · inventory · movements · binders · media
+  routes/admin/     séries, catégories, validations, comptes, journal
+server/test/        tests d'API
+client/
+  index.html        l'application des collectionneurs
+  admin.html        l'administration
 client/src/
-  pages/            tableau de bord, séries, collection, favoris, historique, import
+  pages/            connexion, compte, tableau de bord, séries, collection…
   components/       fenêtre d'ajout, grille, fiche carte, filtres, briques d'interface
+  admin/            l'application d'administration
   hooks.js, api.js  accès à l'API et état des requêtes (URL + React Query)
 scripts/
   launch.mjs        lanceur unique (npm start)
+  setup-admin.mjs   super administrateur, rattachement des données
+  backup.mjs        sauvegardes et restauration
   seed.mjs          import des JSON de data/
   scrape.mjs        récupération depuis PokéCardex
 data/               séries au format d'import
-public/images/<set>/  visuels des cartes
+public/images/      visuels du catalogue
+storage/            visuels des séries privées (non versionné)
 ```
 
 ### Modèle de données
 
+**Toute donnée d'un collectionneur porte `userId`, et chacun de ses index
+commence par `userId`** : une requête ne lit que les lignes de celui qui la
+fait, qu'il y ait un compte ou cent mille — et `userId` est la clé de
+partitionnement toute trouvée le jour où la base devra être répartie.
+
 | Collection | Rôle |
 | --- | --- |
-| `series` | une série + ses compteurs (exemplaires, cartes différentes, uniques, en double, manquantes, valeur, niveaux) + vos réglages : surnom, nombre de fois, noms des niveaux, format de classeur |
+| `users` · `sessions` | les comptes ; les sessions (empreinte du jeton seulement, expiration automatique) |
+| `categories` | les jeux de cartes : Pokémon, One Piece… |
+| `series` | une série : sa catégorie, son statut (brouillon, en validation, publiée, refusée), son propriétaire si elle est privée, les signatures de ceux qui l'ont créée, modifiée, publiée |
+| `userSeries` | ce que chaque compte fait d'une série : suivie ou non, surnom, nombre de fois, noms des niveaux, classeur, couleur, et ses compteurs (exemplaires, cartes différentes, uniques, en double, manquantes, valeur, niveaux) |
 | `cards` | le catalogue : une ligne par carte de chaque série |
-| `items` | votre collection : une ligne par carte possédée, avec ses exemplaires, étiquettes et favoris |
+| `items` | les collections : une ligne par (compte, carte possédée), avec ses exemplaires, étiquettes et favoris |
+| `reviews` · `auditLogs` | les envois en validation ; le journal de l'administration |
 | `favorites` | les listes de favoris |
 | `batches` | les lots d'ajout, pour relire et corriger après coup |
 | `movements` | échanges, dons, ventes et pertes — avec un instantané des cartes, pour rester lisibles même si une carte disparaît du catalogue |
@@ -670,8 +777,9 @@ Deux choix structurent les performances :
 - chaque ligne de `items` **embarque un instantané de la carte** (nom, numéro,
   prix, visuel, série) : la vue globale filtre et trie sur des champs indexés,
   sans jointure ;
-- chaque série **porte ses propres compteurs**, recalculés à chaque écriture :
-  la liste des séries et le tableau de bord ne parcourent jamais les cartes.
+- chaque (compte, série) **porte ses propres compteurs** dans `userSeries`,
+  recalculés à chaque écriture : la liste des séries et le tableau de bord ne
+  parcourent jamais les cartes.
 
 Les **niveaux** ne sont stockés nulle part : ils se déduisent de l'histogramme
 des quantités, calculé en même temps que les compteurs. C'est ce qui permet
@@ -696,6 +804,10 @@ La **valeur retenue** (`priceEur`) est stockée en base, le prix source
 majoration ne peut pas s'appliquer deux fois.
 
 ### Tenue en charge
+
+> Ces mesures datent d'**avant les comptes** (un seul collectionneur). Les
+> index ont été refaits avec `userId` en tête ; les temps n'ont pas encore été
+> remesurés dans ce modèle, avec plusieurs comptes.
 
 Mesuré sur un jeu synthétique de **5 000 séries, 750 000 cartes et 390 000
 cartes possédées** (médiane sur 5 appels) :
