@@ -7,9 +7,15 @@ const router = express.Router();
 
 /** Comptes à qui l'on peut envoyer une série (ou une catégorie) à valider. */
 router.get('/reviewers', asyncRoute(async (req, res) => {
+  // Pour réassigner, on cherche qui peut valider l'auteur de l'envoi, pas soi-même.
+  if (req.query.review) {
+    const review = await loadReview(req.query.review);
+    const data = await eligibleReviewers(review.submittedBy, review.type);
+    return res.json({ data });
+  }
   const type = req.query.type === 'category' ? 'category' : 'series';
   const data = await eligibleReviewers(req.user, type);
-  res.json({ data });
+  return res.json({ data });
 }));
 
 /**

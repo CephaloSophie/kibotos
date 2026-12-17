@@ -107,14 +107,15 @@ function ensureClientDeps() {
   }
 }
 
+const mtime = (file) => (existsSync(file) ? statSync(file).mtimeMs : 0);
+
 function buildClientIfNeeded() {
-  const dist = path.join(ROOT, 'client/dist/index.html');
   const sourcesAt = Math.max(
     newestMtime(path.join(ROOT, 'client/src'), ['.jsx', '.js', '.css']),
-    existsSync(path.join(ROOT, 'client/index.html')) ? statSync(path.join(ROOT, 'client/index.html')).mtimeMs : 0,
-    existsSync(path.join(ROOT, 'client/package.json')) ? statSync(path.join(ROOT, 'client/package.json')).mtimeMs : 0,
+    ...['index.html', 'admin.html', 'package.json', 'vite.config.js'].map((f) => mtime(path.join(ROOT, 'client', f))),
   );
-  const builtAt = existsSync(dist) ? statSync(dist).mtimeMs : 0;
+  // Deux applications sortent du même build : la plus ancienne des deux décide.
+  const builtAt = Math.min(...['index.html', 'admin.html'].map((f) => mtime(path.join(ROOT, 'client/dist', f))));
   if (builtAt > sourcesAt) return ok('Front déjà à jour');
 
   log('Compilation du front…');
