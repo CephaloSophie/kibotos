@@ -7,5 +7,6 @@ backups/
 mobile/.captures/
 # Visuels envoyés depuis l'application : données, pas code.
 storage/
+storage-test/
 public/images/s/
 logs/

@@ -25,9 +25,11 @@
     "test": "node --test --test-concurrency=1 'server/test/*.test.js'",
     "pm2:start": "pm2 start ecosystem.config.cjs --only kibotos",
     "pm2:test": "pm2 start ecosystem.config.cjs --only kibotos-test",
+    "pm2:restart": "pm2 restart ecosystem.config.cjs --only kibotos --update-env",
     "pm2:status": "pm2 status",
     "pm2:logs": "pm2 logs",
-    "pm2:stop": "pm2 delete ecosystem.config.cjs"
+    "pm2:stop": "pm2 delete ecosystem.config.cjs",
+    "pm2:save": "pm2 save"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",

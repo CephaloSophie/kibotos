@@ -13,6 +13,10 @@
  * Le serveur appelle `autoBackup()` à chaque démarrage : une sauvegarde par
  * tranche de 6 heures, les 40 dernières gardées par compte. Au-delà de
  * quelques comptes, c'est `--full` (ou mongodump) qu'il faut planifier.
+ *
+ * Toute autre base que la vraie (`pokedex`) range les siennes dans
+ * `backups/<base>/` : un compte du même nom sur la base de test ne doit ni
+ * se confondre avec le vrai, ni faire sortir ses sauvegardes de la rotation.
  */
 import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -20,8 +24,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const BACKUP_DIR = path.join(ROOT, 'backups');
-const RAW_DIR = path.join(BACKUP_DIR, 'raw');
+const REAL_DB = 'pokedex';
+
+// Lu à l'appel, pas au chargement : la ligne de commande charge .env après.
+export function backupDir() {
+  const db = process.env.MONGO_DB || REAL_DB;
+  return db === REAL_DB ? path.join(ROOT, 'backups') : path.join(ROOT, 'backups', db);
+}
+const rawDir = () => path.join(ROOT, 'backups', 'raw');
 
 const KEEP = 40;
 const MIN_INTERVAL_MS = 6 * 3600 * 1000;
@@ -30,10 +40,11 @@ const AUTO_MAX_USERS = Number(process.env.KIBOTOS_AUTO_BACKUP_MAX_USERS) || 20;
 const stampNow = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 
 async function listBackups() {
-  if (!existsSync(BACKUP_DIR)) return [];
-  const names = (await readdir(BACKUP_DIR)).filter((f) => f.endsWith('.json')).sort();
+  const dir = backupDir();
+  if (!existsSync(dir)) return [];
+  const names = (await readdir(dir)).filter((f) => f.endsWith('.json')).sort();
   return Promise.all(names.map(async (name) => {
-    const file = path.join(BACKUP_DIR, name);
+    const file = path.join(dir, name);
     const { size, mtime } = await stat(file);
     // collection-<identifiant>-AAAA-MM-JJ-… ; les anciennes n'ont pas d'identifiant.
     const m = name.match(/^collection-(?:([a-z0-9._-]+?)-)?(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2})\.json$/);
@@ -46,8 +57,8 @@ async function backupUser(user, reason) {
   const { exportCollection } = await import('../server/src/collection-io.js');
   const data = await exportCollection(user);
   if (!data.cards.length) return null;
-  await mkdir(BACKUP_DIR, { recursive: true });
-  const file = path.join(BACKUP_DIR, `collection-${user.username}-${stampNow()}.json`);
+  await mkdir(backupDir(), { recursive: true });
+  const file = path.join(backupDir(), `collection-${user.username}-${stampNow()}.json`);
   await writeFile(file, JSON.stringify({ ...data, reason }, null, 2));
 
   const mine = (await listBackups()).filter((b) => b.username === user.username);
@@ -103,8 +114,8 @@ export async function fullDump() {
       documents: await db.collection(name).find({}).toArray(),
     };
   }
-  await mkdir(RAW_DIR, { recursive: true });
-  const file = path.join(RAW_DIR, `${db.databaseName}-full-${stampNow()}.ejson`);
+  await mkdir(rawDir(), { recursive: true });
+  const file = path.join(rawDir(), `${db.databaseName}-full-${stampNow()}.ejson`);
   await writeFile(file, BSON.EJSON.stringify(out, { relaxed: false }));
   const counts = Object.fromEntries(Object.entries(out.collections).map(([k, v]) => [k, v.documents.length]));
   return { file, counts };
@@ -137,7 +148,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     if (args.includes('--list')) {
       const all = await listBackups();
-      if (!all.length) console.log('Aucune sauvegarde dans backups/');
+      const where = path.relative(ROOT, backupDir());
+      if (!all.length) console.log(`Aucune sauvegarde dans ${where}/`);
+      else console.log(`Sauvegardes de la base « ${process.env.MONGO_DB || REAL_DB} », dans ${where}/ :`);
       for (const b of all) {
         console.log(`${b.name}  ${(b.size / 1024).toFixed(0)} Ko  ${b.mtime.toLocaleString('fr-FR')}`);
       }
