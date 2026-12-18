@@ -13,6 +13,7 @@ import { RouteTransition } from '../templates/RouteTransition.jsx';
 import { TemplatePicker } from '../templates/TemplatePicker.jsx';
 import { useAuth } from '../auth.jsx';
 import { CategorySwitcher } from './CategorySwitcher.jsx';
+import { VERSION } from '../version.js';
 
 /**
  * Navigation, rangée par groupes.
@@ -225,6 +226,7 @@ function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
         <div className="min-w-0">
           <div className="truncate font-display text-[0.98rem] font-semibold leading-tight">Kibôtos</div>
           <div className="truncate text-[0.72rem] text-faint">Le coffre de vos collections</div>
+          <div className="truncate text-[0.68rem] tabular-nums text-faint">Version {VERSION}</div>
         </div>
       </div>
 
@@ -485,6 +487,7 @@ function MoreSheet({ open, onClose, theme, toggleTheme, onAppearance }) {
             </section>
           ))}
           <SheetAccount onClose={onClose} />
+          <p className="px-1 text-center text-[0.7rem] tabular-nums text-faint">Kibôtos · version {VERSION}</p>
         </div>
       </div>
     </div>

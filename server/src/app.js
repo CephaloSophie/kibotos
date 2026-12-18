@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import { config } from './config.js';
+import { config, VERSION } from './config.js';
 import { ping } from './db.js';
 import { HttpError } from './lib.js';
 import { appCors, bodyParsers, crossOriginResource, securityHeaders, mobilePageHeaders } from './security.js';
@@ -41,7 +41,7 @@ function apiRouter({ admin }) {
   api.get('/health', async (_req, res) => {
     let db = true;
     try { await ping(); } catch { db = false; }
-    res.status(db ? 200 : 503).json({ ok: db, db, uptime: Math.round(process.uptime()), now: new Date().toISOString() });
+    res.status(db ? 200 : 503).json({ ok: db, db, version: VERSION, uptime: Math.round(process.uptime()), now: new Date().toISOString() });
   });
 
   // Connexion, inscription : ouvertes ; le reste de /auth exige une session.

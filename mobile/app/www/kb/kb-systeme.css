@@ -196,6 +196,7 @@ button, input, a { font: inherit; color: inherit; }
 }
 .entree__marque h1 { margin: 10px 0 0; font-size: 28px; font-weight: 750; letter-spacing: -.02em; }
 .entree__marque p { margin: 0; color: var(--texte-2); }
+.entree__marque .entree__version { font-size: 12px; font-variant-numeric: tabular-nums; }
 .carte {
   display: grid; gap: 14px; padding: 20px; border-radius: 22px;
   background: var(--fond-2); border: 1px solid var(--filet);

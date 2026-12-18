@@ -43,6 +43,14 @@ async function mongoReachable(timeoutMs = 1500) {
 async function ensureMongo() {
   if (await mongoReachable()) return ok('MongoDB déjà en écoute');
 
+  // Docker ne fournit que la base locale de docker-compose.yml. Pour toute autre
+  // adresse (un serveur où MongoDB tourne déjà, à côté d'autres applications),
+  // on n'en démarre jamais un second : on s'arrête.
+  if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):27019(\/|\?|$)/.test(MONGO_URL)) {
+    fail('MongoDB injoignable à l\'adresse de MONGO_URL (identifiants, hôte ou port).');
+    process.exit(1);
+  }
+
   const hasDocker = spawnSync('docker', ['version'], { stdio: 'ignore' }).status === 0;
   if (!hasDocker) {
     fail('MongoDB injoignable et Docker absent.');
