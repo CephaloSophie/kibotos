@@ -30,7 +30,8 @@ approuve.
 Sophie. Ce dépôt en est le **prototype** : un gestionnaire de collection de
 cartes — Pokémon d'abord, d'autres jeux rangés par **catégories** —, avec des
 **comptes** : chaque collectionneur ne voit que sa collection. Il tourne en
-local, sur un ordinateur, et s'utilise aussi depuis un téléphone.
+local, sur un ordinateur, et a son **application mobile** (section 19), dans
+un navigateur ou en APK Android.
 
 Le produit visé — Kibôtos pour tous les collectionneurs de cartes — est décrit
 dans **`OBJECTIF.md`**, avec ses questions ouvertes et ses décisions. Ce qui
@@ -91,9 +92,11 @@ codé ici.
 | `npm run pm2:start` | Kibôtos sous PM2 (`ecosystem.config.cjs`), base réelle, port 4000 |
 | `npm run pm2:test` | La base de test sous PM2, port 4100 |
 | `npm run pm2:restart` · `pm2:status` · `pm2:logs` · `pm2:stop` · `pm2:save` | Relance, état, journaux (`logs/`), arrêt, mémorisation |
+| `npm run mobile:install` | Une fois : Capacitor, dans `mobile/app/` |
+| `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
 
-Deux adresses, une seule connexion : l'application sur `/`, l'administration
-sur `/admin`.
+Trois adresses, une seule connexion : l'application sur `/`, l'administration
+sur `/admin`, l'application mobile sur `/mobile/`.
 
 PM2 lance `scripts/launch.mjs`, comme `npm start`. Les variables de
 `ecosystem.config.cjs` l'emportent sur `.env` (`process.loadEnvFile` ne
@@ -133,6 +136,7 @@ server/src/
   lib.js            compteurs, niveaux, pagination, références, prix
   query.js          filtres et tris partagés
   import.js         import d'une série (JSON + ZIP ou base64)
+  media-links.js    liens signés vers les visuels privés (application mobile)
   collection-io.js  export / import de la collection possédée
   collection-write.js  primitives d'écriture : ajout, retrait d'exemplaires
   migrate-prices.js conversion unique des valeurs (prix source → valeur retenue)
@@ -159,8 +163,9 @@ client/src/
   templates/        modèles d'affichage (section 17) : studio, atelier
   binderThemes.js   couleurs de catalogue (section 7)
 scripts/            launch, scrape, seed, backup, setup-admin
-mobile/             maquettes mobiles de Kibôtos, hors application (mobile/README.md)
-  designs/          sept designs complets : electrique, plante, mer, sable, feu, craft, arcade
+mobile/             Kibôtos sur téléphone (mobile/README.md)
+  app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor)
+  designs/          les sept maquettes d'origine : electrique, plante, mer, sable, feu, craft, arcade
 ```
 
 Front : React 18 + Vite 6 + Tailwind v4 + React Router + TanStack Query.
@@ -649,12 +654,12 @@ application : ses propres écrans, sa propre navigation. On y entre depuis
 « Mon compte » ou le bouclier en pied de barre latérale, on en sort par « Ma
 collection ». Elle n'est pas prévue pour l'application mobile.
 
-### Application mobile à venir
+### API de l'application mobile
 
 Toute l'API des collectionneurs est aussi servie sous **`/api/v1`**, avec un
-jeton `Bearer` : l'application mobile s'y branchera sans changement du
-serveur. Les routes d'administration y répondent aussi, mais l'application
-mobile n'est pas faite pour elles.
+jeton `Bearer` : l'application mobile (section 19) s'y branche. Les routes
+d'administration y répondent aussi, mais l'application mobile ne les appelle
+pas.
 
 ### Limites connues
 
@@ -666,6 +671,69 @@ mobile n'est pas faite pour elles.
   `POST /api/stats/recompute` remet les compteurs du compte à plat.
 - Les visuels du catalogue (`public/images/`) sont publics, ceux d'un
   brouillon compris : il faut deviner leur adresse, mais rien ne l'interdit.
+
+## 19. Application mobile
+
+Demandée par l'architecte le 17 décembre 2026. L'espace collectionneur, **sans
+administration**, dans les **sept thèmes** des maquettes, choisis et changés
+dans les **Réglages**. Elle s'ouvre dans un navigateur (`/mobile/`, servie par
+Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
+`mobile/README.md`.
+
+### Comment elle est faite
+
+- **Pas d'étape de build** : `mobile/app/www/` est servi tel quel, en scripts
+  classiques, comme les maquettes.
+- **Le noyau** `www/kb/kb.js` fait tout ce que les thèmes partagent : API,
+  session, chargement des données, écritures, Réglages, bouton retour
+  d'Android, couleur des barres du système. Ses écrans communs (entrée,
+  Réglages, messages) vivent dans un **Shadow DOM** (`#kb-systeme`) : aucun
+  style de thème ne les atteint, et ils n'en altèrent aucun.
+- **Les thèmes** (`www/themes/<id>/`) sont les maquettes de `mobile/designs/`,
+  copiées puis branchées : ils lisent `window.KIBOTOS`, que le noyau remplit,
+  et écrivent par `window.KB` (`ajouterLot`, `ajouterExemplaire`, `favori`).
+  L'écran répond tout de suite ; si le serveur refuse, un message le dit et la
+  page se recharge pour redire l'état réel.
+- Les menus délèguent au noyau par `data-kb="reglages|catalogue|serie:<id>|indispo:<nom>"`,
+  ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
+- Changer de **thème** recharge sur `themes/<id>/index.html` ; changer de
+  **série** aussi. Le thème est gardé dans `localStorage` (`kb.theme`).
+
+### Ce que le serveur lui fournit
+
+| Besoin | Réponse |
+|---|---|
+| Une série d'un seul tenant | `GET /api/v1/series/:id/deck` : la série, ses compteurs, toutes ses cartes (3 000 au plus) avec quantité, favoris, premières et dernières dates |
+| Session sans cookie | connexion avec `client: 'mobile'` → jeton `Bearer`, gardé sur le téléphone |
+| Requêtes depuis l'application native | CORS limité à `KIBOTOS_APP_ORIGINS` (`http://localhost`…), **jamais** avec cookie |
+| Visuels d'une série privée | liens signés HMAC (`media-links.js`), 24 h, par dossier `<compte>/<série>` : une balise `<img>` n'envoie pas de jeton |
+| Les pages | `/mobile/` → `mobile/app/www`, sans cache pour le HTML et le JS |
+
+Tout cela est couvert par `server/test/mobile.test.js`.
+
+### Pièges connus
+
+- **Android 17 (API 37) isole le réseau local** : sans la permission
+  `ACCESS_LOCAL_NETWORK`, le WebView ne joint aucun serveur de la maison,
+  même en HTTP autorisé (« Failed to fetch », alors que `nc` passe).
+  `MainActivity` la demande au démarrage.
+- `androidScheme: 'http'` : la page native a l'origine `http://localhost` et
+  peut joindre un serveur HTTP sans contenu mixte. Un serveur en ligne
+  passera en HTTPS.
+- `WebView.canGoBack()` ignore les changements d'ancre : le retour d'Android
+  tente `history.back()` et, faute d'historique, remonte à l'accueil.
+- Les barres du système suivent la couleur **peinte en haut de l'écran**
+  (dégradés compris), pas une couleur par thème : mer change de fond avec la
+  profondeur.
+- Icône et écran de démarrage : `node mobile/app/tools/icones.mjs`, tirés de
+  `www/kb/icone.svg`.
+
+### Limites voulues
+
+- Les écrans portent sur **la série affichée** ; le classeur est en 3 × 3.
+- Inventaire, échanges, historique et import restent dans la version complète.
+- Pas d'iOS (Xcode ne tourne pas sous Linux).
+- Chaque nouvel écran s'écrit **sept fois** (`OBJECTIF.md`, Q8).
 
 ## 16. Historique des besoins exprimés
 
@@ -749,3 +817,7 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     beaucoup de comptes ; API prête pour une application mobile. Les données
     du prototype appartiennent au compte `ameur`, collectionneur et super
     administrateur.
+28. **Application mobile** (section 19) à partir des sept maquettes, générée
+    par Capacitor et lançable aussi dans un navigateur ; le thème se choisit
+    et se change dans les Réglages de l'espace collectionneur ; aucune
+    interface d'administration.

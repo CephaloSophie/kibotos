@@ -92,6 +92,8 @@ Réglages facultatifs, avec leur valeur par défaut :
 | `KIBOTOS_MAX_PRIVATE_SERIES` · `KIBOTOS_MAX_IMAGE_MB` | `200` · `8` | plafonds des séries privées |
 | `KIBOTOS_STORAGE_DIR` | `storage/` | visuels des séries privées |
 | `KIBOTOS_AUTO_BACKUP_MAX_USERS` | `20` | au-delà, plus de sauvegarde par compte au démarrage |
+| `KIBOTOS_APP_ORIGINS` | `http://localhost`, `https://localhost`, `capacitor://localhost` | origines de l'application mobile native admises par CORS (jeton, jamais de cookie) |
+| `KIBOTOS_MEDIA_SECRET` | tiré au démarrage | clé des liens signés vers les visuels privés ; à fixer pour qu'ils survivent à un redémarrage |
 
 Le port **27019** est volontairement distinct du 27017 : une autre instance de
 MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
@@ -117,6 +119,9 @@ MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
 | `npm run restore -- backups/<fichier>.json --user <id>` | Recharge une sauvegarde sur un compte (`--replace` pour repartir de zéro) |
 | `npm run seed` | (Ré)importe les JSON de `data/` |
 | `npm run build` | Compile le front |
+| `npm run mobile:install` | Installe Capacitor pour l'application mobile |
+| `npm run mobile:sync` | Recopie `mobile/app/www` dans le projet Android |
+| `npm run mobile:android` | Construit l'APK Android de débogage (Java 21 : `JAVA_HOME=/opt/android-studio/jbr`) |
 | `npm run scrape -- --from 26642 --to 26782 --set 103` | Récupère une série depuis PokéCardex |
 
 ---
@@ -505,18 +510,32 @@ Pour créer votre propre design, dupliquez un modèle : la marche à suivre est
 dans `client/src/templates/README.md`, et
 `node client/src/templates/check-contrast.mjs <modèle>` vérifie les contrastes.
 
-## Maquettes mobiles de Kibôtos
+## Application mobile
 
-`mobile/designs/` contient **sept designs mobiles complets**, un par thème —
-électrique, plante, mer, sable, feu, craft, arcade. Ce sont des maquettes
-interactives, sur les vraies données, **non branchées** à l'application.
+L'espace collectionneur existe aussi en **application mobile**, sans
+administration, dans **sept thèmes** au choix — électrique, plante, mer,
+sable, feu, craft, arcade —, changés à tout moment dans ses **Réglages**.
+
+- **Dans un navigateur** : <http://127.0.0.1:4000/mobile/>, servie par le
+  serveur Kibôtos, avec la même connexion que l'application web.
+- **Sur Android** : un APK construit par Capacitor.
+
+```bash
+npm run mobile:install                                     # une fois
+JAVA_HOME=/opt/android-studio/jbr npm run mobile:android   # APK de débogage
+```
+
+Au premier lancement, l'application demande l'adresse du serveur
+(`http://10.0.2.2:4000` depuis l'émulateur ; depuis un téléphone, l'adresse
+de l'ordinateur, serveur lancé avec `HOST=0.0.0.0`). Tout est expliqué dans
+[mobile/README.md](mobile/README.md).
+
+Les thèmes viennent des **sept maquettes** de `mobile/designs/`, qui restent
+consultables côte à côte :
 
 ```bash
 npm --prefix mobile run designs   # puis http://127.0.0.1:4200/
 ```
-
-La galerie les montre côte à côte, avec un bouton pour comparer le même écran
-partout. Détails dans [mobile/README.md](mobile/README.md).
 
 ## Sauvegarder et recharger ma collection
 
@@ -727,6 +746,7 @@ server/src/
   lib.js            utilitaires partagés, compteurs par série
   query.js          construction des filtres et des tris
   import.js         import d'une série (JSON, ZIP, base64)
+  media-links.js    liens signés vers les visuels privés (application mobile)
   cache.js          cache court des agrégats du tableau de bord
   routes/           auth · categories · series · collection · favorites · stats ·
                     board · inventory · movements · binders · media
@@ -746,6 +766,9 @@ scripts/
   backup.mjs        sauvegardes et restauration
   seed.mjs          import des JSON de data/
   scrape.mjs        récupération depuis PokéCardex
+mobile/
+  app/              l'application mobile : www/ (noyau + sept thèmes), android/ (Capacitor)
+  designs/          les sept maquettes d'origine
 data/               séries au format d'import
 public/images/      visuels du catalogue
 storage/            visuels des séries privées (non versionné)

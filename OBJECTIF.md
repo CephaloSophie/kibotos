@@ -36,7 +36,9 @@ attend :
 - un **modèle d'affichage** qui s'adapte à chaque appareil et se duplique ;
 - des **comptes**, des **catégories** (un jeu de cartes chacune) et une
   **administration** à trois rôles, où chaque série est validée par une
-  personne nommée avant d'être publiée.
+  personne nommée avant d'être publiée ;
+- une **application mobile** — l'espace collectionneur en sept thèmes, dans
+  un navigateur ou en APK Android.
 
 L'interface s'appelle désormais Kibôtos (décision du 17 décembre).
 
@@ -66,6 +68,7 @@ Concrètement :
 | Catalogue | récupéré sur PokéCardex, usage privé | sources autorisées, à trouver (Q2) |
 | Visuels | copiés de PokéCardex | droits à obtenir, ou photos de l'utilisateur |
 | Installation | Docker, MongoDB, Node | rien à installer |
+| Téléphone | APK de débogage, serveur de la maison en HTTP | magasins d'applications, serveur en HTTPS, iOS |
 | Données | une base sur mon ordinateur | à décider (Q3) |
 | Nom | Kibôtos à l'écran | Kibôtos, marque à vérifier (Q6) |
 
@@ -172,6 +175,36 @@ inconnus, sur Internet, il manque encore :
 **Recommandation** : laisser Kibôtos sur `127.0.0.1` tant que ces points ne
 sont pas réglés ; aucun ne demande de refaire la base.
 
+### Q8. Sept thèmes mobiles : chaque écran à écrire sept fois ?
+
+**Pourquoi ça compte.** L'application mobile garde les sept maquettes telles
+quelles : chacune a son menu, son classeur, ses filtres, son geste. Ce qui est
+commun (connexion, Réglages, données, écritures) est écrit une fois, dans le
+noyau ; mais **chaque écran propre à un thème s'écrit sept fois**.
+
+Contre-exemples concrets :
+
+- un écran **Doublons** sur téléphone, demandé un jour, serait à dessiner et à
+  brancher **sept fois** — dans le prototype web, il s'écrit une fois ;
+- une correction de comportement commun aux fiches (le bouton favori, par
+  exemple) a dû être reprise dans les sept `app.js` ;
+- les sept thèmes supposent des numéros de carte **contigus** (1 à N) : une
+  série aux numéros à trous ou à lettres (« TG01 ») demandera une reprise
+  dans chacun.
+
+Trois issues possibles :
+
+1. **garder les sept thèmes complets** — le coût de chaque écran est ×7, pour
+   toujours ;
+2. **écrans partagés, thèmes en habillage** : une seule structure d'écrans,
+   les thèmes ne changeant que couleurs, polices, icônes et quelques
+   ornements ; on perd les menus et classeurs propres à chaque thème ;
+3. **en retenir un** (ou deux) quand le choix sera fait, comme prévu à
+   l'origine des maquettes.
+
+**Recommandation** : 2 ou 3 avant d'ajouter un écran mobile de plus ; tant
+qu'aucun écran ne s'ajoute, les sept tiennent.
+
 ---
 
 ## Décisions
@@ -192,3 +225,4 @@ sont pas réglés ; aucun ne demande de refaire la base.
 | 2026-12-17 | L'API est servie aussi sous `/api/v1`, avec jeton, pour la **future application mobile** des collectionneurs | demande de l'architecte : la prendre en compte sans la faire |
 | 2026-12-17 | L'interface prend le nom **Kibôtos** ; lève la décision du 15 décembre (« seuls les documents changent ») | demande de l'architecte : « le nom de l'application est kibtos » |
 | 2026-12-17 | Les données du prototype appartiennent au compte **`ameur`**, collectionneur et super administrateur | demande de l'architecte |
+| 2026-12-17 | L'**application mobile** reprend les **sept maquettes** comme thèmes, choisis et changés dans ses Réglages ; Capacitor pour Android, et lançable dans un navigateur ; aucune administration | demande de l'architecte ; le coût de sept thèmes reste ouvert (Q8) |

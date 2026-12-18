@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeftRight, ArrowRight, BookOpen, Boxes, Calculator, ClipboardCheck, Copy,
   Download, Image, Layers, LayoutDashboard, Palette, Plus, Scan, Settings2, SlidersHorizontal,
-  Shield, Sparkles, Star, UserRound,
+  Shield, Smartphone, Sparkles, Star, UserRound,
 } from 'lucide-react';
 import { Badge, cx } from '../components/ui.jsx';
 
@@ -23,7 +23,7 @@ const SECTIONS = [
       ['Plusieurs collections', 'Pokémon, One Piece, Dragon Ball, football… Choisissez celles qui vous intéressent, ajoutez-en à tout moment depuis « Mon compte ».'],
       ['Passer de l\'une à l\'autre', 'Le sélecteur en haut de la navigation change de collection d\'un geste : séries, cartes et tableaux de bord suivent. « Toutes mes collections » les réunit.'],
       ['Appareils connectés', 'Voyez où vous êtes connecté et coupez une session. Changer de mot de passe déconnecte les autres appareils.'],
-      ['Prête pour le mobile', 'L\'API est aussi servie sous /api/v1 avec un jeton : la future application mobile s\'y branchera telle quelle.'],
+      ['Connexion sur téléphone', 'L\'API est aussi servie sous /api/v1 avec un jeton : l\'application mobile s\'y connecte, sans cookie.'],
     ],
   },
   {
@@ -200,6 +200,18 @@ const SECTIONS = [
       ['Changement de page animé', 'Chaque écran apparaît par un léger glissement — désactivé si le système demande moins de mouvement.'],
       ['Contraste mesuré', 'Texte à 4,5:1 au moins, contours de contrôle et états à 3:1, dans le thème sombre comme dans le clair.'],
       ['Cibles tactiles', 'Sur écran tactile, chaque bouton offre au moins 44 px sous le doigt.'],
+    ],
+  },
+  {
+    title: 'Application mobile',
+    icon: Smartphone,
+    items: [
+      ['Dans un navigateur', 'Ouvrez /mobile/ sur votre téléphone : même compte, même collection, sans rien installer.'],
+      ['Sur Android', 'La même application, construite par Capacitor : au premier lancement, elle demande l\'adresse de votre serveur Kibôtos.'],
+      ['Sept thèmes', 'Haute tension, L\'herbier, Le grand large, Les dunes, La forge, L\'atelier papier, La borne : chacun avec son menu, son classeur et ses gestes. On en change à tout moment dans les Réglages, sans toucher aux cartes.'],
+      ['L\'espace collectionneur', 'Tableau de bord, étagère des séries, classeur, cartes et filtres, fiche d\'une carte, ajout par lots, favoris. Pas d\'administration.'],
+      ['Réglages', 'Thème, série affichée, séries suivies, collection, déconnexion.'],
+      ['Bouton retour', 'Sur Android, il referme d\'abord une feuille ouverte, puis revient à l\'écran précédent.'],
     ],
   },
   {
