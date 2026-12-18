@@ -9,7 +9,7 @@
   var el = KB.el;
   var esc = KB.esc;
   var racine = el('<div class="entree"><div class="entree__col">' +
-    '<div class="entree__marque"><span class="logo" aria-hidden="true">K</span><h1>Kibôtos</h1><p>Le coffre de vos collections de cartes</p></div>' +
+    '<div class="entree__marque"><span class="logo" aria-hidden="true">K</span><h1>Kibôtos</h1><p>Le coffre de vos collections de cartes</p><p class="entree__version">Version ' + esc(KB.version) + '</p></div>' +
     '<div class="etape"></div></div></div>');
   KB.couche().appendChild(racine);
   var zone = racine.querySelector('.etape');

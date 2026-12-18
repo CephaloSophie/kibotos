@@ -7,6 +7,7 @@ import { useAuth } from '../auth.jsx';
 import { useTheme } from '../hooks.js';
 import { Button, cx } from '../components/ui.jsx';
 import { adminApi } from './adminApi.js';
+import { VERSION } from '../version.js';
 
 /**
  * Coquille de l'administration. Elle ne ressemble pas à l'application des
@@ -48,7 +49,9 @@ export function AdminLayout({ children }) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="truncate font-display text-[0.98rem] font-semibold leading-tight">Kibôtos</div>
-            <div className="truncate text-[0.7rem] font-semibold uppercase tracking-wider text-faint">Administration</div>
+            <div className="truncate text-[0.7rem] font-semibold uppercase tracking-wider text-faint">
+              Administration · <span className="tabular-nums">{VERSION}</span>
+            </div>
           </div>
           <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Changer de thème" className="lg:hidden">
             {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}

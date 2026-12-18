@@ -3,6 +3,7 @@ import { LogIn, UserPlus } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Button, Field, Input, cx } from '../components/ui.jsx';
+import { VERSION } from '../version.js';
 
 /** Écran d'accueil hors session : connexion, et inscription si elle est ouverte. */
 export default function Login() {
@@ -46,6 +47,7 @@ export default function Login() {
           </span>
           <h1 className="mt-4 font-display text-[1.6rem] font-semibold tracking-tight">Kibôtos</h1>
           <p className="mt-1 text-[0.86rem] text-muted">Le coffre de vos collections de cartes</p>
+          <p className="mt-1 text-[0.72rem] tabular-nums text-faint">Version {VERSION}</p>
         </div>
 
         {needsSetup && (

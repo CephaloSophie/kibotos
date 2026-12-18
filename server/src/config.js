@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 /**
  * Réglages lus dans l'environnement.
  *
@@ -14,6 +16,9 @@ const bool = (key, fallback) => {
   if (v === null) return fallback;
   return ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase());
 };
+
+/** Version de Kibôtos : le package.json racine, seule source (npm run version:set). */
+export const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 
 export const config = {
   /** Durée de vie d'une session, prolongée à chaque usage (glissante). */

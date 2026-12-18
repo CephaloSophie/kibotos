@@ -16,7 +16,10 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.1.0';
+  var VERSION = '2.0.4';
+  // Le serveur proposé à l'application installée, tant qu'on n'en a pas choisi
+  // un autre. Écrit par « npm run mobile:serveur -- <adresse> ».
+  var SERVEUR_PAR_DEFAUT = '';
 
   /* ───────── Les thèmes : les sept maquettes ───────── */
   var THEMES = [
@@ -67,7 +70,7 @@
 
   function serveur() {
     if (!natif) return location.origin;
-    return (lire(CLE.serveur) || '').replace(/\/+$/, '');
+    return (lire(CLE.serveur) || SERVEUR_PAR_DEFAUT).replace(/\/+$/, '');
   }
   function normaliserServeur(saisie) {
     var s = String(saisie || '').trim().replace(/\/+$/, '');
@@ -585,8 +588,16 @@
 
     var sApropos = el('<section class="section"><h3>À propos</h3>' +
       '<p class="discret">Kibôtos mobile ' + VERSION + (natif ? ' · serveur ' + esc(serveur()) : '') + '</p>' +
+      '<p class="discret kb-version-serveur" hidden></p>' +
       '<p class="discret">Inventaire, échanges, historique et sauvegardes sont dans la version complète, sur ordinateur.</p></section>');
     corps.appendChild(sApropos);
+    // Une application plus récente que son serveur (ou l'inverse) se voit ici.
+    requete('/health').then(function (r) {
+      if (!r || !r.version) return;
+      var p = sApropos.querySelector('.kb-version-serveur');
+      p.textContent = 'Serveur Kibôtos ' + r.version + (r.version === VERSION ? '' : ' — différente de l’application');
+      p.hidden = false;
+    }, function () {});
 
     // Une série suivie ou retirée change l'étagère : on la recharge à la fermeture.
     ouvrirFeuille('Réglages', corps, { aLaFermeture: function () { if (deplier.dataset.change) location.reload(); } });

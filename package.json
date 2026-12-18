@@ -1,6 +1,6 @@
 {
   "name": "pokedex-collection",
-  "version": "1.0.0",
+  "version": "2.0.4",
   "private": true,
   "type": "module",
   "description": "Kibôtos : gestionnaire de collections de cartes, multi-utilisateur, avec espace d administration (Node + MongoDB + React)",
@@ -15,6 +15,9 @@
     "mobile:install": "npm --prefix mobile/app install --no-audit --no-fund && node mobile/app/tools/vendor.mjs",
     "mobile:sync": "npm --prefix mobile/app run sync",
     "mobile:android": "npm --prefix mobile/app run android",
+    "mobile:serveur": "node mobile/app/tools/serveur.mjs",
+    "version:set": "node scripts/version.mjs",
+    "version:check": "node scripts/version.mjs --check",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "seed": "node scripts/seed.mjs",
