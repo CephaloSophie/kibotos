@@ -137,6 +137,12 @@ export async function ensureIndexes(database) {
     c('cards').createIndex({ seriesId: 1, name: 1 }, { name: 'series_name' }),
     c('cards').createIndex({ ownerId: 1, published: 1, categoryId: 1, searchName: 1 }, { name: 'visible_search' }),
     c('cards').createIndex({ rarity: 1 }, { name: 'rarity' }),
+    // Lecture par la caméra : « DLR-fr-007/103 ». Pas unique : un brouillon
+    // peut reprendre le code d'une série publiée, une série privée aussi.
+    c('cards').createIndex(
+      { identifier: 1, ownerId: 1 },
+      { name: 'identifier', partialFilterExpression: { identifier: { $type: 'string' } } },
+    ),
 
     // État d'une série pour un collectionneur : suivi, surnom, niveaux,
     // classeur, compteurs. Une ligne par (collectionneur, série).

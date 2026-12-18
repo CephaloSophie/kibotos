@@ -1,6 +1,7 @@
 import { col } from './db.js';
 import { buildStats, oid } from './lib.js';
 import { invalidateStats } from './cache.js';
+import { syncSeriesIdentifiers } from './identifiers.js';
 
 /**
  * Compteurs d'une série **pour un collectionneur**.
@@ -207,6 +208,9 @@ export async function recomputeSeriesForAllUsers(seriesId) {
  */
 export async function refreshSeriesCatalog(seriesId) {
   const _id = oid(seriesId, 'série');
+  // Appelée après chaque écriture du catalogue : l'identifiant suit le code,
+  // la langue et les numéros, quel que soit le chemin de la modification.
+  await syncSeriesIdentifiers(_id);
   const [row] = await col.cards().aggregate([
     { $match: { seriesId: _id } },
     { $group: { _id: null, total: { $sum: 1 }, value: { $sum: { $ifNull: ['$priceEur', 0] } } } },

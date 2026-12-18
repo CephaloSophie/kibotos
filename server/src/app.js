@@ -4,11 +4,12 @@ import express from 'express';
 import { config } from './config.js';
 import { ping } from './db.js';
 import { HttpError } from './lib.js';
-import { appCors, bodyParsers, crossOriginResource, securityHeaders } from './security.js';
+import { appCors, bodyParsers, crossOriginResource, securityHeaders, mobilePageHeaders } from './security.js';
 import { authenticate, csrfGuard, requireAuth, scope } from './auth/middleware.js';
 import authRoutes from './routes/auth.js';
 import categoriesRoutes from './routes/categories.js';
 import seriesRoutes from './routes/series.js';
+import cardsRoutes from './routes/cards.js';
 import collectionRoutes from './routes/collection.js';
 import favoritesRoutes from './routes/favorites.js';
 import statsRoutes from './routes/stats.js';
@@ -49,6 +50,7 @@ function apiRouter({ admin }) {
   api.use(requireAuth);
   api.use('/categories', categoriesRoutes);
   api.use('/series', seriesRoutes);
+  api.use('/cards', cardsRoutes);
   api.use('/collection', collectionRoutes);
   api.use('/favorites', favoritesRoutes);
   api.use('/stats', statsRoutes);
@@ -68,24 +70,27 @@ export function createApp() {
   app.set('trust proxy', config.trustProxy());
   app.use(securityHeaders);
 
+  // L'application native lit les pixels des visuels (le lecteur de cartes les
+  // compare à la caméra) : sans ces en-têtes, sa toile serait « souillée ».
+  const cors = appCors(config.appOrigins);
+
   // Visuels du catalogue : publics, immuables en pratique.
-  app.use('/images', crossOriginResource, express.static(path.join(ROOT, 'public/images'), {
+  app.use('/images', crossOriginResource, cors, express.static(path.join(ROOT, 'public/images'), {
     maxAge: '30d',
     immutable: true,
     fallthrough: false,
   }));
 
   // Visuels des séries privées : à leur propriétaire seulement.
-  app.use('/media', crossOriginResource, authenticate, mediaRoutes);
+  app.use('/media', crossOriginResource, cors, authenticate, mediaRoutes);
 
-  const cors = appCors(config.appOrigins);
   app.use('/api/v1', cors, bodyParsers, authenticate, csrfGuard, scope, apiRouter({ admin: false }));
   app.use('/api', cors, bodyParsers, authenticate, csrfGuard, scope, apiRouter({ admin: true }));
 
   // L'application mobile, aussi ouverte dans un navigateur : mêmes fichiers
   // que ceux que Capacitor embarque, sans étape de compilation.
   if (existsSync(MOBILE_WWW)) {
-    app.use('/mobile', express.static(MOBILE_WWW, {
+    app.use('/mobile', mobilePageHeaders, express.static(MOBILE_WWW, {
       fallthrough: false,
       setHeaders: (res, file) => {
         if (file.endsWith('.html') || file.endsWith('.js')) res.setHeader('Cache-Control', 'no-cache');

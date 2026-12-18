@@ -95,6 +95,13 @@ describe('application mobile', () => {
     assert.equal(ok.headers.get('content-type'), 'image/png');
     assert.equal(ok.headers.get('cross-origin-resource-policy'), 'cross-origin');
 
+    // Le lecteur de cartes compare ces pixels à la caméra : CORS pour l'application seulement.
+    const appli = await anonyme.get(`/${image}&kbl=1`, { origin: APP_ORIGIN });
+    assert.equal(appli.status, 200);
+    assert.equal(appli.headers.get('access-control-allow-origin'), APP_ORIGIN);
+    const intrus = await anonyme.get(`/${image}`, { origin: 'https://intrus.example' });
+    assert.equal(intrus.headers.get('access-control-allow-origin'), null);
+
     const [chemin, query] = image.split('?');
     const params = new URLSearchParams(query);
     const sig = params.get('sig');
@@ -138,6 +145,19 @@ describe('application mobile', () => {
       assert.match(t.text, new RegExp(`data-theme="${theme}"`), theme);
     }
     assert.equal((await app.client().get('/mobile/absent.js')).status, 404);
+  });
+
+  it('ouvre la caméra et le moteur de lecture à /mobile/ seulement', async () => {
+    const page = await app.client().get('/mobile/');
+    assert.match(page.headers.get('permissions-policy'), /camera=\(self\)/);
+    assert.match(page.headers.get('content-security-policy'), /script-src 'self' 'wasm-unsafe-eval'/);
+    const moteur = await app.client().get('/mobile/vendor/tesseract/tesseract-core-simd-lstm.wasm');
+    assert.equal(moteur.status, 200);
+    assert.equal(moteur.headers.get('content-type'), 'application/wasm');
+    // Ailleurs, rien ne change : ni caméra, ni WebAssembly.
+    const web = await app.client().get('/api/health');
+    assert.match(web.headers.get('permissions-policy'), /camera=\(\)/);
+    assert.doesNotMatch(web.headers.get('content-security-policy'), /wasm-unsafe-eval/);
   });
 
   it('n\'ouvre jamais l\'administration au mobile, même à un super administrateur', async () => {

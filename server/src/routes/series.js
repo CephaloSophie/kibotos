@@ -22,6 +22,7 @@ import {
   USER_SERIES_DEFAULTS, refreshSeriesCatalog, refreshUserSeriesStats, seriesMirror,
 } from '../user-stats.js';
 import { actorOf } from '../audit.js';
+import { cardIdentifier } from '../identifiers.js';
 import { invalidateStats } from '../cache.js';
 import { signedImage } from '../media-links.js';
 
@@ -379,7 +380,7 @@ router.get('/:id/deck', asyncRoute(async (req, res) => {
     itemLookup(userId, { quantity: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1 }),
     {
       $project: {
-        index: 1, number: 1, name: 1, rarity: 1, illustrator: 1, priceEur: 1, image: 1,
+        index: 1, number: 1, name: 1, rarity: 1, illustrator: 1, priceEur: 1, image: 1, identifier: 1,
         item: { $first: '$item' },
       },
     },
@@ -390,6 +391,7 @@ router.get('/:id/deck', asyncRoute(async (req, res) => {
     id: c._id,
     index: c.index,
     number: c.number ?? String(c.index),
+    identifier: c.identifier ?? cardIdentifier(series, c.number),
     name: c.name,
     rarity: c.rarity ?? null,
     illustrator: c.illustrator ?? null,
@@ -409,6 +411,7 @@ router.get('/:id/deck', asyncRoute(async (req, res) => {
       code: series.code ?? series.setNumber,
       setNumber: series.setNumber,
       language: series.language ?? null,
+      printedTotal: series.printedTotal ?? null,
       categoryId: series.categoryId ?? null,
       alias: merged.alias,
       theme: merged.theme,
