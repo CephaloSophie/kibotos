@@ -1,0 +1,20 @@
+{
+  "name": "kibotos-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kibôtos sur téléphone : l'espace collectionneur, en sept thèmes, emballé par Capacitor.",
+  "scripts": {
+    "sync": "cap sync android",
+    "android": "cap sync android && cd android && ./gradlew assembleDebug",
+    "open": "cap open android",
+    "run": "cap run android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}
