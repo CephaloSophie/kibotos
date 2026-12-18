@@ -233,7 +233,7 @@
       return requete('/series/' + courante.id + '/deck').then(function (deck) {
         var cartes = deck.cards.map(function (c) {
           return {
-            id: String(c.id), index: c.index, number: c.number, name: c.name,
+            id: String(c.id), index: c.index, number: c.number, identifier: c.identifier || null, name: c.name,
             rarity: c.rarity || '—', illustrator: c.illustrator || '—',
             price: c.price || 0, image: urlImage(c.image), qty: c.qty,
             favorites: c.favorites, firstAt: c.firstAt, lastAt: c.lastAt
@@ -242,7 +242,11 @@
         var t = totaux(cartes);
         // L'exemple de saisie (« 51/103 » dans les maquettes) suit la série affichée.
         var ex = cartes.find(function (c) { return c.index === 51; }) || cartes[Math.floor(cartes.length / 2)] || { index: 1, name: '' };
-        Object.assign(courante, { owned: t.ownedDistinct, ownedQty: t.ownedQty, valueEur: t.valueEur, total: cartes.length, levels: deck.series.levels || courante.levels });
+        Object.assign(courante, {
+          owned: t.ownedDistinct, ownedQty: t.ownedQty, valueEur: t.valueEur, total: cartes.length, levels: deck.series.levels || courante.levels,
+          // Ce que la caméra lit en bas des cartes : code, langue, total imprimé.
+          code: deck.series.code || courante.code, language: deck.series.language || null, printedTotal: deck.series.printedTotal || null
+        });
         // La série affichée en tête : les maquettes lisent la première série réelle.
         var series = [courante].concat(suivies.filter(function (s) { return s !== courante; }));
         return {
@@ -581,8 +585,7 @@
 
     var sApropos = el('<section class="section"><h3>À propos</h3>' +
       '<p class="discret">Kibôtos mobile ' + VERSION + (natif ? ' · serveur ' + esc(serveur()) : '') + '</p>' +
-      '<p class="discret">Inventaire, échanges, historique et sauvegardes sont dans la version complète, sur ordinateur.</p>' +
-      '<a class="bouton bouton--large" href="' + esc(serveur() + '/') + '">Ouvrir la version complète</a></section>');
+      '<p class="discret">Inventaire, échanges, historique et sauvegardes sont dans la version complète, sur ordinateur.</p></section>');
     corps.appendChild(sApropos);
 
     // Une série suivie ou retirée change l'étagère : on la recharge à la fermeture.
@@ -595,11 +598,13 @@
     }
   }
 
-  /** Une entrée du menu qui n'existe que dans la version complète. */
+  /**
+   * Une entrée du menu qui n'existe que dans la version complète. Pas de lien
+   * vers elle : elle mène aussi à l'administration, absente du mobile.
+   */
   function indisponible(nom) {
     var corps = el('<div class="reglages"><p>« ' + esc(nom) + ' » n’est pas encore dans l’application mobile. ' +
-      'Vous le trouverez dans la version complète de Kibôtos, sur ordinateur.</p>' +
-      '<a class="bouton bouton--large bouton--plein" href="' + esc(serveur() + '/') + '">Ouvrir la version complète</a></div>');
+      'Vous le trouverez dans la version complète de Kibôtos, sur ordinateur.</p></div>');
     ouvrirFeuille(nom, corps);
   }
 
@@ -659,16 +664,46 @@
     if (!cible) return;
     e.preventDefault();
     e.stopPropagation();
-    aller(cible.getAttribute('data-kb'));
+    aller(cible.getAttribute('data-kb'), cible);
   }, true);
 
   /** Les mêmes codes, appelés par un thème qui doit d'abord refermer son menu. */
-  function aller(v) {
-    if (v === 'reglages') reglages();
+  function aller(v, cible) {
+    if (v === 'camera') lecteur.ouvrir(cible);
+    else if (v === 'reglages') reglages();
     else if (v === 'catalogue') reglages('catalogue');
     else if (v.indexOf('serie:') === 0) ouvrirSerie(v.slice(6));
     else if (v.indexOf('indispo:') === 0) indisponible(v.slice(8));
   }
+
+  /* — Lecteur de cartes par la caméra (mobile/LECTEUR.md) —
+     Son code (kb/lecteur.js) et son moteur ne se chargent qu'au premier usage.
+     Un thème branche son lot sur l'écran d'ajout :
+       KB.lecteur.brancher({ ajouter(carte) → 'plein' si le lot est plein, retirer(carte), valider() })
+     et pose data-kb-champ sur son champ de saisie, data-kb="camera" sur son bouton. */
+  var lecteurRappels = null, lecteurModule = null, lecteurChargement = null;
+  function chargerLecteur() {
+    if (lecteurModule) return Promise.resolve(lecteurModule);
+    if (!lecteurChargement) {
+      lecteurChargement = new Promise(function (ok, ko) {
+        var s = document.createElement('script');
+        s.src = RACINE + 'kb/lecteur.js';
+        s.onload = function () { lecteurModule = window.KBLecteur; ok(lecteurModule); };
+        s.onerror = function () { lecteurChargement = null; ko(erreur('Le lecteur de cartes n’a pas pu se charger', 0)); };
+        document.head.appendChild(s);
+      });
+    }
+    return lecteurChargement;
+  }
+  var lecteur = {
+    brancher: function (rappels) { lecteurRappels = rappels; },
+    rappels: function () { return lecteurRappels; },
+    ouvrir: function (depuis) {
+      chargerLecteur().then(function (m) { m.ouvrir(depuis); }, function (e) { toast(e.message, 'erreur'); });
+    },
+    fermer: function () { return lecteurModule ? lecteurModule.fermer() : false; },
+    actif: function () { return !!(lecteurModule && lecteurModule.actif()); }
+  };
 
   /* — Barres du système (application native) —
      Les sept thèmes vont du papier clair à l'écran noir, et mer change de fond
@@ -724,6 +759,7 @@
     var App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
     if (!App || !App.addListener) return;
     App.addListener('backButton', function () {
+      if (lecteur.fermer()) return;
       if (fermerFeuille()) return;
       var accueil = !location.hash || location.hash === '#/accueil' || location.hash === '#/';
       if (accueil) { App.exitApp(); return; }
@@ -766,6 +802,7 @@
     ajouterExemplaire: KB_ACTIONS.ajouterExemplaire,
     favori: KB_ACTIONS.favori,
     aller: function (v) { aller(v); },
+    lecteur: lecteur,
     peutFavori: KB_ACTIONS.peutFavori,
     fermerFeuille: fermerFeuille,
     ouvrirFeuille: ouvrirFeuille,

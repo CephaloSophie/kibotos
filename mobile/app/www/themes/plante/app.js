@@ -1019,8 +1019,9 @@
       '<p>Tapez « ' + esc(K.exemple) + ' », « ' + esc(K.exempleIndex) + ' » ou un nom. Dix lignes au plus par lot.</p></div>' +
       '<a class="btn-rond" href="' + etat.precedente + '" aria-label="Fermer le carnet">' + ico('i-fermer') + '</a></header>' +
       '<div class="saisie"><label for="champ-ajout">Spécimen récolté</label>' +
-      '<div class="recherche" style="margin-top:0">' + ico('i-loupe') +
-      '<input id="champ-ajout" class="champ" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list"></div>' +
+      '<div class="recherche" style="margin-top:0" data-kb-champ>' + ico('i-loupe') +
+      '<input id="champ-ajout" class="champ" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">' +
+      '<button type="button" class="loupe-camera" data-kb="camera" aria-label="Lire une carte avec la caméra">' + ico('i-camera') + '</button></div>' +
       '<ul class="suggestions" id="sugg" role="listbox" aria-label="Suggestions" hidden></ul></div>' +
       '<p class="alerte" id="alerte" role="alert" hidden></p>' +
       '<section class="frequentes"><h3>Récoltes fréquentes</h3><div>' +
@@ -1051,18 +1052,38 @@
   }
 
   function ajouterAuLot(index) {
-    var c = parIndex.get(index); if (!c) return;
+    var c = parIndex.get(index); if (!c) return false;
     var al = $('#alerte');
     var k = etat.lot.findIndex(function (l) { return l.index === index; });
     if (k < 0 && etat.lot.length >= MAX_LOT) {
       al.hidden = false; al.textContent = 'Le lot est plein : dix lignes au plus. Validez-le avant de continuer.';
-      return;
+      return false;
     }
     al.hidden = true;
     var l = k >= 0 ? etat.lot.splice(k, 1)[0] : { index: index, n: 0 };
     l.n++;
     etat.lot.unshift(l);
     majLot(true);
+    return true;
+  }
+  function retirerDuLot(index) {
+    var kk = etat.lot.findIndex(function (l) { return l.index === index; });
+    if (kk >= 0) { etat.lot[kk].n--; if (!etat.lot[kk].n) etat.lot.splice(kk, 1); }
+    $('#alerte').hidden = true;
+    majLot(false);
+  }
+  function validerLot() {
+    if (!etat.lot.length) return;
+    KB.ajouterLot(etat.lot.map(function (l) { return { index: l.index, qty: l.n }; }));
+    var n = 0;
+    etat.lot.slice().reverse().forEach(function (l) {
+      var cv = parIndex.get(l.index);
+      cv.qty += l.n; n += l.n; cv.lastAt = AUJOURDHUI; if (!cv.firstAt) cv.firstAt = AUJOURDHUI; cv.seq = ++etat.seq;
+    });
+    var lignes = etat.lot.length;
+    etat.lot = [];
+    rendre(lireAdresse(), true);
+    noter('Lot validé : <b>' + pluriel(n, 'exemplaire', 'exemplaires') + '</b> sur ' + pluriel(lignes, 'ligne', 'lignes') + ', pressés dans l’herbier.');
   }
 
   function suggestions(q) {
@@ -1075,6 +1096,12 @@
 
   MONTER.ajout = function () {
     majLot(false);
+    // La caméra récolte dans le même lot que la saisie.
+    KB.lecteur.brancher({
+      ajouter: function (c) { return ajouterAuLot(c.index) ? undefined : 'plein'; },
+      retirer: function (c) { retirerDuLot(c.index); },
+      valider: validerLot
+    });
     var champ = $('#champ-ajout'), ul = $('#sugg'), actif = 0, liste = [];
     function dessiner() {
       liste = suggestions(champ.value);
@@ -1159,29 +1186,9 @@
         break;
       }
       case 'plus': ajouterAuLot(Number(el.dataset.i)); break;
-      case 'moins': {
-        var i = Number(el.dataset.i);
-        var kk = etat.lot.findIndex(function (l) { return l.index === i; });
-        if (kk >= 0) { etat.lot[kk].n--; if (!etat.lot[kk].n) etat.lot.splice(kk, 1); }
-        $('#alerte').hidden = true;
-        majLot(false);
-        break;
-      }
+      case 'moins': retirerDuLot(Number(el.dataset.i)); break;
       case 'lot-vider': etat.lot = []; $('#alerte').hidden = true; majLot(false); break;
-      case 'lot-valider': {
-        if (!etat.lot.length) break;
-        KB.ajouterLot(etat.lot.map(function (l) { return { index: l.index, qty: l.n }; }));
-        var n = 0;
-        etat.lot.slice().reverse().forEach(function (l) {
-          var cv = parIndex.get(l.index);
-          cv.qty += l.n; n += l.n; cv.lastAt = AUJOURDHUI; if (!cv.firstAt) cv.firstAt = AUJOURDHUI; cv.seq = ++etat.seq;
-        });
-        var lignes = etat.lot.length;
-        etat.lot = [];
-        rendre(lireAdresse(), true);
-        noter('Lot validé : <b>' + pluriel(n, 'exemplaire', 'exemplaires') + '</b> sur ' + pluriel(lignes, 'ligne', 'lignes') + ', pressés dans l’herbier.');
-        break;
-      }
+      case 'lot-valider': validerLot(); break;
     }
   });
 

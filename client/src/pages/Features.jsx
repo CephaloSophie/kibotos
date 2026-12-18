@@ -209,9 +209,11 @@ const SECTIONS = [
       ['Dans un navigateur', 'Ouvrez /mobile/ sur votre téléphone : même compte, même collection, sans rien installer.'],
       ['Sur Android', 'La même application, construite par Capacitor : au premier lancement, elle demande l\'adresse de votre serveur Kibôtos.'],
       ['Sept thèmes', 'Haute tension, L\'herbier, Le grand large, Les dunes, La forge, L\'atelier papier, La borne : chacun avec son menu, son classeur et ses gestes. On en change à tout moment dans les Réglages, sans toucher aux cartes.'],
-      ['L\'espace collectionneur', 'Tableau de bord, étagère des séries, classeur, cartes et filtres, fiche d\'une carte, ajout par lots, favoris. Pas d\'administration.'],
+      ['L\'espace collectionneur, et lui seul', 'Tableau de bord, étagère des séries, classeur, cartes et filtres, fiche d\'une carte, ajout par lots, favoris. Aucune administration : ni écran, ni lien, et le serveur la refuse au téléphone, même à un super administrateur.'],
       ['Réglages', 'Thème, série affichée, séries suivies, collection, déconnexion.'],
-      ['Bouton retour', 'Sur Android, il referme d\'abord une feuille ouverte, puis revient à l\'écran précédent.'],
+      ['Lecteur de cartes', 'Sur l\'écran Ajouter, le bouton caméra transforme le champ en viseur : montrez une carte, sa référence (DLR FR 007/103) est lue, l\'illustration la confirme, et elle entre dans le lot. Puis la suivante, sans quitter la caméra. « Annuler » pendant 4 secondes, +1 pour un doublon.'],
+      ['Identifiant de carte', 'Chaque carte porte sa référence complète, comme imprimée : DLR-fr-007/103 pour Apireine — code de la série, langue, numéro.'],
+      ['Bouton retour', 'Sur Android, il referme d\'abord la caméra ou une feuille ouverte, puis revient à l\'écran précédent.'],
     ],
   },
   {

@@ -772,10 +772,18 @@
       el.innerHTML = this.html(); el.classList.remove('part'); el.hidden = false;
       verrou(true);
       this.majLot();
+      // La caméra glisse dans la même pochette que la saisie.
+      KB.lecteur.brancher({
+        ajouter: function (c) { return Ajout.ajouter(c.index) ? undefined : 'plein'; },
+        retirer: function (c) { Ajout.regler(c.index, -1); },
+        valider: function () { Ajout.valider(); }
+      });
     },
     fermer: function () {
       if (!this.ouvert) return;
       this.ouvert = false;
+      // La pochette reste dans la page, cachée : la caméra, elle, s'arrête.
+      KB.lecteur.fermer();
       var el = $('#ajout');
       verrou(Sommaire.ouvert);
       if (reduit()) el.hidden = true;
@@ -793,7 +801,8 @@
         '<div class="ajout-corps">' +
           '<div class="ajout-reglages"><span class="etiq">série : ' + esc(SERIE.name) + ' (' + SERIE.code + ')</span><span class="etiq">date : ' + dateFr(TODAY, true) + '</span></div>' +
           '<label class="saisie-lab" for="champAjout">numéro ou nom de la carte</label>' +
-          '<div class="saisie">' + ico('loupe') + '<input id="champAjout" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" aria-describedby="aideAjout" aria-controls="suggestions"></div>' +
+          '<div class="saisie" data-kb-champ>' + ico('loupe') + '<input id="champAjout" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" aria-describedby="aideAjout" aria-controls="suggestions">' +
+          '<button class="saisie-camera" type="button" data-kb="camera" aria-label="Lire une carte avec la caméra">' + ico('camera') + '</button></div>' +
           '<p class="saisie-aide" id="aideAjout" aria-live="polite">Entrée glisse la première suggestion dans le lot.</p>' +
           '<ul class="suggestions" id="suggestions" aria-label="Suggestions"></ul>' +
           '<div class="lot-tete"><h2 id="lotTitre">Le lot</h2><div class="crans" id="crans" aria-hidden="true"></div></div>' +
@@ -830,13 +839,14 @@
       l.forEach(function (x, k) { if (x.index === index) i = k; });
       if (i >= 0) { var x = l.splice(i, 1)[0]; x.n = Math.min(99, x.n + 1); l.unshift(x); }
       else {
-        if (l.length >= 10) { $('#aideAjout').textContent = 'Le lot est plein (10 lignes) : validez-le pour en commencer un autre.'; return; }
+        if (l.length >= 10) { $('#aideAjout').textContent = 'Le lot est plein (10 lignes) : validez-le pour en commencer un autre.'; return false; }
         l.unshift({ index: index, n: 1 });
       }
       state.derniere = index; state.anime = index;
       var champ = $('#champAjout'); champ.value = '';
       this.majSugg(); this.majLot();
-      champ.focus({ preventScroll: true });
+      if (!KB.lecteur.actif()) champ.focus({ preventScroll: true });
+      return true;
     },
     regler: function (index, delta) {
       var l = state.lot, i = -1;

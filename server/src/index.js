@@ -5,6 +5,7 @@ try { process.loadEnvFile(new URL('../../.env', import.meta.url)); } catch { /* 
 const { connect, close } = await import('./db.js');
 const { createApp } = await import('./app.js');
 const { migratePrices } = await import('./migrate-prices.js');
+const { migrateIdentifiers } = await import('./identifiers.js');
 const { ensureDefaultCategory, legacyDataReport } = await import('./migrate-multiuser.js');
 
 const PORT = Number(process.env.PORT) || 4000;
@@ -32,6 +33,10 @@ try {
   if (prices.cards) {
     console.log(`✔ Valeurs recalculées (+60 %) : ${prices.cards} carte(s), ${prices.items} en collection`);
   }
+
+  // Identifiant de carte (« DLR-fr-007/103 ») : une fois, pour les cartes d'avant.
+  const identifiers = await migrateIdentifiers();
+  if (identifiers.series) console.log(`✔ Identifiants de carte : ${identifiers.series} série(s)`);
 
   // Données du prototype sans propriétaire : on prévient, sans rien toucher.
   const legacy = await legacyDataReport();

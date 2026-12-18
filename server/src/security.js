@@ -31,6 +31,30 @@ export function securityHeaders(_req, res, next) {
 }
 
 /**
+ * Les pages de l'application mobile lisent les cartes à la caméra : la caméra
+ * pour la page elle-même seulement, et WebAssembly pour le moteur de lecture
+ * (Tesseract), servi par Kibôtos comme le reste. Tout le reste est inchangé.
+ */
+export function mobilePageHeaders(_req, res, next) {
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "worker-src 'self'",
+    "media-src 'self' blob: mediastream:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; '));
+  next();
+}
+
+/**
  * CORS pour l'application mobile native, qui vit sur une autre origine que le
  * serveur. Sans `Allow-Credentials` : le navigateur n'y joint jamais le
  * cookie de session, seul le jeton `Authorization` passe. Une page tierce ne

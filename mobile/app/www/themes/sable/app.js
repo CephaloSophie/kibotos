@@ -670,9 +670,10 @@
       '<p class="heure-k">' + ic('soleil', 'k-soleil') + 'Le soleil</p><h1 class="titre">Ajouter des cartes</h1>' +
       '<p class="ajout-serie">dans ' + esc(SERIE.name) + ' · ' + esc(SERIE.code) + '</p></div>' +
       '<button type="button" class="rond" data-action="fermer-ajout" aria-label="Fermer la fenêtre d’ajout">' + ic('fermer') + '</button></div>' +
-      '<div class="saisie"><label class="champ">' + ic('loupe') + '<span class="vh">Numéro ou nom de la carte</span>' +
+      '<div class="saisie" data-kb-champ><div class="saisie-ligne"><label class="champ">' + ic('loupe') + '<span class="vh">Numéro ou nom de la carte</span>' +
       '<input id="saisie" type="text" inputmode="text" autocomplete="off" enterkeyhint="done" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">' +
       '<button type="button" class="champ-vider" data-action="vider-saisie" aria-label="Effacer la saisie" hidden>' + ic('fermer') + '</button></label>' +
+      '<button type="button" class="rond saisie-camera" data-kb="camera" aria-label="Lire une carte avec la caméra">' + ic('camera') + '</button></div>' +
       '<div class="suggestions" id="suggestions" role="listbox" hidden></div>' +
       '<p class="aide">Entrée ajoute la première suggestion. La dernière carte saisie remonte en tête.</p></div>' +
       '<div class="lot-tete"><h2>Le lot</h2><p id="lot-compte"></p></div><div class="lot-jauge" id="lot-jauge" aria-hidden="true"></div>' +
@@ -690,6 +691,17 @@
       else if (e.key === 'Escape') { inp.value = ''; majSuggestions(); }
     });
     majLot();
+    // La caméra dépose dans le même lot que la saisie.
+    KB.lecteur.brancher({
+      ajouter: function (c) { return ajouterAuLot(c.index) ? undefined : 'plein'; },
+      retirer: function (c) {
+        var l = etat.lot, j = l.findIndex(function (x) { return x.index === c.index; });
+        if (j < 0) return;
+        l[j].n--; if (!l[j].n) l.splice(j, 1);
+        majLot();
+      },
+      valider: validerLot
+    });
   }
   function marquerSugg(items, i) { items.forEach(function (x, k) { x.classList.toggle('actif', k === i); x.setAttribute('aria-selected', String(k === i)); }); }
   function chercher(txt) {
@@ -719,13 +731,24 @@
   }
   function ajouterAuLot(i) {
     var l = etat.lot, k = l.findIndex(function (x) { return x.index === i; });
-    if (k < 0 && l.length >= 10) { annonce('Le lot est plein (10 lignes) : validez-le pour continuer.'); return; }
+    if (k < 0 && l.length >= 10) { annonce('Le lot est plein (10 lignes) : validez-le pour continuer.'); return false; }
     var ligne;
     if (k >= 0) { ligne = l.splice(k, 1)[0]; ligne.n++; } else ligne = { index: i, n: 1 };
     l.unshift(ligne);
     etat.lotValide = null;
-    var inp = $('#saisie'); inp.value = ''; majSuggestions(); inp.focus({ preventScroll: true });
+    var inp = $('#saisie'); inp.value = ''; majSuggestions();
+    if (!KB.lecteur.actif()) inp.focus({ preventScroll: true });
     majLot(true);
+    return true;
+  }
+  function validerLot() {
+    if (!etat.lot.length) return;
+    var tot = 0, auj = aujourdhui();
+    KB.ajouterLot(etat.lot.map(function (x) { return { index: x.index, qty: x.n }; }));
+    etat.lot.forEach(function (x) { var c2 = parIndex.get(x.index); c2.qty += x.n; c2.lastAt = auj; if (!c2.firstAt) c2.firstAt = auj; tot += x.n; });
+    etat.lot = []; etat.lotValide = tot; majLot();
+    var rv = $('.valide svg'); if (rv) { rv.classList.add('sceau', 'frappe'); var rr = rv.getBoundingClientRect(); setTimeout(function () { poussiere(rr.left + rr.width / 2, rr.top + rr.height / 2, 50); }, 250); }
+    annonce('Lot validé : ' + pluriel(tot, 'exemplaire ajouté', 'exemplaires ajoutés') + '.');
   }
   function majLot(neuve) {
     var l = etat.lot, box = $('#lot');
@@ -1067,15 +1090,7 @@
         var foc = $('#lot [data-action="' + a + '"][data-i="' + t.dataset.i + '"]'); if (foc) foc.focus({ preventScroll: true });
         break;
       case 'lot-vider': etat.lot = []; etat.lotValide = null; majLot(); break;
-      case 'lot-valider':
-        if (!etat.lot.length) break;
-        var tot = 0, auj = aujourdhui();
-        KB.ajouterLot(etat.lot.map(function (x) { return { index: x.index, qty: x.n }; }));
-        etat.lot.forEach(function (x) { var c2 = parIndex.get(x.index); c2.qty += x.n; c2.lastAt = auj; if (!c2.firstAt) c2.firstAt = auj; tot += x.n; });
-        etat.lot = []; etat.lotValide = tot; majLot();
-        var rv = $('.valide svg'); if (rv) { rv.classList.add('sceau', 'frappe'); var rr = rv.getBoundingClientRect(); setTimeout(function () { poussiere(rr.left + rr.width / 2, rr.top + rr.height / 2, 50); }, 250); }
-        annonce('Lot validé : ' + pluriel(tot, 'exemplaire ajouté', 'exemplaires ajoutés') + '.');
-        break;
+      case 'lot-valider': validerLot(); break;
     }
   });
   function refocus(groupe, v) { var x = $('#strates [data-action="' + groupe + '"][data-v="' + v + '"]'); if (x) x.focus({ preventScroll: true }); }

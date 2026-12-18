@@ -205,6 +205,12 @@ Trois issues possibles :
 **Recommandation** : 2 ou 3 avant d'ajouter un écran mobile de plus ; tant
 qu'aucun écran ne s'ajoute, les sept tiennent.
 
+**Fait nouveau (18 décembre 2026)** : le lecteur de cartes par caméra a été
+écrit **une fois**, dans le noyau, et habillé par les sept thèmes avec des
+variables CSS, une icône et le branchement sur leur lot — une quinzaine de
+lignes par thème. C'est l'issue 2 appliquée à un composant : elle marche pour
+ce qui se pose *dans* un écran ; elle ne dit rien encore des écrans entiers.
+
 ---
 
 ## Décisions
@@ -226,3 +232,5 @@ qu'aucun écran ne s'ajoute, les sept tiennent.
 | 2026-12-17 | L'interface prend le nom **Kibôtos** ; lève la décision du 15 décembre (« seuls les documents changent ») | demande de l'architecte : « le nom de l'application est kibtos » |
 | 2026-12-17 | Les données du prototype appartiennent au compte **`ameur`**, collectionneur et super administrateur | demande de l'architecte |
 | 2026-12-17 | L'**application mobile** reprend les **sept maquettes** comme thèmes, choisis et changés dans ses Réglages ; Capacitor pour Android, et lançable dans un navigateur ; aucune administration | demande de l'architecte ; le coût de sept thèmes reste ouvert (Q8) |
+| 2026-12-18 | Le mobile ne propose **que l'espace collectionneur** : ni écran ni lien vers l'administration, et le serveur la refuse à `/api/v1` et à toute session mobile, super administrateur compris | demande de l'architecte |
+| 2026-12-18 | **Lecteur de cartes par caméra** dans l'écran Ajouter du mobile ; chaque carte reçoit un identifiant `DLR-fr-007/103` (comme imprimé, pour toutes les séries) ; Tesseract.js d'abord, ML Kit seulement si les essais réels le demandent ; ajout automatique avec « Annuler » ; cartes à la suite, une seule traitée à l'écran ; pas de caméra en HTTP sur téléphone | demande et réponses de l'architecte (Q1 à Q8 de `mobile/LECTEUR.md`) |

@@ -148,7 +148,9 @@ possédées (et la série elle-même si elle est privée). *Importer / sauvegard
 fois ne double rien.
 
 **L'administration** (`/admin`) est une application à part, ouverte aux
-rôles d'administration :
+rôles d'administration, et **jamais au mobile** : l'application mobile ne
+propose que l'espace collectionneur, et le serveur refuse l'administration à
+ses sessions. Les rôles :
 
 | Rôle | Ce qu'il fait |
 | --- | --- |
@@ -530,6 +532,14 @@ Au premier lancement, l'application demande l'adresse du serveur
 de l'ordinateur, serveur lancé avec `HOST=0.0.0.0`). Tout est expliqué dans
 [mobile/README.md](mobile/README.md).
 
+Sur l'écran **Ajouter**, un **lecteur de cartes** transforme le champ de
+saisie en viseur : la référence imprimée en bas de la carte (`DLR FR 007/103`)
+est lue, l'illustration la confirme, la carte entre dans le lot, puis on passe
+à la suivante. Chaque carte porte pour cela un **identifiant** comme
+`DLR-fr-007/103`. Le moteur, Tesseract.js, est servi par Kibôtos (`node
+mobile/app/tools/vendor.mjs` le copie depuis npm). Objectif, architecture et
+mesures : [mobile/LECTEUR.md](mobile/LECTEUR.md).
+
 Les thèmes viennent des **sept maquettes** de `mobile/designs/`, qui restent
 consultables côte à côte :
 
@@ -747,9 +757,10 @@ server/src/
   query.js          construction des filtres et des tris
   import.js         import d'une série (JSON, ZIP, base64)
   media-links.js    liens signés vers les visuels privés (application mobile)
+  identifiers.js    identifiant de carte DLR-fr-007/103 (lecteur de cartes)
   cache.js          cache court des agrégats du tableau de bord
-  routes/           auth · categories · series · collection · favorites · stats ·
-                    board · inventory · movements · binders · media
+  routes/           auth · categories · series · cards · collection · favorites ·
+                    stats · board · inventory · movements · binders · media
   routes/admin/     séries, catégories, validations, comptes, journal
 server/test/        tests d'API
 client/
@@ -767,7 +778,8 @@ scripts/
   seed.mjs          import des JSON de data/
   scrape.mjs        récupération depuis PokéCardex
 mobile/
-  app/              l'application mobile : www/ (noyau + sept thèmes), android/ (Capacitor)
+  app/              l'application mobile : www/ (noyau, lecteur de cartes, sept thèmes), android/ (Capacitor)
+  LECTEUR.md        le lecteur de cartes par caméra : objectif, architecture, mesures
   designs/          les sept maquettes d'origine
 data/               séries au format d'import
 public/images/      visuels du catalogue

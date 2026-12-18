@@ -12,7 +12,7 @@
     "server": "node server/src/index.js",
     "dev": "node scripts/launch.mjs --dev",
     "build": "npm --prefix client run build",
-    "mobile:install": "npm --prefix mobile/app install --no-audit --no-fund",
+    "mobile:install": "npm --prefix mobile/app install --no-audit --no-fund && node mobile/app/tools/vendor.mjs",
     "mobile:sync": "npm --prefix mobile/app run sync",
     "mobile:android": "npm --prefix mobile/app run android",
     "db:up": "docker compose up -d",

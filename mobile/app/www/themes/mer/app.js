@@ -992,8 +992,9 @@
       '<div class="titre" style="padding-top:2px"><h1>Ajouter des cartes</h1><p class="sous">Chaque prise remonte en tête du filet.</p></div>' +
       '<div class="saisie">' +
         '<label for="champ">Numéro ou nom</label>' +
-        '<div class="saisie__champ">' + ico('i-loupe') +
-          '<input id="champ" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg"></div>' +
+        '<div class="saisie__champ" data-kb-champ>' + ico('i-loupe') +
+          '<input id="champ" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">' +
+          '<button type="button" class="saisie__camera" data-kb="camera" aria-label="Lire une carte avec la caméra">' + ico('i-camera') + '</button></div>' +
         '<div class="suggestions" id="sugg" role="listbox" aria-label="Suggestions" hidden></div>' +
         '<p class="saisie__aide">Entrée ajoute la suggestion en surbrillance.</p>' +
       '</div>' +
@@ -1137,7 +1138,10 @@
       }
     });
     calque.addEventListener('click', function (e) {
-      if (!e.target.closest('[data-act="valider"]') || !etat.lot.length) return;
+      if (e.target.closest('[data-act="valider"]')) validerLot();
+    });
+    function validerLot() {
+      if (!etat.lot.length) return;
       var n = etat.lot.length, ex = 0;
       KB.ajouterLot(etat.lot);
       etat.lot.forEach(function (l) { var c = parIndex.get(l.index); c.qty += l.qty; ex += l.qty; c.lastAt = AUJOURDHUI; if (!c.firstAt) c.firstAt = AUJOURDHUI; });
@@ -1149,11 +1153,33 @@
         setTimeout(fin, 520 + lignes.length * 50);
       } else fin();
       bulle('Lot validé : ' + pluriel(n, 'carte', 'cartes') + ', ' + pluriel(ex, 'exemplaire', 'exemplaires') + ' remontés.');
-    });
+    }
+
+    // La caméra remplit le même filet que le clavier.
+    var rappels = {
+      ajouter: function (c) {
+        if (etat.lot.length >= MAX && !etat.lot.some(function (l) { return l.index === c.index; })) return 'plein';
+        prendre(c.index);
+      },
+      retirer: function (c) {
+        var l = etat.lot.find(function (x) { return x.index === c.index; });
+        if (!l) return;
+        l.qty -= 1;
+        if (l.qty <= 0) etat.lot = etat.lot.filter(function (x) { return x !== l; });
+        rendreLot(null);
+      },
+      valider: validerLot
+    };
+    KB.lecteur.brancher(rappels);
 
     rendreLot(null);
     rendrePeche();
-    return { detruire: function () { document.body.classList.remove('sans-maree'); } };
+    return {
+      detruire: function () {
+        document.body.classList.remove('sans-maree');
+        if (KB.lecteur.rappels() === rappels) { KB.lecteur.fermer(); KB.lecteur.brancher(null); }
+      }
+    };
   }
 
   /* ════════════════════ Routeur ════════════════════ */

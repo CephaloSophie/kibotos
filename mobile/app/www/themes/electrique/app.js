@@ -787,9 +787,10 @@
       <div class="ctx"><span style="--b-from:${th.from};--b-to:${th.to}"><i class="sw"></i>Série ${S.code} · ${esc(S.name)}</span><span>Date · ${TODAY.split('-').reverse().join('/')}</span></div>
       <div class="entry">
         <label class="entry-l" for="add-in"><span>Saisie</span><span>Entrée = brancher</span></label>
-        <div class="entry-f"><span class="prompt" aria-hidden="true">›</span>
+        <div class="entry-f" data-kb-champ><span class="prompt" aria-hidden="true">›</span>
           <input id="add-in" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter"
-            placeholder="${esc(K.exemple)}, ${esc(K.exempleIndex)} ou un nom" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg"></div>
+            placeholder="${esc(K.exemple)}, ${esc(K.exempleIndex)} ou un nom" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">
+          <button class="entry-cam" type="button" data-kb="camera" aria-label="Lire une carte avec la caméra">${icon('i-camera')}</button></div>
         <ul class="sugg" id="sugg" role="listbox" aria-label="Suggestions" hidden></ul>
       </div>
       <p class="sr" id="ajout-live" aria-live="polite"></p>
@@ -801,6 +802,16 @@
   function bindAjout() {
     const input = $('#add-in'), ul = $('#sugg');
     renderLot();
+    // La caméra branche sur le même bornier que la saisie.
+    KB.lecteur.brancher({
+      ajouter: (c) => (addToLot(c.index) ? undefined : 'plein'),
+      retirer: (c) => {
+        const at = state.lot.findIndex((l) => l.i === c.index);
+        if (at >= 0) { state.lot[at].n--; if (!state.lot[at].n) state.lot.splice(at, 1); }
+        renderLot();
+      },
+      valider: validateLot,
+    });
     input.addEventListener('input', () => { state.sel = 0; renderSugg(); });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
