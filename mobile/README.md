@@ -80,12 +80,27 @@ adb install -r mobile/app/android/app/build/outputs/apk/debug/app-debug.apk
 npm --prefix mobile/app run open            # ou : ouvrir le projet dans Android Studio
 ```
 
-Au premier lancement, l'application demande **l'adresse du serveur** :
+L'application joint d'elle-même **le serveur écrit dans l'APK**, aujourd'hui
+`https://kibotos.cephalosophie.com` (`deploy/README.md`) :
 
-| Où tourne l'application | Adresse | Serveur lancé avec |
+```bash
+npm run mobile:serveur                                    # affiche l'adresse
+npm run mobile:serveur -- https://kibotos.cephalosophie.com
+npm run mobile:serveur -- --aucun                         # l'application la demandera
+```
+
+puis `npm run mobile:android`. « Changer de serveur », sur l'écran de
+connexion, en choisit un autre, qui garde ensuite la priorité :
+
+| Où tourne le serveur | Adresse | Serveur lancé avec |
 |---|---|---|
-| émulateur Android | `http://10.0.2.2:4000` | rien de plus |
-| téléphone du même réseau | `http://192.168.x.x:4000` | `HOST=0.0.0.0` |
+| en ligne | `https://kibotos.cephalosophie.com` | `npm run deploy` |
+| cet ordinateur, vu de l'émulateur | `http://10.0.2.2:4000` | rien de plus |
+| cet ordinateur, vu d'un téléphone du même réseau | `http://192.168.x.x:4000` | `HOST=0.0.0.0` |
+
+La version de l'application (`VERSION` de `kb.js`, `versionName` et
+`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.0.5`
+à la racine. Les Réglages affichent celle de l'application et celle du serveur.
 
 Android 17 demande aussi l'autorisation de joindre les **appareils du réseau
 local** (groupe « appareils à proximité ») : sans elle, aucun serveur de la

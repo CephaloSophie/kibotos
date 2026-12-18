@@ -68,7 +68,7 @@ Concrètement :
 | Catalogue | récupéré sur PokéCardex, usage privé | sources autorisées, à trouver (Q2) |
 | Visuels | copiés de PokéCardex | droits à obtenir, ou photos de l'utilisateur |
 | Installation | Docker, MongoDB, Node | rien à installer |
-| Téléphone | APK de débogage, serveur de la maison en HTTP | magasins d'applications, serveur en HTTPS, iOS |
+| Téléphone | APK de débogage, serveur en ligne en HTTPS (kibotos.cephalosophie.com) | magasins d'applications, iOS |
 | Données | une base sur mon ordinateur | à décider (Q3) |
 | Nom | Kibôtos à l'écran | Kibôtos, marque à vérifier (Q6) |
 
@@ -175,6 +175,22 @@ inconnus, sur Internet, il manque encore :
 **Recommandation** : laisser Kibôtos sur `127.0.0.1` tant que ces points ne
 sont pas réglés ; aucun ne demande de refaire la base.
 
+**Fait nouveau (18 décembre).** L'architecte a mis Kibôtos en ligne,
+<https://kibotos.cephalosophie.com> : la recommandation est levée par sa
+décision. **HTTPS est réglé** (Let's Encrypt, cookie `Secure`). Restent
+ouverts, et désormais exposés à Internet :
+
+- **l'inscription est libre** (`KIBOTOS_SIGNUP` vaut `open` par défaut) :
+  n'importe qui peut créer un compte et importer une série de 400 Mo sur un
+  serveur partagé avec d'autres applications. `KIBOTOS_SIGNUP=closed` dans
+  `/opt/kibotos/.env` la réserve au super administrateur ;
+- mot de passe oublié, suppression de son compte, montée en charge, visuels
+  publics : inchangés ;
+- **sauvegardes** : aucune n'est planifiée sur le serveur, seulement celle du
+  démarrage ;
+- l'authentification de **MongoDB n'est pas activée** sur ce serveur : elle
+  concerne toutes ses applications, pas Kibôtos seul.
+
 ### Q8. Sept thèmes mobiles : chaque écran à écrire sept fois ?
 
 **Pourquoi ça compte.** L'application mobile garde les sept maquettes telles
@@ -233,4 +249,5 @@ ce qui se pose *dans* un écran ; elle ne dit rien encore des écrans entiers.
 | 2026-12-17 | Les données du prototype appartiennent au compte **`ameur`**, collectionneur et super administrateur | demande de l'architecte |
 | 2026-12-17 | L'**application mobile** reprend les **sept maquettes** comme thèmes, choisis et changés dans ses Réglages ; Capacitor pour Android, et lançable dans un navigateur ; aucune administration | demande de l'architecte ; le coût de sept thèmes reste ouvert (Q8) |
 | 2026-12-18 | Le mobile ne propose **que l'espace collectionneur** : ni écran ni lien vers l'administration, et le serveur la refuse à `/api/v1` et à toute session mobile, super administrateur compris | demande de l'architecte |
+| 2026-12-18 | Kibôtos est **en ligne** sur `kibotos.cephalosophie.com`, sur le serveur de Cephalo Sophie, à côté de ses autres applications, avec la base locale recopiée ; l'APK vise ce serveur ; une **version** unique (2.0.4) s'affiche partout | demande de l'architecte ; lève la recommandation de Q7 (« rester sur 127.0.0.1 »), dont les autres points restent ouverts |
 | 2026-12-18 | **Lecteur de cartes par caméra** dans l'écran Ajouter du mobile ; chaque carte reçoit un identifiant `DLR-fr-007/103` (comme imprimé, pour toutes les séries) ; Tesseract.js d'abord, ML Kit seulement si les essais réels le demandent ; ajout automatique avec « Annuler » ; cartes à la suite, une seule traitée à l'écran ; pas de caméra en HTTP sur téléphone | demande et réponses de l'architecte (Q1 à Q8 de `mobile/LECTEUR.md`) |
