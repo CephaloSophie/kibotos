@@ -525,7 +525,7 @@ a { color: inherit; }
   position: relative; display: flex; flex-direction: column; justify-content: center;
   min-height: 222px; padding: 18px 10px 16px;
   text-decoration: none; color: var(--encre);
-  background: linear-gradient(160deg, var(--de), var(--a));
+  background: var(--kb-matiere, none), linear-gradient(160deg, var(--de), var(--a));
   border-radius: 5px 5px 3px 3px;
   box-shadow: inset 6px 0 0 rgba(0, 0, 0, .16), inset -2px 0 0 rgba(255, 255, 255, .12), 0 2px 0 rgba(0, 0, 0, .25);
   transition: transform .25s var(--grow);

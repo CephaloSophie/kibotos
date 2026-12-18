@@ -171,7 +171,7 @@ export default function SeriesDetail() {
               </Button>
             )}
 
-            <Button variant="ghost" size="icon" title="Surnom, nombre de fois, noms des niveaux" onClick={() => setSettings(true)}>
+            <Button variant="ghost" size="icon" title="Réglages : surnom, nombre de fois, couvertures des classeurs" onClick={() => setSettings(true)}>
               <Pencil className="size-4" />
             </Button>
 

@@ -97,7 +97,7 @@ export const ACTIONS = {
 
 export const FIELD_LABELS = {
   name: 'nom', code: 'code', setNumber: 'numéro de série', language: 'langue', categoryId: 'catégorie',
-  releaseDate: 'date de sortie', printedTotal: 'total imprimé', source: 'source', priceSource: 'source des prix',
+  releaseDate: 'date de sortie', printedTotal: 'total imprimé', booster: 'booster', source: 'source', priceSource: 'source des prix',
   notes: 'notes', index: 'position', number: 'numéro', rarity: 'rareté', illustrator: 'illustrateur',
   basePriceEur: 'prix source', versions: 'versions', image: 'visuel', role: 'rôle', status: 'statut',
   displayName: 'nom affiché', slug: 'identifiant', description: 'description', icon: 'icône', color: 'couleur', order: 'ordre',

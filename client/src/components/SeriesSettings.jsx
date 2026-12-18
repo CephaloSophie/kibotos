@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, Info, Layers, Lock, Palette, Pencil } from 'lucide-react';
+import { ArrowDown, Info, Layers, Lock, Package, Palette, Pencil } from 'lucide-react';
 import { MAX_LEVELS, count, levelName, levelStats } from '../api.js';
 import { useCollectionMutations } from '../hooks.js';
-import { Button, Field, Input, Modal, Select, useToast } from './ui.jsx';
-import { BinderBook, ThemePicker } from './BinderBook.jsx';
-import { themeByKey } from '../binderThemes.js';
+import { Button, Field, Input, Modal, Select, cx, useToast } from './ui.jsx';
+import { CoverEditor } from './BinderBook.jsx';
+
+const BOOSTER_MAX = 50;
 
 /**
- * Réglages d'une série : surnom, nombre de fois qu'on la fait, et nom donné à
- * chacune de ces fois.
+ * Réglages d'une série : surnom, nombre de fois qu'on la fait, nom et
+ * couverture de chacun de ces classeurs, et — sur une série personnelle — son
+ * booster.
  *
  * Le nom officiel de la série n'est pas touché ici : il vient de l'import,
  * reste affiché partout et n'est modifiable que sur une série personnelle.
@@ -21,7 +23,10 @@ export function SeriesSettings({ open, onClose, series }) {
   const [name, setName] = useState('');
   const [runs, setRuns] = useState(1);
   const [labels, setLabels] = useState({});
-  const [theme, setTheme] = useState(null);
+  // Une couverture par classeur ; celle du n° 1 porte aussi la couleur de la série (`theme`).
+  const [covers, setCovers] = useState({});
+  const [coverLevel, setCoverLevel] = useState(1);
+  const [booster, setBooster] = useState({ size: BOOSTER_MAX, countRepeats: false });
 
   useEffect(() => {
     if (!open || !series) return;
@@ -30,13 +35,32 @@ export function SeriesSettings({ open, onClose, series }) {
     setRuns(Math.max(1, series.runs ?? 1));
     const src = series.runLabels ?? {};
     setLabels(Object.fromEntries(Object.entries(src).map(([k, v]) => [String(k), v])));
-    setTheme(series.theme ?? null);
+    const c = Object.fromEntries(Object.entries(series.covers ?? {}).map(([k, v]) => [String(k), { ...v }]));
+    c['1'] = { ...(c['1'] ?? {}), theme: series.theme ?? null };
+    setCovers(c);
+    setCoverLevel(1);
+    setBooster({ size: series.booster?.size ?? BOOSTER_MAX, countRepeats: !!series.booster?.countRepeats });
   }, [open, series]);
 
   if (!series) return null;
 
   const held = series.stats?.maxCopies ?? 1;
   const rows = Array.from({ length: Math.max(runs, 1) }, (_, i) => i + 1);
+  const shownLevel = Math.min(coverLevel, Math.max(runs, 1));
+
+  // La série telle qu'elle sera enregistrée : les aperçus suivent chaque réglage en cours.
+  const { theme: firstTheme = null, ...firstCover } = covers['1'] ?? {};
+  const live = {
+    ...series,
+    alias: alias || null,
+    name: series.custom ? name || series.name : series.name,
+    runLabels: labels,
+    theme: firstTheme,
+    covers: { ...covers, 1: firstCover },
+  };
+
+  const boosterChanged = series.custom
+    && (booster.size !== (series.booster?.size ?? BOOSTER_MAX) || booster.countRepeats !== !!series.booster?.countRepeats);
 
   const save = async () => {
     await m.updateSeries.mutateAsync({
@@ -44,7 +68,9 @@ export function SeriesSettings({ open, onClose, series }) {
       alias,
       runs,
       runLabels: labels,
-      theme,
+      theme: firstTheme,
+      covers: { ...covers, 1: firstCover },
+      ...(boosterChanged ? { booster } : {}),
       ...(series.custom && name.trim() && name.trim() !== series.name ? { name: name.trim() } : {}),
     });
     toast.success('Réglages enregistrés');
@@ -96,26 +122,87 @@ export function SeriesSettings({ open, onClose, series }) {
           )}
         </div>
 
-        {/* ------------------------------------------- couleur du catalogue */}
+        {/* ------------------------------------------ couvertures des classeurs */}
         <section>
           <h4 className="mb-2 flex items-center gap-1.5 text-[0.78rem] font-semibold uppercase tracking-wide text-faint">
-            <Palette className="size-3.5" /> Couleur du catalogue
+            <Palette className="size-3.5" /> {runs > 1 ? 'Couverture de chaque classeur' : 'Couverture du classeur'}
           </h4>
-          <div className="flex items-start gap-3.5">
-            <div className="w-24 shrink-0 sm:w-28">
-              <BinderBook
-                series={{ ...series, alias: alias || null, name: series.custom ? name || series.name : series.name }}
-                theme={theme ? themeByKey(theme) : undefined}
-                compact
-              />
+          {runs > 1 && (
+            <div role="tablist" aria-label="Classeur à habiller" className="mb-3 flex gap-1 overflow-x-auto hide-scrollbar">
+              {rows.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="tab"
+                  aria-selected={shownLevel === n}
+                  onClick={() => setCoverLevel(n)}
+                  className={cx(
+                    'tabular inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 text-[0.78rem] font-medium transition-colors',
+                    shownLevel === n ? 'bg-[var(--surface-3)] text-[var(--text-1)]' : 'text-[var(--text-2)] hover:bg-[var(--surface-2)]',
+                  )}
+                >
+                  Classeur {n}
+                </button>
+              ))}
             </div>
-            <div className="min-w-0 flex-1">
-              <ThemePicker value={theme} onChange={setTheme} series={series} />
-            </div>
-          </div>
+          )}
+          <CoverEditor
+            key={shownLevel}
+            series={live}
+            level={shownLevel}
+            value={covers[String(shownLevel)] ?? {}}
+            onChange={(v) => setCovers((prev) => ({ ...prev, [String(shownLevel)]: v }))}
+            stats={{
+              owned: levelStats(series, shownLevel).owned,
+              total: series.totalCards ?? 0,
+              runs,
+              ...(runs > 1 ? { level: shownLevel } : {}),
+              valueEur: levelStats(series, shownLevel).valueEur,
+            }}
+          />
           <p className="mt-2 text-[0.74rem] text-faint">
-            La couverture de ce classeur dans « Mes séries » et dans la vue classeur.
+            {runs > 1
+              ? 'Chaque fois que vous faites la série a son classeur : dans « Mes séries » dépliée, et dans la vue classeur de ce niveau.'
+              : 'La couverture de ce classeur dans « Mes séries » et dans la vue classeur.'}
           </p>
+        </section>
+
+        {/* ------------------------------------------------------- booster */}
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface-2)]/60 px-3.5 py-3">
+          <h4 className="flex items-center gap-1.5 text-[0.78rem] font-semibold uppercase tracking-wide text-faint">
+            <Package className="size-3.5" /> Booster
+          </h4>
+          {series.custom ? (
+            <div className="mt-2 space-y-2">
+              <Field label="Cartes par lot d'ajout, au plus" hint="Ce qu'un booster ouvert contient : la fenêtre d'ajout s'y arrête.">
+                <Select value={String(booster.size)} onChange={(e) => setBooster((b) => ({ ...b, size: Number(e.target.value) }))}>
+                  {Array.from({ length: BOOSTER_MAX }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+                </Select>
+              </Field>
+              <label className="flex items-start gap-2 text-[0.8rem]">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-[var(--accent)]"
+                  checked={booster.countRepeats}
+                  onChange={(e) => setBooster((b) => ({ ...b, countRepeats: e.target.checked }))}
+                />
+                <span>
+                  Une carte répétée compte à chaque fois
+                  <span className="block text-[0.72rem] text-muted">
+                    Décoché : deux exemplaires de la même carte ne comptent qu'une fois.
+                  </span>
+                </span>
+              </label>
+            </div>
+          ) : (
+            <p className="mt-1 text-[0.8rem] text-[var(--text-2)]">
+              {series.booster?.size ?? BOOSTER_MAX} {series.booster?.countRepeats ? 'exemplaires' : 'cartes différentes'} au plus par lot d'ajout.
+              <span className="block text-[0.72rem] text-muted">
+                Réglé par l'administration pour toute la série
+                {series.booster?.countRepeats ? '' : ' : une carte répétée ne compte qu\'une fois'}.
+              </span>
+            </p>
+          )}
         </section>
 
         {/* -------------------------------------------------------- surnom */}

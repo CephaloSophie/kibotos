@@ -5,7 +5,7 @@ import multer from 'multer';
 import { ObjectId } from 'mongodb';
 import { col } from '../../db.js';
 import {
-  HttpError, asyncRoute, escapeRegex, marketPrice, normalize, oid, pageMeta, pagination,
+  HttpError, asyncRoute, escapeRegex, marketPrice, normalize, oid, pageMeta, pagination, parseBooster,
 } from '../../lib.js';
 import { actorOf, audit, diff } from '../../audit.js';
 import { can } from '../../auth/roles.js';
@@ -120,6 +120,7 @@ router.post('/', asyncRoute(async (req, res) => {
     name,
     status: 'draft',
     printedTotal: Number(req.body?.printedTotal) || 0,
+    booster: req.body?.booster !== undefined ? parseBooster(req.body.booster) : null,
     totalCards: 0,
     catalogValueEur: 0,
     releaseDate: req.body?.releaseDate ? new Date(req.body.releaseDate) : null,
@@ -216,7 +217,7 @@ router.get('/:id', asyncRoute(async (req, res) => {
   });
 }));
 
-const SERIES_FIELDS = ['name', 'code', 'setNumber', 'language', 'categoryId', 'releaseDate', 'printedTotal', 'source', 'priceSource', 'notes'];
+const SERIES_FIELDS = ['name', 'code', 'setNumber', 'language', 'categoryId', 'releaseDate', 'printedTotal', 'booster', 'source', 'priceSource', 'notes'];
 
 router.patch('/:id', asyncRoute(async (req, res) => {
   const series = await loadSeries(req.params.id);
@@ -240,6 +241,8 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     next.releaseDate = d && !Number.isNaN(d.getTime()) ? d : null;
   }
   if (b.printedTotal !== undefined) next.printedTotal = Math.max(0, Number.parseInt(b.printedTotal, 10) || 0);
+  // Le booster : combien de cartes un lot d'ajout accepte pour cette série (null : 50, répétitions non comptées).
+  if (b.booster !== undefined) next.booster = parseBooster(b.booster);
   for (const f of ['source', 'priceSource', 'notes']) {
     if (b[f] !== undefined) next[f] = b[f] ? String(b[f]).slice(0, f === 'notes' ? 2000 : 300) : null;
   }

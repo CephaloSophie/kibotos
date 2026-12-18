@@ -24,9 +24,9 @@ const SORTS = [
 /**
  * « Mes séries » : celles que vous faites réellement.
  *
- * Replié, chaque série tient sur une ligne et indique combien de fois vous la
- * faites. Déplié, chaque fois devient sa propre entrée, avec son nom, sa
- * progression et son classeur.
+ * Replié, chaque série tient en un classeur (ou une ligne) qui indique combien
+ * de fois vous la faites. Déplié, chaque fois devient son propre classeur, à sa
+ * couverture, avec son nom et sa progression.
  */
 export default function MySeries() {
   const toast = useToast();
@@ -98,12 +98,10 @@ export default function MySeries() {
           ))}
         </div>
 
-        {view === 'list' && (
-          <Chip active={expand} onClick={toggleExpand}>
-            {expand ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-            Détailler chaque fois
-          </Chip>
-        )}
+        <Chip active={expand} onClick={toggleExpand}>
+          {expand ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+          {view === 'shelf' ? 'Un classeur par fois' : 'Détailler chaque fois'}
+        </Chip>
 
         <Select
           value={query.sort ?? 'completion'}
@@ -141,7 +139,9 @@ export default function MySeries() {
 
           {view === 'shelf' ? (
             <div className={cx('grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6', isFetching && 'opacity-60')}>
-              {list.map((s) => <ShelfBinder key={s._id} series={s} />)}
+              {list.flatMap((s) => (expand
+                ? Array.from({ length: Math.max(1, s.runs ?? 1) }, (_, i) => <ShelfBinder key={`${s._id}-${i + 1}`} series={s} level={i + 1} />)
+                : [<ShelfBinder key={s._id} series={s} />]))}
             </div>
           ) : (
             <div className={cx('space-y-3', isFetching && 'opacity-60')}>
@@ -162,30 +162,42 @@ export default function MySeries() {
   );
 }
 
-/** Une série rangée sur l'étagère : son classeur, aux couleurs choisies. */
-function ShelfBinder({ series }) {
-  const first = levelStats(series, 1);
+/**
+ * Une série rangée sur l'étagère, à sa couverture. Sans `level` : la série
+ * repliée, un seul classeur marqué ×N. Avec : le classeur de ce niveau seul.
+ */
+function ShelfBinder({ series, level }) {
+  const n = level ?? 1;
+  const st = levelStats(series, n);
   const runs = Math.max(1, series.runs ?? 1);
-  const missing = first.missing ?? 0;
+  const missing = st.missing ?? 0;
+  const at = n > 1 ? `&level=${n}` : '';
 
   return (
     <article className="group min-w-0">
       <Link
-        to={`/series/${series._id}?vue=classeur`}
+        to={`/series/${series._id}?vue=classeur${at}`}
         className="block rounded-[0.9rem] transition-transform duration-200 ease-out hover:-translate-y-1 focus-visible:-translate-y-1"
-        title={`Ouvrir le classeur « ${series.name} »`}
+        title={`Ouvrir le classeur « ${series.name} »${level ? ` — ${levelName(n)}` : ''}`}
       >
         <BinderBook
           series={series}
-          stats={{ owned: first.owned, total: series.totalCards ?? 0, runs }}
+          level={n}
+          stats={{
+            owned: st.owned,
+            total: series.totalCards ?? 0,
+            runs,
+            ...(level ? { level } : {}),
+            valueEur: level ? st.valueEur : series.stats?.valueEur,
+          }}
         />
       </Link>
       <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
-        <span className="tabular min-w-0 truncate text-[0.74rem] text-muted" title={moneyShort(series.stats?.valueEur)}>
+        <span className="tabular min-w-0 truncate text-[0.74rem] text-muted" title={moneyShort(level ? st.valueEur : series.stats?.valueEur)}>
           {missing > 0 ? `${count(missing)} manquante${missing > 1 ? 's' : ''}` : 'Rien ne manque'}
         </span>
         <Link
-          to={`/series/${series._id}`}
+          to={`/series/${series._id}${n > 1 ? `?level=${n}` : ''}`}
           className="inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[0.74rem] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]"
           title="Voir les cartes de la série"
         >

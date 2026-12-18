@@ -543,24 +543,24 @@
 
   /* ------------------------------------------------------------ mes séries */
   VUES.series = function () {
-    var series = K.series;
+    var series = K.classeurs;
     var completes = series.filter(function (s) { return s.owned >= s.total; }).length;
     var rayons = [];
     for (var i = 0; i < series.length; i += 2) rayons.push(series.slice(i, i + 2));
     function boite(s) {
       var th = THEMES.get(s.theme) || THEMES.get('classique');
-      var pct = Math.round(s.owned / s.total * 100);
-      return '<a class="boite" href="#/classeur/1"' + (s.id === serie.id ? '' : ' data-kb="serie:' + s.id + '"') + ' style="--de:' + th.from + ';--a:' + th.to + ';--encre:' + th.ink + '" aria-label="' + esc(s.name) + (s.alias ? ', « ' + esc(s.alias) + ' »' : '') + ', ' + s.code + ', ' + s.owned + ' sur ' + s.total + (s.runs > 1 ? ', faite ' + s.runs + ' fois' : '') + '. Ouvrir le classeur.">' +
+      var pct = Math.round(s.owned / s.total * 100), v = s.voir;
+      return '<a class="boite" href="#/classeur/1"' + (s.kb ? ' data-kb="' + s.kb + '"' : '') + ' style="--de:' + th.from + ';--a:' + th.to + ';--encre:' + th.ink + ';--kb-matiere:' + s.matiere + '" aria-label="' + esc(KB.libelleClasseur(s)) + '">' +
         '<span class="boite-sangle" aria-hidden="true"></span>' +
         '<svg class="boite-noeud" viewBox="0 0 34 18" aria-hidden="true"><path d="M17 9C12 2 4 2 4 6.4C4 10.6 12 10.4 17 9ZM17 9C22 2 30 2 30 6.4C30 10.6 22 10.4 17 9ZM17 9L11 17M17 9L23 17" fill="#EDE3CB" stroke="rgba(0,0,0,.35)" stroke-width=".9"/></svg>' +
         '<span class="boite-etiq">' +
-        '<span class="be-code">' + s.code + '</span>' +
-        '<span class="be-nom">' + esc(s.name) + '</span>' +
-        (s.alias ? '<span class="be-surnom">« ' + esc(s.alias) + ' »</span>' : '') +
+        (v.code ? '<span class="be-code">' + esc(s.code) + '</span>' : '') +
+        '<span class="be-nom">' + esc(s.titre) + '</span>' +
+        (s.sous ? '<span class="be-surnom">' + esc(s.sous) + '</span>' : '') +
         '<span class="be-prog" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
-        '<span class="be-chiffres">' + s.owned + ' / ' + s.total + ' · ' + (s.owned >= s.total ? '<span class="ok">complète</span>' : pct + ' %') + '</span>' +
+        '<span class="be-chiffres">' + [v.cartes ? s.owned + ' / ' + s.total : '', s.owned >= s.total ? '<span class="ok">complète</span>' : v.pourcentage ? pct + ' %' : '', v.valeur ? KB.eur(s.valueEur || 0) : ''].filter(Boolean).join(' · ') + '</span>' +
         '</span>' +
-        (s.runs > 1 ? '<span class="boite-fois">×' + s.runs + '</span>' : '') +
+        (s.fois ? '<span class="boite-fois">' + s.fois + '</span>' : '') +
                 '</a>';
     }
     return '' +
@@ -1011,12 +1011,12 @@
   };
 
   /* ------------------------------------------------------------ ajout */
-  var MAX_LOT = 10;
+  var MAX_LOT = KB.booster.max();
   VUES.ajout = function () {
     var freq = cartes.filter(function (c) { return c.qty > 0; }).sort(function (a, b) { return b.qty - a.qty || a.index - b.index; }).slice(0, 6);
     return '' +
       '<header class="ajout-tete"><div><p class="surtitre">Ajouter des cartes</p><h1 class="titre">Carnet de <em>récolte</em></h1>' +
-      '<p>Tapez « ' + esc(K.exemple) + ' », « ' + esc(K.exempleIndex) + ' » ou un nom. Dix lignes au plus par lot.</p></div>' +
+      '<p>Tapez « ' + esc(K.exemple) + ' », « ' + esc(K.exempleIndex) + ' » ou un nom. ' + MAX_LOT + ' ' + KB.booster.unite(MAX_LOT) + ' au plus par lot.</p></div>' +
       '<a class="btn-rond" href="' + etat.precedente + '" aria-label="Fermer le carnet">' + ico('i-fermer') + '</a></header>' +
       '<div class="saisie"><label for="champ-ajout">Spécimen récolté</label>' +
       '<div class="recherche" style="margin-top:0" data-kb-champ>' + ico('i-loupe') +
@@ -1037,8 +1037,11 @@
   function majLot(neuve) {
     var lot = etat.lot;
     var ex = lot.reduce(function (s, l) { return s + l.n; }, 0);
-    $('#lot-n').textContent = pluriel(lot.length, 'ligne', 'lignes') + ' sur ' + MAX_LOT + ' · ' + pluriel(ex, 'exemplaire', 'exemplaires');
-    var jg = ''; for (var i = 0; i < MAX_LOT; i++) jg += '<i class="' + (i < lot.length ? 'p' : '') + '"></i>';
+    var charge = KB.booster.charge(lot, 'n');
+    $('#lot-n').textContent = charge + ' ' + KB.booster.unite(charge) + ' sur ' + MAX_LOT + ' · ' + pluriel(ex, 'exemplaire', 'exemplaires');
+    // Dix feuilles au plus sur la jauge : au-delà, chacune vaut une part du booster.
+    var nj = Math.min(10, MAX_LOT), pj = charge ? Math.max(1, Math.round(charge / MAX_LOT * nj)) : 0;
+    var jg = ''; for (var i = 0; i < nj; i++) jg += '<i class="' + (i < pj ? 'p' : '') + '"></i>';
     $('#lot-jauge').innerHTML = jg;
     $('#carnet').innerHTML = lot.length ? lot.map(function (l, k) {
       var c = parIndex.get(l.index);
@@ -1055,8 +1058,8 @@
     var c = parIndex.get(index); if (!c) return false;
     var al = $('#alerte');
     var k = etat.lot.findIndex(function (l) { return l.index === index; });
-    if (k < 0 && etat.lot.length >= MAX_LOT) {
-      al.hidden = false; al.textContent = 'Le lot est plein : dix lignes au plus. Validez-le avant de continuer.';
+    if (!KB.booster.accepte(etat.lot, 'n', k < 0)) {
+      al.hidden = false; al.textContent = KB.booster.refus();
       return false;
     }
     al.hidden = true;

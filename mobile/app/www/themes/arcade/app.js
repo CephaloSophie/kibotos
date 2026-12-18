@@ -493,29 +493,32 @@
   VIEWS.series = function () {
     var cab = function (s) {
       var t = THEMES.get(s.theme) || THEMES.get('classique');
+      var v = s.voir;
       var pct = Math.round(s.owned / s.total * 100);
       var segs = 10, lit = Math.round(pct / 100 * segs);
-      return '<li><a class="cab" href="#/classeur/1"' + (s.id === SERIE.id ? '' : ' data-kb="serie:' + s.id + '"') + ' style="--from:' + t.from + ';--to:' + t.to + ';--cink:' + t.ink + ';--cacc:' + t.accent + ';--glow:' + glowOf(t) + '"' +
-        ' aria-label="' + esc(s.name) + ', ' + s.code + (s.alias ? ', surnom ' + esc(s.alias) : '') + ', ' + pct + ' %' + (s.runs > 1 ? ', faite ' + s.runs + ' fois' : '') + ' — ouvrir le classeur">' +
+      return '<li><a class="cab" href="#/classeur/1"' + (s.kb ? ' data-kb="' + s.kb + '"' : '') + ' style="--from:' + t.from + ';--to:' + t.to + ';--cink:' + t.ink + ';--cacc:' + t.accent + ';--glow:' + glowOf(t) + ';--kb-matiere:' + s.matiere + '"' +
+        ' aria-label="' + esc(KB.libelleClasseur(s)) + '">' +
         '<span class="cab-box" aria-hidden="true">' +
-          '<span class="cab-marq"><span>' + s.code + '</span></span>' +
-          '<span class="cab-scr"><b>' + pct + '<small>%</small></b><span class="cab-bar">' +
+          '<span class="cab-marq"><span>' + (v.code ? esc(s.code) : '') + '</span></span>' +
+          '<span class="cab-scr">' + (v.pourcentage ? '<b>' + pct + '<small>%</small></b>' : '<b></b>') + '<span class="cab-bar">' +
             Array.from({ length: segs }, function (_, i) { return '<i class="' + (i < lit ? 'on' : '') + '"></i>'; }).join('') +
           '</span></span>' +
           '<span class="cab-deck"><i class="st"></i><i class="b1"></i><i class="b2"></i></span>' +
           '<span class="cab-door"><i></i><i></i></span>' +
-          (s.runs > 1 ? '<span class="cab-runs">×' + s.runs + '</span>' : '') +
+          (s.fois ? '<span class="cab-runs">' + s.fois + '</span>' : '') +
           (pct >= 100 ? '<span class="cab-clear">' + ic('etoile') + '</span>' : '') +
         '</span>' +
-        '<span class="cab-name">' + esc(s.name) + '</span>' +
-        (s.alias ? '<span class="cab-alias">« ' + esc(s.alias) + ' »</span>' : '') +
-        '<span class="cab-meta"><b>' + s.owned + '</b><span>/' + s.total + '</span></span>' +
+        '<span class="cab-name">' + esc(s.titre) + '</span>' +
+        (s.sous ? '<span class="cab-alias">' + esc(s.sous) + '</span>' : '') +
+        (v.cartes ? '<span class="cab-meta"><b>' + s.owned + '</b><span>/' + s.total + '</span></span>' : '') +
+        (v.valeur ? '<span class="cab-meta"><span>' + KB.eur(s.valueEur || 0) + '</span></span>' : '') +
       '</a></li>';
     };
+    var n = K.classeurs.length;
     return '' +
       '<header class="scr-head"><h1 class="ttl-xl">Mes séries</h1>' +
-        '<p class="sub">' + nums('La salle : une borne par série suivie, à sa couleur. ' + K.series.length + (K.series.length > 1 ? ' bornes.' : ' borne.')) + '</p></header>' +
-      '<ul class="hall">' + K.series.map(cab).join('') + '</ul>';
+        '<p class="sub">' + nums((K.classeursDeplies ? 'La salle : une borne par classeur, à sa couverture. ' : 'La salle : une borne par série suivie, à sa couleur. ') + n + (n > 1 ? ' bornes.' : ' borne.')) + '</p></header>' +
+      '<ul class="hall">' + K.classeurs.map(cab).join('') + '</ul>';
   };
 
   /* ---------- Classeur ---------- */
@@ -879,9 +882,14 @@
   function paintLot(flash) {
     var lot = state.lot;
     var total = lot.reduce(function (s, l) { return s + l.n; }, 0);
-    $('#lotC').innerHTML = '<b>' + lot.length + '</b>/10 lignes · <b>' + total + '</b> ' + (total > 1 ? 'exemplaires' : 'exemplaire');
+    var charge = KB.booster.charge(lot, 'n'), max = KB.booster.max();
+    $('#lotC').innerHTML = KB.booster.repetitions()
+      ? '<b>' + charge + '</b>/' + max + ' ' + KB.booster.unite(max) + ' · <b>' + lot.length + '</b> ' + (lot.length > 1 ? 'cartes' : 'carte')
+      : '<b>' + charge + '</b>/' + max + ' ' + KB.booster.unite(max) + ' · <b>' + total + '</b> ' + (total > 1 ? 'exemplaires' : 'exemplaire');
+    // Dix fentes au départ, une de plus à chaque carte, jamais au-delà du booster.
+    var fentes = Math.min(max, Math.max(10, lot.length + (KB.booster.plein(lot, 'n') ? 0 : 1)));
     var html = '';
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < Math.max(fentes, lot.length); i++) {
       var l = lot[i];
       if (!l) {
         html += '<li class="slot empty"><span class="sl-rk">' + pad(i + 1, 2) + '</span><span class="sl-dash">' + (i === lot.length ? 'Prochaine carte ici' : '— — —') + '</span></li>';
@@ -905,12 +913,12 @@
   function addToLot(index) {
     var i = state.lot.findIndex(function (l) { return l.index === index; });
     var c = BY.get(index);
+    if (!KB.booster.accepte(state.lot, 'n', i < 0)) { toast(KB.booster.refus()); return false; }
     if (i >= 0) {
       var l = state.lot.splice(i, 1)[0];
       l.n++;
       state.lot.unshift(l);
     } else {
-      if (state.lot.length >= 10) { toast('Lot plein : 10 lignes au plus. Validez d’abord.'); return false; }
       state.lot.unshift({ index: index, n: 1 });
     }
     paintLot(true);

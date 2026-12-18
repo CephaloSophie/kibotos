@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb';
 import { config } from '../config.js';
 import { col } from '../db.js';
 import {
-  BINDER_THEMES, HttpError, MAX_LEVELS, asyncRoute, clampInt, escapeRegex, marketPrice, normalize, oid,
+  BINDER_THEMES, HttpError, MAX_LEVELS, asyncRoute, boosterOf, parseBooster, parseCovers, clampInt, escapeRegex, marketPrice, normalize, oid,
   pageMeta, pagination, parseCardRef, parseLevel,
 } from '../lib.js';
 import { levelFields, ownershipFields, ownershipFilters, sortStage } from '../query.js';
@@ -416,6 +416,9 @@ router.get('/:id/deck', asyncRoute(async (req, res) => {
       alias: merged.alias,
       theme: merged.theme,
       runs: merged.runs,
+      runLabels: merged.runLabels,
+      covers: merged.covers,
+      booster: boosterOf(series),
       tracked: merged.tracked,
       custom: merged.custom,
       binder: merged.binder,
@@ -505,6 +508,27 @@ router.patch('/:id', asyncRoute(async (req, res) => {
 
   if (req.body.binder !== undefined) set.binder = normalizeBinder(req.body.binder);
   if (req.body.theme !== undefined) set.theme = parseTheme(req.body.theme);
+  if (req.body.covers !== undefined) {
+    const covers = parseCovers(req.body.covers);
+    // La couleur du classeur 1 est celle de la série partout : elle reste dans `theme`.
+    if (covers[1]?.theme !== undefined) {
+      set.theme = covers[1].theme;
+      delete covers[1].theme;
+      if (!Object.keys(covers[1]).length) delete covers[1];
+    }
+    set.covers = covers;
+  }
+
+  // Le booster appartient à la série : l'administration le règle au catalogue,
+  // le propriétaire sur sa série privée.
+  if (req.body.booster !== undefined) {
+    if (String(series.ownerId ?? '') !== String(userId)) {
+      throw new HttpError(400, 'Le booster d\'une série du catalogue se règle dans l\'administration');
+    }
+    const booster = parseBooster(req.body.booster);
+    await col.series().updateOne({ _id: series._id }, { $set: { booster, updatedAt: new Date(), updatedBy: actorOf(req.user) } });
+    series.booster = booster;
+  }
 
   const state = await setUserState(userId, series, set);
   if (!state.stats) await refreshUserSeriesStats(userId, series._id);
@@ -1133,6 +1157,7 @@ router.get('/:id/export', asyncRoute(async (req, res) => {
       language: series.language,
       printedTotal: series.printedTotal,
       totalCards: cards.length,
+      booster: series.booster ?? null,
       releaseDate: series.releaseDate,
       imageBaseDir: series.imageBaseDir,
       priceSource: series.priceSource,

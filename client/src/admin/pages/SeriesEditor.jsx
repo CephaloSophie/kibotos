@@ -14,6 +14,8 @@ import { CategoryLabel, Panel, Signature, StatusBadge } from '../common.jsx';
 import { SubmitModal } from '../SubmitModal.jsx';
 import { useAdminCategories } from './SeriesAdmin.jsx';
 
+const BOOSTER_MAX = 50;
+
 /** Une série du catalogue : sa fiche, ses cartes, son historique, son circuit de validation. */
 export default function SeriesEditor() {
   const { id } = useParams();
@@ -171,6 +173,8 @@ function DetailsPanel({ series, onSaved }) {
     categoryId: series.categoryId ?? '',
     releaseDate: dateInput(series.releaseDate),
     printedTotal: series.printedTotal ?? '',
+    boosterSize: series.booster?.size ?? '',
+    boosterRepeats: !!series.booster?.countRepeats,
     source: series.source ?? '',
     priceSource: series.priceSource ?? '',
     notes: series.notes ?? '',
@@ -185,7 +189,10 @@ function DetailsPanel({ series, onSaved }) {
     e.preventDefault();
     setBusy(true);
     try {
-      await adminApi.series.update(series._id, form);
+      const { boosterSize, boosterRepeats, ...fields } = form;
+      // Rien de réglé : la série garde le booster par défaut (50, répétitions non comptées).
+      const booster = boosterSize === '' && !boosterRepeats ? null : { size: Number(boosterSize) || BOOSTER_MAX, countRepeats: boosterRepeats };
+      await adminApi.series.update(series._id, { ...fields, booster });
       toast.success('Fiche enregistrée');
       onSaved();
     } catch (err) {
@@ -216,6 +223,33 @@ function DetailsPanel({ series, onSaved }) {
         <Field label="Code" id="f-code"><Input id="f-code" value={form.code} onChange={set('code')} disabled={ro} /></Field>
         <Field label="Date de sortie" id="f-date"><Input id="f-date" type="date" value={form.releaseDate} onChange={set('releaseDate')} disabled={ro} /></Field>
         <Field label="Total imprimé" id="f-total"><Input id="f-total" type="number" min="0" value={form.printedTotal} onChange={set('printedTotal')} disabled={ro} /></Field>
+        <fieldset className="rounded-2xl border border-[var(--line)] p-3.5 sm:col-span-2">
+          <legend className="px-1 text-[0.8rem] font-semibold">Booster</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Cartes par lot d'ajout, au plus" id="f-booster" hint={`De 1 à ${BOOSTER_MAX}. Vide : ${BOOSTER_MAX}.`}>
+              <Input
+                id="f-booster" type="number" min="1" max={BOOSTER_MAX} inputMode="numeric"
+                value={form.boosterSize} onChange={set('boosterSize')} placeholder={String(BOOSTER_MAX)} disabled={ro}
+              />
+            </Field>
+            <label className="flex items-start gap-2 self-center text-[0.84rem]">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-[var(--accent)]"
+                checked={form.boosterRepeats}
+                onChange={(e) => setForm((f) => ({ ...f, boosterRepeats: e.target.checked }))}
+                disabled={ro}
+              />
+              <span>
+                Une carte répétée compte à chaque fois
+                <span className="block text-[0.74rem] text-muted">Décoché : deux exemplaires de la même carte ne comptent qu'une fois.</span>
+              </span>
+            </label>
+          </div>
+          <p className="mt-2 text-[0.74rem] text-muted">
+            Ce que contient un booster ouvert de cette série : la fenêtre d'ajout des collectionneurs s'y arrête, et le serveur refuse un lot plus gros.
+          </p>
+        </fieldset>
         <Field label="Source" id="f-src"><Input id="f-src" value={form.source} onChange={set('source')} disabled={ro} /></Field>
         <Field label="Source des prix" id="f-psrc"><Input id="f-psrc" value={form.priceSource} onChange={set('priceSource')} disabled={ro} /></Field>
         <Field label="Notes internes" id="f-notes" className="sm:col-span-2"><Textarea id="f-notes" value={form.notes} onChange={set('notes')} disabled={ro} /></Field>
@@ -494,6 +528,7 @@ function HistoryPanel({ seriesId }) {
 const show = (v) => {
   if (v === null || v === undefined || v === '') return '∅';
   if (Array.isArray(v)) return v.join(', ') || '∅';
+  if (typeof v === 'object' && 'size' in v) return `${v.size} ${v.countRepeats ? 'exemplaires' : 'cartes différentes'}`;
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(v).toLocaleDateString('fr-FR');
   return String(v);
 };

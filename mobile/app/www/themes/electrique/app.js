@@ -193,23 +193,26 @@
     const lit = Math.round(p * 10);
     let g = '';
     for (let i = 0; i < 10; i++) g += `<i class="${i < lit ? 'on' : ''}"></i>`;
-    const style = `--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink};--b-acc:${th.accent}`;
-    const href = '#/classeur/' + (s.id === S.id ? state.page : 1);
-    const kb = s.id === S.id ? '' : ` data-kb="serie:${s.id}"`;
+    const v = s.voir;
+    const style = `--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink};--b-acc:${th.accent};--kb-matiere:${s.matiere}`;
+    const href = '#/classeur/' + (s.courant ? state.page : 1);
+    const kb = s.kb ? ` data-kb="${s.kb}"` : '';
     const full = s.owned >= s.total;
-    const label = `${s.name}${s.alias ? ', « ' + s.alias + ' »' : ''}, code ${s.code}, ${s.owned} sur ${s.total}, ${pct} %${s.runs > 1 ? ', faite ' + s.runs + ' fois' : ''}${s.demo ? ' (série de démonstration)' : ''} : ouvrir le classeur`;
+    const label = KB.libelleClasseur(s);
     const lbl = `<span class="lbl">
-        <span class="lbl-top"><span class="b-code">${s.code}</span>${s.runs > 1 ? `<span class="b-runs">×${s.runs}</span>` : ''}</span>
-        <span class="b-name">${esc(s.name)}</span>
-        ${s.alias ? `<span class="b-alias">« ${esc(s.alias)} »</span>` : ''}
+        <span class="lbl-top"><span class="b-code">${v.code ? esc(s.code) : ''}</span>${s.fois ? `<span class="b-runs">${s.fois}</span>` : ''}</span>
+        <span class="b-name">${esc(s.titre)}</span>
+        ${s.sous ? `<span class="b-alias">${esc(s.sous)}</span>` : ''}
       </span>`;
+    const cartes = v.cartes ? `<span>${s.owned} / ${s.total}</span>` : '';
+    const valeur = v.valeur ? `<span>${KB.eur(s.valueEur || 0)}</span>` : '';
     const spine = '<span class="spine" aria-hidden="true"><i></i><i></i><i></i></span>';
     if (wide) {
       return `<a class="binder wide" href="${href}"${kb} style="${style}" aria-label="${esc(label)}">${spine}
         <span class="cover">
           <span class="bw-l">${lbl}<span class="b-fill"></span><span class="b-gauge" aria-hidden="true">${g}</span>
-            <span class="b-stats"><span>${s.owned} / ${s.total}</span><span>${int(s.ownedQty)} ex.</span></span></span>
-          <span class="bw-r"><span class="mono" style="font-size:10.5px;font-weight:700;letter-spacing:.08em">CHARGE</span><span class="bw-pct">${pct} %</span>
+            <span class="b-stats">${cartes}<span>${int(s.ownedQty)} ex.</span>${valeur}</span></span>
+          <span class="bw-r"><span class="mono" style="font-size:10.5px;font-weight:700;letter-spacing:.08em">CHARGE</span><span class="bw-pct">${v.pourcentage ? pct + ' %' : ''}</span>
             <span class="bw-open">Ouvrir ${icon('i-next')}</span></span>
         </span></a>`;
     }
@@ -218,12 +221,12 @@
         ${full ? '<span class="b-full">Chargé 100 %</span>' : ''}
         <span class="b-fill"></span>
         <span class="b-gauge" aria-hidden="true">${g}</span>
-        <span class="b-stats"><span>${s.owned} / ${s.total}</span><span>${pct} %</span></span>
+        <span class="b-stats">${cartes}${v.pourcentage ? `<span>${pct} %</span>` : ''}${valeur}</span>
       </span></a>`;
   }
   function vSeries() {
     const t = totals();
-    const list = K.series.map((s) => (s.id === S.id ? Object.assign({}, s, { owned: t.distinct, ownedQty: t.qty }) : s));
+    const list = K.classeurs.map((s) => (s.courant ? Object.assign({}, s, { owned: t.distinct, ownedQty: s.niveau ? t.distinct : t.qty }) : s));
     const main = list[0];
     const rest = list.slice(1);
     let rows = `<div class="shelf-row wide">${binderHTML(main, true)}</div>`;
@@ -681,9 +684,11 @@
   }
   function lotHTML() {
     const L = state.lot;
-    const copies = L.reduce((s, l) => s + l.n, 0);
+    const charge = KB.booster.charge(L, 'n'), max = KB.booster.max();
+    // Dix bornes au plus : au-delà, chacune vaut une part du booster.
+    const nb = Math.min(10, max), allumees = charge ? Math.max(1, Math.round(charge / max * nb)) : 0;
     let strip = '';
-    for (let k = 0; k < 10; k++) strip += `<i class="${k < L.length ? 'on' : ''}"></i>`;
+    for (let k = 0; k < nb; k++) strip += `<i class="${k < allumees ? 'on' : ''}"></i>`;
     let body;
     if (!L.length) {
       let terms = '';
@@ -698,7 +703,7 @@
           ${terms}
         </svg>
         <p>Saisissez <kbd>${esc(K.exemple)}</kbd>, <kbd>${esc(K.exempleIndex)}</kbd> ou un nom, puis Entrée\u00a0: la carte se branche en tête du bornier.</p>
-        <p>10 lignes au plus par lot. Une carte saisie deux fois monte à ×2 et remonte en tête.</p>
+        <p>${max} ${KB.booster.unite(max)} au plus par lot. Une carte saisie deux fois monte à ×2 et remonte en tête.</p>
       </div>`;
     } else {
       body = `<ol class="lot" aria-label="Lot en cours, la dernière saisie en tête">${L.map((l, k) => {
@@ -711,9 +716,9 @@
             <output aria-label="${l.n} ${plural(l.n, 'exemplaire', 'exemplaires')}">${l.n}</output>
             <button class="add" type="button" data-act="lot-inc" data-i="${c.index}" aria-label="Un exemplaire de plus : ${esc(c.name)}">${icon('i-plus')}</button>
           </span></li>`;
-      }).join('')}</ol>${L.length >= 10 ? `<p class="lot-full">${icon('i-warn')}Bornier plein : 10 lignes. Validez le lot pour en ouvrir un autre.</p>` : ''}`;
+      }).join('')}</ol>${KB.booster.plein(L, 'n') ? `<p class="lot-full">${icon('i-warn')}Bornier plein : ${max} ${KB.booster.unite(max)}. Validez le lot pour en ouvrir un autre.</p>` : ''}`;
     }
-    return `<div class="cap"><h2>Bornier du lot</h2><span class="cap-strip" role="img" aria-label="${L.length} ${plural(L.length, 'ligne', 'lignes')} sur 10">${strip}</span></div>${body}`;
+    return `<div class="cap"><h2>Bornier du lot</h2><span class="cap-strip" role="img" aria-label="${charge} ${KB.booster.unite(charge)} sur ${max}">${strip}</span></div>${body}`;
   }
   // Raccourcis au pouce : les cartes arrivées en dernier, à rebrancher d'un toucher.
   function quickHTML() {
@@ -727,17 +732,17 @@
     if (!z) return;
     z.innerHTML = lotHTML();
     const qz = $('#quick');
-    if (qz) qz.innerHTML = state.lot.length >= 10 ? '' : quickHTML();
     const L = state.lot;
+    const plein = KB.booster.plein(L, 'n');
+    if (qz) qz.innerHTML = plein ? '' : quickHTML();
     const copies = L.reduce((s, l) => s + l.n, 0);
-    $('#lotcount').innerHTML = `Lot <b>${L.length}</b>/10`;
+    $('#lotcount').innerHTML = `Lot <b>${KB.booster.charge(L, 'n')}</b>/${KB.booster.max()}`;
     const v = $('#validate');
     v.disabled = !L.length;
     v.innerHTML = `${icon('i-add')}<span>Valider le lot</span><small>${L.length ? `+${copies} ${plural(copies, 'exemplaire', 'exemplaires')} · ${L.length} ${plural(L.length, 'carte', 'cartes')}` : 'bornier vide'}</small>`;
     const input = $('#add-in');
     if (input) {
-      const full = L.length >= 10;
-      input.placeholder = full ? 'Bornier plein (10 lignes)' : K.exemple + ', ' + K.exempleIndex + ' ou un nom';
+      input.placeholder = plein ? `Bornier plein (${KB.booster.max()} ${KB.booster.unite(KB.booster.max())})` : K.exemple + ', ' + K.exempleIndex + ' ou un nom';
     }
     state.flash = null;
   }
@@ -745,12 +750,12 @@
     const L = state.lot;
     const at = L.findIndex((l) => l.i === index);
     const c = byIdx.get(index);
+    if (!KB.booster.accepte(L, 'n', at < 0)) { toast(KB.booster.refus(), true); return false; }
     if (at >= 0) {
       const [l] = L.splice(at, 1);
       l.n++;
       L.unshift(l);
     } else {
-      if (L.length >= 10) { toast('Bornier plein : 10 lignes au plus. Validez le lot d’abord.', true); return false; }
       L.unshift({ i: index, n: 1 });
     }
     state.flash = index;
@@ -782,7 +787,7 @@
       <header class="subhead">
         <a class="back" href="#/accueil" data-act="back" aria-label="Fermer l’ajout">${icon('i-close')}</a>
         <h1>Ajouter des cartes</h1>
-        <span class="lotcount" id="lotcount">Lot <b>0</b>/10</span>
+        <span class="lotcount" id="lotcount">Lot <b>0</b>/${KB.booster.max()}</span>
       </header>
       <div class="ctx"><span style="--b-from:${th.from};--b-to:${th.to}"><i class="sw"></i>Série ${S.code} · ${esc(S.name)}</span><span>Date · ${TODAY.split('-').reverse().join('/')}</span></div>
       <div class="entry">
@@ -853,7 +858,7 @@
     const r = cur.name;
     const mains = [
       { key: 'accueil', q: 'Q1', href: '#/accueil', ic: 'i-home', label: 'Accueil', meta: `${t.distinct} / ${t.catalogue}`, side: 'left' },
-      { key: 'series', q: 'Q2', href: '#/series', ic: 'i-series', label: 'Mes séries', meta: `${K.series.length} ${plural(K.series.length, 'classeur', 'classeurs')}`, side: 'right' },
+      { key: 'series', q: 'Q2', href: '#/series', ic: 'i-series', label: 'Mes séries', meta: `${K.classeurs.length} ${plural(K.classeurs.length, 'classeur', 'classeurs')}`, side: 'right' },
       { key: 'classeur', q: 'Q3', href: '#/classeur/' + state.page, ic: 'i-binder', label: 'Classeur', meta: `page ${state.page} / ${PAGES}`, side: 'left' },
       { key: 'cartes', q: 'Q4', href: '#/cartes', ic: 'i-cards', label: 'Mes cartes', meta: `${int(t.qty)} exemplaires`, side: 'right' },
     ];

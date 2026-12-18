@@ -1,5 +1,5 @@
 import { col } from './db.js';
-import { HttpError, buildStats, oid } from './lib.js';
+import { HttpError, boosterOf, buildStats, oid } from './lib.js';
 import { USER_SERIES_DEFAULTS } from './user-stats.js';
 
 /**
@@ -78,6 +78,9 @@ export function mergeUserState(series, state, userId) {
     runLabels: s.runLabels ?? {},
     binder: s.binder ?? null,
     theme: s.theme ?? null,
+    covers: s.covers ?? {},
+    // Le booster effectif ({ size, countRepeats, custom }) : les écrans n'ont pas à connaître le défaut.
+    booster: boosterOf(series),
     notes: s.notes ?? series.notes ?? null,
     stats: s.stats ?? emptyStats(series),
     custom: !!series.ownerId,

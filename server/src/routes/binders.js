@@ -99,6 +99,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
         name: series.name,
         language: series.language,
         printedTotal: series.printedTotal,
+        booster: series.booster ?? null,
         releaseDate: series.releaseDate,
       },
       cards: await Promise.all(cards.map(async (c) => ({

@@ -245,7 +245,7 @@
   /* ---------- mes séries : la pile de classeurs ---------- */
   function viewSeries() {
     const t = totals();
-    const list = K.series.map((s) => (s.id === SERIE.id ? { ...s, owned: t.distinct, ownedQty: t.qty } : s));
+    const list = K.classeurs.map((s) => (s.courant ? { ...s, owned: t.distinct, ownedQty: s.niveau ? t.distinct : t.qty } : s));
     const OFF = [6, 20, 0, 24, 10, 16];
     const ROT = [-0.5, 0.45, -0.25, 0.6, -0.4, 0.3];
     const spines = list.map((s, i) => {
@@ -253,13 +253,13 @@
       const done = s.owned >= s.total;
       const p = done ? 100 : Math.floor((s.owned / s.total) * 100);
       const h = Math.round(66 + ((s.total - 36) / (150 - 36)) * 30);
-      const label = `${s.name}${s.alias ? `, surnom ${s.alias}` : ''}, ${s.code}, ${s.owned} sur ${s.total}${s.runs > 1 ? `, faite ${s.runs} fois` : ''}${s.demo ? ', série d’exemple' : ''}`;
-      return `<a class="spine${done ? ' is-complete' : ''}" href="#/classeur/1"${s.id === SERIE.id ? '' : ` data-kb="serie:${s.id}"`} aria-label="${esc(label)}"
-          style="--from:${th.from};--to:${th.to};--ink:${th.ink};--accent:${th.accent};--h:${h}px;--off:${OFF[i % 6]}px;--rot:${ROT[i % 6]}deg;--p:${p}%;--i:${i}">
+      const v = s.voir;
+      return `<a class="spine${done ? ' is-complete' : ''}" href="#/classeur/1"${s.kb ? ` data-kb="${s.kb}"` : ''} aria-label="${esc(KB.libelleClasseur(s))}"
+          style="--from:${th.from};--to:${th.to};--ink:${th.ink};--accent:${th.accent};--kb-matiere:${s.matiere};--h:${h}px;--off:${OFF[i % 6]}px;--rot:${ROT[i % 6]}deg;--p:${p}%;--i:${i}">
         <span class="spine-ring" aria-hidden="true"></span>
-        <span class="spine-code">${esc(s.code)}${s.runs > 1 ? `<i>×${s.runs}</i>` : ''}</span>
-        <span class="spine-txt"><span class="spine-name">${esc(s.name)}</span>${s.alias ? `<span class="spine-alias">« ${esc(s.alias)} »</span>` : ''}</span>
-        <span class="spine-prog">${done ? '<span class="spine-stamp">Complète</span>' : ''}<b>${p} %</b><small>${s.owned} / ${s.total}</small></span>
+        <span class="spine-code">${v.code ? esc(s.code) : ''}${s.fois ? `<i>${s.fois}</i>` : ''}</span>
+        <span class="spine-txt"><span class="spine-name">${esc(s.titre)}</span>${s.sous ? `<span class="spine-alias">${esc(s.sous)}</span>` : ''}</span>
+        <span class="spine-prog">${done ? '<span class="spine-stamp">Complète</span>' : ''}${v.pourcentage ? `<b>${p} %</b>` : ''}${v.cartes ? `<small>${s.owned} / ${s.total}</small>` : ''}${v.valeur ? `<small>${KB.eur(s.valueEur || 0)}</small>` : ''}</span>
         <span class="spine-bar" aria-hidden="true"><i></i></span>
       </a>`;
     }).join('');
@@ -758,8 +758,11 @@
     const lotEl = $('#aj-lot'); if (!lotEl) return;
     const n = S.lot.length;
     const ex = S.lot.reduce((a, l) => a + l.n, 0);
-    $('#aj-gauge').innerHTML = `<span class="aj-notches" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>
-      <span class="aj-count"><b>${n} / 10</b> lignes</span>`;
+    // Dix crans au plus : au-delà, chacun vaut une part du booster.
+    const charge = KB.booster.charge(S.lot, 'n'), max = KB.booster.max();
+    const crans = Math.min(10, max), chauds = charge ? Math.max(1, Math.round(charge / max * crans)) : 0;
+    $('#aj-gauge').innerHTML = `<span class="aj-notches" aria-hidden="true">${Array.from({ length: crans }, (_, i) => `<i class="${i < chauds ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="aj-count"><b>${charge} / ${max}</b> ${KB.booster.unite(max)}</span>`;
     lotEl.innerHTML = S.lot.map((l) => {
       const c = byIndex.get(l.i);
       return `<li class="aj-line${S.hot === l.i ? ' is-hot' : ''}">
@@ -792,12 +795,12 @@
 
   function ajAdd(i) {
     const at = S.lot.findIndex((l) => l.i === i);
+    if (!KB.booster.accepte(S.lot, 'n', at < 0)) { toast(KB.booster.refus()); return false; }
     if (at >= 0) {
       const [l] = S.lot.splice(at, 1);
       l.n = Math.min(99, l.n + 1);
       S.lot.unshift(l);
     } else {
-      if (S.lot.length >= 10) { toast('Le lot est plein : 10 lignes au plus. Validez-le d’abord.'); return false; }
       S.lot.unshift({ i, n: 1 });
     }
     S.hot = i;
@@ -1137,7 +1140,7 @@
         break;
       }
       case 'aj-pick': ajAdd(i); { const q = $('#aj-q'); if (q && e.detail === 0) q.focus(); } break;
-      case 'aj-plus': { const l = S.lot.find((x) => x.i === i); if (l) { l.n = Math.min(99, l.n + 1); renderLot(); } break; }
+      case 'aj-plus': { const l = S.lot.find((x) => x.i === i); if (l && !KB.booster.accepte(S.lot, 'n', false)) toast(KB.booster.refus()); else if (l) { l.n = Math.min(99, l.n + 1); renderLot(); } break; }
       case 'aj-minus': ajRetirer(i); break;
       case 'aj-valider': ajValider(); break;
       default: break;

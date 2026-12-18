@@ -174,7 +174,7 @@ ol, ul { padding: 0; list-style: none; }
   position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 222px;
   padding: 26px 14px 14px; text-decoration: none; color: var(--p-ink); isolation: isolate;
   border-radius: 50% 50% 7px 7px / 66px 66px 7px 7px;
-  background: var(--grain), linear-gradient(172deg, var(--p-from) 0%, var(--p-to) 100%);
+  background: var(--grain), var(--kb-matiere, none), linear-gradient(172deg, var(--p-from) 0%, var(--p-to) 100%);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .22), inset 0 -3px 0 rgba(0, 0, 0, .2),
               -14px 4px 20px -10px rgba(var(--ombre-rgb), .5);
   transition: transform .35s var(--ease-sortie);

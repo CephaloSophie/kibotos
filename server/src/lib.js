@@ -110,7 +110,88 @@ export function clampInt(value, min, max, fallback) {
 export const BINDER_THEMES = [
   'classique', 'ecarlate', 'ocean', 'foret', 'soleil', 'amethyste',
   'corail', 'glace', 'nuit', 'rose', 'ardoise', 'cuivre',
+  'bordeaux', 'lagon', 'menthe', 'lavande', 'or', 'argent',
+  'cuir', 'kraft', 'carbone', 'holo', 'denim', 'marbre',
 ];
+
+/**
+ * La couverture de chaque classeur d'une série (un classeur par niveau),
+ * choisie par le collectionneur : `userSeries.covers = { "2": { theme, layout,
+ * title, show } }`. Le classeur 1 prend sa couleur dans `userSeries.theme`, la
+ * couleur de la série partout ailleurs.
+ */
+export const COVER_LAYOUTS = ['classique', 'bandeau', 'tranche', 'centre'];
+export const COVER_FIELDS = ['serie', 'code', 'pourcentage', 'cartes', 'fois', 'valeur'];
+export const COVER_TITLE_MAX = 40;
+
+/** Couvertures : { niveau: { theme, layout, title, show } } ; null efface tout. */
+export function parseCovers(raw) {
+  if (raw === null) return {};
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new HttpError(400, '« covers » doit être un objet { niveau: couverture }');
+  }
+  const out = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const level = Number(key);
+    if (!Number.isInteger(level) || level < 1 || level > MAX_LEVELS) {
+      throw new HttpError(400, `Classeur inconnu « ${String(key).slice(0, 10)} » : de 1 à ${MAX_LEVELS}`);
+    }
+    if (value === null) continue;
+    if (typeof value !== 'object' || Array.isArray(value)) throw new HttpError(400, `Couverture du classeur ${level} invalide`);
+    const cover = {};
+    if (value.theme !== undefined && value.theme !== null && value.theme !== '') {
+      if (!BINDER_THEMES.includes(String(value.theme))) throw new HttpError(400, `Couverture inconnue « ${String(value.theme).slice(0, 30)} »`);
+      cover.theme = String(value.theme);
+    }
+    if (value.layout !== undefined && value.layout !== null && value.layout !== '') {
+      if (!COVER_LAYOUTS.includes(String(value.layout))) throw new HttpError(400, `Mise en page inconnue « ${String(value.layout).slice(0, 30)} »`);
+      cover.layout = String(value.layout);
+    }
+    if (typeof value.title === 'string' && value.title.trim()) cover.title = value.title.trim().slice(0, COVER_TITLE_MAX);
+    if (value.show !== undefined && value.show !== null) {
+      if (!Array.isArray(value.show)) throw new HttpError(400, '« show » doit être une liste');
+      const unknown = value.show.find((f) => !COVER_FIELDS.includes(f));
+      if (unknown !== undefined) throw new HttpError(400, `Information inconnue « ${String(unknown).slice(0, 30)} »`);
+      cover.show = COVER_FIELDS.filter((f) => value.show.includes(f));
+    }
+    if (Object.keys(cover).length) out[level] = cover;
+  }
+  return out;
+}
+
+/**
+ * Le booster d'une série : combien de cartes un lot d'ajout peut contenir avant
+ * validation, et si une carte saisie deux fois compte deux fois. Réglé par
+ * l'administration (par le propriétaire pour une série privée) ; une série sans
+ * réglage accepte BOOSTER_MAX cartes, répétitions non comptées.
+ */
+export const BOOSTER_MAX = 50;
+
+export function boosterOf(series) {
+  const b = series?.booster;
+  const size = Number.isInteger(b?.size) && b.size >= 1 && b.size <= BOOSTER_MAX ? b.size : BOOSTER_MAX;
+  return { size, countRepeats: b?.countRepeats === true, custom: !!b };
+}
+
+/** { size, countRepeats } ; null revient au réglage par défaut. */
+export function parseBooster(raw) {
+  if (raw === null) return null;
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new HttpError(400, '« booster » doit être { size, countRepeats }');
+  const size = Number(raw.size);
+  if (!Number.isInteger(size) || size < 1 || size > BOOSTER_MAX) {
+    throw new HttpError(400, `Le booster doit compter de 1 à ${BOOSTER_MAX} cartes`);
+  }
+  return { size, countRepeats: raw.countRepeats === true };
+}
+
+/**
+ * Ce qu'un lot pèse pour un booster : ses cartes différentes, ou tous ses
+ * exemplaires si les répétitions comptent. `lines` = [{ cardId, quantity }].
+ */
+export function boosterLoad(lines, countRepeats) {
+  if (countRepeats) return lines.reduce((sum, l) => sum + l.quantity, 0);
+  return new Set(lines.map((l) => String(l.cardId))).size;
+}
 
 /**
  * Nombre maximum de fois qu'une même série peut être refaite. Borne les

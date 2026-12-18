@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { api } from './api.js';
 
@@ -13,6 +13,21 @@ export const useTrackedSeries = () =>
 
 export const useSeries = (id) =>
   useQuery({ queryKey: ['series', id], queryFn: () => api.series.get(id), enabled: !!id });
+
+/**
+ * Le booster de chaque série demandée : { [seriesId]: { size, countRepeats } }.
+ * Tant qu'une série n'est pas chargée, elle n'apparaît pas : le serveur garde
+ * de toute façon le dernier mot à la validation du lot.
+ */
+export function useBoosters(ids) {
+  const unique = [...new Set(ids.filter(Boolean).map(String))];
+  const results = useQueries({
+    queries: unique.map((id) => ({ queryKey: ['series', id], queryFn: () => api.series.get(id), staleTime: 60_000 })),
+  });
+  const out = {};
+  results.forEach((r, i) => { if (r.data?.booster) out[unique[i]] = { ...r.data.booster, name: r.data.name }; });
+  return out;
+}
 
 export const useSeriesCards = (id, params) =>
   useQuery({

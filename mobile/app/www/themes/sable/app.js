@@ -284,21 +284,22 @@
   function vueSeries() {
     var h = '<section class="vue vue-series">' + tete(1, 'Mes séries', 'Un mur de stèles, une par classeur, chacune teinte de son pigment.') +
       '<div class="etagere">';
-    K.series.forEach(function (s, i) {
-      var p = PIGMENTS[s.theme] || PIGMENTS.classique;
-      var pct = Math.round(s.owned / s.total * 100);
-      var owned = s.id === SERIE.id ? bilan().distinct : s.owned;
-      if (s.id === SERIE.id) pct = Math.round(owned / s.total * 100);
-      h += '<a class="stele" href="#/classeur/' + (s.id === SERIE.id ? etat.derniereP : 1) + '"' + (s.id === SERIE.id ? '' : ' data-kb="serie:' + s.id + '"') + ' style="--p-from:' + p.from + ';--p-to:' + p.to + ';--p-ink:' + p.ink + ';--p-accent:' + p.accent + '" aria-label="' +
-        esc(s.name) + (s.alias ? ', « ' + esc(s.alias) + ' »' : '') + ', ' + s.code + ', ' + pct + ' %' + (s.runs > 1 ? ', faite ' + s.runs + ' fois' : '') + '">' +
+    K.classeurs.forEach(function (s, i) {
+      // Les douze couleurs d'origine ont leur pigment ; les autres couvertures gardent leurs teintes.
+      var p = PIGMENTS[s.theme] || s.couverture || PIGMENTS.classique;
+      var v = s.voir;
+      var owned = s.courant ? bilan().distinct : s.owned;
+      var pct = Math.round(owned / s.total * 100);
+      h += '<a class="stele" href="#/classeur/' + (s.courant ? etat.derniereP : 1) + '"' + (s.kb ? ' data-kb="' + s.kb + '"' : '') + ' style="--p-from:' + p.from + ';--p-to:' + p.to + ';--p-ink:' + p.ink + ';--p-accent:' + p.accent + ';--kb-matiere:' + s.matiere + '" aria-label="' +
+        esc(KB.libelleClasseur(Object.assign({}, s, { owned: owned }))) + '">' +
         (owned >= s.total ? sceauHTML('stele-sceau') : '') +
-        '<span class="stele-code">' + esc(s.code) + '</span>' +
-        '<span class="stele-nom">' + esc(s.name) + '</span>' +
-        (s.alias ? '<span class="stele-alias">« ' + esc(s.alias) + ' »</span>' : '') +
-        '<span class="stele-bas"><span class="stele-chiffres"><span class="stele-pct">' + pct + '<small> %</small></span>' + (s.runs > 1 ? '<span class="stele-runs">×' + s.runs + '</span>' : '') + '</span>' +
+        '<span class="stele-code">' + (v.code ? esc(s.code) : '') + '</span>' +
+        '<span class="stele-nom">' + esc(s.titre) + '</span>' +
+        (s.sous ? '<span class="stele-alias">' + esc(s.sous) + '</span>' : '') +
+        '<span class="stele-bas"><span class="stele-chiffres">' + (v.pourcentage ? '<span class="stele-pct">' + pct + '<small> %</small></span>' : '<span></span>') + (s.fois ? '<span class="stele-runs">' + s.fois + '</span>' : '') + '</span>' +
         '<span class="stele-jauge"><i style="width:' + pct + '%"></i></span>' +
-        '<span class="stele-compte">' + owned + ' / ' + s.total + ' cartes</span></span></a>';
-      if (i % 2 === 1 || i === K.series.length - 1) h += '<div class="corniche" aria-hidden="true"></div>';
+        '<span class="stele-compte">' + [v.cartes ? owned + ' / ' + s.total + ' cartes' : '', v.valeur ? KB.eur(s.valueEur || 0) : ''].filter(Boolean).join(' · ') + '</span></span></a>';
+      if (i % 2 === 1 || i === K.classeurs.length - 1) h += '<div class="corniche" aria-hidden="true"></div>';
     });
     h += '</div></section>';
     scene.innerHTML = h;
@@ -731,7 +732,7 @@
   }
   function ajouterAuLot(i) {
     var l = etat.lot, k = l.findIndex(function (x) { return x.index === i; });
-    if (k < 0 && l.length >= 10) { annonce('Le lot est plein (10 lignes) : validez-le pour continuer.'); return false; }
+    if (!KB.booster.accepte(l, 'n', k < 0)) { annonce(KB.booster.refus()); return false; }
     var ligne;
     if (k >= 0) { ligne = l.splice(k, 1)[0]; ligne.n++; } else ligne = { index: i, n: 1 };
     l.unshift(ligne);
@@ -754,8 +755,10 @@
     var l = etat.lot, box = $('#lot');
     if (!box) return;
     var total = l.reduce(function (s, x) { return s + x.n; }, 0);
-    $('#lot-compte').textContent = l.length + ' / 10 lignes · ' + pluriel(total, 'exemplaire', 'exemplaires');
-    $('#lot-jauge').innerHTML = Array.from({ length: 10 }, function (_, k) { return '<i class="' + (k < l.length ? 'plein' : '') + '"></i>'; }).join('');
+    var charge = KB.booster.charge(l, 'n'), max = KB.booster.max();
+    var nj = Math.min(10, max), pj = charge ? Math.max(1, Math.round(charge / max * nj)) : 0;
+    $('#lot-compte').textContent = charge + ' / ' + max + ' ' + KB.booster.unite(max) + ' · ' + pluriel(total, 'exemplaire', 'exemplaires');
+    $('#lot-jauge').innerHTML = Array.from({ length: nj }, function (_, k) { return '<i class="' + (k < pj ? 'plein' : '') + '"></i>'; }).join('');
     $('#lot-valider').disabled = !l.length; $('#lot-vider').disabled = !l.length;
     if (!l.length) {
       box.innerHTML = etat.lotValide ? '<div class="valide">' + sceauHTML('') + '<p>Lot validé : ' + pluriel(etat.lotValide, 'exemplaire ajouté', 'exemplaires ajoutés') + '.</p></div>' :
@@ -1084,7 +1087,7 @@
       case 'lot-plus': case 'lot-moins':
         var l = etat.lot, j = l.findIndex(function (x) { return x.index === +t.dataset.i; });
         if (j < 0) break;
-        if (a === 'lot-plus') { var lg = l.splice(j, 1)[0]; lg.n++; l.unshift(lg); }
+        if (a === 'lot-plus') { if (!KB.booster.accepte(l, 'n', false)) { annonce(KB.booster.refus()); return; } var lg = l.splice(j, 1)[0]; lg.n++; l.unshift(lg); }
         else { l[j].n--; if (!l[j].n) l.splice(j, 1); }
         majLot(a === 'lot-plus');
         var foc = $('#lot [data-action="' + a + '"][data-i="' + t.dataset.i + '"]'); if (foc) foc.focus({ preventScroll: true });

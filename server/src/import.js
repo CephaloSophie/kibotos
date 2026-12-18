@@ -2,7 +2,7 @@ import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { ObjectId } from 'mongodb';
 import { col } from './db.js';
-import { HttpError, cardSnapshot, marketPrice, normalize, slugify } from './lib.js';
+import { HttpError, cardSnapshot, marketPrice, normalize, parseBooster, slugify } from './lib.js';
 import { actorOf } from './audit.js';
 import {
   checkImageBuffer, decodeBase64Image, imageBaseDirFor, safeFileName, writeSeriesImage,
@@ -195,6 +195,8 @@ export async function importSeries(payload, zipBuffer = null, mode = 'merge', op
     code: String(meta.code ?? setNumber).toUpperCase().slice(0, 16),
     name: String(meta.name ?? meta.nom ?? `Série ${setNumber}`).trim().slice(0, 120),
     printedTotal: Number(meta.printedTotal ?? meta.total ?? setNumber) || cards.length,
+    // Absent du fichier : le réglage déjà en place n'est pas écrasé.
+    ...(meta.booster !== undefined ? { booster: parseBooster(meta.booster) } : {}),
     releaseDate: meta.releaseDate && !Number.isNaN(new Date(meta.releaseDate).getTime()) ? new Date(meta.releaseDate) : null,
     ...(logo ? { logo } : {}),
     priceSource: meta.priceSource ?? null,

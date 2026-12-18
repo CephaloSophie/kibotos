@@ -2,7 +2,7 @@ import express from 'express';
 import { ObjectId } from 'mongodb';
 import { col } from '../db.js';
 import {
-  HttpError, asyncRoute, cardSnapshot, escapeRegex, normalize, oid,
+  HttpError, asyncRoute, boosterLoad, boosterOf, cardSnapshot, escapeRegex, normalize, oid,
   pageMeta, pagination, parseCardRef,
 } from '../lib.js';
 import { refreshUserSeriesStats, refreshUserSeriesStatsMany } from '../user-stats.js';
@@ -18,7 +18,9 @@ import {
 import { cached, userKey } from '../cache.js';
 
 const router = express.Router();
-const MAX_LINES = 10;
+// Un lot peut mêler plusieurs séries, chacune bornée par son booster : ce plafond
+// ne fait que garder une requête raisonnable.
+const MAX_LINES = 200;
 
 /* ------------------------------------------- export / import / saisie en masse */
 
@@ -408,10 +410,16 @@ router.post('/batches', asyncRoute(async (req, res) => {
   // Toutes les favoris citées doivent appartenir au collectionneur.
   const ownFavs = new Set((await col.favorites().distinct('_id', { userId })).map(String));
 
+  // Tout est lu et vérifié avant la première écriture : un lot refusé ne laisse rien.
+  const planned = [];
   for (const raw of rawLines) {
     const card = await loadCard(raw.cardId, req.user);
+    planned.push({ raw, card, quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)) });
+  }
+  await checkBoosters(planned);
+
+  for (const { raw, card, quantity } of planned) {
     const lineId = new ObjectId();
-    const quantity = Math.max(1, Math.min(99, Number(raw.quantity) || 1));
     const acquiredAt = toDate(raw.acquiredAt);
 
     const { previousQuantity } = await addCopies(userId, card, quantity, {
@@ -462,6 +470,36 @@ router.post('/batches', asyncRoute(async (req, res) => {
   res.status(201).json(batch);
 }));
 
+/**
+ * Chaque série du lot reste dans son booster (lib.js, boosterOf).
+ * `before` : le lot avant une correction. Un lot validé avant qu'on abaisse le
+ * booster reste corrigeable : on ne refuse que ce qui l'alourdit encore.
+ */
+async function checkBoosters(planned, before = null) {
+  const group = (list) => {
+    const bySeries = new Map();
+    for (const p of list) {
+      const key = String(p.card.seriesId);
+      if (!bySeries.has(key)) bySeries.set(key, []);
+      bySeries.get(key).push({ cardId: p.card._id, quantity: p.quantity });
+    }
+    return bySeries;
+  };
+  const bySeries = group(planned);
+  const previous = before ? group(before) : new Map();
+  const series = await col.series()
+    .find({ _id: { $in: [...bySeries.keys()].map((id) => new ObjectId(id)) } }, { projection: { name: 1, booster: 1 } })
+    .toArray();
+  for (const s of series) {
+    const { size, countRepeats } = boosterOf(s);
+    const load = boosterLoad(bySeries.get(String(s._id)), countRepeats);
+    const was = boosterLoad(previous.get(String(s._id)) ?? [], countRepeats);
+    if (load > size && load > was) {
+      throw new HttpError(400, `« ${s.name} » : ${size} ${countRepeats ? 'exemplaires' : 'cartes différentes'} au plus par lot, ${load} reçus`);
+    }
+  }
+}
+
 router.get('/batches', asyncRoute(async (req, res) => {
   const page = pagination(req.query, { defaultLimit: 20 });
   const [data, total] = await Promise.all([
@@ -504,6 +542,12 @@ router.patch('/batches/:id/lines/:lineId', asyncRoute(async (req, res) => {
     : line.quantity;
   const acquiredAt = req.body.acquiredAt !== undefined ? toDate(req.body.acquiredAt) : line.acquiredAt;
   const note = req.body.note !== undefined ? (req.body.note ?? null) : line.note;
+
+  const asPlanned = (l) => ({ card: { _id: l.cardId, seriesId: l.seriesId }, quantity: l.quantity });
+  await checkBoosters(
+    batch.lines.map((l) => (String(l._id) === String(lineId) ? { card, quantity } : asPlanned(l))),
+    batch.lines.map(asPlanned),
+  );
 
   // On défait la contribution d'origine, puis on réapplique la version corrigée.
   await removeCopiesOfLine(userId, line.cardId, batchId, lineId);

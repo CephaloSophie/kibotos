@@ -265,20 +265,22 @@
   VUES.series = {
     html: function () {
       var rot = [-0.7, 0.5, -0.3, 0.8, -0.5, 0.35], ml = [8, 0, 14, 3, 10, 2], mr = [0, 10, 2, 12, 0, 7];
-      var dos = K.series.map(function (s, i) {
+      var dos = K.classeurs.map(function (s, i) {
         var th = THEMES[s.theme] || THEMES.classique;
+        var v = s.voir;
         var p = s.owned / s.total * 100;
         var h = Math.round(76 + (s.total - 36) / (150 - 36) * 32);
-        var lab = s.name + (s.alias ? ' (' + s.alias + ')' : '') + ', ' + s.code + ', ' + s.owned + ' sur ' + s.total + (s.runs > 1 ? ', faite ' + s.runs + ' fois' : '');
-        return '<a class="dos" href="#/classeur/1"' + (s.id === SERIE.id ? '' : ' data-kb="serie:' + s.id + '"') + ' aria-label="' + esc(lab) + '" style="--c1:' + th.from + ';--c2:' + th.to + ';--fil-c:' + th.accent + ';--h:' + h + 'px;--r:' + rot[i % 6] + 'deg;--ml:' + ml[i % 6] + 'px;--mr:' + mr[i % 6] + 'px;--p:' + p.toFixed(1) + '%">' +
-          (s.runs > 1 ? '<span class="dos-fois">×' + s.runs + '</span>' : '') +
-          '<span class="dos-etiquette"><b class="dos-nom">' + esc(s.name) + '</b>' +
-          (s.alias ? '<span class="dos-surnom">« ' + esc(s.alias) + ' »</span>' : '') +
-          '<span class="dos-code">' + esc(s.code) + ' · ' + s.total + ' cartes · ' + esc(th.label.toLowerCase()) + '</span></span>' +
-          '<span class="dos-cote"><b class="chiffre">' + pct(p) + '</b><small>' + s.owned + '/' + s.total + '</small></span>' +
+        var code = [v.code ? esc(s.code) : '', s.total + ' cartes', esc(th.label.toLowerCase()), v.valeur ? KB.eur(s.valueEur || 0) : ''].filter(Boolean).join(' · ');
+        return '<a class="dos" href="#/classeur/1"' + (s.kb ? ' data-kb="' + s.kb + '"' : '') + ' aria-label="' + esc(KB.libelleClasseur(s)) + '" style="--c1:' + th.from + ';--c2:' + th.to + ';--fil-c:' + th.accent + ';--kb-matiere:' + s.matiere + ';--h:' + h + 'px;--r:' + rot[i % 6] + 'deg;--ml:' + ml[i % 6] + 'px;--mr:' + mr[i % 6] + 'px;--p:' + p.toFixed(1) + '%">' +
+          (s.fois ? '<span class="dos-fois">' + s.fois + '</span>' : '') +
+          '<span class="dos-etiquette"><b class="dos-nom">' + esc(s.titre) + '</b>' +
+          (s.sous ? '<span class="dos-surnom">' + esc(s.sous) + '</span>' : '') +
+          '<span class="dos-code">' + code + '</span></span>' +
+          (v.pourcentage || v.cartes ? '<span class="dos-cote">' + (v.pourcentage ? '<b class="chiffre">' + pct(p) + '</b>' : '') + (v.cartes ? '<small>' + s.owned + '/' + s.total + '</small>' : '') + '</span>' : '') +
           '<span class="dos-couture" aria-hidden="true"></span></a>';
       }).join('');
-      return '<header class="tete"><div><h1 class="titre">Mes séries</h1><p class="main">' + K.series.length + (K.series.length > 1 ? ' carnets empilés' : ' carnet posé') + ' sur l’étagère</p></div></header>' +
+      var n = K.classeurs.length;
+      return '<header class="tete"><div><h1 class="titre">Mes séries</h1><p class="main">' + n + (n > 1 ? ' carnets empilés' : ' carnet posé') + ' sur l’étagère</p></div></header>' +
         '<div class="pile">' + dos + '</div><div class="planche" aria-hidden="true"></div>' +
         '<p class="main planche-note">L’épaisseur d’un carnet suit le nombre de cartes de la série ; le fil cousu sur le dos, sa progression.</p>';
     }
@@ -720,7 +722,7 @@
       }).join('');
       var prim = [
         ['accueil', 'Accueil', '#/accueil', 'accueil', 'var(--corail)', pct(t.completion) + ' faite', '100%'],
-        ['series', 'Mes séries', '#/series', 'series', 'var(--moutarde)', K.series.length + (K.series.length > 1 ? ' carnets' : ' carnet'), '95%'],
+        ['series', 'Mes séries', '#/series', 'series', 'var(--moutarde)', K.classeurs.length + (K.classeurs.length > 1 ? ' carnets' : ' carnet'), '95%'],
         ['classeur', 'Classeur', '#/classeur/' + state.page, 'classeur', 'var(--sauge)', 'page ' + state.page + ' / ' + PAGES, '90%'],
         ['cartes', 'Mes cartes', '#/cartes', 'cartes', 'var(--ciel)', t.distinct + ' / ' + t.catalogue, '85%']
       ];
@@ -832,16 +834,14 @@
           '<span class="sugg-etat">' + (dans ? 'dans le lot ×' + dans.n : c.qty ? 'déjà ×' + c.qty : 'manquante !') + '</span></button></li>';
       }).join('');
       if (champ.value.trim() && !l.length) $('#aideAjout').textContent = 'Aucune carte ne répond à « ' + champ.value.trim() + ' ».';
-      else if (state.lot.length < 10) $('#aideAjout').textContent = 'Entrée glisse la première suggestion dans le lot.';
+      else if (!KB.booster.plein(state.lot, 'n')) $('#aideAjout').textContent = 'Entrée glisse la première suggestion dans le lot.';
     },
     ajouter: function (index) {
       var l = state.lot, i = -1;
       l.forEach(function (x, k) { if (x.index === index) i = k; });
+      if (!KB.booster.accepte(l, 'n', i < 0)) { $('#aideAjout').textContent = KB.booster.refus(); return false; }
       if (i >= 0) { var x = l.splice(i, 1)[0]; x.n = Math.min(99, x.n + 1); l.unshift(x); }
-      else {
-        if (l.length >= 10) { $('#aideAjout').textContent = 'Le lot est plein (10 lignes) : validez-le pour en commencer un autre.'; return false; }
-        l.unshift({ index: index, n: 1 });
-      }
+      else l.unshift({ index: index, n: 1 });
       state.derniere = index; state.anime = index;
       var champ = $('#champAjout'); champ.value = '';
       this.majSugg(); this.majLot();
@@ -852,6 +852,7 @@
       var l = state.lot, i = -1;
       l.forEach(function (x, k) { if (x.index === index) i = k; });
       if (i < 0) return;
+      if (delta > 0 && !KB.booster.accepte(l, 'n', false)) { $('#aideAjout').textContent = KB.booster.refus(); return; }
       l[i].n += delta;
       if (l[i].n <= 0) l.splice(i, 1);
       else if (delta > 0) { var x = l.splice(i, 1)[0]; l.unshift(x); state.derniere = index; state.anime = index; }
@@ -860,8 +861,11 @@
     majLot: function () {
       var l = state.lot, total = 0;
       l.forEach(function (x) { total += x.n; });
-      $('#lotTitre').innerHTML = 'Le lot <span class="typo">' + l.length + ' / 10 lignes</span>';
-      var crans = ''; for (var k = 0; k < 10; k++) crans += '<i class="' + (k < l.length ? 'p' : '') + '"></i>';
+      var charge = KB.booster.charge(l, 'n'), max = KB.booster.max();
+      $('#lotTitre').innerHTML = 'Le lot <span class="typo">' + charge + ' / ' + max + ' ' + KB.booster.unite(max) + '</span>';
+      // Dix crans au plus : au-delà, chacun vaut une part du booster.
+      var nCrans = Math.min(10, max), pleins = charge ? Math.max(1, Math.round(charge / max * nCrans)) : 0;
+      var crans = ''; for (var k = 0; k < nCrans; k++) crans += '<i class="' + (k < pleins ? 'p' : '') + '"></i>';
       $('#crans').innerHTML = crans;
       $('#lot').innerHTML = l.length ? l.map(function (x, k) {
         var c = byIndex.get(x.index);
@@ -873,7 +877,7 @@
           '<button class="bouton-couture" type="button" data-plus="' + c.index + '" aria-label="Un de plus : ' + esc(c.name) + '">' + ico('plus') + '</button></span></li>';
       }).join('') : '<li class="lot-vide"><span class="lot-vide-cartes" aria-hidden="true"><i style="--r:-8deg"></i><i style="--r:3deg"></i><i style="--r:10deg"></i></span>' +
         '<span class="main">La pochette est vide. Tapez un numéro ou un nom : la carte glisse ici, la dernière toujours en haut.</span>' +
-        '<span class="typo">10 lignes au plus par lot</span></li>';
+        '<span class="typo">' + KB.booster.max() + ' ' + KB.booster.unite(KB.booster.max()) + ' au plus par lot</span></li>';
       state.anime = null;
       var b = $('#btnValider');
       b.disabled = !l.length;

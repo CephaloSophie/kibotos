@@ -476,7 +476,7 @@
             '<button type="button" class="act annuler" aria-label="Annuler cet ajout">' + ICONES.annuler + '</button></div>' +
           '<div class="prise suggestion" hidden><img alt=""><span class="t"><b></b><small></small></span>' +
             '<button type="button" class="act oui">' + ICONES.plus + 'Ajouter</button></div>' +
-          '<div class="panneau plein" hidden><p>Le lot est plein : 10 lignes. Validez-le pour continuer.</p>' +
+          '<div class="panneau plein" hidden><p>' + window.KB.booster.refus() + '</p>' +
             '<button type="button" class="plein-btn">' + ICONES.valider + 'Valider et continuer</button></div>' +
         '</div>' +
         '<div class="centre prepa"><span class="roue" aria-hidden="true"></span><p>Préparation du lecteur…</p></div>' +

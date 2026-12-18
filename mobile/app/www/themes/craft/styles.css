@@ -415,6 +415,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
   height: var(--h); margin: 0 var(--mr, 0px) -1px var(--ml, 0px); padding: 8px 10px 12px 12px;
   text-decoration: none; color: var(--encre);
   background:
+    var(--kb-matiere, none),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 4px),
     linear-gradient(180deg, var(--c1), var(--c2));

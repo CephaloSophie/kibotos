@@ -4,12 +4,13 @@ import {
   Minus, PackagePlus, Pencil, Plus, Repeat2, Trash2, Undo2,
 } from 'lucide-react';
 import { api, money } from '../api.js';
-import { useCollectionMutations, useDefaultSeries } from '../hooks.js';
+import { useBoosters, useCollectionMutations, useDefaultSeries } from '../hooks.js';
 import { Badge, Button, Field, Input, Modal, Select, cx, useToast } from './ui.jsx';
 import { CardVisual } from './CardTile.jsx';
 import { NewCardModal } from './NewCardModal.jsx';
 
-const MAX_LINES = 10;
+/** Le booster d'une série qui n'en règle pas (lib.js, BOOSTER_MAX côté serveur). */
+const DEFAULT_BOOSTER = { size: 50, countRepeats: false };
 const today = () => new Date().toISOString().slice(0, 10);
 
 /* --------------------------------------------------------- ligne brouillon */
@@ -256,7 +257,22 @@ export function AddCardsModal({ open, onClose, seriesId: initialSeriesId, onAdde
     () => lines.reduce((s, l) => s + (l.card.priceEur ?? 0) * l.quantity, 0),
     [lines],
   );
-  const full = lines.length >= MAX_LINES;
+  /*
+   * Chaque série du lot s'arrête à son booster : `size` cartes différentes, ou
+   * `size` exemplaires si une carte répétée compte. Un lot peut mêler des
+   * séries, chacune garde sa limite.
+   */
+  const boosters = useBoosters([seriesId, ...lines.map((l) => l.card.seriesId)]);
+  const boosterOf = useCallback((id) => boosters[String(id)] ?? DEFAULT_BOOSTER, [boosters]);
+  const loadOf = useCallback((list, id, countRepeats) => list
+    .filter((l) => String(l.card.seriesId) === String(id))
+    .reduce((s, l) => s + (countRepeats ? l.quantity : 1), 0), []);
+  const focusSeries = seriesId || lines[0]?.card.seriesId || null;
+  const focusBooster = boosterOf(focusSeries);
+  const focusLoad = focusSeries ? loadOf(lines, focusSeries, focusBooster.countRepeats) : lines.length;
+  const full = !!focusSeries && focusLoad >= focusBooster.size;
+  const boosterRef = useRef({ boosterOf, loadOf });
+  boosterRef.current = { boosterOf, loadOf };
 
   /** Ajoute une carte résolue au brouillon (ou incrémente la ligne existante). */
   /*
@@ -266,16 +282,19 @@ export function AddCardsModal({ open, onClose, seriesId: initialSeriesId, onAdde
    */
   const pushCard = useCallback((card) => {
     setLines((prev) => {
+      const { boosterOf: bOf, loadOf: lOf } = boosterRef.current;
+      const b = bOf(card.seriesId);
       const at = prev.findIndex((l) => l.card._id === card._id);
+      const grows = at === -1 || b.countRepeats;
+      if (grows && lOf(prev, card.seriesId, b.countRepeats) >= b.size) {
+        toast.error(`${b.name ? `« ${b.name} » : ` : ''}${b.size} ${b.countRepeats ? 'exemplaires' : 'cartes différentes'} au plus par lot`);
+        return prev;
+      }
       if (at !== -1) {
         const bumped = { ...prev[at], quantity: prev[at].quantity + 1 };
         setHighlight(card._id);
         toast.info(`${card.number} — ${card.name} : ×${bumped.quantity} dans ce lot`);
         return [bumped, ...prev.filter((_, i) => i !== at)];
-      }
-      if (prev.length >= MAX_LINES) {
-        toast.error(`${MAX_LINES} cartes au maximum par lot`);
-        return prev;
       }
       setHighlight(card._id);
       return [{ key: card._id, card, quantity: 1 }, ...prev];
@@ -485,7 +504,9 @@ export function AddCardsModal({ open, onClose, seriesId: initialSeriesId, onAdde
               <div className="flex items-start gap-2.5 rounded-xl border border-volt-400/40 bg-volt-400/10 p-3.5 anim-rise">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-accent" />
                 <div className="text-[0.82rem]">
-                  <strong className="font-semibold">Lot complet ({MAX_LINES} cartes).</strong>
+                  <strong className="font-semibold">
+                    Booster complet ({focusBooster.size} {focusBooster.countRepeats ? 'exemplaires' : 'cartes différentes'}).
+                  </strong>
                   <span className="text-muted"> Validez ce lot pour continuer à en ajouter.</span>
                 </div>
               </div>
@@ -548,7 +569,8 @@ export function AddCardsModal({ open, onClose, seriesId: initialSeriesId, onAdde
                     : 'border-[var(--line)] bg-[var(--surface-1)] text-[var(--text-2)]',
                 )}
               >
-                {lines.length} / {MAX_LINES}
+                {focusLoad} / {focusBooster.size}
+                <span className="sr-only"> {focusBooster.countRepeats ? 'exemplaires' : 'cartes différentes'} dans ce booster</span>
               </span>
             </div>
 
@@ -570,9 +592,15 @@ export function AddCardsModal({ open, onClose, seriesId: initialSeriesId, onAdde
                     line={line}
                     latest={i === 0 && lines.length > 1}
                     highlight={highlight === line.card._id}
-                    onQuantity={(q) => setLines((prev) => (q < 1
-                      ? prev.filter((l) => l.key !== line.key)
-                      : prev.map((l) => (l.key === line.key ? { ...l, quantity: Math.min(99, q) } : l))))}
+                    onQuantity={(q) => setLines((prev) => {
+                      if (q < 1) return prev.filter((l) => l.key !== line.key);
+                      const b = boosterOf(line.card.seriesId);
+                      if (b.countRepeats && q > line.quantity && loadOf(prev, line.card.seriesId, true) >= b.size) {
+                        toast.error(`${b.size} exemplaires au plus par lot`);
+                        return prev;
+                      }
+                      return prev.map((l) => (l.key === line.key ? { ...l, quantity: Math.min(99, q) } : l));
+                    })}
                     onRemove={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
                   />
                 ))

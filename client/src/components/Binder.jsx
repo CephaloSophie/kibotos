@@ -11,7 +11,7 @@ import { CardVisual, OwnedBadge, atLevel } from './CardTile.jsx';
 import { CardZoom } from './CardZoom.jsx';
 import { CardBack } from './CardBack.jsx';
 import { coverStyle } from './BinderBook.jsx';
-import { binderTheme } from '../binderThemes.js';
+import { coverOf } from '../binderThemes.js';
 
 /** Formats de pochettes courants, du plus répandu au plus large. */
 export const BINDER_FORMATS = [
@@ -929,11 +929,12 @@ function PageArrow({ side, disabled, onClick }) {
 }
 
 /**
- * Carton de couverture : il tient la place laissée libre en double page, aux
- * couleurs du catalogue choisies pour la série.
+ * Carton de couverture : il tient la place laissée libre en double page, à la
+ * couverture choisie pour le classeur de ce niveau.
  */
 function BinderCover({ series, side, level }) {
-  const theme = binderTheme(series);
+  const cover = coverOf(series, level);
+  const { theme } = cover;
   return (
     <div
       className={cx(
@@ -946,8 +947,8 @@ function BinderCover({ series, side, level }) {
         <p className="tabular text-[0.72rem] font-bold uppercase tracking-[0.1em]" style={{ color: theme.accent }}>
           {series?.setNumber}
         </p>
-        <p className="font-display text-[1.05rem] font-semibold">{series?.name}</p>
-        {series?.alias && <p className="text-[0.78rem] italic">« {series.alias} »</p>}
+        <p className="font-display text-[1.05rem] font-semibold">{cover.title}</p>
+        {cover.title !== series?.name && <p className="text-[0.78rem]">{series?.name}</p>}
         <p className="pt-1 text-[0.74rem] font-medium" style={{ color: theme.accent }}>
           {side === 'left' ? 'Couverture' : 'Dos du classeur'}
           {level > 1 ? ` · ${levelName(level)}` : ''}

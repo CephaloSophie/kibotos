@@ -337,7 +337,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
   --from: #1a63b8; --to: #0b2b5c; --ink-d: #fff; --acc: #8fdcff;
   position: relative; flex: 1 1 0; min-width: 0; height: var(--h, 100%);
   border-radius: 10px 10px 4px 4px; color: var(--ink-d);
-  background: linear-gradient(90deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 22%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, .25)), linear-gradient(180deg, var(--from), var(--to));
+  background: linear-gradient(90deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 22%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, .25)), var(--kb-matiere, none), linear-gradient(180deg, var(--from), var(--to));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 14px 22px -12px rgba(0, 10, 25, .8);
   transform-origin: 50% 100%;
   animation: algue var(--sway, 6s) ease-in-out infinite; animation-delay: var(--phase, 0s);
@@ -374,7 +374,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 .couverture {
   --from: #1a63b8; --to: #0b2b5c; --ink-d: #fff; --acc: #8fdcff;
   position: relative; margin: 18px 16px 0; padding: 20px 18px 18px 30px; border-radius: 8px 22px 22px 8px;
-  background: linear-gradient(150deg, var(--from), var(--to)); color: var(--ink-d);
+  background: var(--kb-matiere, none), linear-gradient(150deg, var(--from), var(--to)); color: var(--ink-d);
   box-shadow: 0 26px 40px -24px rgba(0, 8, 20, .95), inset 0 0 0 1px rgba(255, 255, 255, .14);
   overflow: hidden;
 }

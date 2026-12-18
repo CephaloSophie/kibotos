@@ -443,60 +443,62 @@
 
   /* ════════════════════ Écran : mes séries (le récif) ════════════════════ */
   function infoSerie(s) {
-    if (s.id === serieReelle.id) {
+    if (s.courant) {
       var t = totaux();
-      return { owned: t.distinct, total: t.catalogue, qty: t.qty, valeur: t.valeur };
+      return { owned: t.distinct, total: t.catalogue, qty: s.niveau ? t.distinct : t.qty, valeur: t.valeur };
     }
     return { owned: s.owned, total: s.total, qty: s.ownedQty, valeur: s.valueEur };
   }
   function varsTheme(s) {
     var th = themes[s.theme] || themes.ocean;
-    return '--from:' + th.from + ';--to:' + th.to + ';--ink-d:' + th.ink + ';--acc:' + th.accent + ';';
+    return '--from:' + th.from + ';--to:' + th.to + ';--ink-d:' + th.ink + ';--acc:' + th.accent + ';--kb-matiere:' + (s.matiere || 'none') + ';';
   }
   function ecranSeries(el) {
     var balance = [96, 88, 100, 84, 92, 90];
-    var dos = K.series.map(function (s, i) {
-      var inf = infoSerie(s), pct = Math.round(inf.owned / inf.total * 100);
-      return '<button type="button" class="dos" data-serie="' + s.id + '" aria-pressed="' + (s.id === etat.serie) + '" ' +
-        'aria-label="' + esc(s.name) + (s.alias ? ' (' + esc(s.alias) + ')' : '') + ', ' + s.code + ', ' + pct + ' %' + (s.runs > 1 ? ', faite ' + s.runs + ' fois' : '') + '" ' +
+    var classeurs = K.classeurs;
+    if (!classeurs.some(function (c) { return c.cle === etat.serie; })) etat.serie = (classeurs.find(function (c) { return c.courant; }) || classeurs[0]).cle;
+    var dos = classeurs.map(function (s, i) {
+      var inf = infoSerie(s), pct = Math.round(inf.owned / inf.total * 100), v = s.voir;
+      return '<button type="button" class="dos" data-serie="' + s.cle + '" aria-pressed="' + (s.cle === etat.serie) + '" ' +
+        'aria-label="' + esc(KB.libelleClasseur(Object.assign({}, s, { owned: inf.owned }))) + '" ' +
         'style="' + varsTheme(s) + '--h:' + balance[i % balance.length] + '%;--sway:' + (5.2 + i * 0.7).toFixed(1) + 's;--phase:-' + (i * 1.3).toFixed(1) + 's">' +
-        '<span class="dos__code">' + s.code + '</span>' +
-        (s.runs > 1 ? '<span class="dos__runs">×' + s.runs + '</span>' : '') +
-        '<span class="dos__nom"><b>' + esc(s.name) + '</b>' + (s.alias ? '<i>' + esc(s.alias) + '</i>' : '') + '</span>' +
+        '<span class="dos__code">' + (v.code ? esc(s.code) : '') + '</span>' +
+        (s.fois ? '<span class="dos__runs">' + s.fois + '</span>' : '') +
+        '<span class="dos__nom"><b>' + esc(s.titre) + '</b>' + (s.sous ? '<i>' + esc(s.sous) + '</i>' : '') + '</span>' +
         '<span class="dos__jauge"><span style="width:' + pct + '%"></span></span>' +
-        '<span class="dos__pct">' + pct + ' %</span></button>';
+        '<span class="dos__pct">' + (v.pourcentage ? pct + ' %' : v.cartes ? inf.owned + '/' + inf.total : '') + '</span></button>';
     }).join('');
     el.innerHTML = tete('series') +
       '<div class="titre"><p class="kicker">Le récif · ' + fmtProf(12) + '</p><h1>Mes séries</h1>' +
-      '<p class="sous">' + (K.series.length > 1 ? K.series.length + ' classeurs ondulent' : 'Un classeur ondule') + ' sur le récif. Touchez un dos pour le sortir.</p></div>' +
+      '<p class="sous">' + (classeurs.length > 1 ? classeurs.length + ' classeurs ondulent' : 'Un classeur ondule') + ' sur le récif. Touchez un dos pour le sortir.</p></div>' +
       '<div class="recif"><div class="etagere" role="group" aria-label="Étagère des classeurs">' + dos + '</div><div class="rebord"></div></div>' +
       '<div id="couv"></div>';
     function couverture(anim) {
-      var s = K.series.find(function (x) { return x.id === etat.serie; });
-      var inf = infoSerie(s), pct = Math.round(inf.owned / inf.total * 100);
+      var s = classeurs.find(function (x) { return x.cle === etat.serie; });
+      var inf = infoSerie(s), pct = Math.round(inf.owned / inf.total * 100), v = s.voir;
       var c = $('#couv', el);
       c.innerHTML = '<article class="couverture' + (anim ? ' entre' : '') + '" style="' + varsTheme(s) + '" aria-labelledby="couv-t">' +
-        '<p class="couverture__code"><span>' + s.code + '</span>' + (s.demo ? 'série d’exemple' : 'série ' + esc(s.setNumber || s.code)) + (s.runs > 1 ? ' · ×' + s.runs : '') + '</p>' +
-        '<h2 id="couv-t">' + esc(s.name) + '</h2>' +
-        (s.alias ? '<p class="couverture__alias">« ' + esc(s.alias) + ' »</p>' : '') +
+        '<p class="couverture__code">' + (v.code ? '<span>' + esc(s.code) + '</span>' : '') + (s.demo ? 'série d’exemple' : 'série ' + esc(s.setNumber || s.code)) + (s.fois ? ' · ' + s.fois : '') + '</p>' +
+        '<h2 id="couv-t">' + esc(s.titre) + '</h2>' +
+        (s.sous ? '<p class="couverture__alias">' + esc(s.sous) + '</p>' : '') +
         '<div class="couverture__chiffres">' +
           '<div><b class="num">' + inf.owned + '<small style="font-size:.6em"> / ' + inf.total + '</small></b><span>cartes différentes</span></div>' +
           '<div><b class="num">' + nb(inf.qty) + '</b><span>exemplaires</span></div>' +
           '<div><b class="num">' + eur(inf.valeur) + '</b><span>valeur</span></div>' +
         '</div>' +
         '<div class="ligne-eau" role="img" aria-label="Progression ' + pct + ' %"><span style="width:' + pct + '%"></span></div>' +
-        '<p class="couverture__note">' + pct + ' % · ' + (s.runs > 1 ? 'faite ' + s.runs + ' fois (×' + s.runs + ')' : 'faite une fois') +
+        '<p class="couverture__note">' + pct + ' % · ' + (s.niveau ? (s.runs > 1 ? 'classeur ' + s.niveau + ' sur ' + s.runs : 'faite une fois') : s.runs > 1 ? 'faite ' + s.runs + ' fois (×' + s.runs + ')' : 'faite une fois') +
           (s.demo ? ' · son classeur ouvre celui de ' + esc(serieReelle.name) : '') + '</p>' +
-        (s.id === serieReelle.id
+        (s.courant
           ? '<a class="bouton-plein" href="#/classeur/1">' + ico('i-hublot') + 'Ouvrir le classeur</a>'
-          : '<button type="button" class="bouton-plein" data-ouvrir="' + s.id + '">' + ico('i-hublot') + 'Ouvrir le classeur</button>') +
+          : '<button type="button" class="bouton-plein" data-ouvrir="' + s.kb + '">' + ico('i-hublot') + 'Ouvrir le classeur</button>') +
         '</article>';
       if (anim && !mvtReduit.matches) $('.couverture', c).animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.3,1.4,.5,1)' });
     }
     couverture(false);
     el.addEventListener('click', function (e) {
       var o = e.target.closest('[data-ouvrir]');
-      if (o) { KB.ouvrirSerie(o.dataset.ouvrir); return; }
+      if (o) { KB.aller(o.dataset.ouvrir); return; }
       var d = e.target.closest('.dos');
       if (!d) return;
       etat.serie = d.dataset.serie;
@@ -986,7 +988,8 @@
 
   /* ════════════════════ Écran : ajout de cartes (le filet) ════════════════════ */
   function ecranAjout(el, r, calque) {
-    var MAX = 10;
+    // Le booster de la série ; dix flotteurs au plus, chacun une part du filet au-delà.
+    var MAX = KB.booster.max(), FLOTTEURS = Math.min(10, MAX);
     el.innerHTML = '<div class="ajout-tete"><p class="kicker">En surface · ' + fmtProf(0) + '</p>' +
         '<a class="bouton-rond" href="' + (retourAjout || '#/accueil') + '" aria-label="Fermer la fenêtre d’ajout">' + ico('i-fermer') + '</a></div>' +
       '<div class="titre" style="padding-top:2px"><h1>Ajouter des cartes</h1><p class="sous">Chaque prise remonte en tête du filet.</p></div>' +
@@ -998,7 +1001,7 @@
         '<div class="suggestions" id="sugg" role="listbox" aria-label="Suggestions" hidden></div>' +
         '<p class="saisie__aide">Entrée ajoute la suggestion en surbrillance.</p>' +
       '</div>' +
-      '<div class="filet-tete"><div><h2>Le filet</h2><p id="nb-lignes"></p></div><div class="ralingue" aria-hidden="true">' + new Array(MAX + 1).join('<i></i>') + '</div></div>' +
+      '<div class="filet-tete"><div><h2>Le filet</h2><p id="nb-lignes"></p></div><div class="ralingue" aria-hidden="true">' + new Array(FLOTTEURS + 1).join('<i></i>') + '</div></div>' +
       '<div class="lot" id="lot"></div>' +
       '<div id="filet-vide"></div>' +
       '<section class="peche" aria-labelledby="peche-t"><h3 id="peche-t">Pêcher une manquante</h3><div class="peche__liste" id="peche"></div></section>';
@@ -1073,11 +1076,12 @@
         });
       }
       var n = etat.lot.length, ex = etat.lot.reduce(function (s, l) { return s + l.qty; }, 0);
-      $('#nb-lignes', el).textContent = n + ' / ' + MAX + ' lignes';
-      $$('.ralingue i', el).forEach(function (f, i) { f.classList.toggle('plein', i < n); });
+      var charge = KB.booster.charge(etat.lot, 'qty'), pleins = charge ? Math.max(1, Math.round(charge / MAX * FLOTTEURS)) : 0;
+      $('#nb-lignes', el).textContent = charge + ' / ' + MAX + ' ' + KB.booster.unite(MAX);
+      $$('.ralingue i', el).forEach(function (f, i) { f.classList.toggle('plein', i < pleins); });
       $('#filet-vide', el).innerHTML = n ? '' : '<div class="filet-vide"><svg viewBox="0 0 150 70" aria-hidden="true"><path d="M8 14c45 10 89 10 134 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 16 75 62l59-46M38 19l37 30 37-30M28 30c31 8 63 8 94 0M50 46c17 4 33 4 50 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".6"/><circle cx="8" cy="14" r="6" fill="#FF7A62"/><circle cx="142" cy="14" r="6" fill="#FF7A62"/></svg>' +
         '<b>Le filet est vide</b><p>Tapez un numéro (' + esc(K.exemple + ', ' + K.exempleIndex) + ') ou un nom. La dernière carte saisie remonte toujours en tête.</p></div>';
-      $('#valider-txt', calque).innerHTML = n ? '<b class="num">' + pluriel(ex, 'exemplaire', 'exemplaires') + '</b>' + pluriel(n, 'carte', 'cartes') + ' dans le filet' : '<b>Filet vide</b>10 lignes au plus';
+      $('#valider-txt', calque).innerHTML = n ? '<b class="num">' + pluriel(ex, 'exemplaire', 'exemplaires') + '</b>' + pluriel(n, 'carte', 'cartes') + ' dans le filet' : '<b>Filet vide</b>' + MAX + ' ' + KB.booster.unite(MAX) + ' au plus';
       $('[data-act="valider"]', calque).disabled = !n;
     }
 
@@ -1091,11 +1095,11 @@
 
     function prendre(index) {
       var k = etat.lot.findIndex(function (l) { return l.index === index; }), c = parIndex.get(index);
+      if (!KB.booster.accepte(etat.lot, 'qty', k < 0)) { bulle(KB.booster.refus()); return false; }
       if (k >= 0) {
         var l = etat.lot.splice(k, 1)[0]; l.qty++; etat.lot.unshift(l);
         rendreLot({ index: index, nouvelle: false });
       } else {
-        if (etat.lot.length >= MAX) { bulle('Le filet est plein : 10 lignes au plus. Validez le lot.'); return; }
         etat.lot.unshift({ index: index, qty: 1 });
         rendreLot({ index: index, nouvelle: true });
       }
@@ -1125,6 +1129,7 @@
       else if (b.dataset.plus || b.dataset.moins) {
         var idx = +(b.dataset.plus || b.dataset.moins), l = etat.lot.find(function (x) { return x.index === idx; });
         if (!l) return;
+        if (b.dataset.plus && !KB.booster.accepte(etat.lot, 'qty', false)) { bulle(KB.booster.refus()); return; }
         l.qty += b.dataset.plus ? 1 : -1;
         if (l.qty <= 0) {
           var ligne = b.closest('.ligne');
@@ -1158,7 +1163,7 @@
     // La caméra remplit le même filet que le clavier.
     var rappels = {
       ajouter: function (c) {
-        if (etat.lot.length >= MAX && !etat.lot.some(function (l) { return l.index === c.index; })) return 'plein';
+        if (!KB.booster.accepte(etat.lot, 'qty', !etat.lot.some(function (l) { return l.index === c.index; }))) return 'plein';
         prendre(c.index);
       },
       retirer: function (c) {
