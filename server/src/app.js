@@ -4,7 +4,7 @@ import express from 'express';
 import { config } from './config.js';
 import { ping } from './db.js';
 import { HttpError } from './lib.js';
-import { securityHeaders, bodyParsers } from './security.js';
+import { appCors, bodyParsers, crossOriginResource, securityHeaders } from './security.js';
 import { authenticate, csrfGuard, requireAuth, scope } from './auth/middleware.js';
 import authRoutes from './routes/auth.js';
 import categoriesRoutes from './routes/categories.js';
@@ -21,6 +21,7 @@ import adminRoutes from './routes/admin/index.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const CLIENT_DIST = path.join(ROOT, 'client/dist');
+const MOBILE_WWW = path.join(ROOT, 'mobile/app/www');
 
 /**
  * L'API, montée deux fois : `/api` pour le web, `/api/v1` pour l'application
@@ -61,18 +62,30 @@ export function createApp() {
   app.use(securityHeaders);
 
   // Visuels du catalogue : publics, immuables en pratique.
-  app.use('/images', express.static(path.join(ROOT, 'public/images'), {
+  app.use('/images', crossOriginResource, express.static(path.join(ROOT, 'public/images'), {
     maxAge: '30d',
     immutable: true,
     fallthrough: false,
   }));
 
   // Visuels des séries privées : à leur propriétaire seulement.
-  app.use('/media', authenticate, mediaRoutes);
+  app.use('/media', crossOriginResource, authenticate, mediaRoutes);
 
   const api = apiRouter();
+  const cors = appCors(config.appOrigins);
   for (const prefix of ['/api/v1', '/api']) {
-    app.use(prefix, bodyParsers, authenticate, csrfGuard, scope, api);
+    app.use(prefix, cors, bodyParsers, authenticate, csrfGuard, scope, api);
+  }
+
+  // L'application mobile, aussi ouverte dans un navigateur : mêmes fichiers
+  // que ceux que Capacitor embarque, sans étape de compilation.
+  if (existsSync(MOBILE_WWW)) {
+    app.use('/mobile', express.static(MOBILE_WWW, {
+      fallthrough: false,
+      setHeaders: (res, file) => {
+        if (file.endsWith('.html') || file.endsWith('.js')) res.setHeader('Cache-Control', 'no-cache');
+      },
+    }));
   }
 
   // Front compilé : l'application des collectionneurs, et l'administration à part.

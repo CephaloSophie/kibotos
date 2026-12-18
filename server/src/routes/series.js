@@ -23,6 +23,7 @@ import {
 } from '../user-stats.js';
 import { actorOf } from '../audit.js';
 import { invalidateStats } from '../cache.js';
+import { signedImage } from '../media-links.js';
 
 const router = express.Router();
 const upload = multer({
@@ -356,6 +357,74 @@ router.get('/:id', asyncRoute(async (req, res) => {
   const rarities = await col.cards().distinct('rarity', { seriesId: series._id });
   const [withCategory] = await attachCategories([mergeUserState(series, state, req.user._id)]);
   res.json({ ...withCategory, rarities: rarities.filter(Boolean).sort() });
+}));
+
+/**
+ * Une série entière, en une requête : sa fiche, l'état du collectionneur et
+ * toutes ses cartes, avec ce qu'il en possède. C'est ce que l'application
+ * mobile charge pour afficher l'accueil, le classeur et les cartes d'une
+ * série sans rien redemander ; les champs sont réduits au nécessaire.
+ */
+const DECK_MAX = 3000;
+
+router.get('/:id/deck', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
+  const series = await loadVisibleSeries(req.params.id, req.user);
+  const merged = mergeUserState(series, await userStateOf(userId, series._id), userId);
+
+  const rows = await col.cards().aggregate([
+    { $match: { seriesId: series._id } },
+    { $sort: { index: 1, _id: 1 } },
+    { $limit: DECK_MAX + 1 },
+    itemLookup(userId, { quantity: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1 }),
+    {
+      $project: {
+        index: 1, number: 1, name: 1, rarity: 1, illustrator: 1, priceEur: 1, image: 1,
+        item: { $first: '$item' },
+      },
+    },
+  ]).toArray();
+
+  const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
+  const cards = rows.slice(0, DECK_MAX).map((c) => ({
+    id: c._id,
+    index: c.index,
+    number: c.number ?? String(c.index),
+    name: c.name,
+    rarity: c.rarity ?? null,
+    illustrator: c.illustrator ?? null,
+    price: c.priceEur ?? 0,
+    image: signedImage(c.image, series),
+    qty: c.item?.quantity ?? 0,
+    favorites: (c.item?.favoriteIds ?? []).map(String),
+    firstAt: day(c.item?.firstAcquiredAt),
+    lastAt: day(c.item?.lastAcquiredAt),
+  }));
+
+  const stats = merged.stats ?? {};
+  res.json({
+    series: {
+      id: series._id,
+      name: series.name,
+      code: series.code ?? series.setNumber,
+      setNumber: series.setNumber,
+      language: series.language ?? null,
+      categoryId: series.categoryId ?? null,
+      alias: merged.alias,
+      theme: merged.theme,
+      runs: merged.runs,
+      tracked: merged.tracked,
+      custom: merged.custom,
+      binder: merged.binder,
+      total: series.totalCards ?? cards.length,
+      owned: stats.ownedDistinct ?? 0,
+      ownedQty: stats.ownedQty ?? 0,
+      valueEur: stats.valueEur ?? 0,
+      levels: stats.levels ?? [],
+    },
+    cards,
+    truncated: rows.length > DECK_MAX,
+  });
 }));
 
 /** Couleur de catalogue : une clé connue, ou null pour revenir à la couleur par défaut. */

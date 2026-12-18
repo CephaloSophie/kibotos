@@ -32,6 +32,14 @@ export const config = {
   allowedOrigins: () => String(env('KIBOTOS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173'))
     .split(',').map((s) => s.trim()).filter(Boolean),
 
+  /**
+   * Origines de l'application mobile native (Capacitor) : Android sert ses
+   * pages depuis `http(s)://localhost`, iOS depuis `capacitor://localhost`.
+   * Elles appellent l'API avec un jeton, jamais avec un cookie.
+   */
+  appOrigins: () => String(env('KIBOTOS_APP_ORIGINS', 'http://localhost,https://localhost,capacitor://localhost'))
+    .split(',').map((s) => s.trim()).filter(Boolean),
+
   /** Derrière un proxy (nginx…), pour lire la vraie adresse du client. */
   trustProxy: () => env('KIBOTOS_TRUST_PROXY', 'loopback'),
 
