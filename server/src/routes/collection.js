@@ -3,17 +3,19 @@ import { ObjectId } from 'mongodb';
 import { col } from '../db.js';
 import {
   HttpError, asyncRoute, cardSnapshot, escapeRegex, normalize, oid,
-  pageMeta, pagination, parseCardRef, refreshSeriesStats, refreshSeriesStatsMany,
+  pageMeta, pagination, parseCardRef,
 } from '../lib.js';
+import { refreshUserSeriesStats, refreshUserSeriesStatsMany } from '../user-stats.js';
+import { visibleCardsFilter, visibleSeriesFilter } from '../access.js';
 import { collectionMatch, collectionSort } from '../query.js';
 import {
   collectionTemplate, exportCollection, importCollectionEntries,
   importCollectionPayload, parseBulkText,
 } from '../collection-io.js';
 import {
-  addCopies, loadCard, persist, recompute, removeCopiesOfLine, toDate,
+  addCopies, findItem, loadCard, persist, recompute, removeCopiesOfLine, toDate,
 } from '../collection-write.js';
-import { cached } from '../cache.js';
+import { cached, userKey } from '../cache.js';
 
 const router = express.Router();
 const MAX_LINES = 10;
@@ -22,7 +24,7 @@ const MAX_LINES = 10;
 
 /** Sauvegarde complète de la collection, au format réimportable. */
 router.get('/export', asyncRoute(async (req, res) => {
-  const data = await exportCollection();
+  const data = await exportCollection(req.user);
   if (req.query.download !== '0') {
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
     res.setHeader('Content-Disposition', `attachment; filename="ma-collection-${stamp}.json"`);
@@ -48,7 +50,7 @@ router.post('/import', asyncRoute(async (req, res) => {
   const mode = ['merge', 'replace', 'set'].includes(req.body?.mode) ? req.body.mode : 'merge';
   const payload = req.body?.payload ?? req.body;
   try {
-    res.json(await importCollectionPayload(payload, { mode }));
+    res.json(await importCollectionPayload(payload, { user: req.user, mode, categoryId: req.scope.categoryId }));
   } catch (err) {
     const e = new HttpError(400, err.message);
     if (err.details) e.details = err.details;
@@ -67,7 +69,9 @@ router.post('/bulk', asyncRoute(async (req, res) => {
   const mode = ['merge', 'set'].includes(req.body?.mode) ? req.body.mode : 'merge';
   const setNumber = req.body?.setNumber ? String(req.body.setNumber) : null;
   res.json(await importCollectionEntries(entries, {
+    user: req.user,
     mode,
+    categoryId: req.scope.categoryId,
     defaultSet: setNumber,
     batchNote: `Saisie rapide de ${entries.length} référence(s)`,
   }));
@@ -87,25 +91,26 @@ router.post('/bulk', asyncRoute(async (req, res) => {
  * Résout le filtre d'une recherche : on tente d'abord le préfixe (servi par
  * l'index), et on bascule sur « contient » seulement s'il ne ressort rien.
  */
-async function resolveMatch(query) {
-  const { match } = collectionMatch(query);
+async function resolveMatch(req) {
+  const query = req.query;
+  const { match } = collectionMatch(query, { scope: req.scope });
   if (!query.q) return match;
   const hit = await col.items().findOne(match, { projection: { _id: 1 } });
   if (hit) return match;
-  return collectionMatch(query, { contains: true }).match;
+  return collectionMatch(query, { contains: true, scope: req.scope }).match;
 }
 
-/** Nombre total de la sélection : exact, mais mis en cache et estimé si possible. */
-async function countFor(match) {
-  if (!Object.keys(match).length) {
-    return col.items().estimatedDocumentCount();
-  }
-  return cached(`count:${JSON.stringify(match)}`, () => col.items().countDocuments(match));
+/** Nombre total de la sélection : exact, mis en cache par collectionneur. */
+async function countFor(userId, match) {
+  return cached(userKey(userId, 'count', JSON.stringify(match)), () => col.items().countDocuments(match));
 }
+
+/** Vrai si le filtre ne fait que délimiter le périmètre (collectionneur, catégorie). */
+const scopeOnly = (match) => Object.keys(match).every((k) => k === 'userId' || k === 'categoryId');
 
 router.get('/cards', asyncRoute(async (req, res) => {
   const page = pagination(req.query);
-  const match = await resolveMatch(req.query);
+  const match = await resolveMatch(req);
   const { sort, key, dir } = collectionSort(req.query);
 
   const [rows, total] = await Promise.all([
@@ -115,7 +120,7 @@ router.get('/cards', asyncRoute(async (req, res) => {
       .skip(page.skip)
       .limit(page.limit)
       .toArray(),
-    countFor(match),
+    countFor(req.user._id, match),
   ]);
 
   const data = rows.map((item) => ({
@@ -173,11 +178,15 @@ const shapeSummary = (row) => ({
 });
 
 router.get('/summary', asyncRoute(async (req, res) => {
-  const match = await resolveMatch(req.query);
+  const match = await resolveMatch(req);
+  const userId = req.user._id;
 
-  if (!Object.keys(match).length) {
-    const summary = await cached('summary:all', async () => {
-      const [row] = await col.series().aggregate([
+  if (scopeOnly(match)) {
+    const stateMatch = { userId };
+    if (req.scope.categoryId) stateMatch.categoryId = req.scope.categoryId;
+    const summary = await cached(userKey(userId, 'summary', req.scope.categoryId), async () => {
+      const [row] = await col.userSeries().aggregate([
+        { $match: stateMatch },
         {
           $group: {
             _id: null,
@@ -196,7 +205,7 @@ router.get('/summary', asyncRoute(async (req, res) => {
     return res.json(summary);
   }
 
-  const summary = await cached(`summary:${JSON.stringify(match)}`, async () => {
+  const summary = await cached(userKey(userId, 'summary', JSON.stringify(match)), async () => {
     const [row] = await col.items()
       .aggregate([{ $match: match }, { $group: GROUP_SUMMARY }], { allowDiskUse: true })
       .toArray();
@@ -206,10 +215,11 @@ router.get('/summary', asyncRoute(async (req, res) => {
   res.json(summary);
 }));
 
-router.get('/tags', asyncRoute(async (_req, res) => {
-  // distinct() s'appuie sur l'index { tags: 1 } ; chaque comptage aussi.
-  const names = (await col.items().distinct('tags')).filter(Boolean).slice(0, 200);
-  const counts = await Promise.all(names.map((name) => col.items().countDocuments({ tags: name })));
+router.get('/tags', asyncRoute(async (req, res) => {
+  // distinct() s'appuie sur l'index { userId, tags } ; chaque comptage aussi.
+  const userId = req.user._id;
+  const names = (await col.items().distinct('tags', { userId })).filter(Boolean).slice(0, 200);
+  const counts = await Promise.all(names.map((name) => col.items().countDocuments({ userId, tags: name })));
   const data = names
     .map((name, i) => ({ name, count: counts[i] }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fr'));
@@ -223,11 +233,13 @@ router.get('/tags', asyncRoute(async (_req, res) => {
  * Les niveaux sont cumulatifs : le niveau 3 compte les cartes détenues au
  * moins 3 fois, donc une carte en 4 exemplaires apparaît aux niveaux 2, 3 et 4.
  */
-router.get('/duplicates/facets', asyncRoute(async (_req, res) => {
-  const facets = await cached('dup:facets', async () => {
+router.get('/duplicates/facets', asyncRoute(async (req, res) => {
+  const base = { userId: req.user._id, quantity: { $gt: 1 } };
+  if (req.scope.categoryId) base.categoryId = req.scope.categoryId;
+  const facets = await cached(userKey(req.user._id, 'dup', req.scope.categoryId), async () => {
     const [bySeries, byQuantity] = await Promise.all([
       col.items().aggregate([
-        { $match: { quantity: { $gt: 1 } } },
+        { $match: base },
         {
           $group: {
             _id: '$seriesId',
@@ -244,7 +256,7 @@ router.get('/duplicates/facets', asyncRoute(async (_req, res) => {
       ], { allowDiskUse: true }).toArray(),
 
       col.items().aggregate([
-        { $match: { quantity: { $gt: 1 } } },
+        { $match: base },
         { $group: { _id: '$quantity', cards: { $sum: 1 }, copies: { $sum: '$quantity' } } },
         { $sort: { _id: 1 } },
       ], { allowDiskUse: true }).toArray(),
@@ -290,15 +302,23 @@ router.get('/resolve', asyncRoute(async (req, res) => {
   if (parsed.kind === 'empty') throw new HttpError(400, 'Référence vide');
 
   const contextId = req.query.seriesId ? oid(req.query.seriesId, 'série') : null;
+  const userId = req.user._id;
 
   const findSeries = async (token) => {
     const t = String(token);
-    const list = await col.series()
-      .find({ $or: [{ setNumber: t }, { code: t.toUpperCase() }, { printedTotal: Number(t) || -1 }] })
-      .sort({ tracked: -1, name: 1 })
-      .limit(10)
-      .toArray();
-    return list;
+    const filter = {
+      $and: [
+        visibleSeriesFilter(userId),
+        { $or: [{ setNumber: t }, { code: t.toUpperCase() }, { printedTotal: Number(t) || -1 }] },
+      ],
+    };
+    if (req.scope.categoryId) filter.categoryId = req.scope.categoryId;
+    const list = await col.series().find(filter).sort({ name: 1 }).limit(10).toArray();
+    const tracked = new Set((await col.userSeries().distinct('seriesId', {
+      userId, tracked: true, seriesId: { $in: list.map((s) => s._id) },
+    })).map(String));
+    return list.map((s) => ({ ...s, tracked: tracked.has(String(s._id)) }))
+      .sort((a, b) => Number(b.tracked) - Number(a.tracked));
   };
 
   let seriesId = contextId;
@@ -335,21 +355,22 @@ router.get('/resolve', asyncRoute(async (req, res) => {
   let cards;
   if (parsed.kind === 'name') {
     const rx = new RegExp(escapeRegex(normalize(parsed.name)), 'i');
-    const filter = { searchName: rx };
+    const filter = { $and: [visibleCardsFilter(userId), { searchName: rx }] };
     if (seriesId) filter.seriesId = seriesId;
+    else if (req.scope.categoryId) filter.categoryId = req.scope.categoryId;
     cards = await col.cards().find(filter).sort({ setNumber: 1, index: 1 }).limit(12).toArray();
     if (!cards.length) throw new HttpError(404, `Aucune carte « ${parsed.name} »`);
   } else {
-    const card = await col.cards().findOne({ seriesId, index: parsed.index });
+    const card = await col.cards().findOne({ $and: [visibleCardsFilter(userId), { seriesId, index: parsed.index }] });
     if (!card) {
-      const series = await col.series().findOne({ _id: seriesId }, { projection: { name: 1, totalCards: 1 } });
+      const series = await col.series().findOne({ ...visibleSeriesFilter(userId), _id: seriesId }, { projection: { name: 1, totalCards: 1 } });
       throw new HttpError(404, `Carte n°${parsed.index} absente de « ${series?.name ?? 'cette série'} » (${series?.totalCards ?? '?'} cartes)`);
     }
     cards = [card];
   }
 
   const items = await col.items()
-    .find({ cardId: { $in: cards.map((c) => c._id) } })
+    .find({ userId, cardId: { $in: cards.map((c) => c._id) } })
     .project({ cardId: 1, quantity: 1, tags: 1, favoriteIds: 1, lastAcquiredAt: 1 })
     .toArray();
   const byCard = new Map(items.map((i) => [String(i.cardId), i]));
@@ -379,25 +400,31 @@ router.post('/batches', asyncRoute(async (req, res) => {
   if (!rawLines.length) throw new HttpError(400, 'Aucune carte à ajouter');
   if (rawLines.length > MAX_LINES) throw new HttpError(400, `${MAX_LINES} cartes maximum par lot`);
 
+  const userId = req.user._id;
   const batchId = new ObjectId();
   const lines = [];
   const touchedSeries = [];
 
+  // Toutes les favoris citées doivent appartenir au collectionneur.
+  const ownFavs = new Set((await col.favorites().distinct('_id', { userId })).map(String));
+
   for (const raw of rawLines) {
-    const card = await loadCard(raw.cardId);
+    const card = await loadCard(raw.cardId, req.user);
     const lineId = new ObjectId();
     const quantity = Math.max(1, Math.min(99, Number(raw.quantity) || 1));
     const acquiredAt = toDate(raw.acquiredAt);
 
-    const { previousQuantity } = await addCopies(card, quantity, {
+    const { previousQuantity } = await addCopies(userId, card, quantity, {
       acquiredAt, note: raw.note ?? null, batchId, lineId,
     });
 
-    const tags = Array.isArray(raw.tags) ? raw.tags.map(String).slice(0, 20) : [];
-    const favoriteIds = Array.isArray(raw.favoriteIds) ? raw.favoriteIds.map((f) => oid(f, 'favori')) : [];
+    const tags = Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).slice(0, 40)).slice(0, 20) : [];
+    const favoriteIds = Array.isArray(raw.favoriteIds)
+      ? raw.favoriteIds.map((f) => oid(f, 'favori')).filter((f) => ownFavs.has(String(f)))
+      : [];
     if (tags.length || favoriteIds.length) {
       await col.items().updateOne(
-        { cardId: card._id },
+        { userId, cardId: card._id },
         { $addToSet: { tags: { $each: tags }, favoriteIds: { $each: favoriteIds } } },
       );
     }
@@ -418,6 +445,7 @@ router.post('/batches', asyncRoute(async (req, res) => {
 
   const batch = {
     _id: batchId,
+    userId,
     createdAt: new Date(),
     note: typeof req.body.note === 'string' ? req.body.note.slice(0, 500) : null,
     lines,
@@ -429,7 +457,7 @@ router.post('/batches', asyncRoute(async (req, res) => {
     },
   };
   await col.batches().insertOne(batch);
-  await refreshSeriesStatsMany(touchedSeries);
+  await refreshUserSeriesStatsMany(userId, touchedSeries);
 
   res.status(201).json(batch);
 }));
@@ -437,18 +465,18 @@ router.post('/batches', asyncRoute(async (req, res) => {
 router.get('/batches', asyncRoute(async (req, res) => {
   const page = pagination(req.query, { defaultLimit: 20 });
   const [data, total] = await Promise.all([
-    col.batches().find({}).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit).toArray(),
-    col.batches().countDocuments({}),
+    col.batches().find({ userId: req.user._id }).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit).toArray(),
+    col.batches().countDocuments({ userId: req.user._id }),
   ]);
   res.json({ data, meta: pageMeta(page, total) });
 }));
 
 router.get('/batches/:id', asyncRoute(async (req, res) => {
-  const batch = await col.batches().findOne({ _id: oid(req.params.id, 'lot') });
+  const batch = await col.batches().findOne({ _id: oid(req.params.id, 'lot'), userId: req.user._id });
   if (!batch) throw new HttpError(404, 'Lot introuvable');
 
   const items = await col.items()
-    .find({ cardId: { $in: batch.lines.map((l) => l.cardId) } })
+    .find({ userId: req.user._id, cardId: { $in: batch.lines.map((l) => l.cardId) } })
     .project({ cardId: 1, quantity: 1 })
     .toArray();
   const byCard = new Map(items.map((i) => [String(i.cardId), i.quantity]));
@@ -461,15 +489,16 @@ router.get('/batches/:id', asyncRoute(async (req, res) => {
 
 /** Corrige une ligne : quantité, date, note, ou remplacement de carte. */
 router.patch('/batches/:id/lines/:lineId', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
   const batchId = oid(req.params.id, 'lot');
   const lineId = oid(req.params.lineId, 'ligne');
-  const batch = await col.batches().findOne({ _id: batchId });
+  const batch = await col.batches().findOne({ _id: batchId, userId });
   if (!batch) throw new HttpError(404, 'Lot introuvable');
   const line = batch.lines.find((l) => String(l._id) === String(lineId));
   if (!line) throw new HttpError(404, 'Ligne introuvable');
 
   const replacing = req.body.cardId && String(req.body.cardId) !== String(line.cardId);
-  const card = replacing ? await loadCard(req.body.cardId) : await loadCard(line.cardId);
+  const card = replacing ? await loadCard(req.body.cardId, req.user) : await loadCard(line.cardId, req.user);
   const quantity = req.body.quantity !== undefined
     ? Math.max(1, Math.min(99, Number(req.body.quantity) || 1))
     : line.quantity;
@@ -477,8 +506,8 @@ router.patch('/batches/:id/lines/:lineId', asyncRoute(async (req, res) => {
   const note = req.body.note !== undefined ? (req.body.note ?? null) : line.note;
 
   // On défait la contribution d'origine, puis on réapplique la version corrigée.
-  await removeCopiesOfLine(line.cardId, batchId, lineId);
-  const { previousQuantity } = await addCopies(card, quantity, { acquiredAt, note, batchId, lineId });
+  await removeCopiesOfLine(userId, line.cardId, batchId, lineId);
+  const { previousQuantity } = await addCopies(userId, card, quantity, { acquiredAt, note, batchId, lineId });
 
   const nextLine = {
     ...line,
@@ -494,7 +523,7 @@ router.patch('/batches/:id/lines/:lineId', asyncRoute(async (req, res) => {
   };
 
   const lines = batch.lines.map((l) => (String(l._id) === String(lineId) ? nextLine : l));
-  await col.batches().updateOne({ _id: batchId }, {
+  await col.batches().updateOne({ _id: batchId, userId }, {
     $set: {
       lines,
       'totals.copies': lines.reduce((s, l) => s + l.quantity, 0),
@@ -503,25 +532,26 @@ router.patch('/batches/:id/lines/:lineId', asyncRoute(async (req, res) => {
     },
   });
 
-  await refreshSeriesStatsMany([line.seriesId, card.seriesId]);
+  await refreshUserSeriesStatsMany(userId, [line.seriesId, card.seriesId]);
   res.json({ ...batch, lines });
 }));
 
 router.delete('/batches/:id/lines/:lineId', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
   const batchId = oid(req.params.id, 'lot');
   const lineId = oid(req.params.lineId, 'ligne');
-  const batch = await col.batches().findOne({ _id: batchId });
+  const batch = await col.batches().findOne({ _id: batchId, userId });
   if (!batch) throw new HttpError(404, 'Lot introuvable');
   const line = batch.lines.find((l) => String(l._id) === String(lineId));
   if (!line) throw new HttpError(404, 'Ligne introuvable');
 
-  await removeCopiesOfLine(line.cardId, batchId, lineId);
+  await removeCopiesOfLine(userId, line.cardId, batchId, lineId);
   const lines = batch.lines.filter((l) => String(l._id) !== String(lineId));
 
   if (!lines.length) {
-    await col.batches().deleteOne({ _id: batchId });
+    await col.batches().deleteOne({ _id: batchId, userId });
   } else {
-    await col.batches().updateOne({ _id: batchId }, {
+    await col.batches().updateOne({ _id: batchId, userId }, {
       $set: {
         lines,
         'totals.lines': lines.length,
@@ -532,19 +562,20 @@ router.delete('/batches/:id/lines/:lineId', asyncRoute(async (req, res) => {
     });
   }
 
-  await refreshSeriesStats(line.seriesId);
+  await refreshUserSeriesStats(userId, line.seriesId);
   res.json({ removed: true, remaining: lines.length });
 }));
 
 /** Annule le lot entier (retire tous les exemplaires qu'il a apportés). */
 router.delete('/batches/:id', asyncRoute(async (req, res) => {
+  const userId = req.user._id;
   const batchId = oid(req.params.id, 'lot');
-  const batch = await col.batches().findOne({ _id: batchId });
+  const batch = await col.batches().findOne({ _id: batchId, userId });
   if (!batch) throw new HttpError(404, 'Lot introuvable');
 
-  for (const line of batch.lines) await removeCopiesOfLine(line.cardId, batchId, line._id);
-  await col.batches().deleteOne({ _id: batchId });
-  await refreshSeriesStatsMany(batch.lines.map((l) => l.seriesId));
+  for (const line of batch.lines) await removeCopiesOfLine(userId, line.cardId, batchId, line._id);
+  await col.batches().deleteOne({ _id: batchId, userId });
+  await refreshUserSeriesStatsMany(userId, batch.lines.map((l) => l.seriesId));
 
   res.json({ cancelled: true, lines: batch.lines.length });
 }));
@@ -552,12 +583,8 @@ router.delete('/batches/:id', asyncRoute(async (req, res) => {
 /* ----------------------------------------------------- une carte possédée */
 
 router.get('/cards/:cardId', asyncRoute(async (req, res) => {
-  const cardId = oid(req.params.cardId, 'carte');
-  const [card, item] = await Promise.all([
-    col.cards().findOne({ _id: cardId }),
-    col.items().findOne({ cardId }),
-  ]);
-  if (!card) throw new HttpError(404, 'Carte introuvable');
+  const card = await loadCard(req.params.cardId, req.user);
+  const item = await findItem(req.user._id, card._id);
   res.json({
     ...card,
     quantity: item?.quantity ?? 0,
@@ -573,13 +600,14 @@ router.get('/cards/:cardId', asyncRoute(async (req, res) => {
 
 /** Quantité, tags, favoris et note d'une carte de la collection. */
 router.patch('/cards/:cardId', asyncRoute(async (req, res) => {
-  const card = await loadCard(req.params.cardId);
-  let item = await col.items().findOne({ cardId: card._id });
+  const userId = req.user._id;
+  const card = await loadCard(req.params.cardId, req.user);
+  let item = await findItem(userId, card._id);
 
   if (!item) {
     const wanted = req.body.quantity !== undefined ? Number(req.body.quantity) : 1;
     if (wanted <= 0) throw new HttpError(400, 'Carte absente de la collection');
-    ({ item } = await addCopies(card, wanted, { acquiredAt: req.body.acquiredAt }));
+    ({ item } = await addCopies(userId, card, wanted, { acquiredAt: req.body.acquiredAt }));
   }
 
   const set = { updatedAt: new Date() };
@@ -598,63 +626,68 @@ router.patch('/cards/:cardId', asyncRoute(async (req, res) => {
   }
 
   if (Array.isArray(req.body.tags)) {
-    set.tags = [...new Set(req.body.tags.map((t) => String(t).trim()).filter(Boolean))].slice(0, 20);
+    set.tags = [...new Set(req.body.tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
   }
   if (Array.isArray(req.body.favoriteIds)) {
-    set.favoriteIds = [...new Set(req.body.favoriteIds.map((f) => String(f)))].map((f) => oid(f, 'favori'));
+    const own = new Set((await col.favorites().distinct('_id', { userId })).map(String));
+    set.favoriteIds = [...new Set(req.body.favoriteIds.map((f) => String(f)))]
+      .map((f) => oid(f, 'favori'))
+      .filter((f) => own.has(String(f)));
   }
   if (req.body.note !== undefined) set.note = req.body.note ? String(req.body.note).slice(0, 1000) : null;
 
   const merged = recompute({ ...item, copies });
   if (merged.quantity === 0) {
-    await col.items().deleteOne({ _id: item._id });
-    await refreshSeriesStats(card.seriesId);
+    await col.items().deleteOne({ _id: item._id, userId });
+    await refreshUserSeriesStats(userId, card.seriesId);
     return res.json({ removed: true, cardId: card._id, quantity: 0 });
   }
 
-  await col.items().updateOne({ _id: item._id }, { $set: { ...set, ...merged, card: cardSnapshot(card) } });
-  await refreshSeriesStats(card.seriesId);
-  const fresh = await col.items().findOne({ _id: item._id });
+  await col.items().updateOne({ _id: item._id, userId }, { $set: { ...set, ...merged, card: cardSnapshot(card) } });
+  await refreshUserSeriesStats(userId, card.seriesId);
+  const fresh = await col.items().findOne({ _id: item._id, userId });
   res.json(fresh);
 }));
 
 /** Incrémente (ou décrémente) le nombre d'exemplaires. */
 router.post('/cards/:cardId/increment', asyncRoute(async (req, res) => {
-  const card = await loadCard(req.params.cardId);
-  const delta = Number(req.body?.delta ?? 1) || 1;
-  const item = await col.items().findOne({ cardId: card._id });
+  const userId = req.user._id;
+  const card = await loadCard(req.params.cardId, req.user);
+  const delta = Math.max(-999, Math.min(999, Number(req.body?.delta ?? 1) || 1));
+  const item = await findItem(userId, card._id);
 
   if (delta > 0) {
-    await addCopies(card, delta, { acquiredAt: req.body?.acquiredAt, note: req.body?.note ?? null });
+    await addCopies(userId, card, delta, { acquiredAt: req.body?.acquiredAt, note: req.body?.note ?? null });
   } else if (item) {
     const copies = (item.copies ?? []).slice().sort((a, b) => a.acquiredAt - b.acquiredAt);
     const result = await persist({ ...item, copies: copies.slice(0, Math.max(0, copies.length + delta)) });
     if (!result) {
-      await refreshSeriesStats(card.seriesId);
+      await refreshUserSeriesStats(userId, card.seriesId);
       return res.json({ removed: true, cardId: card._id, quantity: 0 });
     }
   } else {
     throw new HttpError(400, 'Carte absente de la collection');
   }
 
-  await refreshSeriesStats(card.seriesId);
-  const fresh = await col.items().findOne({ cardId: card._id });
+  await refreshUserSeriesStats(userId, card.seriesId);
+  const fresh = await findItem(userId, card._id);
   res.json(fresh ?? { removed: true, cardId: card._id, quantity: 0 });
 }));
 
 router.delete('/cards/:cardId', asyncRoute(async (req, res) => {
-  const card = await loadCard(req.params.cardId);
-  const { deletedCount } = await col.items().deleteOne({ cardId: card._id });
-  await refreshSeriesStats(card.seriesId);
+  const card = await loadCard(req.params.cardId, req.user);
+  const { deletedCount } = await col.items().deleteOne({ userId: req.user._id, cardId: card._id });
+  await refreshUserSeriesStats(req.user._id, card.seriesId);
   res.json({ removed: deletedCount > 0 });
 }));
 
 /* ------------------------------------------------------- exemplaires */
 
 router.patch('/cards/:cardId/copies/:copyId', asyncRoute(async (req, res) => {
-  const card = await loadCard(req.params.cardId);
+  const userId = req.user._id;
+  const card = await loadCard(req.params.cardId, req.user);
   const copyId = oid(req.params.copyId, 'exemplaire');
-  const item = await col.items().findOne({ cardId: card._id });
+  const item = await findItem(userId, card._id);
   if (!item) throw new HttpError(404, 'Carte absente de la collection');
 
   const copies = (item.copies ?? []).map((c) => (String(c._id) === String(copyId)
@@ -668,19 +701,20 @@ router.patch('/cards/:cardId/copies/:copyId', asyncRoute(async (req, res) => {
     : c));
 
   await persist({ ...item, copies });
-  await refreshSeriesStats(card.seriesId);
-  res.json(await col.items().findOne({ cardId: card._id }));
+  await refreshUserSeriesStats(userId, card.seriesId);
+  res.json(await findItem(userId, card._id));
 }));
 
 router.delete('/cards/:cardId/copies/:copyId', asyncRoute(async (req, res) => {
-  const card = await loadCard(req.params.cardId);
+  const userId = req.user._id;
+  const card = await loadCard(req.params.cardId, req.user);
   const copyId = oid(req.params.copyId, 'exemplaire');
-  const item = await col.items().findOne({ cardId: card._id });
+  const item = await findItem(userId, card._id);
   if (!item) throw new HttpError(404, 'Carte absente de la collection');
 
   const copies = (item.copies ?? []).filter((c) => String(c._id) !== String(copyId));
   const saved = await persist({ ...item, copies });
-  await refreshSeriesStats(card.seriesId);
+  await refreshUserSeriesStats(userId, card.seriesId);
   res.json(saved ?? { removed: true, cardId: card._id, quantity: 0 });
 }));
 

@@ -14,9 +14,11 @@ On écrit **Kibôtos** dans les textes (ô pour l'oméga, comme Tektôn) et
 
 ## Aujourd'hui : le prototype
 
-Ce dépôt est le **prototype** de Kibôtos : une application locale, pour une
-seule personne, qui sert à bien voir **ma** collection de cartes Pokémon — une
-série (Règne Delta, 103 cartes), mes exemplaires, mes classeurs.
+Ce dépôt est le **prototype** de Kibôtos : une application locale qui sert à
+bien voir **ma** collection de cartes Pokémon — une série (Règne Delta, 103
+cartes), mes exemplaires, mes classeurs. Depuis le 17 décembre 2026, il a des
+**comptes** : chaque collectionneur y a sa collection, et une administration
+prépare et valide le catalogue partagé.
 
 Il a servi à éprouver, sur une vraie collection, ce qu'un collectionneur
 attend :
@@ -31,10 +33,14 @@ attend :
 - l'**inventaire** : confronter l'application aux vraies cartes ;
 - les **échanges**, dons, ventes et pertes, tous annulables ;
 - la **valeur** de la collection ;
-- un **modèle d'affichage** qui s'adapte à chaque appareil et se duplique.
+- un **modèle d'affichage** qui s'adapte à chaque appareil et se duplique ;
+- des **comptes**, des **catégories** (un jeu de cartes chacune) et une
+  **administration** à trois rôles, où chaque série est validée par une
+  personne nommée avant d'être publiée ;
+- une **application mobile** — l'espace collectionneur en sept thèmes, dans
+  un navigateur ou en APK Android.
 
-L'interface affiche encore l'ancien nom, « Pokédex ». Elle sera renommée avec
-le produit, pas avant.
+L'interface s'appelle désormais Kibôtos (décision du 17 décembre).
 
 ---
 
@@ -57,13 +63,14 @@ Concrètement :
 
 | Sujet | Prototype | Kibôtos |
 |---|---|---|
-| Public | une personne | tout collectionneur de cartes |
-| Jeux | Pokémon | tous les jeux de cartes |
+| Public | quelques comptes, sur un ordinateur | tout collectionneur de cartes |
+| Jeux | Pokémon ; d'autres jeux possibles par catégories | tous les jeux de cartes |
 | Catalogue | récupéré sur PokéCardex, usage privé | sources autorisées, à trouver (Q2) |
 | Visuels | copiés de PokéCardex | droits à obtenir, ou photos de l'utilisateur |
 | Installation | Docker, MongoDB, Node | rien à installer |
+| Téléphone | APK de débogage, serveur de la maison en HTTP | magasins d'applications, serveur en HTTPS, iOS |
 | Données | une base sur mon ordinateur | à décider (Q3) |
-| Nom | « Pokédex » à l'écran | Kibôtos, marque à vérifier (Q6) |
+| Nom | Kibôtos à l'écran | Kibôtos, marque à vérifier (Q6) |
 
 ---
 
@@ -112,6 +119,11 @@ Docker, MongoDB et Node sur un ordinateur : le grand public ne le fera pas.
 
 **Recommandation** : aucune tant que Q4 n'est pas tranchée.
 
+**Fait nouveau (17 décembre).** Le prototype a désormais des comptes, des
+rôles et une API prête pour une application mobile : c'est la charpente d'un
+service **en ligne**. Q3 n'est pas tranchée pour autant — rien n'est hébergé,
+et le travail fait ne vaut que si la réponse est « en ligne ».
+
 ### Q4. Qui paie ?
 
 **Pourquoi ça compte.** Un service en ligne coûte chaque mois — serveurs,
@@ -144,6 +156,55 @@ application), puis réserver les domaines et les comptes des magasins
 d'applications. En grec, κιβωτός désigne aussi l'arche de Noé et l'arche
 d'alliance : une connotation religieuse, à assumer.
 
+### Q7. Que manque-t-il avant d'ouvrir des comptes à d'autres ?
+
+**Pourquoi ça compte.** Les comptes marchent, sur une machine. Ouverts à des
+inconnus, sur Internet, il manque encore :
+
+- **mot de passe oublié** : aucun e-mail n'est envoyé ; seul un super
+  administrateur peut en reposer un ;
+- **HTTPS** : le cookie de session n'est `Secure` qu'avec
+  `KIBOTOS_COOKIE_SECURE=1`, derrière un vrai certificat ;
+- **RGPD** : un collectionneur exporte sa collection, mais ne peut pas encore
+  supprimer son compte lui-même ;
+- **sauvegardes** : celle du démarrage s'arrête au-delà de 20 comptes ; il
+  faut planifier `npm run backup:full` ou `mongodump` ;
+- **montée en charge** : cache et limiteur en mémoire, une seule instance ;
+- **visuels** : ceux du catalogue sont publics, brouillons compris.
+
+**Recommandation** : laisser Kibôtos sur `127.0.0.1` tant que ces points ne
+sont pas réglés ; aucun ne demande de refaire la base.
+
+### Q8. Sept thèmes mobiles : chaque écran à écrire sept fois ?
+
+**Pourquoi ça compte.** L'application mobile garde les sept maquettes telles
+quelles : chacune a son menu, son classeur, ses filtres, son geste. Ce qui est
+commun (connexion, Réglages, données, écritures) est écrit une fois, dans le
+noyau ; mais **chaque écran propre à un thème s'écrit sept fois**.
+
+Contre-exemples concrets :
+
+- un écran **Doublons** sur téléphone, demandé un jour, serait à dessiner et à
+  brancher **sept fois** — dans le prototype web, il s'écrit une fois ;
+- une correction de comportement commun aux fiches (le bouton favori, par
+  exemple) a dû être reprise dans les sept `app.js` ;
+- les sept thèmes supposent des numéros de carte **contigus** (1 à N) : une
+  série aux numéros à trous ou à lettres (« TG01 ») demandera une reprise
+  dans chacun.
+
+Trois issues possibles :
+
+1. **garder les sept thèmes complets** — le coût de chaque écran est ×7, pour
+   toujours ;
+2. **écrans partagés, thèmes en habillage** : une seule structure d'écrans,
+   les thèmes ne changeant que couleurs, polices, icônes et quelques
+   ornements ; on perd les menus et classeurs propres à chaque thème ;
+3. **en retenir un** (ou deux) quand le choix sera fait, comme prévu à
+   l'origine des maquettes.
+
+**Recommandation** : 2 ou 3 avant d'ajouter un écran mobile de plus ; tant
+qu'aucun écran ne s'ajoute, les sept tiennent.
+
 ---
 
 ## Décisions
@@ -156,3 +217,12 @@ d'alliance : une connotation religieuse, à assumer.
 | 2026-12-15 | Le prototype n'est pas modifié pour le renommage ; seuls les documents changent | décision de l'architecte |
 | 2026-12-15 | Kibôtos appartient **entièrement à Cephalo Sophie** ; le dépôt est `CephaloSophie/kibotos`, privé | propriété de la société, pas d'un compte |
 | 2026-12-15 | Tous les commits et tous les push sont **à l'architecte** : faits par lui, ou par Claude sur sa demande explicite, toujours à son nom | responsabilité légale ; Claude ne signe jamais |
+| 2026-12-17 | Kibôtos devient **multi-utilisateur** : comptes, sessions, chaque donnée de collection rattachée à un compte | demande de l'architecte ; lève la règle « pas d'authentification » du prototype |
+| 2026-12-17 | Un niveau **catégorie** au-dessus des séries (Pokémon, One Piece, Dragon Ball, football…), créé par le seul super administrateur ; chaque collectionneur choisit les siennes | demande de l'architecte |
+| 2026-12-17 | Trois rôles d'administration — contributeur, administrateur, super administrateur — et une **validation assignée à une personne nommée** ; nom, date et heure sur chaque modification | demande de l'architecte |
+| 2026-12-17 | L'administration est une **application à part** (`/admin`), hors de l'application mobile | demande de l'architecte |
+| 2026-12-17 | Un collectionneur peut importer **sa propre série**, privée, et exporter ou importer ses **classeurs** | demande de l'architecte |
+| 2026-12-17 | L'API est servie aussi sous `/api/v1`, avec jeton, pour la **future application mobile** des collectionneurs | demande de l'architecte : la prendre en compte sans la faire |
+| 2026-12-17 | L'interface prend le nom **Kibôtos** ; lève la décision du 15 décembre (« seuls les documents changent ») | demande de l'architecte : « le nom de l'application est kibtos » |
+| 2026-12-17 | Les données du prototype appartiennent au compte **`ameur`**, collectionneur et super administrateur | demande de l'architecte |
+| 2026-12-17 | L'**application mobile** reprend les **sept maquettes** comme thèmes, choisis et changés dans ses Réglages ; Capacitor pour Android, et lançable dans un navigateur ; aucune administration | demande de l'architecte ; le coût de sept thèmes reste ouvert (Q8) |

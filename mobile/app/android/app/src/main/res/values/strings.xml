@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kibôtos</string>
+    <string name="title_activity_main">Kibôtos</string>
+    <string name="package_name">com.cephalosophie.kibotos</string>
+    <string name="custom_url_scheme">com.cephalosophie.kibotos</string>
+</resources>

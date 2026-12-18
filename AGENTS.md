@@ -1,0 +1,823 @@
+# Kibôtos — contexte du projet
+
+Document de référence pour toute intervention sur ce dépôt. À lire avant de
+coder : il fixe le contexte, le vocabulaire et les règles non négociables.
+
+## Comment nous travaillons
+
+L'utilisateur est l'**architecte** de Kibôtos : c'est lui qui décide. Codex
+est un **partenaire qui veut que le projet réussisse**, pas un exécutant qui
+approuve.
+
+- **Honnêteté entière.** Dire ce qui est vrai, même quand ça contrarie. Pas de
+  flatterie, pas de fausses questions posées pour la forme.
+- **Signaler l'exagération.** Quand une demande paraît excessive, irréaliste
+  ou contraire à une précédente, le dire et poser la question.
+- **Juger sur le fond, avec des contre-exemples.** Chaque objection s'appuie
+  sur un cas concret quand il en existe un.
+- **Ne lâcher aucun argument sans réponse.** Une objection reste ouverte —
+  dans `OBJECTIF.md`, « Questions ouvertes » — tant qu'elle n'a pas reçu de
+  réponse argumentée.
+- **Puis appliquer.** Une réponse argumentée de l'architecte clôt la
+  question, même contre l'avis de Codex : elle passe dans « Décisions » et
+  s'applique sans y revenir, sauf fait nouveau.
+- **Dire ses propres limites** : erreurs commises, ce qui n'a pas été vérifié
+  (un vrai téléphone, une recherche de marque), incertitudes.
+
+## 1. Ce qu'est ce projet
+
+**Kibôtos** (ΚΙΒΩΤΟΣ — *κιβωτός*, le coffre, l'arche), édité par Cephalo
+Sophie. Ce dépôt en est le **prototype** : un gestionnaire de collection de
+cartes — Pokémon d'abord, d'autres jeux rangés par **catégories** —, avec des
+**comptes** : chaque collectionneur ne voit que sa collection. Il tourne en
+local, sur un ordinateur, et a son **application mobile** (section 19), dans
+un navigateur ou en APK Android.
+
+Le produit visé — Kibôtos pour tous les collectionneurs de cartes — est décrit
+dans **`OBJECTIF.md`**, avec ses questions ouvertes et ses décisions. Ce qui
+relève du produit (autres jeux, comptes, hébergement) s'y discute avant d'être
+codé ici.
+
+- **Comptes, rôles et administration depuis le 17 décembre 2026** (section 18).
+  L'architecte a levé l'ancienne règle « pas d'authentification, pas de
+  multi-utilisateur ». Celle-ci demeure : **pas de complexité inutile**.
+- L'interface s'appelle **Kibôtos**. Le dossier (`pokemon`), le paquet
+  (`pokedex-collection`), le conteneur (`pokedex-mongo`) et la base (`pokedex`)
+  portent encore l'ancien nom : lire la section 3 avant d'en renommer un.
+- Les données vivent dans MongoDB en local ; les visuels du catalogue dans
+  `public/images/`, ceux des séries privées dans `storage/`, servis à leur
+  seul propriétaire.
+- La langue de l'interface, des messages d'erreur, des commentaires de code et
+  des commits est le **français**.
+
+## 2. Règles absolues
+
+1. **Ne jamais supprimer de données de collection** (`items`, `batches`,
+   `favorites`, `userSeries`, `movements`, `inventories`) ni de compte sans accord explicite de l'utilisateur **dans le message
+   courant**. MongoDB est en mode *standalone* : pas d'oplog, aucune
+   récupération possible. Une suppression est définitive.
+2. **Sauvegarder avant toute opération qui écrit** : `npm run backup`.
+3. **Tester sur la base de test**, jamais sur la base réelle :
+   `MONGO_DB=pokedex_test PORT=4100 node server/src/index.js`. Les tests
+   automatiques (`npm test`) créent leur propre base `kibotos_autotest_<pid>`
+   et la suppriment à la fin.
+4. **Aucun lien externe dans le projet** : pas de CDN, pas de police distante,
+   pas d'image hébergée ailleurs. Les dépendances passent par npm, les polices
+   par npm, les visuels sont copiés dans `public/images/`.
+5. **Messages de commit sans guillemets doubles** — apostrophes simples
+   uniquement (`'Classeur' à deux pages`), car ils sont collés dans
+   `git commit -m "…"`.
+6. **Commits et push : l'architecte seulement.** Pour des raisons de
+   responsabilité, chaque commit et chaque push lui appartiennent. Codex
+   prépare les fichiers et **propose** le message ; il ne lance `git commit`
+   ou `git push` que sur **demande explicite de l'architecte dans le message
+   courant**, et toujours à son nom (son identité git, sa clé SSH), sans
+   aucune ligne `Co-Authored-By`.
+   Le dépôt est **`CephaloSophie/kibotos`** (privé) : Kibôtos appartient
+   entièrement à Cephalo Sophie.
+
+## 3. Lancer et vérifier
+
+| Commande | Effet |
+|---|---|
+| `npm start` | MongoDB si besoin, build du front, serveur sur <http://127.0.0.1:4000> |
+| `npm run dev` | Même chose avec rechargement à chaud |
+| `npm test` | Tests d'API (comptes, rôles, validation, isolement, classeurs) sur une base jetable |
+| `npm run setup:admin -- --username <id>` | Crée ou promeut le super administrateur et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
+| `npm run backup` | Une sauvegarde par compte : `backups/collection-<id>-<horodatage>.json` |
+| `npm run backup:full` | Toute la base, en EJSON, dans `backups/raw/` |
+| `npm run backups` | Liste les sauvegardes de la base courante |
+| `npm run restore -- <fichier> --user <id> [--replace]` | Recharge une sauvegarde sur un compte |
+| `npm --prefix client run build` | Build du front seul (application et administration) |
+| `npm run pm2:start` | Kibôtos sous PM2 (`ecosystem.config.cjs`), base réelle, port 4000 |
+| `npm run pm2:test` | La base de test sous PM2, port 4100 |
+| `npm run pm2:restart` · `pm2:status` · `pm2:logs` · `pm2:stop` · `pm2:save` | Relance, état, journaux (`logs/`), arrêt, mémorisation |
+| `npm run mobile:install` | Une fois : Capacitor, dans `mobile/app/` |
+| `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
+
+Trois adresses, une seule connexion : l'application sur `/`, l'administration
+sur `/admin`, l'application mobile sur `/mobile/`.
+
+PM2 lance `scripts/launch.mjs`, comme `npm start`. Les variables de
+`ecosystem.config.cjs` l'emportent sur `.env` (`process.loadEnvFile` ne
+remplace pas une variable déjà définie).
+
+**Sauvegardes et base de test** : la vraie base (`pokedex`) sauvegarde dans
+`backups/`, toute autre base dans `backups/<base>/`. La base de test a elle
+aussi un compte `ameur` : sans ce rangement, ses sauvegardes auraient pris la
+place de celles de la vraie dans la rotation des 40.
+
+Mongo écoute sur le **port 27019** (27017 est déjà pris sur cette machine).
+Les conteneurs publient en `network_mode: host`.
+
+**Ne pas renommer le dossier `pokemon` sans précaution.** Docker Compose
+prend le nom du dossier comme nom de projet : la vraie base vit dans le volume
+`pokemon_pokedex-mongo-data`. Dossier renommé en `kibotos`, `docker compose`
+ouvrirait un volume `kibotos_pokedex-mongo-data` **vide** et buterait sur le
+conteneur `pokedex-mongo`, déjà pris. Avant tout renommage : `npm run backup`,
+puis fixer `name: pokemon_pokedex-mongo-data` sur le volume dans
+`docker-compose.yml`.
+
+## 4. Architecture
+
+```
+server/src/
+  index.js          point d'entrée : .env, connexion, sauvegarde auto, écoute
+  app.js            createApp() : en-têtes, /images, /media, /api et /api/v1, /admin
+  config.js         réglages lus dans l'environnement (KIBOTOS_*)
+  auth/             mots de passe (scrypt), sessions, rôles, middlewares
+  security.js       en-têtes, CSRF, limiteur, taille des corps
+  access.js         ce qu'un compte peut voir (catalogue publié, ses séries privées)
+  workflow.js       circuit de validation : envoi, décision, réassignation
+  audit.js          journal signé : qui, quoi, quand, avant → après
+  users.js · user-stats.js   comptes ; compteurs par (compte, série)
+  images.js         visuels : catalogue dans public/images/s/, privés dans storage/
+  db.js             connexion Mongo + index (userId en tête)
+  lib.js            compteurs, niveaux, pagination, références, prix
+  query.js          filtres et tris partagés
+  import.js         import d'une série (JSON + ZIP ou base64)
+  media-links.js    liens signés vers les visuels privés (application mobile)
+  collection-io.js  export / import de la collection possédée
+  collection-write.js  primitives d'écriture : ajout, retrait d'exemplaires
+  migrate-prices.js conversion unique des valeurs (prix source → valeur retenue)
+  migrate-multiuser.js  rattache les données du prototype à un compte
+  routes/           auth, categories, series, collection, favorites, stats,
+                    board, inventory, movements, binders, media
+  routes/admin/     series, categories, reviews, users, journal (index.js)
+server/test/        tests d'API (node --test), base jetable
+client/
+  index.html        l'application des collectionneurs
+  admin.html        l'administration, application à part (src/admin/)
+client/src/
+  auth.jsx          session, compte, collection (catégorie) active
+  pages/            Login, Welcome, Account, Dashboard, SeriesList, MySeries,
+                    SeriesDetail, Collection, Duplicates, Inventory, Movements,
+                    Favorites, Batches, Import, Features
+  components/       CardTile, CardGrid, CardDetail, CardZoom, Binder,
+                    AddCardsModal, CheckCardModal, NewCardModal,
+                    SeriesSettings, InventorySession, MovementModal,
+                    FilterBar, Layout, BinderBook, BinderImport,
+                    CategorySwitcher, ui
+  admin/            AdminApp, AdminLayout, adminApi, pages/ (Overview, Reviews,
+                    SeriesAdmin, SeriesEditor, Categories, Users, Audit)
+  templates/        modèles d'affichage (section 17) : studio, atelier
+  binderThemes.js   couleurs de catalogue (section 7)
+scripts/            launch, scrape, seed, backup, setup-admin
+mobile/             Kibôtos sur téléphone (mobile/README.md)
+  app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor)
+  designs/          les sept maquettes d'origine : electrique, plante, mer, sable, feu, craft, arcade
+```
+
+Front : React 18 + Vite 6 + Tailwind v4 + React Router + TanStack Query.
+Serveur : Express 4 + driver MongoDB 6.
+
+### Collections Mongo
+
+**Règle d'or : toute donnée d'un collectionneur porte `userId`, et chacun de
+ses index commence par `userId`.** Une requête ne parcourt que les lignes de
+celui qui la fait, quel que soit le nombre de comptes.
+
+| Collection | Contenu |
+|---|---|
+| `users` | comptes : identifiant, nom affiché, rôle, statut, `categoryIds` (collections choisies), `activeCategoryId` |
+| `sessions` | empreinte SHA-256 du jeton (jamais le jeton), expiration TTL, client (`web` ou `mobile`), navigateur |
+| `categories` | Pokémon, One Piece… : nom, `slug`, icône, couleur, ordre, statut |
+| `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
+| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `stats` |
+| `cards` | le catalogue, une ligne par carte, avec `categoryId`, `ownerId`, `published` |
+| `items` | **ce qu'un compte possède** : `quantity`, `copies[]` (une entrée datée par exemplaire), `tags`, `favoriteIds`, et un instantané `card` pour que les tris globaux soient servis par un index |
+| `batches` | lots d'ajout, annulables |
+| `favorites` | listes de favoris, 100 par compte au plus |
+| `movements` | échanges, dons, ventes, pertes, avec un instantané des cartes concernées ; **annulables** |
+| `inventories` | pointages physiques : ce que l'application croyait détenir, ce qui a été compté, ce qui a été décidé |
+| `reviews` | envois en validation : cible, auteur, validateur assigné, décision, historique |
+| `auditLogs` | journal de l'administration : auteur signé, action, cible, changements avant → après |
+
+## 5. Vocabulaire des compteurs — à respecter partout
+
+Défini par l'utilisateur, non négociable :
+
+| Mesure | Ce qu'elle compte |
+|---|---|
+| `ownedQty` — exemplaires au total | tout ce qui est détenu, doublons compris |
+| `ownedDistinct` — cartes différentes | une carte compte une fois (c'est la progression) |
+| `singles` — en un seul exemplaire | cartes sans doublon |
+| `duplicatedCards` — cartes en double ou plus | cartes détenues **plus d'une fois** |
+| `duplicatedCopies` — exemplaires en double | **leurs exemplaires, tous comptés** |
+| `missing` | catalogue − cartes différentes |
+
+Deux égalités vraies partout :
+
+```
+ownedQty      = singles + duplicatedCopies
+ownedDistinct = singles + duplicatedCards
+```
+
+Exemple donné par l'utilisateur : 5 exemplaires de X1, 8 de X5, 3 de X7, 9 de
+X11 → **25** exemplaires en double (5 + 8 + 3 + 9), sur 4 cartes. Une carte
+détenue 2 fois compte **2**, pas 1 : on compte les exemplaires possédés, pas
+les exemplaires supplémentaires.
+
+## 6. Niveaux : faire une série plusieurs fois
+
+Modèle central, à comprendre avant de toucher aux séries.
+
+- Une série peut être faite **plusieurs fois** (`userSeries.runs`, 1 à 20 — un réglage propre à chaque compte).
+- Le **niveau N** d'une série = les cartes détenues **au moins N fois**.
+- **La priorité est automatique** : le 1ᵉʳ exemplaire d'une carte garnit la
+  série n° 1, le 2ᵉ la n° 2, etc. Rien n'est affecté ni stocké par exemplaire.
+- Conséquence voulue : **les saisies antérieures alimentent les niveaux sans
+  aucune migration**, puisque tout se déduit de `quantity`.
+- Côté serveur : `buildLevels()` dans `lib.js`, à partir d'un histogramme des
+  quantités ; `levelFields(level)` dans `query.js` calcule
+  `levelQty = max(0, quantity − (N − 1))`.
+- Invariant vérifié par les tests : **somme des `levels[].owned` = `ownedQty`**.
+
+## 7. Nommage des séries
+
+- Le **nom officiel** (`series.name`) vient de l'import. Il est **toujours
+  affiché** et **non modifiable** par le collectionneur — sauf sur sa série
+  privée (`ownerId` = lui). Au catalogue, seule l'administration le corrige.
+- Le **surnom** (`userSeries.alias`) est libre et s'affiche sous le nom officiel.
+- Chaque **niveau** peut avoir son nom (`userSeries.runLabels[n]`), affiché sur sa
+  pastille et dans « Mes séries » déplié.
+- Les noms n'entrent dans aucun calcul.
+
+### Couleur du catalogue
+
+Chaque série a la couleur de son classeur (`userSeries.theme`) : une des douze
+couvertures de `client/src/binderThemes.js` — classique, écarlate, océan,
+forêt, soleil, améthyste, corail, glace, nuit, rose, ardoise, cuivre.
+
+- Le serveur ne connaît que les **clés** (`BINDER_THEMES` dans `lib.js`) et
+  refuse toute autre valeur : les deux listes doivent rester identiques.
+- `null` = couleur **automatique**, stable et propre à chaque série (déduite
+  de son identifiant), rien n'est stocké.
+- Elle se choisit à la création d'une série personnelle et dans les réglages
+  de toute série ; elle habille l'étagère de « Mes séries » et la couverture
+  du classeur.
+- Chaque couverture a été **mesurée** : nom ≥ 4,5:1 et accent ≥ 3:1 sur les
+  deux extrémités du dégradé. Une couleur ajoutée demande la même mesure.
+
+## 8. Tableaux de bord
+
+Un seul calcul (`GET /api/board`), toujours limité au compte et à sa
+collection active, sert trois écrans : la collection entière,
+une série, une liste de favoris. Le périmètre vient de `seriesId`, `favorite`
+ou `tag`. Côté client, c'est le même composant `<Board>` dans les trois cas —
+mêmes mesures, mêmes mots, mêmes graphiques.
+
+Chaque tableau de bord montre : cartes différentes, exemplaires, cartes en
+double, **exemplaires en trop**, manquantes, valeurs, les pièces maîtresses (la
+plus chère, la plus répétée, la plus rare, la dernière arrivée, la plus chère
+qui manque), la répartition par nombre d'exemplaires et par rareté, les
+acquisitions dans le temps, les listes de favoris et les étiquettes.
+
+**Attention au vocabulaire** : deux mesures de doublons cohabitent, et c'est
+voulu.
+
+| Mesure | Une carte détenue 3 fois compte… |
+|---|---|
+| `duplicatedCopies` — exemplaires en double (section 5) | **3** |
+| `extraCopies` — exemplaires en trop, au-delà du premier | **2** |
+
+La seconde est celle qu'on affiche quand on parle de ce dont on peut se
+séparer. Elle vaut toujours `ownedQty − ownedDistinct`.
+
+### Graphiques
+
+Pas de librairie : du SVG écrit à la main dans `components/charts.jsx`.
+
+- **Une seule teinte par graphique.** Toutes les mesures sont des grandeurs,
+  jamais des identités : la couleur dit « plus » ou « moins », pas « qui ».
+- L'échelle `--viz-1` → `--viz-5` est définie par chaque modèle d'affichage
+  (`templates/<modèle>/tokens.css`), pour chaque thème — un seul bleu dans
+  Studio. Sur fond sombre « plus » = plus clair ; sur fond clair « plus » = plus
+  d'encre. Elle n'est utilisée (`shade="scale"`) **que** si l'ordre des lignes
+  est lui-même une grandeur (détenues 2 fois, 3 fois…).
+- **Chaque barre porte sa valeur écrite** : les premiers pas de l'échelle
+  passent sous 3:1 de contraste en thème clair, rien ne doit se lire à la
+  couleur seule.
+
+## 9. Classeur
+
+`GET /api/series/:id/binder` rend une série comme un classeur réel.
+
+- `rows` × `cols` : format des pochettes (3×3, 4×4, 3×5…), borné à 6×6.
+- `spread` : 1 ou 2 pages affichées.
+- **En double page** : la page 1 est **seule à droite**, le carton de
+  couverture à sa gauche ; ensuite les pages se font face (2-3, 4-5…) ; si la
+  dernière page tombe à gauche, le **dos du classeur** ferme la double page.
+- `page` : page exacte. `find` : aller à la page contenant une carte (numéro ou
+  nom). `seek=missing|owned` + `from` + `dir` : sauter à la prochaine page qui
+  contient une carte manquante (ou possédée).
+- L'ordre est **toujours** celui des numéros : un classeur ne se trie pas.
+- Navigation : flèches au milieu de la reliure, flèches flottantes sur les
+  côtés, flèches ← → du clavier, et plein écran (API du navigateur, repli
+  maison si elle est refusée).
+- **Tourner la page** : ce n'est pas le classeur qui bouge, c'est **une
+  feuille**. Elle pivote sur son bord intérieur — la reliure —, part presque de
+  chant (94°) et retombe à plat en 560 ms, avec l'ombre qu'elle jette en
+  tombant ; la page d'en face ne tourne pas, elle se découvre (`leafClass()`
+  dans `Binder.jsx`, classes `tpl-leaf-fall-left` / `tpl-leaf-fall-right` /
+  `tpl-leaf-reveal` de `templates/base.css` ; angle, durée et courbe viennent
+  du modèle). Tout est désactivé si le système demande moins de mouvement.
+- **Les deux planches ont le même format.** La reliure est posée *entre* elles,
+  jamais dans l'une des deux — sinon la page de droite perd la largeur de la
+  reliure. Vérifié par `binder-ui`.
+- **Plein écran** : il ne reste que le classeur. Réglages, repères et légende
+  disparaissent ; la planche se cale sur la fenêtre grâce au rapport exact
+  `colonnes × 63 / rangées × 88`, donc **rien à faire défiler**. Un bandeau
+  rappelle la série et la page, et garde le saut à la prochaine manquante.
+- **Téléphone et tablette en portrait** (< 1024 px) : **une seule page,
+  toujours** — la double page n'y est même pas proposée ; la préférence
+  enregistrée revient dès que l'écran s'élargit (`spread` effectif dans
+  `Binder.jsx`). Une barre `‹ Page N sur M ›` aux cibles larges sous le
+  classeur, et le **balayage du doigt** pour tourner (gestes franchement
+  horizontaux seulement, sinon on bloquerait le défilement).
+- **Réglages sur petit écran** : une seule ligne au-dessus du classeur (page,
+  bouton « Réglages », plein écran). Les réglages, la carte des pages et le
+  saut à la prochaine manquante vivent dans une **feuille** qui monte du bas,
+  et qui se referme dès qu'on choisit une page.
+- **Pages complètes** (`markComplete`, option à cocher) : une marque
+  « Complète » et un liseré sur chaque page dont toutes les pochettes sont
+  garnies, au niveau affiché.
+- **Carte des pages** : `pageMap` (`{ page, owned, slots, status }`, statut
+  `complete | partial | empty`) et `pageStats` (`complete`, `partial`,
+  `empty`, dont la somme vaut `pages`) sont calculés par le serveur à chaque
+  réponse. Une case par page, avec sa jauge ; un clic y mène.
+
+### Pochettes vides : opaque ou transparent
+
+`transparent` (dans `userSeries.binder`, ou `?transparent=1`) change ce qu'on voit
+dans une pochette vide.
+
+- **Opaque** — la carte manquante apparaît en noir, à sa place.
+- **Transparent** — on voit au travers, comme dans un vrai classeur.
+
+  **Une pochette a deux faces.** La page 1 et la page 2 sont les deux côtés de
+  la même feuille : en 3 × 3, la pochette 1 de la page 1 **est** la pochette 3
+  de la page 2 — mêmes rangées, colonnes inversées, puisqu'on la regarde par
+  l'autre côté. Deux cartes y tiennent, dos à dos.
+
+  D'où le **sens du regard**, donné par la parité de la page :
+
+  | Page | On regarde vers |
+  |---|---|
+  | **impaire** (celle de droite, non retournée) | les pages suivantes : P+1, P+2… |
+  | **paire** (celle de gauche, déjà retournée) | les précédentes : P−1, P−2… |
+
+  À chaque feuille traversée, deux choses changent :
+
+  1. **les colonnes s'inversent** une feuille sur deux (profondeur impaire) ;
+  2. **la face change** — profondeur **impaire** : on regarde la pochette d'en
+     face par l'arrière, donc c'est le **dos** de la carte ; profondeur
+     **paire** : son **recto**.
+
+  On s'arrête à la **première pochette garnie**. Si on sort du classeur sans
+  rien trouver, la pochette **reste noire**.
+
+  Exemples en 3 × 3, vérifiés par les tests :
+
+  | Pochette vide | Ce qu'on voit |
+  |---|---|
+  | page 1, pochette 1 (carte 1) | le **dos** de la carte 12, qui occupe l'autre face — page 2, pochette 3 |
+  | page 1, pochette 1, carte 12 absente aussi | le **recto** de la carte 19 (page 3, profondeur 2), **flou** : ce n'est pas la même feuille |
+  | page 4, pochette 2 (carte 29) | le **dos** de la carte 20 (page 3, profondeur 1) |
+  | page 4, pochette 3 (carte 30) | la carte 19 manque aussi → le **recto** de la carte 12 (page 2, profondeur 2) |
+  | plus rien jusqu'au bord du classeur | **noir** |
+
+  Côté serveur : `seeThroughPosition()` dans `routes/series.js` renvoie
+  `{ pos, depth, page }`. La réponse porte `slots[].ghosts[]`, aligné sur
+  `slots[].cards[]`, chaque fantôme portant `depth` et
+  `face: 'back' | 'front'`.
+
+  Côté client, la profondeur se lit **trois fois** : l'image s'efface
+  (`DEPTH_FADE`), se trouble (`DEPTH_BLUR`) et des points en haut à droite
+  comptent les feuilles traversées.
+  Le **dos** est dessiné en SVG (`components/CardBack.jsx`) — aucun visuel ne
+  vient d'ailleurs. Une série peut fournir le sien en déposant
+  `public/images/<set>/dos.webp` : le serveur l'expose en `series.backImage`.
+
+- **Repères de place** (`showEmpty`, uniquement en transparent) — assombrit les
+  pochettes vides et numérote leur place dans la page, pour retrouver la
+  structure du classeur quand les cartes vues au travers la brouillent.
+
+## 10. Valeur d'une carte
+
+Le prix relevé à la source n'est **jamais** la valeur affichée. La règle, fixée
+par l'utilisateur :
+
+```
+pc = p + (6 × p) / 10          (soit p + 60 %)
+```
+
+- `p` — prix source, stocké dans `basePriceEur` ;
+- `pc` — valeur retenue, stockée dans `priceEur`.
+
+**Tout** calcule sur `pc` : valeur d'une carte, d'une série, d'un niveau, d'un
+lot, des doublons, de l'inventaire. `basePriceEur` n'est affiché que sur la
+fiche d'une carte, à titre de référence.
+
+Conséquences à respecter :
+
+- `import.js` applique la formule à l'import (`basePriceEur` = brut) ;
+- l'**export d'une série rend le prix source**, sinon un aller-retour
+  multiplierait la valeur à chaque passage ;
+- `migrate-prices.js` convertit les données antérieures une seule fois ; il se
+  reconnaît à l'absence de `basePriceEur` et ne peut pas s'appliquer deux fois ;
+- une carte saisie à la main voit sa valeur majorée comme les autres.
+
+## 11. Inventaire
+
+L'espace inventaire sert à **confronter l'application aux vraies cartes**, pas à
+afficher des chiffres de plus.
+
+Deux mesures le structurent, pour une série faite `R` fois :
+
+| Mesure | Définition |
+|---|---|
+| **en classeur** | `Σ min(quantité, R)` — ce qui garnit les pochettes |
+| **supplémentaires** | `Σ max(0, quantité − R)` — les doubles hors classeur |
+
+Elles s'additionnent toujours à `ownedQty`. Côté serveur, « en classeur » se
+déduit des niveaux déjà stockés : `Σ levels[n].owned` pour `n ≤ R`.
+
+- `GET /api/inventory/overview` — synthèse d'ensemble.
+- `GET /api/inventory/series` — une ligne par série, filtrable sur
+  *possédée / non*, *connue (importée) / personnelle*, *suivie / non*.
+- `GET /api/inventory/cards` — portées `all`, `binder`, `extras`, `singles`,
+  `duplicated`, filtrables par série, favori, étiquette, recherche.
+- `GET /api/inventory/issues` — anomalies classées *erreur / attention / info* :
+  cartes orphelines, quantité incohérente avec les exemplaires datés, valeurs
+  désynchronisées, cartes sans prix, écarts de pointage non tranchés, pertes.
+- **Pointage** (`/api/inventory/sessions`) : l'application fige ce qu'elle croit
+  détenir, l'utilisateur compte, et la clôture se fait au choix — *aligner la
+  collection* (les manques sortent comme **pertes**, traçables et annulables) ou
+  *laisser les écarts ouverts*, auquel cas ils remontent dans les anomalies.
+
+## 12. Mouvements de cartes
+
+`/api/movements` — quatre opérations : `trade` (échange), `gift` (don), `sale`
+(vente), `loss` (perte).
+
+- L'échange est le seul à faire **entrer** une carte en retour.
+- La vente porte un prix facultatif, **10 centimes par défaut**.
+- Champs facultatifs : `person`, `place`, `note`. La date est automatique.
+- Chaque opération est **confirmée** avant écriture et reste **annulable** :
+  annuler remet exactement l'état d'avant.
+- Les exemplaires retirés sont **les plus récents** : le premier exemplaire
+  obtenu garnit le classeur, on cède les doubles.
+
+## 13. Format d'import de la collection
+
+Un fichier de cartes possédées **doit** se déclarer :
+
+```json
+{ "format": "pokedex-collection/1", "cards": [{ "ref": "001/103", "quantity": 2 }] }
+```
+
+Sans cette clé, il est **refusé en entier, avant toute écriture**, avec le
+détail des erreurs. C'est ce qui empêche un export de série d'écraser la
+collection. Règles : `quantity` entier 1–999, `acquiredAt` dates valides,
+`tags` / `favorites` tableaux de chaînes, `ref` obligatoire (ou `number` +
+`setNumber`).
+
+## 14. Navigation
+
+Onze entrées à la file ne se lisent plus : la navigation est rangée en **trois
+groupes**, les mêmes partout (`NAV_GROUPS` dans `components/Layout.jsx`).
+
+| Groupe | Entrées |
+|---|---|
+| Ma collection | Tableau de bord, Mes séries, Mes cartes, Doublons, Favoris |
+| Suivre et échanger | Inventaire, Échanges, Historique |
+| Catalogue et outils | Catalogue des séries, Importer / sauvegarder, Fonctionnalités |
+
+La forme de la navigation dépend de l'appareil et du modèle d'affichage
+(section 17) : **barre latérale** sur ordinateur, **rail** (icône et nom
+court, tout à un geste) sur tablette, **onglets** en bas sur téléphone.
+
+Le **sélecteur de collection** (Pokémon, One Piece…, ou « Toutes mes
+collections ») est en tête de la navigation, sous toutes ses formes ; le compte
+et le lien vers l'administration sont en pied de barre latérale et dans la
+feuille « Plus ».
+
+Sur téléphone : **quatre onglets** (Accueil, Mes séries, Mes cartes, Catalogue)
+— deux de chaque côté du bouton d'ajout —, et tout le reste dans la feuille
+« Plus », groupée, chaque entrée avec son nom complet et ce qu'elle fait.
+
+### « Mes séries » et « Catalogue des séries » ne disent pas la même chose
+
+| Page | Sujet | Ce qu'on y voit |
+|---|---|---|
+| **Mes séries** | *votre avancement* | par défaut une **étagère de classeurs**, chacun à la couleur choisie, avec nom, code, progression et nombre de fois ; en **liste**, une ligne par série suivie : progression, exemplaires, manquantes, doublons, valeur ; l'aperçu montre l'état de possession (les manquantes sont ternes) |
+| **Catalogue des séries** | *les séries elles-mêmes* | toutes les séries existantes, avec un large ruban de **leurs** cartes en vraies couleurs, « Voir les N cartes » et « Classeur » ; ce que vous en possédez tient en une mention discrète |
+
+## 15. Conventions de code
+
+- Modules ES (`"type": "module"`), pas de TypeScript.
+- Commentaires en français, et **seulement quand ils expliquent un pourquoi**
+  qui ne se lit pas dans le code (une règle métier, un choix d'index, un piège).
+- Les filtres, tris et pages vivent dans l'URL (`useQueryState`) : un affichage
+  se partage et survit au rafraîchissement.
+- Les écritures passent par `useCollectionMutations()`, qui réinvalide les vues
+  dérivées (compteurs, stats, classeur).
+- Toute écriture sur les séries recalcule les compteurs
+  (`refreshSeriesStats`) ; `POST /api/stats/recompute` remet tout à plat.
+- Priorité au rendu **web**, mais chaque écran doit rester utilisable sur
+  téléphone (grilles qui s'adaptent, rubans défilants, en-têtes compacts).
+- **Fenêtre d'ajout** : la dernière carte saisie — nouvelle ou incrémentée —
+  remonte **en tête** du lot. Sur téléphone, `Modal phone="full"` lui donne
+  tout l'écran, le champ reste collé en haut et série / date se replient.
+  La remise à zéro ne se fait **qu'à l'ouverture** : la relancer quand la
+  série par défaut change effaçait la première carte saisie.
+
+## 17. Modèles d'affichage
+
+Tout ce qui se **voit** — couleurs, polices, rayons, ombres, mouvement — et la
+**disposition** selon l'appareil vit dans `client/src/templates/`, séparé des
+écrans. Son `README.md` explique comment éditer un modèle ou en dupliquer un.
+
+| Fichier | Rôle |
+|---|---|
+| `<modèle>/tokens.css` | **à quoi ça ressemble** : variables des thèmes clair et sombre, densités |
+| `<modèle>/config.js` | **comment c'est disposé**, par appareil : `nav`, `modal`, `binderMaxSpread`, `density`, et le style de `motion` |
+| `base.css` | **comment ça marche** : coquille, fenêtres, feuille de classeur, cibles tactiles — aucune couleur, durée ou rayon en dur |
+| `TemplateProvider.jsx` | détecte l'appareil, pose `data-template`, `data-device`, `data-nav`… sur `<html>`, expose `useTemplate()` et `usePresence()` |
+| `check-contrast.mjs` | `node client/src/templates/check-contrast.mjs <modèle>` — échoue si un couple passe sous son seuil |
+
+- Deux modèles : **Studio** (par défaut — ardoise, or réservé à l'action,
+  données en bleu) et **Atelier** (papier chaud, sarcelle, angles nets),
+  dupliqué de Studio pour prouver la procédure. Le choix se fait dans
+  **Apparence** (icône palette : barre latérale, rail, feuille « Plus ») et
+  reste dans `localStorage.template`.
+- **Appareils** : `phone` (< 640 px), `phoneLandscape` (couché, < 500 px de
+  haut), `tablet` (portrait < 1024 px), `tabletLandscape` (paysage < 1024 px,
+  ou tactile < 1280 px), `desktop`. Les seuils 640 / 1024 sont ceux de `sm:`
+  et `lg:` : le profil et les classes Tailwind basculent au même pixel.
+- Les écrans lisent la **disposition** par `useTemplate().profile` : `Layout`
+  (`nav`), `Modal` (`modal`, sauf `phone="full"` qui force le plein écran sur
+  téléphone), `Binder` (`binderMaxSpread`). Jamais de couleur en dur dans un
+  écran : `var(--surface-*)`, `var(--text-*)`, `var(--line*)`, `var(--accent)`,
+  `var(--tpl-selected-*)`, `var(--tpl-primary-*)`.
+- Contraste exigé, mesuré pour chaque modèle et chaque thème : texte ≥ 4,5:1,
+  bords de contrôle et indicateurs d'état ≥ 3:1, chaque pas de `--viz-*` ≥ 3:1.
+- Les fenêtres jouent une **animation de sortie** (`usePresence`) : pendant
+  ce temps, `Modal` affiche le contenu qu'elle avait ouverte.
+
+## 18. Comptes, catégories et administration
+
+Demandé par l'architecte le 17 décembre 2026. Tout est couvert par `npm test`.
+
+### Comptes et sessions
+
+- Un compte = un collectionneur. Mots de passe hachés par **scrypt** ; une
+  connexion manquée prend le même temps que le compte existe ou non.
+- Session : un jeton opaque, dont seule l'**empreinte** est stockée, à durée
+  glissante (`KIBOTOS_SESSION_DAYS`, 30 j). Sur le web, cookie
+  `kibotos_session` HttpOnly SameSite=Lax ; pour la future application mobile,
+  `Authorization: Bearer` (connexion avec `client: 'mobile'`).
+- Inscription libre par défaut ; `KIBOTOS_SIGNUP=closed` la réserve au super
+  administrateur. Le premier super administrateur se crée **uniquement** par
+  `npm run setup:admin`.
+- Changer de mot de passe ferme les autres sessions ; un compte désactivé est
+  déconnecté sur-le-champ.
+
+### Middlewares (`server/src/auth/middleware.js`, `security.js`)
+
+Dans l'ordre : en-têtes de sécurité (CSP `'self'`) → corps JSON (2 Mo, 400 Mo
+pour les imports) → `authenticate` (cookie ou jeton, sans rien exiger) →
+`csrfGuard` (une écriture par cookie doit venir du même site) → `scope`
+(`req.scope = { userId, categoryId }`, catégorie lue dans l'en-tête
+`X-Kibotos-Category`) → `requireAuth` → `requirePermission('…')` sur chaque
+route qui le demande. Limiteur sur la connexion et l'inscription.
+
+### Catégories
+
+Le niveau au-dessus des séries : Pokémon, One Piece, Dragon Ball, football…
+Chaque série appartient à une catégorie. Chaque collectionneur choisit les
+siennes (`users.categoryIds`), en ajoute à tout moment depuis « Mon compte »,
+et passe de l'une à l'autre par le sélecteur ; « Toutes mes collections » les
+réunit. Seul le super administrateur les crée et les publie ; les autres rôles
+d'administration en **proposent**, qu'un super administrateur valide.
+
+### Rôles
+
+| Rôle | Nom à l'écran | Ce qu'il ajoute |
+|---|---|---|
+| `user` | Collectionneur | sa collection, ses séries privées, ses classeurs |
+| `editor` | Contributeur | l'administration : préparer des séries (saisie ou JSON), proposer une catégorie, les envoyer en validation |
+| `admin` | Administrateur | valider les séries des contributeurs, modifier tout brouillon, lire tout le journal |
+| `superadmin` | Super administrateur | catégories, prix des cartes, publication directe, modification d'une série publiée, comptes |
+
+Chaque rôle a les droits de ceux d'en dessous ; les permissions sont écrites
+une fois, dans `server/src/auth/roles.js`.
+
+### Circuit de validation
+
+`draft` → envoi → `pending` → `published` ou `rejected` (commentaire exigé).
+
+- Un envoi est **assigné à une personne précise**, de rang strictement
+  supérieur (administrateur au moins ; super administrateur pour une
+  catégorie). Personne ne valide son propre envoi. On peut retirer un envoi,
+  ou le réassigner.
+- Qui modifie quoi : publiée → super administrateur ; en validation → super
+  administrateur ou validateur assigné ; brouillon ou refusée → son auteur ou
+  un administrateur.
+- **Chaque écriture est signée** `{ _id, username, displayName, role }` avec
+  sa date et son heure, et le journal (`auditLogs`) garde le détail
+  avant → après. Un contributeur n'y voit que ses propres actions.
+- Le **prix** d'une carte publiée ne change que par le super administrateur ;
+  la valeur retenue (+60 %, section 10) suit dans toutes les collections.
+
+### Séries privées et visibilité
+
+- Un collectionneur importe **sa propre série** (JSON, visuels en ZIP ou en
+  base64) : `ownerId` = lui, il est seul à la voir. Ses visuels vont dans
+  `storage/<compte>/<série>/` et sont servis par `/media/…` à lui seul.
+- Une série est visible si elle est publiée au catalogue, ou si elle est à
+  soi. Sinon : **404**, jamais 403 — on ne confirme pas qu'elle existe.
+
+### Classeurs
+
+`GET /api/binders/:seriesId/export` rend un fichier `kibotos-binder/1` :
+la série, les réglages du classeur, les cartes possédées et, pour une série
+privée, sa définition (visuels compris avec `?images=1`).
+`POST /api/binders/import` le recharge : `merge` complète jusqu'à la quantité
+du fichier — le recharger deux fois ne double rien —, `add` ajoute.
+
+### L'administration, une application à part
+
+`client/admin.html` → `src/admin/`, servie sur `/admin`. Même connexion, autre
+application : ses propres écrans, sa propre navigation. On y entre depuis
+« Mon compte » ou le bouclier en pied de barre latérale, on en sort par « Ma
+collection ». Elle n'est pas prévue pour l'application mobile.
+
+### API de l'application mobile
+
+Toute l'API des collectionneurs est aussi servie sous **`/api/v1`**, avec un
+jeton `Bearer` : l'application mobile (section 19) s'y branche. Les routes
+d'administration y répondent aussi, mais l'application mobile ne les appelle
+pas.
+
+### Limites connues
+
+- Cache et limiteur vivent **en mémoire, par processus** : une seule instance
+  (PM2 en `fork`, 1 instance). Plusieurs instances demanderaient Redis ou
+  équivalent.
+- MongoDB en standalone : **pas de transactions**. Une écriture en plusieurs
+  temps interrompue (import, publication) peut laisser un état partiel ;
+  `POST /api/stats/recompute` remet les compteurs du compte à plat.
+- Les visuels du catalogue (`public/images/`) sont publics, ceux d'un
+  brouillon compris : il faut deviner leur adresse, mais rien ne l'interdit.
+
+## 19. Application mobile
+
+Demandée par l'architecte le 17 décembre 2026. L'espace collectionneur, **sans
+administration**, dans les **sept thèmes** des maquettes, choisis et changés
+dans les **Réglages**. Elle s'ouvre dans un navigateur (`/mobile/`, servie par
+Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
+`mobile/README.md`.
+
+### Comment elle est faite
+
+- **Pas d'étape de build** : `mobile/app/www/` est servi tel quel, en scripts
+  classiques, comme les maquettes.
+- **Le noyau** `www/kb/kb.js` fait tout ce que les thèmes partagent : API,
+  session, chargement des données, écritures, Réglages, bouton retour
+  d'Android, couleur des barres du système. Ses écrans communs (entrée,
+  Réglages, messages) vivent dans un **Shadow DOM** (`#kb-systeme`) : aucun
+  style de thème ne les atteint, et ils n'en altèrent aucun.
+- **Les thèmes** (`www/themes/<id>/`) sont les maquettes de `mobile/designs/`,
+  copiées puis branchées : ils lisent `window.KIBOTOS`, que le noyau remplit,
+  et écrivent par `window.KB` (`ajouterLot`, `ajouterExemplaire`, `favori`).
+  L'écran répond tout de suite ; si le serveur refuse, un message le dit et la
+  page se recharge pour redire l'état réel.
+- Les menus délèguent au noyau par `data-kb="reglages|catalogue|serie:<id>|indispo:<nom>"`,
+  ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
+- Changer de **thème** recharge sur `themes/<id>/index.html` ; changer de
+  **série** aussi. Le thème est gardé dans `localStorage` (`kb.theme`).
+
+### Ce que le serveur lui fournit
+
+| Besoin | Réponse |
+|---|---|
+| Une série d'un seul tenant | `GET /api/v1/series/:id/deck` : la série, ses compteurs, toutes ses cartes (3 000 au plus) avec quantité, favoris, premières et dernières dates |
+| Session sans cookie | connexion avec `client: 'mobile'` → jeton `Bearer`, gardé sur le téléphone |
+| Requêtes depuis l'application native | CORS limité à `KIBOTOS_APP_ORIGINS` (`http://localhost`…), **jamais** avec cookie |
+| Visuels d'une série privée | liens signés HMAC (`media-links.js`), 24 h, par dossier `<compte>/<série>` : une balise `<img>` n'envoie pas de jeton |
+| Les pages | `/mobile/` → `mobile/app/www`, sans cache pour le HTML et le JS |
+
+Tout cela est couvert par `server/test/mobile.test.js`.
+
+### Pièges connus
+
+- **Android 17 (API 37) isole le réseau local** : sans la permission
+  `ACCESS_LOCAL_NETWORK`, le WebView ne joint aucun serveur de la maison,
+  même en HTTP autorisé (« Failed to fetch », alors que `nc` passe).
+  `MainActivity` la demande au démarrage.
+- `androidScheme: 'http'` : la page native a l'origine `http://localhost` et
+  peut joindre un serveur HTTP sans contenu mixte. Un serveur en ligne
+  passera en HTTPS.
+- `WebView.canGoBack()` ignore les changements d'ancre : le retour d'Android
+  tente `history.back()` et, faute d'historique, remonte à l'accueil.
+- Les barres du système suivent la couleur **peinte en haut de l'écran**
+  (dégradés compris), pas une couleur par thème : mer change de fond avec la
+  profondeur.
+- Icône et écran de démarrage : `node mobile/app/tools/icones.mjs`, tirés de
+  `www/kb/icone.svg`.
+
+### Limites voulues
+
+- Les écrans portent sur **la série affichée** ; le classeur est en 3 × 3.
+- Inventaire, échanges, historique et import restent dans la version complète.
+- Pas d'iOS (Xcode ne tourne pas sous Linux).
+- Chaque nouvel écran s'écrit **sept fois** (`OBJECTIF.md`, Q8).
+
+## 16. Historique des besoins exprimés
+
+Pour ne rien perdre entre deux sessions. La page **Fonctionnalités** de
+l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
+à jour en même temps que le code.
+
+1. Scraper PokéCardex (cartes 26642 → 26782) : visuels, numéros `01/103` →
+   `141/103`, valeurs en euros, JSON + images dans un dossier `103`.
+2. Application de gestion : affichage responsive soigné, import de séries par
+   JSON (images en ZIP **ou** base64), choix des séries collectionnées,
+   cartes manquantes signalées « non possédé », filtres doublons / manquantes /
+   acquises, tris (index, date, valeur), vue globale hors série, plusieurs
+   listes de favoris, étiquettes filtrables, exemplaires multiples.
+3. Fenêtre d'ajout qui ne se ferme pas, 10 cartes par lot maximum, liste
+   scrollable à droite sur ordinateur, adaptée sur mobile, avec révision,
+   correction, remplacement et incrémentation après validation.
+4. Pagination partout. Échelle visée : 5 000 séries complètes, 200 séries
+   suivies, 10 000 cartes hors séries suivies.
+5. Vocabulaire des compteurs (section 5), bouton « Vérifier une carte »,
+   pagination réglable, nombre d'exemplaires lisible, icône de possession.
+6. Export / import de la collection, sauvegardes automatiques, **format
+   d'import exigé** et refusé en bloc s'il n'est pas conforme.
+7. Visuel en **vraies couleurs** au clic sur le détail d'une carte.
+8. **Niveaux** : faire une série plusieurs fois, avec priorité automatique des
+   exemplaires ; « Mes séries » replié (nombre de fois) ou déplié (une entrée
+   par fois).
+9. **Module Doublons** filtrable par série et par nombre de duplication.
+10. **Vue classeur** : format des pochettes, une ou deux pages, couvertures,
+    navigation page à page, page exacte, page d'une carte précise.
+11. Séries affichées **avec leurs cartes**, pas seulement des chiffres.
+12. Cartes non déclarées ajoutables, séries personnelles nommables, noms de
+    niveaux — le nom officiel restant affiché et non modifiable.
+13. Les saisies antérieures doivent continuer à fonctionner à l'identique.
+14. **Espace inventaire** : vérifier, confirmer, revérifier la synchronisation
+    entre l'application et les vraies cartes — en classeur, supplémentaires,
+    par série, par favori, par étiquette, avec cartes perdues, contradictions
+    et soucis.
+15. **Module échange** : céder une carte contre une autre, la donner, la vendre
+    (10 centimes par défaut) ou la déclarer perdue, avec confirmation, champs
+    facultatifs (personne, lieu, commentaire) et date automatique.
+16. **Valeur majorée** : `pc = p + (6 × p) / 10` appliqué partout, y compris en
+    base, pour toute valorisation.
+17. **Tableaux de bord** riches : un global, un par série, un par collection,
+    avec total de cartes, cartes uniques, cartes dupliquées (au-delà du
+    premier exemplaire), la plus chère, la plus répétée, la plus rare, les
+    favorites, les manquantes.
+18. **Classeur** : flèches de page au milieu du classeur avec animation,
+    plein écran, et le choix **opaque / transparent** décrit en section 9.
+19. **Plein écran sans défilement**, réduit au seul classeur ; sur téléphone
+    une seule page, qu'on tourne facilement.
+20. **Navigation claire** : menu mobile groupé et lisible, et deux pages de
+    séries qui ne racontent plus la même chose (section 14).
+21. **Classeur sur petit écran** : une seule page, réglages derrière une
+    icône ; option « pages complètes » ; nombre de pages complètes,
+    incomplètes, vides ; aller facilement à une page.
+22. **Ajout sur téléphone** aussi clair que sur ordinateur, et la carte
+    ajoutée **en haut** de la liste.
+23. **Couleur du catalogue** choisie parmi des thèmes proposés, et « Mes
+    séries » affichée comme des classeurs à ces couleurs, avec leur nom.
+24. **Modèle de design** séparé, facile à éditer ou à dupliquer, qui pilote
+    l'affichage sur tous les appareils et orientations (menu, animations,
+    fenêtres) — section 17.
+25. **Kibôtos** : le projet prend ce nom (κιβωτός) ; cette application en
+    devient le prototype, le produit visera tous les collectionneurs de cartes
+    (`OBJECTIF.md`). Codex y travaille en partenaire honnête, qui contredit
+    avec des contre-exemples (« Comment nous travaillons », en tête de ce
+    document). Seuls les documents changent : l'application n'est pas touchée.
+26. **Sept maquettes mobiles** (`mobile/designs/`), une par thème —
+    électrique, plante, mer, sable, feu, craft, arcade —, totalement
+    différentes, qui touchent menu, classeur, filtres, icônes et couleurs, chaque
+    menu avec son geste propre. Elles ne sont pas branchées à l'application :
+    elles servent à choisir la direction de Kibôtos. Cahier des charges commun :
+    `mobile/designs/BRIEF.md`.
+27. **Kibôtos multi-utilisateur** (section 18) : authentification et
+    middlewares ; catégories au-dessus des séries, choisies par chacun ; trois
+    rôles d'administration, avec validation assignée à une personne précise ;
+    nom, date et heure sur chaque modification ; séries par JSON avec visuels
+    en base64 ; séries privées ; export et import de classeurs ;
+    administration en application à part (`/admin`) ; PM2 ; base pensée pour
+    beaucoup de comptes ; API prête pour une application mobile. Les données
+    du prototype appartiennent au compte `ameur`, collectionneur et super
+    administrateur.
+28. **Application mobile** (section 19) à partir des sept maquettes, générée
+    par Capacitor et lançable aussi dans un navigateur ; le thème se choisit
+    et se change dans les Réglages de l'espace collectionneur ; aucune
+    interface d'administration.

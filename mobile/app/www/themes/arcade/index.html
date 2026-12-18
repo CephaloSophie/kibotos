@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08070d">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Kibôtos, maquette mobile « Arcade » : la borne de collection.">
+  <title>Kibôtos · Arcade</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Icônes : symboles pixel 16 × 16, écrits en clair dans app.js (PIX) et posés ici au démarrage. -->
+  <svg id="sprite" width="0" height="0" aria-hidden="true" focusable="false" shape-rendering="crispEdges" style="position:absolute;overflow:hidden"></svg>
+
+  <div class="cabinet">
+    <!-- Le fronton : le mot-symbole éclairé par derrière. -->
+    <header class="marquee">
+      <a class="logo" id="logo" href="#/accueil" aria-label="Kibôtos — accueil"></a>
+      <p class="credit"><span class="cr-k">Crédit</span><b id="credit" aria-label="Exemplaires ajoutés pendant la session">00</b></p>
+    </header>
+
+    <!-- L'écran cathodique, dans son cadre. -->
+    <div class="bezel">
+      <main class="crt" id="crt">
+        <div class="screen" id="screen" tabindex="-1"></div>
+        <div class="layer" id="layer"></div>
+        <p class="toast" id="toast" role="status" aria-live="polite"></p>
+        <div class="glass" aria-hidden="true"></div>
+      </main>
+    </div>
+
+    <!-- Le panneau de commande : c'est le menu. -->
+    <nav class="panel" aria-label="Panneau de commande">
+      <div class="ctl ctl-dpad">
+        <div class="dpad" role="group" aria-label="Croix directionnelle">
+          <span class="dp-base" aria-hidden="true"></span>
+          <button type="button" class="dp up" data-dir="up" aria-label="Haut"></button>
+          <button type="button" class="dp left" data-dir="left" aria-label="Gauche"></button>
+          <button type="button" class="dp right" data-dir="right" aria-label="Droite"></button>
+          <button type="button" class="dp down" data-dir="down" aria-label="Bas"></button>
+        </div>
+        <p class="lbl" id="lblDpad">Écrans</p>
+      </div>
+
+      <div class="ctl ctl-coin">
+        <button type="button" class="coin" id="coin" aria-label="Insert coin — ajouter des cartes">
+          <span class="coin-door" aria-hidden="true">
+            <span class="screw s1"></span><span class="screw s2"></span><span class="screw s3"></span><span class="screw s4"></span>
+            <span class="coin-slot"><span class="coin-disc"></span></span>
+            <span class="coin-txt">Insert<br>coin</span>
+          </span>
+        </button>
+        <p class="lbl">Ajouter</p>
+      </div>
+
+      <div class="ctl ctl-b">
+        <button type="button" class="btn-ab btn-b" id="btnB" aria-label="B — retour"><span aria-hidden="true">B</span></button>
+        <p class="lbl" id="lblB">Retour</p>
+      </div>
+      <div class="ctl ctl-a">
+        <button type="button" class="btn-ab btn-a" id="btnA" aria-label="A — ouvrir le menu Select stage" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">A</span></button>
+        <p class="lbl" id="lblA">Menu</p>
+      </div>
+    </nav>
+  </div>
+
+  <script src="../../kb/kb.js" data-theme="arcade"></script>
+
+</body>
+</html>

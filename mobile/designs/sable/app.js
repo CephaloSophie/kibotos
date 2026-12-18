@@ -1,0 +1,1106 @@
+/* Kibôtos · Sable — maquette mobile. Script classique (pas de module) : s'ouvre aussi en file://.
+   Tout reste en mémoire : rien n'est enregistré. */
+(function () {
+  'use strict';
+
+  var K = window.KIBOTOS;
+  if (!K) { document.getElementById('scene').textContent = 'Données introuvables.'; return; }
+
+  // ————— Outils —————
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var eur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+  var ent = new Intl.NumberFormat('fr-FR');
+  var reduit = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var ROMAINS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ic(id, cls) { return '<svg class="ic ' + (cls || '') + '" aria-hidden="true" focusable="false"><use href="#i-' + id + '"/></svg>'; }
+  function src(c) { return K.imageBase + c.image; }
+  function n3(c) { return String(c.index).padStart(3, '0'); }
+  function norm(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function dateCourte(iso) { if (!iso) return '—'; var p = iso.split('-').map(Number); return p[2] + ' ' + MOIS[p[1] - 1] + ' ' + p[0]; }
+  function aujourdhui() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function pluriel(n, un, plusieurs) { return ent.format(n) + ' ' + (n > 1 ? plusieurs : un); }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  var cartes = K.cards;
+  var parIndex = new Map(cartes.map(function (c) { return [c.index, c]; }));
+  var SERIE = K.series[0];
+  var PAR_PAGE = SERIE.binder.rows * SERIE.binder.cols;
+  var NB_PAGES = Math.ceil(cartes.length / PAR_PAGE);
+
+  // ————— Les chiffres, toujours recalculés depuis les cartes —————
+  function bilan() {
+    var b = { catalogue: cartes.length, distinct: 0, qty: 0, singles: 0, dupCards: 0, dupCopies: 0, valeur: 0 };
+    cartes.forEach(function (c) {
+      if (c.qty > 0) {
+        b.distinct++; b.qty += c.qty; b.valeur += c.qty * c.price;
+        if (c.qty === 1) b.singles++; else { b.dupCards++; b.dupCopies += c.qty; }
+      }
+    });
+    b.extra = b.qty - b.distinct;
+    b.missing = b.catalogue - b.distinct;
+    b.pct = b.distinct / b.catalogue * 100;
+    b.valeur = Math.round(b.valeur * 100) / 100;
+    return b;
+  }
+  function cartesDePage(p) { return cartes.slice((p - 1) * PAR_PAGE, p * PAR_PAGE); }
+  function statutPage(p) {
+    var cs = cartesDePage(p), owned = cs.filter(function (c) { return c.qty > 0; }).length;
+    return { page: p, owned: owned, slots: cs.length, statut: owned === cs.length ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
+  }
+  function compteFavori(id) { return cartes.filter(function (c) { return c.favorites.indexOf(id) >= 0; }).length; }
+
+  // ————— État —————
+  var etat = {
+    vue: null, page: 1, derniereP: 1, marquer: true, revers: false,
+    f: { voir: 'toutes', tri: 'numero', sens: 1, liste: '', q: '' },
+    lot: [], lotValide: null, retour: '#/accueil'
+  };
+
+  // ————— Les douze heures du cadran : douze destinations —————
+  var HEURES = [
+    { id: 'accueil', court: 'Accueil', nom: 'Accueil', desc: 'Le tableau de bord : la course du soleil sur la collection.', ic: 'foyer', href: '#/accueil' },
+    { id: 'series', court: 'Séries', nom: 'Mes séries', desc: 'Le mur des stèles : un classeur par série.', ic: 'steles', href: '#/series' },
+    { id: 'classeur', court: 'Classeur', nom: 'Classeur', desc: 'Règne Delta, gravée page à page dans le grès.', ic: 'tablette', href: null },
+    { id: 'cartes', court: 'Cartes', nom: 'Mes cartes', desc: 'La grille, la recherche et les strates de filtres.', ic: 'cartes', href: '#/cartes' },
+    { id: 'doublons', court: 'Doublons', nom: 'Doublons', desc: 'Les cartes détenues plus d’une fois.', ic: 'jumeaux', href: '#/cartes?voir=double' },
+    { id: 'favoris', court: 'Favoris', nom: 'Favoris', desc: 'Vos listes : Coup de cœur, À échanger, Pièces maîtresses.', ic: 'coeur', href: '#/cartes?liste=' + K.favorites[0].id },
+    { id: 'inventaire', court: 'Inventaire', nom: 'Inventaire', desc: 'Confronter l’application aux vraies cartes.', ic: 'tailles' },
+    { id: 'echanges', court: 'Échanges', nom: 'Échanges', desc: 'Céder, donner, vendre, déclarer perdue.', ic: 'echanges' },
+    { id: 'historique', court: 'Historique', nom: 'Historique', desc: 'Les lots et les mouvements, dans le temps.', ic: 'sablier' },
+    { id: 'catalogue', court: 'Catalogue', nom: 'Catalogue des séries', desc: 'Toutes les séries qui existent.', ic: 'carriere' },
+    { id: 'importer', court: 'Importer', nom: 'Importer / sauvegarder', desc: 'Faire entrer une série, garder une copie.', ic: 'jarre' },
+    { id: 'fonctions', court: 'Fonctions', nom: 'Fonctionnalités', desc: 'Tout ce que Kibôtos sait faire.', ic: 'rose' }
+  ];
+
+  // ————— Pigments : les couleurs de classeur, broyées comme des terres du désert —————
+  var PIGMENTS = {
+    classique: { from: '#6B4E2E', to: '#2F2213', ink: '#F8EEDC', accent: '#F2CF8C' },
+    ecarlate: { from: '#B23B28', to: '#661812', ink: '#FFF4EC', accent: '#FFE6B8' },
+    ocean: { from: '#2C55A4', to: '#16285E', ink: '#F7F5FF', accent: '#BCD5FF' },
+    foret: { from: '#2B7254', to: '#123A2A', ink: '#F1FBF4', accent: '#CDF5D8' },
+    soleil: { from: '#EDC05A', to: '#CC8F30', ink: '#241400', accent: '#4A2800' },
+    amethyste: { from: '#73428F', to: '#34184C', ink: '#FCF4FF', accent: '#EBD2FF' },
+    corail: { from: '#AC4D34', to: '#7C2B20', ink: '#FFF6EF', accent: '#FFF0DA' },
+    glace: { from: '#D5ECE8', to: '#93C3C4', ink: '#0B2D33', accent: '#0D4650' },
+    nuit: { from: '#2B3366', to: '#0E1230', ink: '#EFF1FF', accent: '#BAC4FF' },
+    rose: { from: '#B4445F', to: '#771A40', ink: '#FFF2F6', accent: '#FFEDF4' },
+    ardoise: { from: '#5F6771', to: '#2C3137', ink: '#F6F8FA', accent: '#EEF2F6' },
+    cuivre: { from: '#9A5630', to: '#5A2C14', ink: '#FFF5EB', accent: '#FFF0DC' }
+  };
+
+  // ————— Le sceau solaire (argile frappée), construit une fois —————
+  (function sceau() {
+    var pts = [];
+    for (var i = 0; i < 40; i++) {
+      var a = i / 40 * Math.PI * 2, r = 44 + Math.sin(i * 2.7) * 1.6 + Math.cos(i * 1.3) * 1.1;
+      pts.push((Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1));
+    }
+    var rayons = '';
+    for (var j = 0; j < 12; j++) {
+      var b = j / 12 * Math.PI * 2;
+      rayons += 'M' + (Math.cos(b) * 13).toFixed(1) + ' ' + (Math.sin(b) * 13).toFixed(1) + 'L' + (Math.cos(b) * 19.5).toFixed(1) + ' ' + (Math.sin(b) * 19.5).toFixed(1);
+    }
+    var svg = '<symbol id="sceau" viewBox="-50 -50 100 100">' +
+      '<defs><radialGradient id="argile" cx="-12" cy="-14" r="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#C05A2C"/><stop offset=".7" stop-color="#A2401B"/><stop offset="1" stop-color="#86300F"/></radialGradient>' +
+      '<path id="sceau-arc" d="M0 -30a30 30 0 1 1 0 60a30 30 0 1 1 0-60"/></defs>' +
+      '<path d="M' + pts.join('L') + 'Z" fill="url(#argile)"/>' +
+      '<circle r="38.5" fill="none" stroke="#FBE6C8" stroke-width="1.6" stroke-dasharray="1.2 2.6" stroke-linecap="round"/>' +
+      '<text style="font-family:Syne,sans-serif;font-weight:800;font-size:8.4px;letter-spacing:1.4px" fill="#FBE6C8"><textPath href="#sceau-arc" textLength="186" lengthAdjust="spacing">COMPLÈTE · PLEIN SOLEIL ·</textPath></text>' +
+      '<circle r="8.5" fill="#FBE6C8"/><path d="' + rayons + '" stroke="#FBE6C8" stroke-width="2.4" stroke-linecap="round"/>' +
+      '</symbol>';
+    var sp = document.querySelector('svg.sprite');
+    sp.insertAdjacentHTML('beforeend', svg);
+  })();
+  function sceauHTML(cls) { return '<svg class="' + (cls || 'sceau') + '" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#sceau"/></svg>'; }
+
+  // ————— Adresses —————
+  function lireAdresse() {
+    var h = location.hash.replace(/^#/, '');
+    try { h = decodeURIComponent(h); } catch (e) { /* adresse mal formée : on garde telle quelle */ }
+    var i = h.indexOf('?');
+    var chemin = i >= 0 ? h.slice(0, i) : h, qs = i >= 0 ? h.slice(i + 1) : '';
+    return { parts: chemin.split('/').filter(Boolean), q: new URLSearchParams(qs) };
+  }
+  function remplacer(hash) { history.replaceState(null, '', hash); }
+  function poserQuery(cle, val) {
+    var a = lireAdresse();
+    if (val) a.q.set(cle, '1'); else a.q.delete(cle);
+    var s = a.q.toString();
+    remplacer('#/' + a.parts.join('/') + (s ? '?' + s : ''));
+  }
+  function heureDeVue(v, q) {
+    if (v === 'accueil') return 0;
+    if (v === 'series') return 1;
+    if (v === 'classeur') return 2;
+    if (v === 'cartes' || v === 'carte') {
+      if (q && q.get('voir') === 'double') return 4;
+      if (q && q.get('liste')) return 5;
+      return 3;
+    }
+    return 0;
+  }
+
+  var scene = $('#scene'), couche = $('#couche');
+
+  function route() {
+    var a = lireAdresse(), v = a.parts[0], q = a.q, r = null;
+    if (v === 'accueil') r = { vue: 'accueil' };
+    else if (v === 'series') r = { vue: 'series' };
+    else if (v === 'classeur') {
+      var n = parseInt(a.parts[1] || '1', 10);
+      if (!(n >= 1 && n <= NB_PAGES)) n = 1;
+      r = { vue: 'classeur', page: n };
+    } else if (v === 'cartes') r = { vue: 'cartes' };
+    else if (v === 'carte') { var k = parseInt(a.parts[1], 10); if (parIndex.has(k)) r = { vue: 'carte', index: k }; }
+    else if (v === 'ajout') r = { vue: 'ajout' };
+    if (!r) { remplacer('#/accueil'); r = { vue: 'accueil' }; q = new URLSearchParams(); }
+
+    // Même classeur, autre page : le vent tourne la page au lieu de tout redessiner.
+    if (r.vue === 'classeur' && etat.vue === 'classeur' && $('#niches')) {
+      if (r.page !== etat.page) tourner(r.page, { sansAdresse: true });
+      if (q.get('reglages') === '1' && !etat.revers) retourner(true);
+      if (q.get('menu') === '1') ouvrirCadran(); else if (cad.ouvert) fermerCadran(true);
+      return;
+    }
+    if (etat.vue && etat.vue !== 'ajout' && r.vue === 'ajout') etat.retour = '#/' + lireAdresseAvant;
+    etat.vue = r.vue;
+    document.documentElement.setAttribute('data-vue', r.vue);
+    document.documentElement.classList.remove('strates-ouvertes', 'fige');
+    couche.innerHTML = '';
+    if (r.vue === 'accueil') vueAccueil();
+    else if (r.vue === 'series') vueSeries();
+    else if (r.vue === 'classeur') vueClasseur(r.page, q.get('reglages') === '1');
+    else if (r.vue === 'cartes') vueCartes(q);
+    else if (r.vue === 'carte') vueCarte(r.index);
+    else if (r.vue === 'ajout') vueAjout();
+    window.scrollTo(0, 0);
+    allerHeureCadran(heureDeVue(r.vue, q));
+    if (q.get('menu') === '1') ouvrirCadran(true); else if (cad.ouvert) fermerCadran(true);
+    document.title = titreDe(r) + ' · Kibôtos';
+  }
+  var lireAdresseAvant = 'accueil';
+  window.addEventListener('hashchange', function (e) {
+    var avant = (e.oldURL || '').split('#/')[1];
+    if (avant && avant.indexOf('ajout') !== 0) lireAdresseAvant = avant.split('?')[0];
+    route();
+  });
+  function titreDe(r) {
+    return { accueil: 'Accueil', series: 'Mes séries', classeur: 'Classeur, page ' + r.page, cartes: 'Mes cartes', carte: 'Carte ' + r.index, ajout: 'Ajouter des cartes' }[r.vue];
+  }
+  function tete(heure, titre, sous) {
+    return '<p class="heure-k"><span class="num">' + ROMAINS[heure] + '</span>' + esc(HEURES[heure].nom) + '</p>' +
+      '<h1 class="titre">' + titre + '</h1>' + (sous ? '<p class="sous">' + sous + '</p>' : '');
+  }
+
+  // ————— I · Accueil —————
+  function vueAccueil() {
+    var b = bilan();
+    var poss = cartes.filter(function (c) { return c.qty > 0; });
+    var chere = poss.slice().sort(function (a, c) { return c.price - a.price || a.index - c.index; })[0];
+    var repetee = poss.slice().sort(function (a, c) { return c.qty - a.qty || c.price - a.price || a.index - c.index; })[0];
+    var derniere = poss.slice().sort(function (a, c) { return (c.lastAt || '').localeCompare(a.lastAt || '') || c.index - a.index; })[0];
+    var d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    var hist = {}, max = 0;
+    poss.forEach(function (c) { hist[c.qty] = (hist[c.qty] || 0) + 1; });
+    var qmax = Math.max.apply(null, Object.keys(hist).map(Number));
+    var cols = [];
+    for (var q = 1; q <= qmax; q++) { cols.push(hist[q] || 0); max = Math.max(max, hist[q] || 0); }
+
+    var h = '<section class="vue vue-accueil">' +
+      '<header><div class="marque-ligne"><p class="marque" aria-label="Kibôtos">Kib<span class="marque-o" aria-hidden="true">o</span>tos</p>' +
+      '<p class="marque-date">' + esc(d) + '</p></div>' +
+      '<svg class="inscription" viewBox="0 0 112 14" role="img" aria-label="ΚΙΒΩΤΟΣ"><use href="#inscription"/></svg></header>' +
+      '<h1 class="vh">Accueil</h1>' +
+      course(b) +
+      '<dl class="compteurs" aria-label="Les compteurs">' +
+      cpt(ent.format(b.qty), 'exemplaires', 'doublons compris') +
+      cpt(eur.format(b.valeur), 'valeur', 'valeur retenue', true) +
+      cpt(ent.format(b.dupCards), 'cartes en double', 'détenues plus d’une fois') +
+      cpt(ent.format(b.extra), 'exemplaires en trop', 'au-delà du premier') +
+      cpt(ent.format(b.missing), 'manquantes', 'pour finir la série') +
+      cpt(ent.format(b.singles), 'en un seul exemplaire', 'sans doublon') +
+      '</dl>' +
+      '<div class="bloc-titre"><h2>Trois pièces</h2><p>sous le soleil</p></div>' +
+      '<div class="pieces">' +
+      piece(chere, 'La plus chère', eur.format(chere.price)) +
+      piece(repetee, 'La plus répétée', '×' + repetee.qty) +
+      piece(derniere, 'La dernière arrivée', dateCourte(derniere.lastAt)) +
+      '</div>' +
+      '<div class="bloc-titre"><h2>Combien de fois</h2><p>cartes par nombre<br>d’exemplaires</p></div>' +
+      '<div class="rep" role="img" aria-label="Répartition par nombre d’exemplaires : ' + cols.map(function (v, i) { return v + ' cartes détenues ' + (i + 1) + ' fois'; }).join(', ') + '">' +
+      cols.map(function (v) { return '<div class="rep-col"><span class="rep-val">' + v + '</span><span class="rep-barre" style="height:' + Math.max(3, v / max * 138).toFixed(1) + 'px"></span></div>'; }).join('') +
+      '</div><div class="rep-x" aria-hidden="true">' + cols.map(function (v, i) { return '<span>×' + (i + 1) + '</span>'; }).join('') + '</div>' +
+      '<p class="rep-note">' + pluriel(b.singles, 'carte', 'cartes') + ' en un seul exemplaire, ' + pluriel(b.dupCards, 'carte', 'cartes') + ' en double ou plus.</p>' +
+      '<aside class="mode-emploi">' + ic('gnomon') + '<p><b>Le cadran, en bas.</b> Tournez-le du pouce : l’heure qui passe sous l’ombre du style est l’écran où vous allez. Douze heures, douze destinations. Le soleil, au moyeu, ajoute des cartes.</p></aside>' +
+      '</section>';
+    scene.innerHTML = h;
+  }
+  function cpt(v, mot, glose, fort) {
+    return '<div class="cpt' + (fort ? ' cpt-fort' : '') + '"><dt>' + mot + '</dt><dd>' + v + '</dd><span class="glose">' + glose + '</span></div>';
+  }
+  function piece(c, k, val) {
+    return '<a class="piece" href="#/carte/' + c.index + '"><span class="piece-img"><img src="' + src(c) + '" alt="" width="63" height="88"></span>' +
+      '<span class="piece-k">' + k + '</span><span class="piece-nom">' + esc(c.name) + '</span><span class="piece-val">' + val + '</span></a>';
+  }
+  function course(b) {
+    var t = b.distinct / b.catalogue, cx = 170, cy = 186, r = 150;
+    function pt(u, rr) { var a = Math.PI * (1 - u); return [cx + (rr || r) * Math.cos(a), cy - (rr || r) * Math.sin(a)]; }
+    var s = pt(t), fait = '', ticks = '';
+    for (var i = 0; i <= 10; i++) {
+      var p1 = pt(i / 10, r + 6), p2 = pt(i / 10, r + (i % 5 === 0 ? 16 : 11));
+      ticks += '<path d="M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + 'L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1) + '"/>';
+    }
+    fait = 'M' + (cx - r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 0 1 ' + s[0].toFixed(1) + ' ' + s[1].toFixed(1);
+    var reste = 'M' + s[0].toFixed(1) + ' ' + s[1].toFixed(1) + 'A' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy;
+    return '<section class="course" aria-label="Progression : ' + Math.round(b.pct) + ' %, ' + b.distinct + ' cartes différentes sur ' + b.catalogue + '">' +
+      '<p class="course-k">Règne Delta · la course du soleil</p>' +
+      '<svg viewBox="0 0 340 214" aria-hidden="true" focusable="false">' +
+      '<g fill="none" stroke="#D3BD99" stroke-width="1.2" stroke-linecap="round">' +
+      '<path d="M8 197c40-7 70 4 110-1s70-10 108-3 80 6 108 1"/><path d="M30 207c36-5 64 3 100-1s76-8 110-2 60 4 80 1"/></g>' +
+      '<g stroke="#A88B66" stroke-width="1.4" stroke-linecap="round">' + ticks + '</g>' +
+      '<path d="' + reste + '" fill="none" stroke="#8C6E52" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 8"/>' +
+      '<path d="' + fait + '" fill="none" stroke="#C98B2E" stroke-width="3" stroke-linecap="round"/>' +
+      '<line x1="4" y1="' + cy + '" x2="336" y2="' + cy + '" stroke="#2A1C12" stroke-width="1.5"/>' +
+      '<text x="' + (cx - r) + '" y="' + (cy + 17) + '" text-anchor="middle" font-family="Syne, sans-serif" font-size="11.5" font-weight="700" fill="#5E4838" style="font-variant-numeric:lining-nums">0</text>' +
+      '<text x="' + (cx + r) + '" y="' + (cy + 17) + '" text-anchor="middle" font-family="Syne, sans-serif" font-size="11.5" font-weight="700" fill="#5E4838" style="font-variant-numeric:lining-nums">' + b.catalogue + '</text>' +
+      '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-family="Instrument Serif, serif" font-size="104" fill="#2A1C12">' + Math.round(b.pct) + '<tspan font-size="44" fill="#5E4838" dx="4">%</tspan></text>' +
+      '<g transform="translate(' + s[0].toFixed(1) + ' ' + s[1].toFixed(1) + ')">' +
+      '<circle r="30" fill="#E9A64A" fill-opacity=".14"/><circle r="21" fill="#E9A64A" fill-opacity=".22"/>' +
+      '<circle r="13" fill="#A8441D"/><circle r="8.5" fill="none" stroke="#F7D2B0" stroke-width="1"/></g>' +
+      '</svg>' +
+      '</section>' +
+      '<p class="course-sous"><b>' + b.distinct + ' / ' + b.catalogue + '</b><span>cartes différentes</span></p>';
+  }
+
+  // ————— II · Mes séries —————
+  function vueSeries() {
+    var h = '<section class="vue vue-series">' + tete(1, 'Mes séries', 'Un mur de stèles, une par classeur, chacune teinte de son pigment.') +
+      '<div class="etagere">';
+    K.series.forEach(function (s, i) {
+      var p = PIGMENTS[s.theme] || PIGMENTS.classique;
+      var pct = Math.round(s.owned / s.total * 100);
+      var owned = s.id === SERIE.id ? bilan().distinct : s.owned;
+      if (s.id === SERIE.id) pct = Math.round(owned / s.total * 100);
+      h += '<a class="stele" href="#/classeur/' + (s.id === SERIE.id ? etat.derniereP : 1) + '" style="--p-from:' + p.from + ';--p-to:' + p.to + ';--p-ink:' + p.ink + ';--p-accent:' + p.accent + '" aria-label="' +
+        esc(s.name) + (s.alias ? ', « ' + esc(s.alias) + ' »' : '') + ', ' + s.code + ', ' + pct + ' %' + (s.runs > 1 ? ', faite ' + s.runs + ' fois' : '') + '">' +
+        (owned >= s.total ? sceauHTML('stele-sceau') : '') +
+        '<span class="stele-code">' + esc(s.code) + '</span>' +
+        '<span class="stele-nom">' + esc(s.name) + '</span>' +
+        (s.alias ? '<span class="stele-alias">« ' + esc(s.alias) + ' »</span>' : '') +
+        '<span class="stele-bas"><span class="stele-chiffres"><span class="stele-pct">' + pct + '<small> %</small></span>' + (s.runs > 1 ? '<span class="stele-runs">×' + s.runs + '</span>' : '') + '</span>' +
+        '<span class="stele-jauge"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="stele-compte">' + owned + ' / ' + s.total + ' cartes</span></span></a>';
+      if (i % 2 === 1 || i === K.series.length - 1) h += '<div class="corniche" aria-hidden="true"></div>';
+    });
+    h += '</div></section>';
+    scene.innerHTML = h;
+  }
+
+  // ————— III · Classeur —————
+  function vueClasseur(page, reglages) {
+    etat.page = page; etat.derniereP = page; etat.revers = false;
+    var h = '<section class="vue vue-classeur">' +
+      '<header class="tete-classeur"><div>' +
+      '<p class="heure-k"><span class="num">III</span>Classeur</p>' +
+      '<h1 class="titre">' + esc(SERIE.name) + '</h1><ol class="folio-points" id="points" aria-hidden="true"></ol></div>' +
+      '<button class="rond" type="button" data-action="revers" aria-expanded="false" aria-label="Réglages : retourner la tablette">' + ic('revers') + '</button></header>' +
+      '<div class="scene-tablette"><div class="tablette" id="tablette">' +
+      '<div class="face face-avant" id="avant"><div class="linteau"><p class="folio-txt" id="folio" aria-live="polite"></p><span id="plage"></span><span class="sceau-place" id="sceau-place"></span></div>' +
+      '<div class="niches" id="niches">' + htmlNiches(page) + '</div></div>' +
+      '<div class="face face-revers" id="revers-face" aria-hidden="true"></div>' +
+      '</div></div>' +
+      '<div class="socle" id="socle" aria-live="polite"></div>' +
+      '<p class="vh">Balayez la tablette pour tourner la page ; les flèches du clavier aussi.</p></section>';
+    scene.innerHTML = h;
+    couche.innerHTML =
+      '<button class="tourne tourne-prec" type="button" data-action="prec" id="btn-prec"></button>' +
+      '<button class="tourne tourne-suiv" type="button" data-action="suiv" id="btn-suiv"></button>';
+    majFolio();
+    majSceau(false);
+    brancherBalayage($('#tablette'));
+    if (reglages) retourner(true, true);
+  }
+  function htmlNiches(p) {
+    var cs = cartesDePage(p), h = '';
+    for (var i = 0; i < PAR_PAGE; i++) {
+      var c = cs[i];
+      if (!c) { h += '<span class="niche niche-muree" aria-hidden="true"><span class="creux"></span></span>'; continue; }
+      if (c.qty > 0) {
+        h += '<a class="niche" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + '">' +
+          '<img src="' + src(c) + '" alt="" width="63" height="88" draggable="false">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + '</a>';
+      } else {
+        h += '<a class="niche niche-vide" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', manquante">' +
+          '<span class="creux"><span class="grave">' + n3(c) + '</span><span class="creux-nom">' + esc(c.name) + '</span></span></a>';
+      }
+    }
+    return h;
+  }
+  function majFolio() {
+    var p = etat.page, f = $('#folio');
+    if (!f) return;
+    f.innerHTML = 'Page <b>' + p + '</b> sur ' + NB_PAGES;
+    var cs = cartesDePage(p);
+    $('#plage').textContent = 'cartes ' + cs[0].index + ' à ' + cs[cs.length - 1].index;
+    $('#points').innerHTML = Array.from({ length: NB_PAGES }, function (_, i) {
+      var s = statutPage(i + 1).statut;
+      return '<li class="' + (s === 'complete' ? 'c' : s === 'partielle' ? 'p' : '') + (i + 1 === p ? ' ici' : '') + '"></li>';
+    }).join('');
+    var bp = $('#btn-prec'), bs = $('#btn-suiv');
+    bp.disabled = p <= 1; bs.disabled = p >= NB_PAGES;
+    bp.innerHTML = ic('prec') + '<span><b>' + (p > 1 ? p - 1 : '·') + '</b><small>' + (p > 1 ? 'préc.' : 'début') + '</small></span>';
+    bs.innerHTML = '<span><b>' + (p < NB_PAGES ? p + 1 : '·') + '</b><small>' + (p < NB_PAGES ? 'suiv.' : 'fin') + '</small></span>' + ic('suiv');
+    majSocle();
+    bp.setAttribute('aria-label', 'Page précédente' + (p > 1 ? ' : ' + (p - 1) : ''));
+    bs.setAttribute('aria-label', 'Page suivante' + (p < NB_PAGES ? ' : ' + (p + 1) : ''));
+  }
+  function majSocle() {
+    var el = $('#socle'), s = statutPage(etat.page);
+    if (!el) return;
+    var manque = cartesDePage(etat.page).filter(function (c) { return !c.qty; });
+    el.innerHTML = '<p class="socle-compte"><b>' + s.owned + '<i>/</i>' + s.slots + '</b><span>' + (s.statut === 'complete' ? 'pochettes garnies<br><em>page complète</em>' : 'pochettes garnies<br><em>' + pluriel(manque.length, 'manquante', 'manquantes') + '</em>') + '</span></p>' +
+      (manque.length ? '<div class="socle-manques">' + manque.slice(0, 6).map(function (c) {
+        return '<a class="grain-manque" href="#/carte/' + c.index + '" aria-label="Manquante : ' + n3(c) + ', ' + esc(c.name) + '">' + n3(c) + '</a>';
+      }).join('') + (manque.length > 6 ? '<span class="grain-plus">+' + (manque.length - 6) + '</span>' : '') + '</div>'
+        : '<p class="socle-plein">' + (etat.marquer ? 'le sceau est frappé' : 'tout est garni') + '</p>');
+  }
+  function majSceau(anime) {
+    var t = $('#tablette'), place = $('#sceau-place');
+    if (!t || !place) return;
+    var complete = statutPage(etat.page).statut === 'complete';
+    var on = etat.marquer && complete;
+    t.classList.toggle('complete', on);
+    if (!on) { place.innerHTML = ''; return; }
+    place.innerHTML = '<span class="vh">Page complète</span>' + sceauHTML('sceau' + (anime && !reduit.matches ? ' frappe' : ''));
+    if (anime && !reduit.matches) {
+      setTimeout(function () {
+        var r = place.getBoundingClientRect();
+        poussiere(r.left + r.width / 2, r.top + r.height / 2, 46);
+      }, 260);
+    }
+  }
+
+  var tour = null;
+  function tourner(n, opts) {
+    opts = opts || {};
+    n = clamp(n, 1, NB_PAGES);
+    var ancien = etat.page;
+    if (n === ancien || !$('#niches')) return;
+    var dir = n > ancien ? 1 : -1;
+    if (etat.revers) retourner(false);
+    etat.page = n; etat.derniereP = n;
+    if (!opts.sansAdresse) remplacer('#/classeur/' + n);
+    document.title = 'Classeur, page ' + n + ' · Kibôtos';
+    var niches = $('#niches');
+    if (tour) { tour.fin(); }
+    majFolio();
+    if (reduit.matches) { niches.innerHTML = htmlNiches(n); majSceau(false); apres(); return; }
+    var vieux = niches.cloneNode(true);
+    vieux.removeAttribute('id'); vieux.classList.add('niches-vent'); vieux.setAttribute('aria-hidden', 'true');
+    $$('a', vieux).forEach(function (a) { a.removeAttribute('href'); a.setAttribute('tabindex', '-1'); });
+    vieux.style.left = niches.offsetLeft + 'px'; vieux.style.top = niches.offsetTop + 'px'; vieux.style.width = niches.offsetWidth + 'px';
+    niches.parentNode.appendChild(vieux);
+    niches.innerHTML = htmlNiches(n);
+    $('#sceau-place').innerHTML = ''; $('#tablette').classList.remove('complete');
+    souffle(niches.getBoundingClientRect(), dir);
+    var dA = $('#vent-a feDisplacementMap'), dB = $('#vent-b feDisplacementMap');
+    vieux.style.filter = 'url(#vent-a)'; niches.style.filter = 'url(#vent-b)';
+    var t0 = performance.now(), DUREE = 760, fini = false;
+    function masque(el, front, vers, garder) {
+      // front : 0 → 1, l'érosion avance depuis le côté d'où vient le vent.
+      var a = (front * 140 - 30).toFixed(1), b2 = (front * 140 + 10).toFixed(1);
+      var g = garder
+        ? 'linear-gradient(' + vers + ', #000 ' + a + '%, transparent ' + b2 + '%)'
+        : 'linear-gradient(' + vers + ', transparent ' + a + '%, #000 ' + b2 + '%)';
+      el.style.webkitMaskImage = g; el.style.maskImage = g;
+    }
+    var vers = dir > 0 ? 'to left' : 'to right';
+    function pas(now) {
+      if (fini) return;
+      var t = clamp((now - t0) / DUREE, 0, 1);
+      var po = clamp(t / .62, 0, 1), pi = clamp((t - .3) / .7, 0, 1);
+      var eo = easeInOut(po), ei = easeOut(pi);
+      dA.setAttribute('scale', (eo * 70).toFixed(1));
+      vieux.style.transform = 'translateX(' + (-dir * 70 * eo * eo).toFixed(1) + 'px)';
+      vieux.style.opacity = (1 - eo).toFixed(3);
+      masque(vieux, eo, vers, false);
+      dB.setAttribute('scale', ((1 - ei) * 60).toFixed(1));
+      niches.style.transform = 'translateX(' + (dir * 46 * (1 - ei)).toFixed(1) + 'px)';
+      niches.style.opacity = ei.toFixed(3);
+      masque(niches, ei, vers, true);
+      if (t < 1) requestAnimationFrame(pas); else tour.fin();
+    }
+    tour = {
+      fin: function () {
+        if (fini) return; fini = true;
+        vieux.remove();
+        ['filter', 'transform', 'opacity', 'maskImage', 'webkitMaskImage'].forEach(function (k) { niches.style[k] = ''; });
+        dA.setAttribute('scale', '0'); dB.setAttribute('scale', '0');
+        tour = null; majSceau(true); apres();
+      }
+    };
+    requestAnimationFrame(pas);
+    function apres() {
+      if (opts.reperer) {
+        var el = $('#niches [data-i="' + opts.reperer + '"]');
+        if (el) { el.classList.add('reperee'); setTimeout(function () { el.classList.remove('reperee'); }, 3600); }
+      }
+    }
+  }
+  function brancherBalayage(el) {
+    var x0 = 0, y0 = 0, actif = false, glisse = false;
+    el.addEventListener('pointerdown', function (e) { if (etat.revers) return; actif = true; glisse = false; x0 = e.clientX; y0 = e.clientY; });
+    el.addEventListener('pointermove', function (e) { if (actif && Math.abs(e.clientX - x0) > 12) glisse = true; });
+    el.addEventListener('pointerup', function (e) {
+      if (!actif) return; actif = false;
+      var dx = e.clientX - x0, dy = e.clientY - y0;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) tourner(etat.page + (dx < 0 ? 1 : -1));
+    });
+    el.addEventListener('pointercancel', function () { actif = false; });
+    el.addEventListener('click', function (e) { if (glisse) { e.preventDefault(); e.stopPropagation(); glisse = false; } }, true);
+  }
+  function retourner(ouvrir, instant) {
+    var t = $('#tablette');
+    if (!t) return;
+    etat.revers = ouvrir;
+    if (ouvrir) $('#revers-face').innerHTML = htmlRevers();
+    if (instant) { t.style.transition = 'none'; requestAnimationFrame(function () { requestAnimationFrame(function () { t.style.transition = ''; }); }); }
+    t.classList.toggle('retournee', ouvrir);
+    $('#avant').setAttribute('aria-hidden', ouvrir ? 'true' : 'false');
+    $('#revers-face').setAttribute('aria-hidden', ouvrir ? 'false' : 'true');
+    $$('#avant a').forEach(function (a) { a.tabIndex = ouvrir ? -1 : 0; });
+    var b = $('[data-action="revers"]');
+    if (b) { b.setAttribute('aria-expanded', String(ouvrir)); b.setAttribute('aria-label', ouvrir ? 'Fermer les réglages : remettre la tablette à l’endroit' : 'Réglages : retourner la tablette'); }
+    poserQuery('reglages', ouvrir);
+    if (ouvrir && !instant) setTimeout(function () { var c = $('#marquer'); if (c) c.focus({ preventScroll: true }); }, 400);
+  }
+  function htmlRevers() {
+    var st = []; var n = { complete: 0, partielle: 0, vide: 0 };
+    for (var p = 1; p <= NB_PAGES; p++) { var s = statutPage(p); st.push(s); n[s.statut]++; }
+    return '<div class="revers-titre"><h2>Le revers</h2><p>réglages du classeur</p></div>' +
+      '<label class="interrupteur"><input type="checkbox" id="marquer" data-action="marquer"' + (etat.marquer ? ' checked' : '') + '>' +
+      '<span class="glissiere" aria-hidden="true"></span><span class="interrupteur-txt">Marquer les pages complètes<small>un sceau solaire frappé sur la page</small></span></label>' +
+      '<div class="revers-titre" style="margin-top:14px"><h2>Carte des pages</h2></div>' +
+      '<p class="legende-pages">' + n.complete + ' complètes · ' + n.partielle + ' incomplètes · ' + n.vide + ' ' + (n.vide > 1 ? 'vides' : 'vide') + '</p>' +
+      '<div class="carte-pages">' + st.map(function (s) {
+        var lib = { complete: 'complète', partielle: 'incomplète', vide: 'vide' }[s.statut];
+        return '<button type="button" class="case ' + s.statut + (s.page === etat.page ? ' ici' : '') + '" data-action="page" data-page="' + s.page + '" aria-label="Page ' + s.page + ' : ' + s.owned + ' sur ' + s.slots + ', ' + lib + '"' + (s.page === etat.page ? ' aria-current="page"' : '') + '>' +
+          '<span class="case-jauge" style="height:' + (s.owned / s.slots * 100).toFixed(0) + '%"></span>' +
+          (s.statut === 'complete' && etat.marquer ? sceauHTML('case-sceau') : '') +
+          '<b>' + s.page + '</b><small>' + s.owned + '/' + s.slots + '</small></button>';
+      }).join('') + '</div>' +
+      '<div class="revers-actions"><button type="button" class="pierre pierre-ombre" data-action="manquante">' + ic('niche') + 'Aller à la prochaine manquante</button></div>';
+  }
+  function prochaineManquante() {
+    for (var k = 1; k <= NB_PAGES; k++) {
+      var p = mod(etat.page - 1 + k, NB_PAGES) + 1;
+      var m = cartesDePage(p).filter(function (c) { return c.qty === 0; })[0];
+      if (m) return { page: p, carte: m };
+    }
+    return null;
+  }
+
+  // ————— IV · Mes cartes —————
+  var VOIR = [['toutes', 'Toutes'], ['possedees', 'Possédées'], ['manquantes', 'Manquantes'], ['double', 'En double']];
+  var TRIS = [['numero', 'Numéro', 1], ['valeur', 'Valeur', -1], ['quantite', 'Quantité', -1], ['date', 'Date', -1]];
+  function vueCartes(q) {
+    var f = etat.f;
+    if (q.get('voir') && VOIR.some(function (v) { return v[0] === q.get('voir'); })) f.voir = q.get('voir');
+    if (q.has('liste')) f.liste = K.favorites.some(function (l) { return l.id === q.get('liste'); }) ? q.get('liste') : '';
+    var h = '<section class="vue vue-cartes">' +
+      '<header><p class="heure-k"><span class="num">IV</span>Mes cartes</p><h1 class="titre">Mes cartes</h1></header>' +
+      '<div class="fouille"><label class="champ">' + ic('loupe') + '<span class="vh">Rechercher une carte</span>' +
+      '<input type="search" id="q" inputmode="search" autocomplete="off" placeholder="Nom ou numéro" value="' + esc(f.q) + '">' +
+      '<button type="button" class="champ-vider" data-action="vider-q" aria-label="Effacer la recherche"' + (f.q ? '' : ' hidden') + '>' + ic('fermer') + '</button></label>' +
+      '<button type="button" class="btn-strates" data-action="strates" aria-expanded="false" aria-controls="strates" aria-label="Filtres et tri : ouvrir les strates">' + ic('strates') + '<span class="pastille" id="pastille" hidden></span></button></div>' +
+      '<div class="resume"><p><b id="compte"></b> <span id="resume"></span></p><button type="button" data-action="reinit" id="reinit" hidden>Tout effacer</button></div>' +
+      '<div class="grille" id="grille"></div></section>';
+    scene.innerHTML = h;
+    couche.innerHTML = '<section class="strates" id="strates" aria-label="Filtres : les strates" aria-hidden="true"></section>';
+    $('#q').addEventListener('input', function (e) { f.q = e.target.value; $('[data-action="vider-q"]').hidden = !f.q; majGrille(); });
+    majStrates(); majGrille();
+    if (q.get('filtres') === '1') ouvrirStrates(true, true);
+  }
+  function majStrates() {
+    var f = etat.f, el = $('#strates');
+    if (!el) return;
+    function galet(groupe, val, lib, actif, compte) {
+      return '<button type="button" class="galet" role="radio" aria-checked="' + actif + '" data-action="' + groupe + '" data-v="' + val + '">' +
+        '<span>' + lib + '</span>' + (compte != null ? '<em>' + compte + '</em>' : '') + '</button>';
+    }
+    var b = bilan();
+    var comptes = { toutes: b.catalogue, possedees: b.distinct, manquantes: b.missing, double: b.dupCards };
+    var sensLib = f.sens > 0 ? 'croissant' : 'décroissant';
+    el.innerHTML =
+      '<div class="strate strate-1"><div class="strate-nom"><h3 id="sn-voir">Montrer</h3><p class="strates-compte" id="strates-compte"></p>' +
+      '<button type="button" class="rond rond-petit" data-action="strates" aria-label="Refermer les strates">' + ic('fermer') + '</button></div><div class="galets" role="radiogroup" aria-labelledby="sn-voir">' +
+      VOIR.map(function (v) { return galet('voir', v[0], v[1], f.voir === v[0], comptes[v[0]]); }).join('') + '</div></div>' +
+      '<div class="strate strate-2"><div class="strate-nom"><h3 id="sn-tri">Trier par</h3><button type="button" class="sens" data-action="sens" aria-label="Ordre : ' + sensLib + ', inverser">' + ic('trier') + sensLib + '</button></div>' +
+      '<div class="galets galets-4" role="radiogroup" aria-labelledby="sn-tri">' +
+      TRIS.map(function (t) { return galet('tri', t[0], t[1], f.tri === t[0]); }).join('') + '</div></div>' +
+      '<div class="strate strate-3"><div class="strate-nom"><h3 id="sn-fav">Liste de favoris</h3></div><div class="galets" role="radiogroup" aria-labelledby="sn-fav">' +
+      galet('liste', '', 'Toutes les cartes', !f.liste, null) +
+      K.favorites.map(function (l) { return galet('liste', l.id, esc(l.name), f.liste === l.id, compteFavori(l.id)); }).join('') + '</div></div>';
+  }
+  function filtrer() {
+    var f = etat.f, l = cartes.filter(function (c) {
+      if (f.voir === 'possedees' && !c.qty) return false;
+      if (f.voir === 'manquantes' && c.qty) return false;
+      if (f.voir === 'double' && c.qty < 2) return false;
+      if (f.liste && c.favorites.indexOf(f.liste) < 0) return false;
+      return true;
+    });
+    var q = norm(f.q).trim();
+    if (q) {
+      var m = q.match(/^0*(\d+)(?:\s*\/\s*\d*)?$/);
+      l = l.filter(function (c) { return m ? (String(c.index).indexOf(m[1]) === 0) : norm(c.name).indexOf(q) >= 0; });
+      if (m) l.sort(function (a, b) { return (b.index === +m[1]) - (a.index === +m[1]); });
+    }
+    var s = f.sens;
+    var cle = {
+      numero: function (c) { return c.index; }, valeur: function (c) { return c.price; },
+      quantite: function (c) { return c.qty; }, date: function (c) { return c.lastAt || ''; }
+    }[f.tri];
+    if (!(q && /^\d/.test(q) && f.tri === 'numero')) {
+      l.sort(function (a, b) {
+        var x = cle(a), y = cle(b);
+        var d = typeof x === 'string' ? x.localeCompare(y) : x - y;
+        return d * s || a.index - b.index;
+      });
+    }
+    return l;
+  }
+  function majGrille() {
+    var l = filtrer(), f = etat.f, g = $('#grille');
+    if (!g) return;
+    g.innerHTML = l.length ? l.map(tuile).join('') :
+      '<div class="desert">' + ic('vent') + '<p>Rien sous ce sable.<br>Essayez un autre nom ou numéro.</p></div>';
+    $('#compte').textContent = pluriel(l.length, 'carte', 'cartes');
+    var sc = $('#strates-compte'); if (sc) sc.textContent = pluriel(l.length, 'carte', 'cartes');
+    var voirLib = { toutes: 'Toutes les cartes', possedees: 'Les possédées', manquantes: 'Les manquantes', double: 'En double' }[f.voir];
+    var triLib = { numero: 'par numéro', valeur: 'par valeur', quantite: 'par quantité', date: 'par date' }[f.tri];
+    var liste = f.liste ? K.favorites.filter(function (x) { return x.id === f.liste; })[0] : null;
+    $('#resume').textContent = '· ' + voirLib.toLowerCase() + ' · ' + triLib + (f.sens > 0 ? ', croissant' : ', décroissant') + (liste ? ' · ' + liste.name : '') + (f.q ? ' · « ' + f.q + ' »' : '');
+    var actifs = (f.voir !== 'toutes') + (f.tri !== 'numero' || f.sens !== 1) + !!f.liste;
+    var p = $('#pastille'); p.hidden = !actifs; p.textContent = actifs;
+    $('#reinit').hidden = !(actifs || f.q);
+  }
+  function tuile(c) {
+    if (!c.qty) {
+      return '<a class="tuile manque" href="#/carte/' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', manquante">' +
+        '<span class="tuile-img"><span class="creux"><span class="grave">' + n3(c) + '</span></span></span>' +
+        '<span class="tuile-nom">' + esc(c.name) + '</span><span class="tuile-meta">' + eur.format(c.price) + '</span></a>';
+    }
+    return '<a class="tuile" href="#/carte/' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + '">' +
+      '<span class="tuile-img"><img src="' + src(c) + '" alt="" loading="lazy" width="63" height="88">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + '</span>' +
+      '<span class="tuile-nom">' + esc(c.name) + '</span><span class="tuile-meta">' + n3(c) + ' · ' + eur.format(c.price) + '</span></a>';
+  }
+  function ouvrirStrates(on, instant) {
+    var el = $('#strates'), b = $('.btn-strates');
+    if (!el) return;
+    if (instant) { el.style.transition = 'none'; requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.transition = ''; }); }); }
+    el.classList.toggle('ouverte', on);
+    el.setAttribute('aria-hidden', String(!on));
+    document.documentElement.classList.toggle('strates-ouvertes', on);
+    if (b) b.setAttribute('aria-expanded', String(on));
+    poserQuery('filtres', on);
+    var hauteur = on ? el.offsetHeight : 0;
+    $('.vue-cartes').style.paddingBottom = on ? (hauteur + 24) + 'px' : '';
+    if (on && !instant) setTimeout(function () { var x = $('#strates .galet[aria-checked="true"]'); if (x) x.focus({ preventScroll: true }); }, 350);
+  }
+
+  // ————— Fiche d'une carte —————
+  function vueCarte(i) {
+    var c = parIndex.get(i), prec = parIndex.get(i - 1), suiv = parIndex.get(i + 1);
+    var tailles = '';
+    if (c.qty) {
+      var w = 0, traits = '';
+      for (var k = 0; k < Math.min(c.qty, 15); k++) {
+        var grp = Math.floor(k / 5), pos = k % 5, x0 = grp * 26;
+        if (pos < 4) traits += '<path d="M' + (x0 + 3 + pos * 5) + ' 3v16"/>';
+        else traits += '<path d="M' + (x0 + 0) + ' 15 ' + (x0 + 22) + ' 6"/>';
+        w = x0 + 24;
+      }
+      tailles = '<svg class="entailles" width="' + w + '" height="22" viewBox="0 0 ' + w + ' 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' + traits + '</svg>';
+    }
+    var fav = K.favorites[0];
+    var dansCoeur = c.favorites.indexOf(fav.id) >= 0;
+    var h = '<section class="vue vue-carte">' +
+      '<div class="barre-fiche"><a class="retour" href="#/cartes">' + ic('retour') + 'Mes cartes</a>' +
+      '<div class="fleches">' +
+      (prec ? '<a class="rond" href="#/carte/' + prec.index + '" aria-label="Carte précédente : ' + n3(prec) + '">' + ic('prec') + '</a>' : '') +
+      (suiv ? '<a class="rond" href="#/carte/' + suiv.index + '" aria-label="Carte suivante : ' + n3(suiv) + '">' + ic('suiv') + '</a>' : '') +
+      '</div></div>' +
+      '<div class="scene-carte"><div class="carte-debout' + (c.qty ? '' : ' manque') + '"><span class="ombre-longue" aria-hidden="true"></span>' +
+      '<img src="' + src(c) + '" alt="' + esc(c.name) + ', carte ' + c.number + '" width="630" height="880">' +
+      (c.qty ? '' : '<span class="etiquette-manque">Manquante</span>') + '</div></div>' +
+      '<p class="fiche-num">' + esc(c.number) + '</p><h1 class="fiche-nom">' + esc(c.name) + '</h1><p class="fiche-rarete">' + esc(c.rarity) + '</p>' +
+      '<div class="fiche-actions"><button type="button" class="pierre pierre-soleil" data-action="ajouter-ex">' + ic('plus') + 'Ajouter un exemplaire</button>' +
+      '<button type="button" class="pierre" data-action="favori" aria-pressed="' + dansCoeur + '">' + ic('coeur') + 'Favori</button></div>' +
+      '<dl class="registre">' +
+      ligneReg('Exemplaires', tailles + '<span>' + c.qty + '</span>') +
+      ligneReg('Valeur', eur.format(c.price)) +
+      ligneReg('Rareté', esc(c.rarity), true) +
+      ligneReg('Illustrateur', esc(c.illustrator), true) +
+      ligneReg('Première arrivée', dateCourte(c.firstAt)) +
+      ligneReg('Dernière arrivée', dateCourte(c.lastAt)) +
+      ligneReg('Page du classeur', '<a href="#/classeur/' + Math.ceil(c.index / PAR_PAGE) + '">page ' + Math.ceil(c.index / PAR_PAGE) + '</a>') +
+      '</dl>' +
+      '<div class="bloc-titre" style="margin-top:28px"><h2>Favoris</h2><p>listes de cette carte</p></div>' +
+      '<div class="listes">' + K.favorites.map(function (l) {
+        var on = c.favorites.indexOf(l.id) >= 0;
+        return '<button type="button" class="galet" aria-pressed="' + on + '" aria-checked="' + on + '" data-action="liste-carte" data-v="' + l.id + '">' + ic(on ? 'coche' : 'plus') + esc(l.name) + '</button>';
+      }).join('') + '</div>' +
+      '</section>';
+    scene.innerHTML = h;
+  }
+  function ligneReg(dt, dd, serif) { return '<div><dt>' + dt + '</dt><span class="pointilles" aria-hidden="true"></span><dd' + (serif ? ' class="serif"' : '') + '>' + dd + '</dd></div>'; }
+
+  // ————— Ajout de cartes —————
+  function vueAjout() {
+    var h = '<section class="vue vue-ajout">' +
+      '<div class="ajout-tete"><span class="ajout-soleil" aria-hidden="true"></span><div>' +
+      '<p class="heure-k">' + ic('soleil', 'k-soleil') + 'Le soleil</p><h1 class="titre">Ajouter des cartes</h1>' +
+      '<p class="ajout-serie">dans ' + esc(SERIE.name) + ' · ' + esc(SERIE.code) + '</p></div>' +
+      '<button type="button" class="rond" data-action="fermer-ajout" aria-label="Fermer la fenêtre d’ajout">' + ic('fermer') + '</button></div>' +
+      '<div class="saisie"><label class="champ">' + ic('loupe') + '<span class="vh">Numéro ou nom de la carte</span>' +
+      '<input id="saisie" type="text" inputmode="text" autocomplete="off" enterkeyhint="done" placeholder="51/103, 51 ou un nom" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">' +
+      '<button type="button" class="champ-vider" data-action="vider-saisie" aria-label="Effacer la saisie" hidden>' + ic('fermer') + '</button></label>' +
+      '<div class="suggestions" id="suggestions" role="listbox" hidden></div>' +
+      '<p class="aide">Entrée ajoute la première suggestion. La dernière carte saisie remonte en tête.</p></div>' +
+      '<div class="lot-tete"><h2>Le lot</h2><p id="lot-compte"></p></div><div class="lot-jauge" id="lot-jauge" aria-hidden="true"></div>' +
+      '<div class="lot" id="lot" aria-live="polite"></div></section>';
+    scene.innerHTML = h;
+    couche.innerHTML = '<div class="barre-valider"><button type="button" class="pierre" data-action="lot-vider" id="lot-vider">Vider</button>' +
+      '<button type="button" class="pierre pierre-soleil" data-action="lot-valider" id="lot-valider">' + ic('soleil') + 'Valider le lot</button></div>';
+    var inp = $('#saisie');
+    inp.addEventListener('input', majSuggestions);
+    inp.addEventListener('keydown', function (e) {
+      var items = $$('#suggestions .sugg'), i = items.findIndex(function (x) { return x.classList.contains('actif'); });
+      if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); marquerSugg(items, Math.min(items.length - 1, i + 1)); }
+      else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); marquerSugg(items, Math.max(0, i - 1)); }
+      else if (e.key === 'Enter') { e.preventDefault(); var s = items[Math.max(0, i)]; if (s) ajouterAuLot(+s.dataset.i); }
+      else if (e.key === 'Escape') { inp.value = ''; majSuggestions(); }
+    });
+    majLot();
+  }
+  function marquerSugg(items, i) { items.forEach(function (x, k) { x.classList.toggle('actif', k === i); x.setAttribute('aria-selected', String(k === i)); }); }
+  function chercher(txt) {
+    var q = norm(txt).trim();
+    if (!q) return [];
+    var m = q.match(/^0*(\d+)\s*(?:\/\s*(\d*))?$/);
+    if (m) {
+      var n = +m[1], exact = parIndex.get(n);
+      var autres = cartes.filter(function (c) { return c.index !== n && String(c.index).indexOf(m[1]) === 0; });
+      return (exact ? [exact] : []).concat(autres).slice(0, 5);
+    }
+    var deb = [], dedans = [];
+    cartes.forEach(function (c) { var nn = norm(c.name); if (nn.indexOf(q) === 0) deb.push(c); else if (nn.indexOf(q) > 0) dedans.push(c); });
+    return deb.concat(dedans).slice(0, 5);
+  }
+  function majSuggestions() {
+    var inp = $('#saisie'), box = $('#suggestions'), l = chercher(inp.value);
+    $('[data-action="vider-saisie"]').hidden = !inp.value;
+    var aide = $('.aide');
+    if (!inp.value.trim()) { box.hidden = true; inp.setAttribute('aria-expanded', 'false'); aide.style.visibility = ''; return; }
+    box.hidden = false; inp.setAttribute('aria-expanded', 'true'); aide.style.visibility = 'hidden';
+    box.innerHTML = l.length ? l.map(function (c, k) {
+      return '<button type="button" class="sugg' + (k === 0 ? ' actif' : '') + '" role="option" aria-selected="' + (k === 0) + '" data-action="sugg" data-i="' + c.index + '">' +
+        '<img src="' + src(c) + '" alt="" width="63" height="88"><span class="sugg-txt"><b>' + esc(c.name) + '</b><span>' + c.number + ' · ' + (c.qty ? 'déjà ×' + c.qty : 'manquante') + '</span></span>' +
+        '<span class="sugg-plus" aria-hidden="true">' + ic('plus') + '</span></button>';
+    }).join('') : '<p class="sugg" style="font-family:var(--f-serif);font-style:italic;font-size:18px;color:var(--encre-2)">Aucune carte sous ce nom.</p>';
+  }
+  function ajouterAuLot(i) {
+    var l = etat.lot, k = l.findIndex(function (x) { return x.index === i; });
+    if (k < 0 && l.length >= 10) { annonce('Le lot est plein (10 lignes) : validez-le pour continuer.'); return; }
+    var ligne;
+    if (k >= 0) { ligne = l.splice(k, 1)[0]; ligne.n++; } else ligne = { index: i, n: 1 };
+    l.unshift(ligne);
+    etat.lotValide = null;
+    var inp = $('#saisie'); inp.value = ''; majSuggestions(); inp.focus({ preventScroll: true });
+    majLot(true);
+  }
+  function majLot(neuve) {
+    var l = etat.lot, box = $('#lot');
+    if (!box) return;
+    var total = l.reduce(function (s, x) { return s + x.n; }, 0);
+    $('#lot-compte').textContent = l.length + ' / 10 lignes · ' + pluriel(total, 'exemplaire', 'exemplaires');
+    $('#lot-jauge').innerHTML = Array.from({ length: 10 }, function (_, k) { return '<i class="' + (k < l.length ? 'plein' : '') + '"></i>'; }).join('');
+    $('#lot-valider').disabled = !l.length; $('#lot-vider').disabled = !l.length;
+    if (!l.length) {
+      box.innerHTML = etat.lotValide ? '<div class="valide">' + sceauHTML('') + '<p>Lot validé : ' + pluriel(etat.lotValide, 'exemplaire ajouté', 'exemplaires ajoutés') + '.</p></div>' :
+        '<div class="vide-lot"><svg viewBox="0 0 168 92" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
+        '<circle cx="118" cy="40" r="15"/><path d="M118 14v-6M118 72v-6M92 40h-6M150 40h-6M100 22l-4-4M140 62l-4-4M100 58l-4 4M140 18l-4 4"/>' +
+        '<path d="M4 78c22-14 44-14 66 0s44 14 66 0 22-8 28-6"/><path d="M20 88c18-8 36-8 54 0s36 8 54 0"/>' +
+        '<circle cx="40" cy="44" r="3.2"/><path d="M40 47.5v13M33 52l7 4 7-4M40 60.5l-5 10M40 60.5l5 10"/></svg>' +
+        '<p>Le lot est vide.<br>Tapez un numéro ou un nom.</p>' +
+        '<div class="essais">' + ['51/103', '51', 'Onix'].map(function (x) { return '<button type="button" class="galet" data-action="essai" data-v="' + x + '">« ' + x + ' »</button>'; }).join('') + '</div></div>';
+      return;
+    }
+    box.innerHTML = l.map(function (x, k) {
+      var c = parIndex.get(x.index);
+      return '<div class="ligne' + (k === 0 && neuve ? ' neuve' : '') + '"><img src="' + src(c) + '" alt="" width="63" height="88">' +
+        '<div class="ligne-txt"><b>' + esc(c.name) + '</b><span>' + c.number + '</span>' + (k === 0 ? '<em class="tete-lot">dernière saisie</em>' : '') + '</div>' +
+        '<div class="compteur"><button type="button" data-action="lot-moins" data-i="' + c.index + '" aria-label="Un de moins : ' + esc(c.name) + '">' + ic('moins') + '</button>' +
+        '<output aria-label="Quantité">' + x.n + '</output>' +
+        '<button type="button" data-action="lot-plus" data-i="' + c.index + '" aria-label="Un de plus : ' + esc(c.name) + '">' + ic('plus') + '</button></div></div>';
+    }).join('');
+  }
+
+  // ————— Le cadran —————
+  var cad = { ouvert: false, p: 0, rot: 0, raf: 0, rotRaf: 0, drag: null, heure: 0 };
+  var elCadran = $('#cadran'), elPlateau = $('#plateau'), elSvg = $('#cadran-svg'), elHeures = $('#heures'), elVoile = $('#voile'), elLecture = $('#lecture');
+  function construireCadran() {
+    var s = '<defs>' +
+      '<radialGradient id="pl-fond" cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FCF8F0"/><stop offset=".6" stop-color="#F5EBDA"/><stop offset=".9" stop-color="#EBDBC0"/><stop offset="1" stop-color="#E0CAA6"/></radialGradient>' +
+      '<linearGradient id="ombre-style" x1="0" y1="0" x2="0" y2="-70" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1E2759" stop-opacity=".96"/><stop offset="1" stop-color="#1E2759" stop-opacity=".84"/></linearGradient>' +
+      '<filter id="penombre" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur stdDeviation=".45"/></filter></defs>' +
+      '<circle class="disque" r="99.5" fill="#DCC49E"/>' +
+      '<circle r="91.5" fill="url(#pl-fond)" pointer-events="none"/>' +
+      '<g id="plateau-rot" pointer-events="none">';
+    for (var t = 0; t < 72; t++) {
+      var a = t * 5 * Math.PI / 180;
+      s += '<line x1="' + (Math.cos(a) * 93.5).toFixed(2) + '" y1="' + (-Math.sin(a) * 93.5).toFixed(2) + '" x2="' + (Math.cos(a) * 98).toFixed(2) + '" y2="' + (-Math.sin(a) * 98).toFixed(2) + '" stroke="#B39470" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+    }
+    for (var i = 0; i < 12; i++) {
+      var b = (90 - 30 * i - 15) * Math.PI / 180, c = (90 - 30 * i) * Math.PI / 180;
+      s += '<line x1="' + (Math.cos(b) * 24).toFixed(2) + '" y1="' + (-Math.sin(b) * 24).toFixed(2) + '" x2="' + (Math.cos(b) * 91).toFixed(2) + '" y2="' + (-Math.sin(b) * 91).toFixed(2) + '" stroke="#CDB38C" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+      s += '<g class="cad-detail" transform="translate(' + (Math.cos(c) * 47).toFixed(2) + ' ' + (-Math.sin(c) * 47).toFixed(2) + ') rotate(' + (30 * i) + ')"><text text-anchor="middle" dominant-baseline="central" font-family="Instrument Serif, serif" font-size="8.5" fill="#7A5F48">' + ROMAINS[i] + '</text></g>';
+    }
+    s += '</g>' +
+      '<circle r="91.5" fill="none" stroke="#B39470" stroke-width="1.2" vector-effect="non-scaling-stroke" pointer-events="none"/>' +
+      '<circle r="36" fill="none" stroke="#D3BC98" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none" class="cad-detail"/>' +
+      '<g id="ombre" filter="url(#penombre)" pointer-events="none"><path d="M-6.5 -10 L6.5 -10 L2 -60 L-2 -60 Z" fill="url(#ombre-style)"/><circle cx="0" cy="-78" r="19.5" fill="#1E2759" fill-opacity=".93"/></g>';
+    elSvg.innerHTML = s;
+    elHeures.innerHTML = HEURES.map(function (h, i) {
+      return '<span class="heure" data-h="' + i + '" aria-hidden="true">' + ic(h.ic) + '<span class="heure-nom">' + esc(h.court) + '</span></span>';
+    }).join('');
+  }
+  function geo() {
+    var e = easeOut(cad.p), vw = window.innerWidth, vh = window.innerHeight;
+    var Ro = Math.min(vw / 2 - 10, 205, (vh - 300) * .6);
+    return { R: 84 + (Ro - 84) * e, cy: 30 + 16 * e, sun: 58 + 16 * e };
+  }
+  function heureMidi() { return mod(Math.round(cad.rot / 30), 12); }
+  function placer() {
+    var g = geo();
+    elCadran.style.setProperty('--R', g.R.toFixed(2));
+    elCadran.style.setProperty('--cy', g.cy.toFixed(1) + 'px');
+    elCadran.style.setProperty('--sun', g.sun.toFixed(1) + 'px');
+    elLecture.style.setProperty('--lecture-bas', (g.cy + g.R + 26).toFixed(0) + 'px');
+    $('#plateau-rot').setAttribute('transform', 'rotate(' + (-cad.rot).toFixed(2) + ')');
+    var det = clamp((cad.p - .45) / .45, 0, 1);
+    $$('.cad-detail', elSvg).forEach(function (x) { x.style.opacity = det; });
+    var rl = .78 * g.R, midi = heureMidi(), nomOp = clamp((cad.p - .55) / .4, 0, 1);
+    $$('.heure', elHeures).forEach(function (el, i) {
+      var th = (90 - 30 * i + cad.rot) * Math.PI / 180, sn = Math.sin(th);
+      var x = g.R + rl * Math.cos(th), y = g.R - rl * sn;
+      var op = clamp((sn - .14) / .24, 0, 1);
+      el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+      el.style.opacity = op.toFixed(3);
+      el.style.visibility = op < .05 ? 'hidden' : 'visible';
+      el.classList.toggle('midi', i === midi);
+      var n = el.lastChild; n.style.opacity = nomOp;
+      var actif = cad.ouvert && op > .5;
+      if (actif) { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', HEURES[i].nom + (i === midi ? ' (sous l’ombre)' : '')); el.removeAttribute('aria-hidden'); }
+      else { el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label'); el.setAttribute('aria-hidden', 'true'); }
+    });
+    if (cad.ouvert) majLecture();
+  }
+  function majLecture() {
+    var h = HEURES[heureMidi()];
+    $('#lecture-num').textContent = ROMAINS[heureMidi()];
+    $('#lecture-nom').textContent = h.nom;
+    $('#lecture-desc').textContent = h.desc + (h.href === undefined ? ' (pas dans cette maquette)' : '');
+  }
+  function animerP(cible, duree, fin) {
+    cancelAnimationFrame(cad.raf);
+    var de = cad.p, t0 = performance.now();
+    if (reduit.matches || !duree) { cad.p = cible; placer(); if (fin) fin(); return; }
+    (function pas(now) {
+      var t = clamp((now - t0) / duree, 0, 1);
+      cad.p = de + (cible - de) * t;
+      placer();
+      if (t < 1) cad.raf = requestAnimationFrame(pas); else if (fin) fin();
+    })(t0);
+  }
+  function animerRot(cible, duree, fin) {
+    cancelAnimationFrame(cad.rotRaf);
+    var de = cad.rot, t0 = performance.now();
+    if (reduit.matches || !duree || Math.abs(cible - de) < .01) { cad.rot = cible; placer(); if (fin) fin(); return; }
+    (function pas(now) {
+      var t = clamp((now - t0) / duree, 0, 1);
+      cad.rot = de + (cible - de) * easeOut(t);
+      placer();
+      if (t < 1) cad.rotRaf = requestAnimationFrame(pas); else if (fin) fin();
+    })(t0);
+  }
+  function rotVers(i) {
+    // le chemin le plus court pour amener l'heure i sous l'ombre
+    var k = Math.round(cad.rot / 30), d = mod(i - k, 12);
+    if (d > 6) d -= 12;
+    return (k + d) * 30;
+  }
+  function allerHeureCadran(i) {
+    cad.heure = i;
+    if (cad.drag) return;
+    animerRot(rotVers(i), elCadran.dataset.pret ? 650 : 0);
+    elCadran.dataset.pret = '1';
+  }
+  function ouvrirCadran(instant, auClavier) {
+    if (cad.ouvert) return;
+    cad.ouvert = true;
+    elCadran.classList.add('ouvert'); elVoile.classList.add('ouvert'); elLecture.classList.add('ouvert');
+    document.documentElement.classList.add('cadran-ouvert');
+    elLecture.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('fige');
+    elPlateau.setAttribute('aria-expanded', 'true');
+    elPlateau.setAttribute('aria-label', 'Cadran : tournez pour choisir une heure, Entrée pour y aller');
+    poserQuery('menu', true);
+    animerP(1, instant ? 0 : 560);
+    if (auClavier) setTimeout(function () { elPlateau.focus({ preventScroll: true }); }, 60);
+  }
+  function fermerCadran(silencieux) {
+    if (!cad.ouvert) return;
+    cad.ouvert = false;
+    elCadran.classList.remove('ouvert'); elVoile.classList.remove('ouvert'); elLecture.classList.remove('ouvert');
+    document.documentElement.classList.remove('cadran-ouvert');
+    elLecture.setAttribute('aria-hidden', 'true');
+    if (!$('.strates.ouverte')) document.documentElement.classList.remove('fige');
+    elPlateau.setAttribute('aria-expanded', 'false');
+    elPlateau.setAttribute('aria-label', 'Ouvrir le cadran (menu)');
+    if (!silencieux) poserQuery('menu', false);
+    animerP(0, 420);
+    animerRot(rotVers(cad.heure), 500);
+  }
+  function choisirHeure(i) {
+    var h = HEURES[i];
+    animerRot(rotVers(i), 260, function () {
+      if (h.id === 'classeur') h.href = '#/classeur/' + etat.derniereP;
+      if (!h.href) {
+        annonce('« ' + h.nom + ' » arrive avec l’application : la maquette s’arrête au seuil.');
+        return;
+      }
+      fermerCadran(true);
+      if (h.id === 'doublons') etat.f.voir = 'double';
+      if (h.id === 'favoris') etat.f.liste = K.favorites[0].id;
+      if (h.id === 'cartes') { etat.f.voir = 'toutes'; etat.f.liste = ''; }
+      var cible = h.href;
+      if (location.hash === cible) route(); else location.hash = cible;
+    });
+  }
+  // Le moyeu du cadran est le centre du soleil : on le lit sur la page, zone sûre comprise.
+  function centre() { var r = $('#soleil').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function angleDe(e, c) { return Math.atan2(c.y - e.clientY, e.clientX - c.x) * 180 / Math.PI; }
+  elPlateau.addEventListener('pointerdown', function (e) {
+    if (!e.target.closest('.disque, .heure')) return;
+    var c = centre();
+    cad.drag = { id: e.pointerId, a0: angleDe(e, c), rot0: cad.rot, x0: e.clientX, y0: e.clientY, bouge: false, cible: e.target.closest('.heure'), c: c };
+    cancelAnimationFrame(cad.rotRaf);
+    try { elPlateau.setPointerCapture(e.pointerId); } catch (err) { /* certains navigateurs refusent : sans gravité */ }
+    e.preventDefault();
+  });
+  elPlateau.addEventListener('pointermove', function (e) {
+    var d = cad.drag;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.bouge && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 9) {
+      d.bouge = true; elCadran.classList.add('tourne-en-cours');
+      if (!cad.ouvert) ouvrirCadran();
+    }
+    if (d.bouge) {
+      var da = angleDe(e, d.c) - d.a0;
+      if (da > 180) da -= 360; if (da < -180) da += 360;
+      var avant = heureMidi();
+      cad.rot = d.rot0 + da;
+      placer();
+      if (heureMidi() !== avant && navigator.vibrate) { try { navigator.vibrate(6); } catch (err) { /* rien */ } }
+    }
+  });
+  function finDrag(e) {
+    var d = cad.drag;
+    if (!d || d.id !== e.pointerId) return;
+    cad.drag = null; elCadran.classList.remove('tourne-en-cours');
+    if (!d.bouge) {
+      if (!cad.ouvert) ouvrirCadran();
+      else if (d.cible) choisirHeure(+d.cible.dataset.h);
+      return;
+    }
+    var k = Math.round(cad.rot / 30);
+    animerRot(k * 30, 200, function () { choisirHeure(mod(k, 12)); });
+  }
+  elPlateau.addEventListener('pointerup', finDrag);
+  elPlateau.addEventListener('pointercancel', function (e) { if (cad.drag && cad.drag.id === e.pointerId) { cad.drag = null; animerRot(Math.round(cad.rot / 30) * 30, 200); } });
+  elPlateau.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      var h = e.target.closest('.heure');
+      if (!cad.ouvert) ouvrirCadran(false, true); else choisirHeure(h ? +h.dataset.h : heureMidi());
+    }
+  });
+  elVoile.addEventListener('click', function () { fermerCadran(); });
+  $('#soleil').addEventListener('click', function () { fermerCadran(true); location.hash = '#/ajout'; });
+
+  // ————— Grains de sable : le vent, la poussière d'un sceau —————
+  var cv = $('#grains'), cx = cv.getContext('2d'), grains = [], grainsRaf = 0;
+  function dimCanvas() { var r = window.devicePixelRatio || 1; cv.width = innerWidth * r; cv.height = innerHeight * r; cx.setTransform(r, 0, 0, r, 0, 0); }
+  dimCanvas();
+  var COULEURS = ['#D9B98C', '#C9A06E', '#E8D2AE', '#B98A58', '#A8441D', '#EBDCC2'];
+  function lancerGrains() {
+    if (grainsRaf) return;
+    (function pas() {
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      grains = grains.filter(function (g) { return g.v > 0; });
+      grains.forEach(function (g) {
+        if (g.d > 0) { g.d--; return; }
+        g.x += g.vx; g.y += g.vy; g.vy += g.gr; g.vx *= .985; g.v--;
+        cx.globalAlpha = Math.min(1, g.v / 22) * g.a;
+        cx.fillStyle = g.c; cx.fillRect(g.x, g.y, g.s, g.s);
+      });
+      cx.globalAlpha = 1;
+      if (grains.length) grainsRaf = requestAnimationFrame(pas); else { grainsRaf = 0; cx.clearRect(0, 0, innerWidth, innerHeight); }
+    })();
+  }
+  function souffle(r, dir) {
+    if (reduit.matches) return;
+    for (var i = 0; i < 220; i++) {
+      var u = Math.random();
+      grains.push({
+        x: dir > 0 ? r.right - u * r.width * .9 : r.left + u * r.width * .9, y: r.top + Math.random() * r.height,
+        vx: -dir * (3 + Math.random() * 7), vy: (Math.random() - .6) * 1.2, gr: .02 + Math.random() * .03,
+        s: Math.random() < .2 ? 2.4 : 1.5, c: COULEURS[i % COULEURS.length], a: .55 + Math.random() * .45,
+        v: 26 + Math.random() * 30, d: Math.floor(u * 22)
+      });
+    }
+    lancerGrains();
+  }
+  function poussiere(x, y, n) {
+    if (reduit.matches) return;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, s = 1.2 + Math.random() * 3.2;
+      grains.push({ x: x + Math.cos(a) * 30, y: y + Math.sin(a) * 30, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .7 - .4, gr: .06, s: Math.random() < .3 ? 2.4 : 1.6, c: COULEURS[i % COULEURS.length], a: .8, v: 22 + Math.random() * 18, d: 0 });
+    }
+    lancerGrains();
+  }
+
+  // ————— Annonce —————
+  var annonceT = 0;
+  function annonce(txt) {
+    var a = $('#annonce');
+    a.textContent = txt; a.classList.add('vue-annonce');
+    clearTimeout(annonceT); annonceT = setTimeout(function () { a.classList.remove('vue-annonce'); }, 2800);
+  }
+
+  // ————— Actions (une seule écoute pour tout) —————
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-action]');
+    if (!t) return;
+    var a = t.dataset.action, f = etat.f;
+    switch (a) {
+      case 'fermer-cadran': fermerCadran(); break;
+      case 'prec': tourner(etat.page - 1); break;
+      case 'suiv': tourner(etat.page + 1); break;
+      case 'revers': retourner(!etat.revers); break;
+      case 'page':
+        var p = +t.dataset.page;
+        retourner(false);
+        setTimeout(function () { tourner(p); }, reduit.matches ? 0 : 420);
+        break;
+      case 'manquante':
+        var m = prochaineManquante();
+        retourner(false);
+        if (!m) { annonce('Plus aucune manquante : la série est complète.'); break; }
+        setTimeout(function () {
+          if (m.page === etat.page) { var el = $('#niches [data-i="' + m.carte.index + '"]'); if (el) { el.classList.add('reperee'); setTimeout(function () { el.classList.remove('reperee'); }, 3600); } }
+          else tourner(m.page, { reperer: m.carte.index });
+          annonce('Prochaine manquante : ' + n3(m.carte) + ', ' + m.carte.name + ' (page ' + m.page + ').');
+        }, reduit.matches ? 0 : 420);
+        break;
+      case 'strates': ouvrirStrates(!$('#strates').classList.contains('ouverte')); break;
+      case 'voir': f.voir = t.dataset.v; majStrates(); majGrille(); refocus('voir', f.voir); break;
+      case 'tri':
+        f.tri = t.dataset.v; f.sens = TRIS.filter(function (x) { return x[0] === f.tri; })[0][2];
+        majStrates(); majGrille(); refocus('tri', f.tri); break;
+      case 'sens': f.sens = -f.sens; majStrates(); majGrille(); var s = $('#strates .sens'); if (s) s.focus(); break;
+      case 'liste': f.liste = t.dataset.v; majStrates(); majGrille(); refocus('liste', f.liste); break;
+      case 'reinit': etat.f = { voir: 'toutes', tri: 'numero', sens: 1, liste: '', q: '' }; $('#q').value = ''; $('[data-action="vider-q"]').hidden = true; majStrates(); majGrille(); break;
+      case 'vider-q': f.q = ''; $('#q').value = ''; t.hidden = true; majGrille(); $('#q').focus(); break;
+      case 'ajouter-ex':
+        var c = parIndex.get(+lireAdresse().parts[1]);
+        c.qty++; c.lastAt = aujourdhui(); if (!c.firstAt) c.firstAt = c.lastAt;
+        vueCarte(c.index); annonce('Un exemplaire de plus : ' + c.name + ' ×' + c.qty + '.');
+        var btn = $('[data-action="ajouter-ex"]'); if (btn) { btn.focus(); var r = btn.getBoundingClientRect(); poussiere(r.left + 30, r.top + r.height / 2, 26); }
+        break;
+      case 'favori':
+      case 'liste-carte':
+        var cc = parIndex.get(+lireAdresse().parts[1]), id = a === 'favori' ? K.favorites[0].id : t.dataset.v;
+        var k = cc.favorites.indexOf(id);
+        if (k >= 0) cc.favorites.splice(k, 1); else cc.favorites.push(id);
+        var nomL = K.favorites.filter(function (l) { return l.id === id; })[0].name;
+        vueCarte(cc.index);
+        annonce(k >= 0 ? 'Retirée de « ' + nomL + ' ».' : 'Ajoutée à « ' + nomL + ' ».');
+        var again = $('[data-action="' + a + '"]' + (a === 'liste-carte' ? '[data-v="' + id + '"]' : '')); if (again) again.focus();
+        break;
+      case 'fermer-ajout': location.hash = etat.retour || '#/accueil'; break;
+      case 'essai': var inp = $('#saisie'); inp.value = t.dataset.v; majSuggestions(); inp.focus(); break;
+      case 'vider-saisie': $('#saisie').value = ''; majSuggestions(); $('#saisie').focus(); break;
+      case 'sugg': ajouterAuLot(+t.dataset.i); break;
+      case 'lot-plus': case 'lot-moins':
+        var l = etat.lot, j = l.findIndex(function (x) { return x.index === +t.dataset.i; });
+        if (j < 0) break;
+        if (a === 'lot-plus') { var lg = l.splice(j, 1)[0]; lg.n++; l.unshift(lg); }
+        else { l[j].n--; if (!l[j].n) l.splice(j, 1); }
+        majLot(a === 'lot-plus');
+        var foc = $('#lot [data-action="' + a + '"][data-i="' + t.dataset.i + '"]'); if (foc) foc.focus({ preventScroll: true });
+        break;
+      case 'lot-vider': etat.lot = []; etat.lotValide = null; majLot(); break;
+      case 'lot-valider':
+        if (!etat.lot.length) break;
+        var tot = 0, auj = aujourdhui();
+        etat.lot.forEach(function (x) { var c2 = parIndex.get(x.index); c2.qty += x.n; c2.lastAt = auj; if (!c2.firstAt) c2.firstAt = auj; tot += x.n; });
+        etat.lot = []; etat.lotValide = tot; majLot();
+        var rv = $('.valide svg'); if (rv) { rv.classList.add('sceau', 'frappe'); var rr = rv.getBoundingClientRect(); setTimeout(function () { poussiere(rr.left + rr.width / 2, rr.top + rr.height / 2, 50); }, 250); }
+        annonce('Lot validé : ' + pluriel(tot, 'exemplaire ajouté', 'exemplaires ajoutés') + ' (en mémoire).');
+        break;
+    }
+  });
+  function refocus(groupe, v) { var x = $('#strates [data-action="' + groupe + '"][data-v="' + v + '"]'); if (x) x.focus({ preventScroll: true }); }
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'marquer') {
+      etat.marquer = e.target.checked;
+      $('#revers-face').innerHTML = htmlRevers();
+      $('#marquer').focus();
+      majSceau(false);
+      annonce(etat.marquer ? 'Les pages complètes porteront le sceau solaire.' : 'Plus de sceau sur les pages complètes.');
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented) return;
+    var champ = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName);
+    if (cad.ouvert) {
+      if (e.key === 'Escape') { fermerCadran(); elPlateau.focus(); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); animerRot(Math.round(cad.rot / 30) * 30 + (e.key === 'ArrowRight' ? 30 : -30), 260); }
+      return;
+    }
+    if (e.key === 'Escape') {
+      if ($('.strates.ouverte')) { ouvrirStrates(false); $('.btn-strates').focus(); return; }
+      if (etat.revers) { retourner(false); return; }
+    }
+    if (champ) return;
+    if (etat.vue === 'classeur' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      tourner(etat.page + (e.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+  window.addEventListener('resize', function () { dimCanvas(); placer(); });
+
+  // ————— Départ —————
+  construireCadran();
+  placer();
+  route();
+})();

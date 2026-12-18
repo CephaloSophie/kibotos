@@ -12,8 +12,24 @@ import Import from './pages/Import.jsx';
 import Inventory from './pages/Inventory.jsx';
 import Movements from './pages/Movements.jsx';
 import Features from './pages/Features.jsx';
+import Account from './pages/Account.jsx';
+import Login from './pages/Login.jsx';
+import Welcome from './pages/Welcome.jsx';
+import { useAuth } from './auth.jsx';
+import { Spinner } from './components/ui.jsx';
 
+/**
+ * Sans session : l'écran de connexion. Première connexion : le choix des
+ * collections. Ensuite seulement, l'application.
+ */
 export default function App() {
+  const { status, user } = useAuth();
+  if (status === 'loading') {
+    return <div className="grid min-h-dvh place-items-center"><Spinner className="size-6" /></div>;
+  }
+  if (status !== 'authed') return <Login />;
+  if (!user.categoryIds?.length) return <Welcome />;
+
   return (
     <Layout>
       <Routes>
@@ -29,6 +45,7 @@ export default function App() {
         <Route path="/historique" element={<Batches />} />
         <Route path="/import" element={<Import />} />
         <Route path="/fonctionnalites" element={<Features />} />
+        <Route path="/compte" element={<Account />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

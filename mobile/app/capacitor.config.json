@@ -1,0 +1,17 @@
+{
+  "appId": "com.cephalosophie.kibotos",
+  "appName": "Kibôtos",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

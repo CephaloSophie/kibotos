@@ -119,9 +119,17 @@ export const ownershipFields = {
  * centaines de milliers de lignes, au lieu de parcourir la collection.
  * ---------------------------------------------------------------------- */
 
-/** Construit le filtre Mongo d'une requête sur `items`. */
-export function collectionMatch(query, { contains = false } = {}) {
-  const match = {};
+/**
+ * Construit le filtre Mongo d'une requête sur `items`.
+ *
+ * `scope` est le périmètre de la requête : le collectionneur (toujours) et la
+ * catégorie active (si elle est choisie). Ils viennent en tête du filtre, comme
+ * en tête de chaque index de `items`.
+ */
+export function collectionMatch(query, { contains = false, scope } = {}) {
+  if (!scope?.userId) throw new Error('collectionMatch : collectionneur manquant');
+  const match = { userId: scope.userId };
+  if (scope.categoryId) match.categoryId = scope.categoryId;
   const and = [];
 
   if (query.seriesId) match.seriesId = oid(query.seriesId, 'série');

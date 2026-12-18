@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Gestionnaire personnel de collection de cartes Pokémon (Node + MongoDB + React)",
+  "description": "Kibôtos : gestionnaire de collections de cartes, multi-utilisateur, avec espace d administration (Node + MongoDB + React)",
   "engines": {
     "node": ">=20"
   },
@@ -12,19 +12,35 @@
     "server": "node server/src/index.js",
     "dev": "node scripts/launch.mjs --dev",
     "build": "npm --prefix client run build",
+    "mobile:install": "npm --prefix mobile/app install --no-audit --no-fund",
+    "mobile:sync": "npm --prefix mobile/app run sync",
+    "mobile:android": "npm --prefix mobile/app run android",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "seed": "node scripts/seed.mjs",
+    "setup:admin": "node scripts/setup-admin.mjs",
     "scrape": "node scripts/scrape.mjs",
     "postinstall": "npm --prefix client install --no-audit --no-fund",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/backup.mjs --restore",
-    "backups": "node scripts/backup.mjs --list"
+    "backups": "node scripts/backup.mjs --list",
+    "backup:full": "node scripts/backup.mjs --full",
+    "test": "node --test --test-concurrency=1 'server/test/*.test.js'",
+    "pm2:start": "pm2 start ecosystem.config.cjs --only kibotos",
+    "pm2:test": "pm2 start ecosystem.config.cjs --only kibotos-test",
+    "pm2:restart": "pm2 restart ecosystem.config.cjs --only kibotos --update-env",
+    "pm2:status": "pm2 status",
+    "pm2:logs": "pm2 logs",
+    "pm2:stop": "pm2 delete ecosystem.config.cjs",
+    "pm2:save": "pm2 save"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",
     "express": "^4.21.2",
     "mongodb": "^6.12.0",
     "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "pm2": "^7.1.4"
   }
 }

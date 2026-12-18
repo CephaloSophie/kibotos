@@ -1,0 +1,1031 @@
+/* Kibôtos · Craft — thème de l'application mobile.
+   L'écran répond tout de suite ; ajouts, favoris et lots partent au serveur par window.KB. */
+(function () {
+  'use strict';
+
+  var K = window.KIBOTOS;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var cards = K.cards.map(function (c) { return Object.assign({}, c, { favorites: c.favorites.slice(), seq: 0 }); });
+  var byIndex = new Map(cards.map(function (c) { return [c.index, c]; }));
+  var SERIE = K.series.find(function (s) { return s.id === K.currentSeriesId; }) || K.series[0];
+  var COLS = SERIE.binder.cols, ROWS = SERIE.binder.rows, PER = COLS * ROWS;
+  var PAGES = Math.ceil(cards.length / PER);
+  var TODAY = K.today;
+  var THEMES = {}; K.binderThemes.forEach(function (t) { THEMES[t.key] = t; });
+  var FAV1 = K.favorites[0];
+  var seq = 0;
+  var reduit = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+
+  var state = {
+    page: 1, marquer: true, noms: true,
+    vue: 'toutes', tri: 'numero', sens: 'asc', fav: null, q: '',
+    lot: [], derniere: null, anime: null
+  };
+  try { document.documentElement.dataset.main = localStorage.getItem('kibotos-craft-main') || 'droite'; } catch (e) { /* stockage indisponible */ }
+
+  /* ---------- Outils ---------- */
+  var nf2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var nf0 = new Intl.NumberFormat('fr-FR');
+  function eur(n) { return nf2.format(n) + ' €'; }
+  function int(n) { return nf0.format(n); }
+  function pad3(n) { return String(n).padStart(3, '0'); }
+  function pct(n) { return Math.round(n) + ' %'; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function ico(n, cls) { return '<svg class="ico ' + (cls || '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  function src(c) { return K.imageBase + c.image; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function pluriel(n, un, plusieurs) { return n + ' ' + (n > 1 ? plusieurs : un); }
+  var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  var JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  function dateFr(iso, an) {
+    if (!iso) return '—';
+    var p = iso.split('-').map(Number);
+    return p[2] + ' ' + MOIS[p[1] - 1] + (an ? ' ' + p[0] : '');
+  }
+  function pastel(hex, k) {
+    k = k == null ? 0.52 : k;
+    var h = hex.replace('#', ''), base = [255, 250, 240];
+    var c = [0, 2, 4].map(function (i, j) { return Math.round(parseInt(h.substr(i, 2), 16) * (1 - k) + base[j] * k); });
+    return 'rgb(' + c.join(',') + ')';
+  }
+  function hasard(i) { var x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }
+
+  function totaux() {
+    var t = { catalogue: cards.length, distinct: 0, qty: 0, singles: 0, dupCards: 0, dupCopies: 0, value: 0, catValue: 0 };
+    cards.forEach(function (c) {
+      t.catValue += c.price;
+      if (c.qty > 0) {
+        t.distinct++; t.qty += c.qty; t.value += c.price * c.qty;
+        if (c.qty === 1) t.singles++; else { t.dupCards++; t.dupCopies += c.qty; }
+      }
+    });
+    t.extra = t.qty - t.distinct;
+    t.missing = t.catalogue - t.distinct;
+    t.completion = t.distinct / t.catalogue * 100;
+    return t;
+  }
+  function pageCards(p) { return cards.slice((p - 1) * PER, p * PER); }
+  function pageInfo(p) {
+    var cs = pageCards(p), owned = cs.filter(function (c) { return c.qty > 0; }).length;
+    return { page: p, owned: owned, slots: cs.length, cards: cs, status: owned === cs.length ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
+  }
+  function prochaineManquante() {
+    for (var k = 1; k <= PAGES; k++) {
+      var p = ((state.page - 1 + k) % PAGES) + 1;
+      var m = pageCards(p).filter(function (c) { return !c.qty; })[0];
+      if (m) return { page: p, carte: m };
+    }
+    return null;
+  }
+
+  var billetMinuteur;
+  function billet(txt) {
+    var b = $('#billet');
+    b.textContent = txt;
+    b.classList.add('vu');
+    clearTimeout(billetMinuteur);
+    billetMinuteur = setTimeout(function () { b.classList.remove('vu'); }, 2600);
+  }
+  function verrou(on) { document.body.style.overflow = on ? 'hidden' : ''; }
+
+  /* ---------- Adresses ---------- */
+  var ROUTES = ['accueil', 'series', 'classeur', 'cartes', 'carte', 'ajout'];
+  var TITRES = { accueil: 'Accueil', series: 'Mes séries', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
+  function lire() {
+    var h = location.hash.replace(/^#\/?/, '');
+    var i = h.indexOf('?');
+    var chemin = i < 0 ? h : h.slice(0, i), qs = i < 0 ? '' : h.slice(i + 1);
+    var parts = chemin.split('/');
+    var nom = parts[0], arg = parts[1];
+    if (ROUTES.indexOf(nom) < 0) return null;
+    var r = { nom: nom, q: new URLSearchParams(qs) };
+    if (nom === 'classeur') { var n = parseInt(arg, 10); r.page = isNaN(n) ? state.page : clamp(n, 1, PAGES); }
+    if (nom === 'carte') { var c = parseInt(arg, 10); if (!byIndex.has(c)) return null; r.carte = c; }
+    return r;
+  }
+  function base() { return location.hash.split('?')[0]; }
+  function poserQuery(cle, on) {
+    var h = location.hash, i = h.indexOf('?');
+    var q = new URLSearchParams(i < 0 ? '' : h.slice(i + 1));
+    if (on) q.set(cle, '1'); else q.delete(cle);
+    var s = q.toString();
+    history.replaceState(null, '', base() + (s ? '?' + s : ''));
+    var r = lire();
+    if (r) synchroniser(r, true);
+  }
+
+  var vueCle = null, vueNom = null, ajoutDirect = false;
+  function routeur() {
+    var r = lire();
+    if (!r) { location.replace('#/accueil'); return; }
+    if (r.nom === 'ajout') {
+      if (!vueCle) { ajoutDirect = true; afficherVue({ nom: 'accueil', q: new URLSearchParams() }, false); }
+      Ajout.ouvrir();
+      synchroniser(r);
+      return;
+    }
+    Ajout.fermer();
+    var cle = r.nom === 'classeur' ? 'classeur' : r.nom + '/' + (r.carte || '');
+    if (cle !== vueCle) afficherVue(r, vueCle !== null);
+    else if (r.nom === 'classeur' && r.page !== state.page) Classeur.tourner(r.page);
+    synchroniser(r);
+  }
+
+  var VUES = {};
+  function afficherVue(r, anime) {
+    vueCle = r.nom === 'classeur' ? 'classeur' : r.nom + '/' + (r.carte || '');
+    vueNom = r.nom;
+    if (r.nom === 'classeur') state.page = r.page;
+    var vue = $('#vue');
+    vue.innerHTML = VUES[r.nom].html(r);
+    if (VUES[r.nom].apres) VUES[r.nom].apres(r);
+    window.scrollTo(0, 0);
+    document.title = TITRES[r.nom] + ' · Kibôtos — l’atelier papier';
+    syncOnglets();
+    if (anime && !reduit()) {
+      feuilleter();
+      vue.classList.remove('arrive'); void vue.offsetWidth; vue.classList.add('arrive');
+    }
+  }
+  function rafraichir() {
+    if (!vueNom) return;
+    var y = window.scrollY, r = lire() || { nom: vueNom, q: new URLSearchParams() };
+    if (r.nom === 'ajout') r = { nom: vueNom, q: new URLSearchParams(), page: state.page, carte: +(vueCle.split('/')[1] || 0) };
+    afficherVue(r, false);
+    window.scrollTo(0, y);
+  }
+  function feuilleter() {
+    var f = $('#feuilletage');
+    f.classList.remove('joue'); void f.offsetWidth; f.classList.add('joue');
+    setTimeout(function () { f.classList.remove('joue'); }, 720);
+  }
+  function syncOnglets() {
+    $$('.onglet[data-sec]').forEach(function (o) {
+      if (o.dataset.sec === vueNom) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current');
+      if (o.dataset.sec === 'classeur') o.setAttribute('href', '#/classeur/' + state.page);
+    });
+  }
+  function synchroniser(r, parApp) {
+    if (r.q.get('menu') === '1') Sommaire.ouvrir(parApp); else Sommaire.fermer();
+    var feuille = r.nom === 'classeur' && r.q.get('reglages') === '1' ? 'reglages' : r.nom === 'cartes' && r.q.get('filtres') === '1' ? 'filtres' : null;
+    Feuille.montrer(feuille, parApp);
+  }
+
+  /* ---------- Accueil ---------- */
+  VUES.accueil = {
+    html: function () {
+      var t = totaux();
+      var possedees = cards.filter(function (c) { return c.qty > 0; });
+      var chere = possedees.slice().sort(function (a, b) { return b.price - a.price || a.index - b.index; })[0];
+      var repetee = possedees.slice().sort(function (a, b) { return b.qty - a.qty || a.index - b.index; })[0];
+      var derniere = possedees.slice().sort(function (a, b) { return (b.lastAt || '').localeCompare(a.lastAt || '') || b.seq - a.seq || b.index - a.index; })[0];
+      var d = new Date(TODAY + 'T12:00:00');
+      var max = 0, histo = {};
+      possedees.forEach(function (c) { histo[c.qty] = (histo[c.qty] || 0) + 1; if (c.qty > max) max = c.qty; });
+      var hmax = Math.max.apply(null, Object.keys(histo).map(function (k) { return histo[k]; }));
+      var barres = '';
+      for (var q = 1; q <= max; q++) {
+        var v = histo[q] || 0;
+        barres += '<li class="barre"><span class="barre-lab">' + q + ' ex.</span><span class="barre-piste"><span class="barre-tissu" style="--v:' + (v / hmax * 78).toFixed(1) + '%"></span><span class="barre-val">' + v + '</span></span></li>';
+      }
+      function polaroid(c, titre, val, r, wr, washi) {
+        return '<a class="polaroid" href="#/carte/' + c.index + '" style="--r:' + r + 'deg;--wr:' + wr + 'deg" aria-label="' + esc(titre + ' : ' + c.name + ', ' + val) + '">' +
+          '<span class="washi washi--' + washi + '"></span>' +
+          '<span class="polaroid-img"><img src="' + src(c) + '" alt="" loading="lazy"><i class="coins" style="--c:12px"></i></span>' +
+          '<span class="main">' + titre + '</span><span class="polaroid-val">' + val + '</span></a>';
+      }
+      return '' +
+        '<header class="tete tete--accueil">' +
+          '<div class="marque"><span class="marque-ruban">Kibôtos</span><span class="marque-grec">ΚΙΒΩΤΟΣ</span></div>' +
+          '<p class="date-tape">' + JOURS[d.getDay()] + ' ' + dateFr(TODAY) + '<br>' + d.getFullYear() + '</p>' +
+        '</header>' +
+        '<p class="main accroche">Mon carnet de collection — ' + esc(SERIE.name) + '</p>' +
+
+        '<section class="bloc carte-papier canevas" aria-labelledby="tCanevas">' +
+          '<span class="washi washi--ciel"></span><span class="washi washi--corail"></span>' +
+          '<div class="canevas-tete">' +
+            '<div><h2 class="etiq" id="tCanevas">cartes différentes</h2>' +
+            '<p class="canevas-nombre"><b class="chiffre">' + t.distinct + '</b><span>/ ' + t.catalogue + '</span></p></div>' +
+            '<div class="pct-tampon" role="img" aria-label="Progression : ' + pct(t.completion) + '"><b>' + pct(t.completion) + '</b><small>FAITE</small></div>' +
+          '</div>' +
+          '<div class="canevas-toile">' + canevas() + '</div>' +
+          '<div class="canevas-pied"><span class="main">encore ' + t.missing + ' à trouver</span><span class="legende-point"><i></i>une carte brodée = une carte possédée</span></div>' +
+        '</section>' +
+
+        '<section class="bloc tickets" aria-label="Compteurs">' +
+          '<a class="ticket" href="#/cartes" data-vue-lien="toutes" style="--t:var(--sauge);--r:-1deg"><b class="chiffre">' + int(t.qty) + '</b><span class="etiq">exemplaires</span><span class="main">doublons compris</span></a>' +
+          '<a class="ticket" href="#/cartes" data-vue-lien="double" style="--t:var(--moutarde);--r:.8deg"><b class="chiffre">' + t.dupCards + '</b><span class="etiq">cartes en double</span><span class="main">détenues 2 fois et plus</span></a>' +
+          '<a class="ticket" href="#/cartes" data-vue-lien="double" style="--t:var(--corail);--r:.6deg"><b class="chiffre">' + int(t.extra) + '</b><span class="etiq">exemplaires en trop</span><span class="main">au-delà du premier</span></a>' +
+          '<a class="ticket" href="#/cartes" data-vue-lien="manquantes" style="--t:var(--lilas);--r:-.7deg"><b class="chiffre">' + t.missing + '</b><span class="etiq">manquantes</span><span class="main">à dénicher</span></a>' +
+          '<div class="ticket ticket--large" style="--t:var(--bristol);--r:-.3deg"><div><b class="chiffre">' + eur(t.value) + '</b><span class="etiq">valeur</span></div><span class="main">la série complète vaudrait ' + eur(t.catValue) + '</span></div>' +
+        '</section>' +
+        '<p class="mots-fins">dont <b>' + t.singles + '</b> en un seul exemplaire et <b>' + t.dupCopies + '</b> exemplaires en double.</p>' +
+
+        (chere ? '<section class="bloc" aria-labelledby="tPieces" style="margin-top:26px">' +
+          '<h2 class="titre-section" id="tPieces">Les pièces <span class="main">épinglées au carnet</span></h2>' +
+          '<div class="pieces">' +
+            polaroid(chere, 'la plus chère', eur(chere.price), -2.2, -5, 'corail') +
+            polaroid(repetee, 'la plus répétée', '×' + repetee.qty + ' · ' + esc(repetee.name), 1.6, 4, 'sauge') +
+            polaroid(derniere, 'la dernière', dateFr(derniere.lastAt) + ' · ' + esc(derniere.name), -1, -3, 'moutarde') +
+          '</div>' +
+        '</section>' : '') +
+
+        '<section class="bloc carte-papier graph" aria-labelledby="tGraph" style="margin-top:28px">' +
+          '<span class="washi washi--lilas"></span>' +
+          '<h2 class="titre-section" id="tGraph" style="font-size:19px">Combien d’exemplaires par carte</h2>' +
+          '<ul class="barres">' + barres + '</ul>' +
+          '<p class="graph-note">nombre de cartes détenues 1 fois, 2 fois… — total ' + t.distinct + ' cartes différentes.</p>' +
+        '</section>';
+    }
+  };
+  function canevas() {
+    var cols = 18, s = 16, n = cards.length, rows = Math.ceil(n / cols);
+    var w = cols * s, h = rows * s, m = 3.4, out = [];
+    out.push('<svg viewBox="-2 -2 ' + (w + 4) + ' ' + (h + 4) + '" role="img" aria-label="Canevas brodé : ' + totaux().distinct + ' cartes possédées sur ' + n + ', une rangée par double page du classeur">');
+    out.push('<defs><pattern id="aida" width="' + s / 2 + '" height="' + s / 2 + '" patternUnits="userSpaceOnUse"><circle cx="' + s / 4 + '" cy="' + s / 4 + '" r=".95" fill="rgba(87,75,63,.38)"/></pattern></defs>');
+    out.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="url(#aida)"/>');
+    out.push('<path d="M' + w / 2 + ' -2V' + (h + 2) + '" stroke="rgba(87,75,63,.45)" stroke-width="1" stroke-dasharray="3 3"/>');
+    var fils = [], reflets = [];
+    cards.forEach(function (c, i) {
+      if (!c.qty) return;
+      var x = (i % cols) * s, y = Math.floor(i / cols) * s, j = (hasard(i) - 0.5) * 0.9, k = (hasard(i + 99) - 0.5) * 0.9;
+      fils.push('M' + (x + m + j) + ' ' + (y + m) + 'L' + (x + s - m) + ' ' + (y + s - m + k) + 'M' + (x + s - m + k) + ' ' + (y + m + j) + 'L' + (x + m) + ' ' + (y + s - m));
+      reflets.push('M' + (x + s - m + k - .6) + ' ' + (y + m + j + .9) + 'L' + (x + m + 1.2) + ' ' + (y + s - m - .9));
+    });
+    out.push('<path d="' + fils.join('') + '" fill="none" stroke="#b34a33" stroke-width="2.9" stroke-linecap="round"/>');
+    out.push('<path d="' + reflets.join('') + '" fill="none" stroke="rgba(255,236,220,.55)" stroke-width=".8" stroke-linecap="round"/>');
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  /* ---------- Mes séries : la pile de carnets ---------- */
+  VUES.series = {
+    html: function () {
+      var rot = [-0.7, 0.5, -0.3, 0.8, -0.5, 0.35], ml = [8, 0, 14, 3, 10, 2], mr = [0, 10, 2, 12, 0, 7];
+      var dos = K.series.map(function (s, i) {
+        var th = THEMES[s.theme] || THEMES.classique;
+        var p = s.owned / s.total * 100;
+        var h = Math.round(76 + (s.total - 36) / (150 - 36) * 32);
+        var lab = s.name + (s.alias ? ' (' + s.alias + ')' : '') + ', ' + s.code + ', ' + s.owned + ' sur ' + s.total + (s.runs > 1 ? ', faite ' + s.runs + ' fois' : '');
+        return '<a class="dos" href="#/classeur/1"' + (s.id === SERIE.id ? '' : ' data-kb="serie:' + s.id + '"') + ' aria-label="' + esc(lab) + '" style="--c1:' + th.from + ';--c2:' + th.to + ';--fil-c:' + th.accent + ';--h:' + h + 'px;--r:' + rot[i % 6] + 'deg;--ml:' + ml[i % 6] + 'px;--mr:' + mr[i % 6] + 'px;--p:' + p.toFixed(1) + '%">' +
+          (s.runs > 1 ? '<span class="dos-fois">×' + s.runs + '</span>' : '') +
+          '<span class="dos-etiquette"><b class="dos-nom">' + esc(s.name) + '</b>' +
+          (s.alias ? '<span class="dos-surnom">« ' + esc(s.alias) + ' »</span>' : '') +
+          '<span class="dos-code">' + esc(s.code) + ' · ' + s.total + ' cartes · ' + esc(th.label.toLowerCase()) + '</span></span>' +
+          '<span class="dos-cote"><b class="chiffre">' + pct(p) + '</b><small>' + s.owned + '/' + s.total + '</small></span>' +
+          '<span class="dos-couture" aria-hidden="true"></span></a>';
+      }).join('');
+      return '<header class="tete"><div><h1 class="titre">Mes séries</h1><p class="main">' + K.series.length + (K.series.length > 1 ? ' carnets empilés' : ' carnet posé') + ' sur l’étagère</p></div></header>' +
+        '<div class="pile">' + dos + '</div><div class="planche" aria-hidden="true"></div>' +
+        '<p class="main planche-note">L’épaisseur d’un carnet suit le nombre de cartes de la série ; le fil cousu sur le dos, sa progression.</p>';
+    }
+  };
+
+  /* ---------- Classeur ---------- */
+  var Classeur = {
+    anim: null, t: 0, dim: { W: 1, H: 1 }, stopClic: false,
+    els: function () {
+      var a = $('#album');
+      return a ? { album: a, dessus: $('#fDessus'), sous: $('#fSous'), rabat: $('#rabat'), rabatOmbre: $('#rabatOmbre'), ombre: $('#ombrePli') } : null;
+    },
+    html: function () {
+      return '' +
+        '<header class="tete tete--classeur">' +
+          '<div><h1 class="titre">' + esc(SERIE.name) + '</h1>' +
+          '<p class="sous"><span class="etiq">' + esc(SERIE.code) + ' · série ' + esc(SERIE.setNumber || SERIE.code) + '</span><span class="main">classeur ' + ROWS + ' × ' + COLS + '</span></p></div>' +
+          '<button class="btn btn-reglages" type="button" data-action="reglages" aria-label="Réglages du classeur">' + ico('reglages') + '<span>Réglages</span></button>' +
+        '</header>' +
+        '<div class="album-cadre"><div class="album" id="album">' +
+          '<div class="feuille feuille--sous" id="fSous" aria-hidden="true"></div>' +
+          '<div class="ombre-pli" id="ombrePli"></div>' +
+          '<div class="feuille feuille--dessus" id="fDessus">' + this.page(state.page) + '</div>' +
+          '<div class="rabat-ombre" id="rabatOmbre"><div class="rabat" id="rabat"></div></div>' +
+        '</div></div>' +
+        '<nav class="pager" aria-label="Pages du classeur">' +
+          '<button class="btn" type="button" data-action="prec" aria-label="Page précédente">' + ico('prec') + '</button>' +
+          '<p class="pager-txt" id="pagerTxt" aria-live="polite"></p>' +
+          '<button class="btn" type="button" data-action="suiv" aria-label="Page suivante">' + ico('suiv') + '</button>' +
+        '</nav>' +
+        '<div class="points-pages" id="pointsPages" aria-hidden="true"></div>' +
+        '<div class="classeur-pied"><p class="main">Tirez le coin du doigt : la page se courbe.</p>' +
+          '<button class="btn" type="button" data-action="prochaine" id="btnProchaine">' + ico('manquante') + '<span>Prochaine manquante <small id="prochaineTxt"></small></span></button></div>';
+    },
+    apres: function () { this.majPager(); this.brancher(); this.frapper(); },
+    page: function (n) {
+      var info = pageInfo(n), cells = [];
+      for (var i = 0; i < PER; i++) {
+        var c = info.cards[i];
+        if (!c) { cells.push('<span class="poch poch--hors" aria-hidden="true"></span>'); continue; }
+        if (c.qty > 0) {
+          cells.push('<a class="poch poch--pleine" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + c.index + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + '" draggable="false">' +
+            '<span class="poch-img"><img src="' + src(c) + '" alt="" draggable="false"><i class="coins"></i></span>' +
+            (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') + '</a>');
+        } else {
+          cells.push('<a class="poch poch--vide" href="#/carte/' + c.index + '" aria-label="Pochette vide : n° ' + c.index + ', ' + esc(c.name) + '" draggable="false">' +
+            '<span class="num">n° ' + c.index + '</span>' + (state.noms ? '<span class="nom">' + esc(c.name) + '</span>' : '') + '</a>');
+        }
+      }
+      return '<div class="feuille-tete"><span class="main">page ' + n + '</span><span class="typo">n° ' + info.cards[0].index + ' à ' + info.cards[info.cards.length - 1].index + '</span></div>' +
+        '<div class="pochettes" style="grid-template-columns:repeat(' + COLS + ',minmax(0,1fr))">' + cells.join('') + '</div>';
+    },
+    majPager: function () {
+      var t = $('#pagerTxt'); if (!t) return;
+      t.innerHTML = 'Page <b>' + state.page + '</b> sur ' + PAGES;
+      var pts = '';
+      for (var p = 1; p <= PAGES; p++) pts += '<i class="' + (p === state.page ? 'ici' : pageInfo(p).status === 'complete' ? 'c' : '') + '"></i>';
+      $('#pointsPages').innerHTML = pts;
+      $('[data-action="prec"]').disabled = state.page <= 1;
+      $('[data-action="suiv"]').disabled = state.page >= PAGES;
+      var pr = prochaineManquante(), pt = $('#prochaineTxt');
+      if (pt) { pt.textContent = pr ? '· p. ' + pr.page : ''; $('#btnProchaine').disabled = !pr; }
+    },
+    frapper: function () {
+      var E = this.els(); if (!E) return;
+      var old = E.dessus.querySelector('.tampon'); if (old) old.remove();
+      if (state.marquer && pageInfo(state.page).status === 'complete') {
+        E.dessus.insertAdjacentHTML('beforeend', '<div class="tampon' + (reduit() ? '' : ' frappe') + '" role="img" aria-label="Page complète">COMPLÈTE<small>' + TODAY.split('-').reverse().join(' · ') + '</small></div>');
+      }
+    },
+    mesurer: function () { var a = $('#album'); this.dim = { W: a.offsetWidth, H: a.offsetHeight }; },
+    validerPage: function (p) {
+      state.page = p;
+      var reg = Feuille.actuelle === 'reglages';
+      history.replaceState(null, '', '#/classeur/' + p + (reg ? '?reglages=1' : ''));
+      this.majPager(); syncOnglets();
+      if (reg) Feuille.rendre();
+    },
+    tourner: function (cible) {
+      cible = clamp(cible, 1, PAGES);
+      this.finir();
+      if (cible === state.page) return;
+      var E = this.els(), avant = state.page, self = this;
+      this.validerPage(cible);
+      if (!E) return;
+      if (reduit()) { E.dessus.innerHTML = this.page(cible); this.frapper(); return; }
+      this.mesurer();
+      if (cible > avant) {
+        E.sous.innerHTML = this.page(cible);
+        this.appliquer(0);
+        this.jouer(1, function () { E.dessus.innerHTML = self.page(cible); self.nettoyer(); self.frapper(); });
+      } else {
+        E.sous.innerHTML = E.dessus.innerHTML;
+        E.dessus.innerHTML = this.page(cible);
+        this.appliquer(1);
+        this.jouer(0, function () { self.nettoyer(); self.frapper(); });
+      }
+    },
+    nettoyer: function () {
+      var E = this.els(); if (!E) return;
+      E.dessus.style.clipPath = '';
+      E.rabatOmbre.style.display = 'none'; E.ombre.style.display = 'none';
+      E.sous.innerHTML = ''; this.t = 0;
+      E.album.classList.remove('tourne');
+    },
+    finir: function () {
+      if (!this.anim) return;
+      cancelAnimationFrame(this.anim.id);
+      var fin = this.anim.fin; this.anim = null; fin();
+    },
+    jouer: function (vers, fin) {
+      var E = this.els(), de = this.t, self = this;
+      var duree = 700 * Math.max(0.4, Math.abs(vers - de)), t0 = performance.now();
+      E.album.classList.add('tourne');
+      function pas(now) {
+        var k = Math.min(1, (now - t0) / duree);
+        var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        self.appliquer(de + (vers - de) * e);
+        if (k < 1) self.anim.id = requestAnimationFrame(pas);
+        else { self.anim = null; fin(); }
+      }
+      this.anim = { id: requestAnimationFrame(pas), fin: function () { self.appliquer(vers); fin(); } };
+    },
+    /* La page qui se courbe : le coin bas-droit est tiré vers le point P ; la pliure est la
+       médiatrice de [C, P] ; la partie arrachée se replie en miroir (le rabat, dos du papier). */
+    appliquer: function (t) {
+      var E = this.els(); if (!E) return;
+      this.t = t;
+      var W = this.dim.W, H = this.dim.H;
+      if (t <= 0.002) { E.dessus.style.clipPath = ''; E.rabatOmbre.style.display = 'none'; E.ombre.style.display = 'none'; return; }
+      if (t >= 0.998) { E.dessus.style.clipPath = 'polygon(0 0, 0 0, 0 0)'; E.rabatOmbre.style.display = 'none'; E.ombre.style.display = 'none'; return; }
+      var Cx = W, Cy = H;
+      var Px = W - 2 * W * t, Py = H - 0.42 * H * Math.sin(Math.PI * t) - 0.04 * H * t;
+      var dx = Px - Cx, dy = Py - Cy, k = Cx * Cx + Cy * Cy - Px * Px - Py * Py;
+      var f = function (x, y) { return 2 * (x * dx + y * dy) + k; };
+      var rect = [[0, 0], [W, 0], [W, H], [0, H]];
+      var garde = couper(rect, f, 1), part = couper(rect, f, -1);
+      E.dessus.style.clipPath = garde.length > 2 ? poly(garde) : 'polygon(0 0, 0 0, 0 0)';
+      if (part.length < 3) { E.rabatOmbre.style.display = 'none'; E.ombre.style.display = 'none'; return; }
+      var len = Math.hypot(dx, dy), nx = -dx / len, ny = -dy / len;
+      var ux = -ny, uy = nx, Mx = (Cx + Px) / 2, My = (Cy + Py) / 2;
+      var a = 2 * ux * ux - 1, b = 2 * ux * uy, d = 2 * uy * uy - 1;
+      var e = Mx - (a * Mx + b * My), g = My - (b * Mx + d * My);
+      var ang = Math.atan2(nx, -ny), L = Math.abs(W * Math.sin(ang)) + Math.abs(H * Math.cos(ang));
+      var Sx = W / 2 - nx * L / 2, Sy = H / 2 - ny * L / 2, df = (Mx - Sx) * nx + (My - Sy) * ny;
+      var deg = (ang * 180 / Math.PI).toFixed(2);
+      E.rabatOmbre.style.display = 'block'; E.ombre.style.display = 'block';
+      E.rabat.style.clipPath = poly(part);
+      E.rabat.style.transform = 'matrix(' + [a, b, b, d, e, g].map(function (v) { return v.toFixed(4); }).join(',') + ')';
+      E.rabat.style.background = 'linear-gradient(' + deg + 'deg, #a8b3b9 ' + df.toFixed(1) + 'px, #cdd7dc ' + (df + 9).toFixed(1) + 'px, #eef3f5 ' + (df + 46).toFixed(1) + 'px, #dfe6ea ' + L.toFixed(1) + 'px)';
+      E.ombre.style.clipPath = poly(part);
+      var force = (0.42 * Math.sin(Math.PI * t) + 0.08).toFixed(3);
+      E.ombre.style.background = 'linear-gradient(' + deg + 'deg, rgba(30,22,12,' + force + ') ' + df.toFixed(1) + 'px, rgba(30,22,12,0) ' + (df + 44).toFixed(1) + 'px)';
+    },
+    preparer: function (sens) {
+      var E = this.els(); this.mesurer();
+      E.album.classList.add('tourne');
+      if (sens > 0) { E.sous.innerHTML = this.page(state.page + 1); this.appliquer(0); }
+      else { E.sous.innerHTML = E.dessus.innerHTML; E.dessus.innerHTML = this.page(state.page - 1); this.appliquer(1); }
+    },
+    conclure: function (sens) {
+      var self = this, E = this.els(), cible = state.page + sens;
+      this.validerPage(cible);
+      if (sens > 0) this.jouer(1, function () { E.dessus.innerHTML = self.page(cible); self.nettoyer(); self.frapper(); });
+      else this.jouer(0, function () { self.nettoyer(); self.frapper(); });
+    },
+    annuler: function (sens) {
+      var self = this, E = this.els();
+      if (sens > 0) this.jouer(0, function () { self.nettoyer(); });
+      else this.jouer(1, function () { E.dessus.innerHTML = E.sous.innerHTML; self.nettoyer(); self.frapper(); });
+    },
+    brancher: function () {
+      var album = $('#album'), self = this;
+      var x0 = null, y0 = 0, actif = false, sens = 0, id = null, t0 = 0;
+      album.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        self.finir(); x0 = e.clientX; y0 = e.clientY; actif = false; sens = 0; id = e.pointerId; t0 = performance.now();
+      });
+      album.addEventListener('pointermove', function (e) {
+        if (e.pointerId !== id || x0 === null) return;
+        var dx = e.clientX - x0, dy = e.clientY - y0;
+        if (!actif) {
+          if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+          sens = dx < 0 ? 1 : -1;
+          if ((sens > 0 && state.page >= PAGES) || (sens < 0 && state.page <= 1) || reduit()) { x0 = null; return; }
+          actif = true; self.preparer(sens);
+          try { album.setPointerCapture(id); } catch (err) { /* capture refusée : le geste continue sans */ }
+        }
+        var W = self.dim.W;
+        self.appliquer(sens > 0 ? clamp(-dx / (W * 0.95), 0, 1) : 1 - clamp(dx / (W * 0.95), 0, 1));
+        e.preventDefault();
+      });
+      function fin(e) {
+        if (e.pointerId !== id) return;
+        if (actif) {
+          self.stopClic = true; setTimeout(function () { self.stopClic = false; }, 80);
+          var vite = performance.now() - t0 < 280 && e.type !== 'pointercancel';
+          if (sens > 0) { if (e.type !== 'pointercancel' && (self.t > 0.28 || vite)) self.conclure(1); else self.annuler(1); }
+          else { if (e.type !== 'pointercancel' && (self.t < 0.72 || vite)) self.conclure(-1); else self.annuler(-1); }
+        }
+        x0 = null; actif = false; id = null;
+      }
+      album.addEventListener('pointerup', fin);
+      album.addEventListener('pointercancel', fin);
+      album.addEventListener('click', function (e) { if (self.stopClic) { e.preventDefault(); e.stopPropagation(); } }, true);
+      album.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    }
+  };
+  VUES.classeur = Classeur;
+  function couper(pts, f, s) {
+    var out = [];
+    for (var i = 0; i < pts.length; i++) {
+      var A = pts[i], B = pts[(i + 1) % pts.length], fa = s * f(A[0], A[1]), fb = s * f(B[0], B[1]);
+      if (fa >= 0) out.push(A);
+      if ((fa >= 0) !== (fb >= 0)) { var u = fa / (fa - fb); out.push([A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u]); }
+    }
+    return out;
+  }
+  function poly(pts) { return 'polygon(' + pts.map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(', ') + ')'; }
+
+  /* ---------- Feuille du bas : réglages (fiche bristol) ou filtres (planche d'autocollants) ---------- */
+  var Feuille = {
+    actuelle: null,
+    montrer: function (quoi, parApp) {
+      var el = $('#feuilleBas');
+      if (quoi === this.actuelle) { if (quoi) this.rendre(); return; }
+      this.actuelle = quoi;
+      var bouton = $('[data-action="filtres"]'); if (bouton) bouton.setAttribute('aria-expanded', String(quoi === 'filtres'));
+      if (!quoi) {
+        if (el.hidden) return;
+        voile(false);
+        if (reduit()) el.hidden = true;
+        else { el.classList.add('part'); setTimeout(function () { if (!Feuille.actuelle) { el.hidden = true; el.classList.remove('part'); } }, 260); }
+        return;
+      }
+      el.classList.remove('part', 'fb--fiche', 'fb--planche');
+      el.classList.add(quoi === 'reglages' ? 'fb--fiche' : 'fb--planche');
+      el.setAttribute('aria-label', quoi === 'reglages' ? 'Réglages du classeur' : 'Trier et filtrer');
+      el.setAttribute('aria-modal', quoi === 'reglages' ? 'true' : 'false');
+      this.rendre();
+      el.hidden = false; el.scrollTop = 0;
+      if (quoi === 'reglages') voile(true, function () { poserQuery('reglages', false); }, true);
+      if (quoi === 'filtres') this.degager();
+      if (parApp) { var b = el.querySelector('.fermer'); if (b) b.focus({ preventScroll: true }); }
+    },
+    rendre: function () {
+      var el = $('#feuilleBas'), y = el.scrollTop;
+      el.innerHTML = this.actuelle === 'reglages' ? reglagesHTML() : filtresHTML();
+      el.scrollTop = y;
+    },
+    /* La planche ne doit jamais cacher toute la grille : on remonte la grille au-dessus. */
+    degager: function () {
+      var g = $('#grille'); if (!g) return;
+      var haut = $('.barre-outils').getBoundingClientRect().top;
+      if (haut > 60) window.scrollBy(0, haut - 10);
+    }
+  };
+  function reglagesHTML() {
+    var infos = []; for (var p = 1; p <= PAGES; p++) infos.push(pageInfo(p));
+    var n = { complete: 0, partielle: 0, vide: 0 };
+    infos.forEach(function (i) { n[i.status]++; });
+    var proch = prochaineManquante();
+    var STAT = { complete: 'complète', partielle: 'incomplète', vide: 'vide' };
+    var vign = infos.map(function (i) {
+      var mini = '';
+      for (var k = 0; k < PER; k++) { var c = i.cards[k]; mini += '<i class="' + (!c ? 'x' : c.qty ? '' : 'v') + '"></i>'; }
+      return '<button class="vignette ' + (i.status === 'complete' ? 'complete' : i.status === 'vide' ? 'vide' : '') + (i.page === state.page ? ' ici' : '') + '" type="button" data-page="' + i.page + '"' +
+        (i.page === state.page ? ' aria-current="page"' : '') + ' aria-label="Page ' + i.page + ' : ' + i.owned + ' sur ' + i.slots + ', ' + STAT[i.status] + '">' +
+        '<b>' + i.page + '</b><span class="mini" aria-hidden="true">' + mini + '</span>' +
+        '<span class="vignette-jauge" aria-hidden="true"><i style="--p:' + (i.owned / i.slots * 100).toFixed(0) + '%"></i></span></button>';
+    }).join('');
+    return '<div class="fb-tete"><div><h2>Réglages du classeur</h2><span class="main">fiche n° ' + esc(SERIE.setNumber || SERIE.code) + ' — ' + esc(SERIE.name) + '</span></div>' +
+        '<button class="fermer" type="button" data-action="fermer-feuille" aria-label="Fermer les réglages">' + ico('fermer') + '</button></div>' +
+      '<label class="coche-ligne"><input type="checkbox" data-reglage="marquer"' + (state.marquer ? ' checked' : '') + '><span class="coche-case">' + ico('coche') + '</span>' +
+        '<span class="coche-txt">Marquer les pages complètes<small>un coup de tampon « COMPLÈTE » sur la page</small></span></label>' +
+      '<label class="coche-ligne"><input type="checkbox" data-reglage="noms"' + (state.noms ? ' checked' : '') + '><span class="coche-case">' + ico('coche') + '</span>' +
+        '<span class="coche-txt">Écrire le nom des manquantes<small>au crayon, dans la pochette vide</small></span></label>' +
+      '<div class="carte-pages-tete"><h3>Carte des pages</h3><p>' + pluriel(n.complete, 'complète', 'complètes') + ' · ' + pluriel(n.partielle, 'incomplète', 'incomplètes') + ' · ' + pluriel(n.vide, 'vide', 'vides') + '</p></div>' +
+      '<div class="carte-pages">' + vign + '</div>' +
+      '<div class="legende-pages" aria-hidden="true"><span><i style="background:#f3dcd4;box-shadow:0 0 0 1.3px #b0362b"></i>complète</span><span><i style="background:var(--creme);box-shadow:0 0 0 1.3px rgba(34,26,20,.55)"></i>incomplète</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--crayon)"></i>vide</span><span>▪ pochette garnie</span></div>' +
+      (proch ? '<button class="btn btn--encre btn-manquante" type="button" data-action="prochaine">' + ico('manquante') + '<span>Aller à la prochaine manquante<small>page ' + proch.page + ' · n° ' + proch.carte.index + ' ' + esc(proch.carte.name) + '</small></span></button>' : '<p class="main">Plus aucune pochette vide !</p>');
+  }
+  var VUES_FILTRE = [['toutes', 'Toutes', 'var(--ciel)'], ['possedees', 'Possédées', 'var(--sauge)'], ['manquantes', 'Manquantes', 'var(--lilas)'], ['double', 'En double', 'var(--moutarde)']];
+  var TRIS = [['numero', 'numéro', 'asc'], ['valeur', 'valeur', 'desc'], ['quantite', 'quantité', 'desc'], ['date', 'date', 'desc']];
+  function compteVue(v, t) { return v === 'toutes' ? t.catalogue : v === 'possedees' ? t.distinct : v === 'manquantes' ? t.missing : t.dupCards; }
+  function filtresHTML() {
+    var t = totaux(), n = listeCartes().length;
+    return '<div class="fb-tete"><div><h2>Trier et filtrer</h2><span class="main">' + pluriel(n, 'carte affichée', 'cartes affichées') + ' · décollez, ça s’applique</span></div>' +
+        '<button class="fermer" type="button" data-action="fermer-feuille" aria-label="Fermer les filtres">' + ico('fermer') + '</button></div>' +
+      '<div class="planche-groupe"><h3>afficher</h3><div class="autocollants autocollants--2">' + VUES_FILTRE.map(function (v) {
+        return '<button class="autoc" type="button" data-vue="' + v[0] + '" aria-pressed="' + (state.vue === v[0]) + '" style="--a:' + v[2] + '">' + v[1] + ' <small>' + compteVue(v[0], t) + '</small></button>';
+      }).join('') + '</div></div>' +
+      '<div class="planche-groupe"><h3>trier par<button class="autoc autoc--etiq sens" type="button" data-action="sens" aria-label="Ordre ' + (state.sens === 'asc' ? 'croissant' : 'décroissant') + ', toucher pour inverser">' + ico('trier') + (state.sens === 'asc' ? 'croissant ↑' : 'décroissant ↓') + '</button></h3><div class="autocollants">' + TRIS.map(function (s) {
+        return '<button class="autoc autoc--etiq" type="button" data-tri="' + s[0] + '" aria-pressed="' + (state.tri === s[0]) + '">' + s[1] + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="planche-groupe"><h3>listes de favoris</h3><div class="autocollants">' + K.favorites.map(function (f) {
+        var c = cards.filter(function (x) { return x.favorites.indexOf(f.id) >= 0; }).length;
+        return '<button class="autoc" type="button" data-fav="' + f.id + '" aria-pressed="' + (state.fav === f.id) + '" style="--a:' + pastel(f.color) + '">' + ico('coeur') + esc(f.name) + ' <small>' + c + '</small></button>';
+      }).join('') + '</div></div>' +
+      '<div class="planche-pied"><span class="typo">tri ' + TRIS.filter(function (x) { return x[0] === state.tri; })[0][1] + ' ' + (state.sens === 'asc' ? '↑' : '↓') + '</span><button class="btn" type="button" data-action="tout-decoller">Tout décoller</button></div>';
+  }
+
+  /* ---------- Mes cartes ---------- */
+  function listeCartes() {
+    var q = norm(state.q.trim()), m = q.match(/^0*(\d{1,3})\s*(?:\/\s*[A-Za-z0-9]*)?$/);
+    var l = cards.filter(function (c) {
+      if (state.vue === 'possedees' && !c.qty) return false;
+      if (state.vue === 'manquantes' && c.qty) return false;
+      if (state.vue === 'double' && c.qty < 2) return false;
+      if (state.fav && c.favorites.indexOf(state.fav) < 0) return false;
+      if (q) return m ? String(c.index).indexOf(m[1]) === 0 : norm(c.name).indexOf(q) >= 0;
+      return true;
+    });
+    var s = state.sens === 'asc' ? 1 : -1;
+    var cle = {
+      numero: function (c) { return c.index; },
+      valeur: function (c) { return c.price; },
+      quantite: function (c) { return c.qty; },
+      date: function (c) { return c.lastAt ? Date.parse(c.lastAt) + c.seq : -Infinity; }
+    }[state.tri];
+    return l.sort(function (a, b) { var x = cle(a), y = cle(b); return x === y ? a.index - b.index : (x < y ? -s : s); });
+  }
+  function tuile(c) {
+    var leg = '<span class="tuile-leg"><span class="typo">' + pad3(c.index) + '</span><span>' + esc(c.name) + '</span></span>';
+    if (c.qty > 0) {
+      return '<a class="tuile" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + c.index + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + '">' +
+        '<span class="tuile-img"><img src="' + src(c) + '" alt="" loading="lazy"><i class="coins" style="--c:12px"></i></span>' +
+        (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') +
+        (c.favorites.length ? ico('coeur', 'tuile-coeur') : '') + leg + '</a>';
+    }
+    return '<a class="tuile tuile--manquante" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + c.index + ', manquante">' +
+      '<span class="tuile-img"><img src="' + src(c) + '" alt="" loading="lazy"><span class="calque" style="--r:' + ((hasard(c.index) - 0.5) * 3).toFixed(1) + 'deg"><span class="main">à trouver</span></span></span>' + leg + '</a>';
+  }
+  function collesHTML() {
+    var v = VUES_FILTRE.filter(function (x) { return x[0] === state.vue; })[0];
+    var tri = TRIS.filter(function (x) { return x[0] === state.tri; })[0];
+    var f = K.favorites.filter(function (x) { return x.id === state.fav; })[0];
+    return '<span class="colle" style="--a:' + v[2] + ';--r:-2deg">' + v[1] + '</span>' +
+      '<span class="colle colle--etiq" style="--r:1.5deg">' + tri[1] + ' ' + (state.sens === 'asc' ? '↑' : '↓') + '</span>' +
+      (f ? '<span class="colle" style="--a:' + pastel(f.color) + ';--r:-1deg">♥ ' + esc(f.name) + '</span>' : '');
+  }
+  function guirlandeHTML() {
+    var t = totaux(), rot = [-3, 2.2, -1.8, 2.8];
+    return VUES_FILTRE.map(function (v, i) {
+      return '<button class="etiq-ficelle" type="button" data-vue="' + v[0] + '" aria-pressed="' + (state.vue === v[0]) + '" style="--r:' + rot[i] + 'deg"><span>' + v[1] + '</span><small>' + compteVue(v[0], t) + '</small></button>';
+    }).join('');
+  }
+  VUES.cartes = {
+    html: function () {
+      var t = totaux();
+      return '<header class="tete"><div><h1 class="titre">Mes cartes</h1><p class="main">' + t.distinct + ' sur ' + t.catalogue + ' · ' + int(t.qty) + ' exemplaires</p></div></header>' +
+        '<div class="recherche"><label class="vh" for="champRecherche">Rechercher une carte par nom ou numéro</label>' + ico('loupe') +
+          '<input id="champRecherche" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="un nom, ou ' + esc(K.exempleIndex + ', ' + K.exemple) + '…" value="' + esc(state.q) + '">' +
+          '<button class="effacer" type="button" data-action="effacer" aria-label="Effacer la recherche"' + (state.q ? '' : ' hidden') + '>' + ico('fermer') + '</button></div>' +
+        '<div class="guirlande" id="guirlande" role="group" aria-label="Afficher">' + guirlandeHTML() + '</div>' +
+        '<div class="barre-outils"><button class="btn btn-filtres" type="button" data-action="filtres" aria-expanded="false">' + ico('etiquette') + 'Trier · filtrer</button>' +
+          '<div class="colles" id="colles" aria-label="Autocollants appliqués">' + collesHTML() + '</div></div>' +
+        '<p class="compte" id="compte" aria-live="polite"></p>' +
+        '<div class="grille" id="grille"></div>';
+    },
+    apres: function () { majGrille(); }
+  };
+  function majGrille() {
+    var g = $('#grille'); if (!g) return;
+    var l = listeCartes();
+    g.innerHTML = l.length ? l.map(tuile).join('') : '<div class="vide-etat" style="grid-column:1/-1"><p class="main">Rien dans ce tiroir.</p><p class="typo">Essayez une autre étiquette ou décollez les autocollants.</p></div>';
+    $('#compte').textContent = pluriel(l.length, 'carte', 'cartes') + (state.q ? ' pour « ' + state.q + ' »' : '');
+    $('#colles').innerHTML = collesHTML();
+    $('#guirlande').innerHTML = guirlandeHTML();
+    var eff = $('[data-action="effacer"]'); if (eff) eff.hidden = !state.q;
+    if (Feuille.actuelle === 'filtres') Feuille.rendre();
+  }
+
+  /* ---------- Fiche carte ---------- */
+  function batons(n) {
+    var out = '', g = Math.ceil(n / 5);
+    for (var i = 0; i < g; i++) {
+      var k = Math.min(5, n - i * 5), d = '';
+      for (var j = 0; j < Math.min(k, 4); j++) d += 'M' + (4 + j * 5) + ' 3l' + ((hasard(i * 7 + j) - 0.5) * 1.4).toFixed(1) + ' 13';
+      if (k === 5) d += 'M1 13 22 5';
+      out += '<svg viewBox="0 0 26 18" aria-hidden="true"><path class="f" d="' + d + '"/></svg>';
+    }
+    return '<span class="batons">' + out + '</span>';
+  }
+  VUES.carte = {
+    html: function (r) {
+      var c = byIndex.get(r.carte), prev = c.index > 1 ? c.index - 1 : cards.length, next = c.index < cards.length ? c.index + 1 : 1;
+      var coeur = !!FAV1 && c.favorites.indexOf(FAV1.id) >= 0;
+      var arrivee = c.firstAt ? (c.firstAt === c.lastAt ? dateFr(c.firstAt, true) : dateFr(c.firstAt) + ' → ' + dateFr(c.lastAt, true)) : '—';
+      return '' +
+        '<div class="fiche-barre"><a class="lien-retour" href="#/cartes">' + ico('retour') + 'Mes cartes</a>' +
+          '<div class="fiche-nav"><a class="btn" href="#/carte/' + prev + '" aria-label="Carte précédente, n° ' + prev + '">' + ico('prec') + '</a>' +
+          '<a class="btn" href="#/carte/' + next + '" aria-label="Carte suivante, n° ' + next + '">' + ico('suiv') + '</a></div></div>' +
+        '<div class="fiche-scene">' +
+          '<button class="fiche-carte' + (c.qty ? '' : ' manquante') + '" type="button" data-action="loupe" aria-label="Voir ' + esc(c.name) + ' en grand">' +
+            '<span class="washi washi--sauge"></span><span class="washi washi--moutarde"></span>' +
+            '<span class="tuile-img"><img src="' + src(c) + '" alt="' + esc(c.name) + ', carte n° ' + c.number + '"></span>' +
+            (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') +
+            (coeur ? ico('coeur', 'coeur-colle') : '') +
+          '</button>' +
+        '</div>' +
+        '<div class="fiche-actions">' +
+          '<button class="btn btn--encre" type="button" data-action="plus1">' + ico('plus') + 'Ajouter un exemplaire</button>' +
+          '<button class="btn btn-coeur" type="button" data-action="favori" aria-pressed="' + coeur + '">' + ico('coeur') + 'Favori</button>' +
+        '</div>' +
+        '<section class="herbier" aria-label="Fiche de la carte">' +
+          '<div class="herbier-tete"><h1>' + esc(c.name) + '</h1><p class="herbier-num">N° ' + c.number + '</p><span class="rarete">' + esc(c.rarity) + '</span></div>' +
+          '<dl>' +
+            '<dt>exemplaires</dt><dd>' + (c.qty ? '<span class="chiffre" style="font-size:20px">' + c.qty + '</span>' + batons(c.qty) : 'aucun <small>— elle manque au classeur</small>') + '</dd>' +
+            '<dt>valeur</dt><dd>' + eur(c.price) + ' <small>l’unité' + (c.qty > 1 ? ' · ' + eur(c.price * c.qty) + ' les ' + c.qty : '') + '</small></dd>' +
+            '<dt>rareté</dt><dd>' + esc(c.rarity) + '</dd>' +
+            '<dt>illustration</dt><dd>' + esc(c.illustrator) + '</dd>' +
+            '<dt>arrivée</dt><dd>' + arrivee + '</dd>' +
+            '<dt>favoris</dt><dd><div class="listes">' + K.favorites.map(function (f) {
+              var on = c.favorites.indexOf(f.id) >= 0;
+              return '<button class="liste" type="button" data-liste="' + f.id + '" aria-pressed="' + on + '" style="--l:' + pastel(f.color) + '">' + ico('coeur') + esc(f.name) + '</button>';
+            }).join('') + '</div></dd>' +
+          '</dl>' +
+        '</section>' +
+        '<p class="main note-fiche">Page ' + Math.ceil(c.index / PER) + ' du classeur, pochette ' + (((c.index - 1) % PER) + 1) + '.</p>';
+    }
+  };
+
+  /* ---------- Sommaire ---------- */
+  var SECONDAIRES = [
+    ['Ma collection', [['doublons', 'Doublons', 'doublons'], ['favoris', 'Favoris', 'coeur']]],
+    ['Suivre et échanger', [['inventaire', 'Inventaire', 'inventaire'], ['echanges', 'Échanges', 'echanges'], ['historique', 'Historique', 'historique']]],
+    ['Catalogue et outils', [['catalogue', 'Catalogue des séries', 'catalogue'], ['import', 'Importer / sauvegarder', 'boite'], ['reglages', 'Réglages', 'reglages']]]
+  ];
+  var Sommaire = {
+    ouvert: false,
+    html: function () {
+      var t = totaux(), gauche = document.documentElement.dataset.main === 'gauche';
+      var rot = [-.8, .6, .4, -.5, .7, -.4, .5, -.6], ri = 0;
+      var groupes = SECONDAIRES.map(function (g) {
+        return '<section class="som-groupe"><h2>' + g[0] + '</h2><div class="som-liens">' + g[1].map(function (e) {
+          return '<button class="som-lien" type="button" data-secondaire="' + e[0] + '" style="--r:' + rot[ri++ % 8] + 'deg">' + ico(e[2]) + '<span>' + e[1] + '</span></button>';
+        }).join('') + '</div></section>';
+      }).join('');
+      var prim = [
+        ['accueil', 'Accueil', '#/accueil', 'accueil', 'var(--corail)', pct(t.completion) + ' faite', '100%'],
+        ['series', 'Mes séries', '#/series', 'series', 'var(--moutarde)', K.series.length + (K.series.length > 1 ? ' carnets' : ' carnet'), '95%'],
+        ['classeur', 'Classeur', '#/classeur/' + state.page, 'classeur', 'var(--sauge)', 'page ' + state.page + ' / ' + PAGES, '90%'],
+        ['cartes', 'Mes cartes', '#/cartes', 'cartes', 'var(--ciel)', t.distinct + ' / ' + t.catalogue, '85%']
+      ];
+      return '<button class="som-onglet" type="button" data-action="fermer-sommaire" aria-label="Refermer le sommaire">' + ico('fermer') + '<span>Refermer</span></button>' +
+        '<div class="som-defile">' +
+        '<div class="som-tete"><div class="marque"><span class="marque-ruban">Kibôtos</span><span class="marque-grec">ΚΙΒΩΤΟΣ</span></div>' +
+          '<button class="interrupteur" type="button" role="switch" aria-checked="' + gauche + '" data-action="main">' + ico('main') + '<span>Onglets<br>à gauche</span></button></div>' +
+        '<div class="som-groupes">' + groupes + '</div>' +
+        '<nav class="som-intercalaires" aria-label="Sections du carnet">' + prim.map(function (p, i) {
+          return '<a class="intercalaire" href="' + p[2] + '" style="--tab:' + p[4] + ';--w:' + p[6] + ';--d:' + (0.05 + i * 0.05) + 's"' + (vueNom === p[0] ? ' aria-current="page"' : '') + '>' + ico(p[3]) + '<b>' + p[1] + '</b><span class="main">' + p[5] + '</span></a>';
+        }).join('') + '</nav>' +
+        '<a class="btn btn--encre som-ajout" href="#/ajout">' + ico('ajout') + 'Ajouter des cartes</a>' +
+        '</div>';
+    },
+    ouvrir: function (parApp) {
+      if (this.ouvert) return;
+      this.ouvert = true;
+      var el = $('#sommaire');
+      el.innerHTML = this.html(); el.classList.remove('part'); el.hidden = false;
+      $('.onglet--sommaire').setAttribute('aria-expanded', 'true');
+      voile(true, function () { poserQuery('menu', false); });
+      verrou(true);
+      if (parApp) { var a = el.querySelector('.intercalaire'); if (a) a.focus({ preventScroll: true }); }
+    },
+    fermer: function () {
+      if (!this.ouvert) return;
+      this.ouvert = false;
+      var el = $('#sommaire');
+      $('.onglet--sommaire').setAttribute('aria-expanded', 'false');
+      voile(false); verrou(false);
+      if (reduit()) el.hidden = true;
+      else { el.classList.add('part'); setTimeout(function () { if (!Sommaire.ouvert) { el.hidden = true; el.classList.remove('part'); } }, 280); }
+    }
+  };
+  var voileFermer = null;
+  function voile(on, fermer, leger) {
+    var v = $('#voile');
+    if (on) { voileFermer = fermer; v.hidden = false; v.style.background = leger ? 'rgba(34,26,20,.28)' : ''; }
+    else if (!Sommaire.ouvert && Feuille.actuelle !== 'reglages') { v.hidden = true; voileFermer = null; }
+  }
+
+  /* ---------- Ajout : la pochette ---------- */
+  var Ajout = {
+    ouvert: false,
+    ouvrir: function () {
+      if (this.ouvert) return;
+      this.ouvert = true;
+      var el = $('#ajout');
+      el.innerHTML = this.html(); el.classList.remove('part'); el.hidden = false;
+      verrou(true);
+      this.majLot();
+    },
+    fermer: function () {
+      if (!this.ouvert) return;
+      this.ouvert = false;
+      var el = $('#ajout');
+      verrou(Sommaire.ouvert);
+      if (reduit()) el.hidden = true;
+      else { el.classList.add('part'); setTimeout(function () { if (!Ajout.ouvert) { el.hidden = true; el.classList.remove('part'); } }, 280); }
+      rafraichir();
+    },
+    quitter: function () {
+      if (ajoutDirect) { ajoutDirect = false; location.replace('#/' + (vueCle === 'classeur' ? 'classeur/' + state.page : vueCle.replace(/\/$/, ''))); }
+      else history.back();
+    },
+    html: function () {
+      return '<div class="ajout-rabat"><div class="ajout-haut">' +
+          '<button class="fermer" type="button" data-action="fermer-ajout" aria-label="Fermer la pochette">' + ico('fermer') + '</button>' +
+          '<div><h1>Ajouter des cartes</h1><span class="main">glissées dans la pochette, une par une</span></div></div></div>' +
+        '<div class="ajout-corps">' +
+          '<div class="ajout-reglages"><span class="etiq">série : ' + esc(SERIE.name) + ' (' + SERIE.code + ')</span><span class="etiq">date : ' + dateFr(TODAY, true) + '</span></div>' +
+          '<label class="saisie-lab" for="champAjout">numéro ou nom de la carte</label>' +
+          '<div class="saisie">' + ico('loupe') + '<input id="champAjout" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" aria-describedby="aideAjout" aria-controls="suggestions"></div>' +
+          '<p class="saisie-aide" id="aideAjout" aria-live="polite">Entrée glisse la première suggestion dans le lot.</p>' +
+          '<ul class="suggestions" id="suggestions" aria-label="Suggestions"></ul>' +
+          '<div class="lot-tete"><h2 id="lotTitre">Le lot</h2><div class="crans" id="crans" aria-hidden="true"></div></div>' +
+          '<ul class="lot" id="lot" aria-labelledby="lotTitre"></ul>' +
+        '</div>' +
+        '<div class="ajout-pied"><button class="btn btn--encre" type="button" data-action="valider" id="btnValider">' + ico('coche') + 'Valider le lot<small id="valTotal"></small></button></div>';
+    },
+    chercher: function (q) {
+      q = q.trim(); if (!q) return [];
+      var m = q.match(/^0*(\d{1,3})\s*(?:\/\s*[A-Za-z0-9]*)?$/);
+      if (m) {
+        var n = +m[1], exact = byIndex.get(n);
+        var autres = cards.filter(function (c) { return c.index !== n && String(c.index).indexOf(String(n)) === 0; });
+        return [exact].concat(autres).filter(Boolean).slice(0, 5);
+      }
+      var nq = norm(q);
+      return cards.filter(function (c) { return norm(c.name).indexOf(nq) >= 0; })
+        .sort(function (a, b) { return (norm(b.name).indexOf(nq) === 0) - (norm(a.name).indexOf(nq) === 0) || a.index - b.index; }).slice(0, 5);
+    },
+    majSugg: function () {
+      var champ = $('#champAjout'), l = this.chercher(champ.value);
+      $('#suggestions').innerHTML = l.map(function (c, i) {
+        var dans = state.lot.filter(function (x) { return x.index === c.index; })[0];
+        return '<li><button class="sugg" type="button" data-ajoute="' + c.index + '" style="--r:' + (i % 2 ? .4 : -.4) + 'deg">' +
+          '<img src="' + src(c) + '" alt="">' +
+          '<span><b>' + esc(c.name) + '</b><span class="typo">' + c.number + '</span></span>' +
+          '<span class="sugg-etat">' + (dans ? 'dans le lot ×' + dans.n : c.qty ? 'déjà ×' + c.qty : 'manquante !') + '</span></button></li>';
+      }).join('');
+      if (champ.value.trim() && !l.length) $('#aideAjout').textContent = 'Aucune carte ne répond à « ' + champ.value.trim() + ' ».';
+      else if (state.lot.length < 10) $('#aideAjout').textContent = 'Entrée glisse la première suggestion dans le lot.';
+    },
+    ajouter: function (index) {
+      var l = state.lot, i = -1;
+      l.forEach(function (x, k) { if (x.index === index) i = k; });
+      if (i >= 0) { var x = l.splice(i, 1)[0]; x.n = Math.min(99, x.n + 1); l.unshift(x); }
+      else {
+        if (l.length >= 10) { $('#aideAjout').textContent = 'Le lot est plein (10 lignes) : validez-le pour en commencer un autre.'; return; }
+        l.unshift({ index: index, n: 1 });
+      }
+      state.derniere = index; state.anime = index;
+      var champ = $('#champAjout'); champ.value = '';
+      this.majSugg(); this.majLot();
+      champ.focus({ preventScroll: true });
+    },
+    regler: function (index, delta) {
+      var l = state.lot, i = -1;
+      l.forEach(function (x, k) { if (x.index === index) i = k; });
+      if (i < 0) return;
+      l[i].n += delta;
+      if (l[i].n <= 0) l.splice(i, 1);
+      else if (delta > 0) { var x = l.splice(i, 1)[0]; l.unshift(x); state.derniere = index; state.anime = index; }
+      this.majLot(); this.majSugg();
+    },
+    majLot: function () {
+      var l = state.lot, total = 0;
+      l.forEach(function (x) { total += x.n; });
+      $('#lotTitre').innerHTML = 'Le lot <span class="typo">' + l.length + ' / 10 lignes</span>';
+      var crans = ''; for (var k = 0; k < 10; k++) crans += '<i class="' + (k < l.length ? 'p' : '') + '"></i>';
+      $('#crans').innerHTML = crans;
+      $('#lot').innerHTML = l.length ? l.map(function (x, k) {
+        var c = byIndex.get(x.index);
+        return '<li class="ligne' + (k === 0 ? ' en-tete' : '') + (state.anime === x.index && k === 0 ? ' neuve' : '') + '">' +
+          '<span class="ligne-img"><img src="' + src(c) + '" alt=""><i class="coins"></i></span>' +
+          '<span class="ligne-txt"><b>' + esc(c.name) + '</b><span class="typo">' + c.number + '</span><span class="main">' + (c.qty ? 'déjà ×' + c.qty + ' → ×' + (c.qty + x.n) : 'nouvelle au classeur !') + '</span></span>' +
+          '<span class="compteur"><button class="bouton-couture" type="button" data-moins="' + c.index + '" aria-label="' + (x.n === 1 ? 'Retirer ' : 'Un de moins : ') + esc(c.name) + '">' + ico('moins') + '</button>' +
+          '<output aria-label="Quantité">' + x.n + '</output>' +
+          '<button class="bouton-couture" type="button" data-plus="' + c.index + '" aria-label="Un de plus : ' + esc(c.name) + '">' + ico('plus') + '</button></span></li>';
+      }).join('') : '<li class="lot-vide"><span class="lot-vide-cartes" aria-hidden="true"><i style="--r:-8deg"></i><i style="--r:3deg"></i><i style="--r:10deg"></i></span>' +
+        '<span class="main">La pochette est vide. Tapez un numéro ou un nom : la carte glisse ici, la dernière toujours en haut.</span>' +
+        '<span class="typo">10 lignes au plus par lot</span></li>';
+      state.anime = null;
+      var b = $('#btnValider');
+      b.disabled = !l.length;
+      $('#valTotal').textContent = l.length ? ' · +' + pluriel(total, 'exemplaire', 'exemplaires') : '';
+    },
+    valider: function () {
+      var l = state.lot; if (!l.length) return;
+      KB.ajouterLot(l.map(function (x) { return { index: x.index, qty: x.n }; }));
+      var total = 0, nouvelles = 0;
+      l.slice().reverse().forEach(function (x) {
+        var c = byIndex.get(x.index);
+        if (!c.qty) { nouvelles++; c.firstAt = TODAY; }
+        c.qty += x.n; c.lastAt = TODAY; c.seq = ++seq; total += x.n;
+      });
+      state.lot = []; state.derniere = null;
+      this.majLot(); this.majSugg();
+      billet('Lot validé : ' + pluriel(total, 'exemplaire ajouté', 'exemplaires ajoutés') + (nouvelles ? ', dont ' + pluriel(nouvelles, 'nouvelle carte', 'nouvelles cartes') : '') + '.');
+    }
+  };
+
+  /* ---------- Évènements ---------- */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-action], [data-vue], [data-tri], [data-fav], [data-page], [data-ajoute], [data-plus], [data-moins], [data-liste], [data-secondaire], [data-vue-lien], .onglet[data-sec]');
+    if (!el) return;
+    if (el.matches('.onglet[data-sec]')) { el.classList.add('tire'); setTimeout(function () { el.classList.remove('tire'); }, 320); return; }
+    if (el.dataset.vueLien) { state.vue = el.dataset.vueLien; state.fav = null; state.q = ''; return; }
+    if (el.dataset.vue) {
+      state.vue = el.dataset.vue; majGrille();
+      var tag = $('.etiq-ficelle[data-vue="' + state.vue + '"]'); if (tag && !reduit()) tag.classList.add('balance');
+      return;
+    }
+    if (el.dataset.tri) { if (state.tri !== el.dataset.tri) { state.tri = el.dataset.tri; state.sens = TRIS.filter(function (x) { return x[0] === state.tri; })[0][2]; } majGrille(); return; }
+    if (el.dataset.fav) { state.fav = state.fav === el.dataset.fav ? null : el.dataset.fav; majGrille(); return; }
+    if (el.dataset.page) { var p = +el.dataset.page; poserQuery('reglages', false); setTimeout(function () { Classeur.tourner(p); }, reduit() ? 0 : 200); return; }
+    if (el.dataset.ajoute) { Ajout.ajouter(+el.dataset.ajoute); return; }
+    if (el.dataset.plus) { Ajout.regler(+el.dataset.plus, 1); return; }
+    if (el.dataset.moins) { Ajout.regler(+el.dataset.moins, -1); return; }
+    if (el.dataset.liste) { basculerListe(el.dataset.liste); return; }
+    if (el.dataset.secondaire) { secondaire(el.dataset.secondaire); return; }
+    switch (el.dataset.action) {
+      case 'sommaire': poserQuery('menu', !Sommaire.ouvert); break;
+      case 'fermer-sommaire': poserQuery('menu', false); $('.onglet--sommaire').focus({ preventScroll: true }); break;
+      case 'reglages': poserQuery('reglages', true); break;
+      case 'filtres': poserQuery('filtres', Feuille.actuelle !== 'filtres'); break;
+      case 'fermer-feuille': poserQuery(Feuille.actuelle === 'reglages' ? 'reglages' : 'filtres', false); break;
+      case 'prec': Classeur.tourner(state.page - 1); break;
+      case 'suiv': Classeur.tourner(state.page + 1); break;
+      case 'prochaine': {
+        var pr = prochaineManquante(); if (!pr) break;
+        poserQuery('reglages', false);
+        setTimeout(function () { Classeur.tourner(pr.page); billet('Page ' + pr.page + ' : il manque le n° ' + pr.carte.index + ', ' + pr.carte.name + '.'); }, reduit() ? 0 : 200);
+        break;
+      }
+      case 'sens': state.sens = state.sens === 'asc' ? 'desc' : 'asc'; majGrille(); break;
+      case 'tout-decoller': state.vue = 'toutes'; state.tri = 'numero'; state.sens = 'asc'; state.fav = null; majGrille(); break;
+      case 'effacer': state.q = ''; var ch = $('#champRecherche'); ch.value = ''; majGrille(); ch.focus(); break;
+      case 'plus1': {
+        var c = byIndex.get(+vueCle.split('/')[1]);
+        KB.ajouterExemplaire(c);
+        if (!c.qty) c.firstAt = TODAY;
+        c.qty++; c.lastAt = TODAY; c.seq = ++seq;
+        rafraichir(); billet('Un exemplaire de plus : ' + c.name + ' ×' + c.qty + '.');
+        break;
+      }
+      case 'favori': if (FAV1) basculerListe(FAV1.id); else billet('Créez d’abord une liste de favoris dans la version complète.'); break;
+      case 'loupe': {
+        var cc = byIndex.get(+vueCle.split('/')[1]), lv = $('#loupeVue');
+        lv.innerHTML = '<img src="' + src(cc) + '" alt="' + esc(cc.name) + ', en grand"><button class="fermer" type="button" data-action="fermer-loupe" aria-label="Fermer la vue en grand">' + ico('fermer') + '</button>';
+        lv.hidden = false; lv.querySelector('.fermer').focus();
+        break;
+      }
+      case 'fermer-loupe': $('#loupeVue').hidden = true; break;
+      case 'fermer-ajout': Ajout.quitter(); break;
+      case 'valider': Ajout.valider(); break;
+      case 'main': {
+        var g = document.documentElement.dataset.main === 'gauche' ? 'droite' : 'gauche';
+        document.documentElement.dataset.main = g;
+        try { localStorage.setItem('kibotos-craft-main', g); } catch (err) { /* sans mémoire */ }
+        el.setAttribute('aria-checked', String(g === 'gauche'));
+        billet(g === 'gauche' ? 'Les onglets passent à gauche, sous le pouce gauche.' : 'Les onglets reviennent à droite.');
+        break;
+      }
+    }
+  });
+  function basculerListe(id) {
+    var c = byIndex.get(+vueCle.split('/')[1]), i = c.favorites.indexOf(id);
+    var f = K.favorites.filter(function (x) { return x.id === id; })[0];
+    if (!KB.peutFavori(c)) return;
+    KB.favori(c, id, i < 0);
+    if (i >= 0) c.favorites.splice(i, 1); else c.favorites.push(id);
+    rafraichir();
+    billet((i >= 0 ? 'Retirée de « ' : 'Épinglée dans « ') + f.name + ' ».');
+  }
+  function secondaire(cle) {
+    if (cle === 'doublons') { state.vue = 'double'; state.fav = null; state.q = ''; location.hash = '#/cartes'; return; }
+    if (cle === 'favoris') { state.vue = 'toutes'; state.fav = FAV1 ? FAV1.id : null; state.q = ''; location.hash = '#/cartes'; return; }
+    if (cle === 'reglages') return KB.reglages();
+    if (cle === 'catalogue') return KB.reglages('catalogue');
+    var noms = { inventaire: 'Inventaire', echanges: 'Échanges', historique: 'Historique', import: 'Importer / sauvegarder' };
+    KB.indisponible(noms[cle]);
+  }
+  $('#voile').addEventListener('click', function () { if (voileFermer) voileFermer(); });
+  $('#loupeVue').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
+
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'champRecherche') { state.q = e.target.value; majGrille(); }
+    if (e.target.id === 'champAjout') Ajout.majSugg();
+  });
+  document.addEventListener('change', function (e) {
+    var r = e.target.dataset && e.target.dataset.reglage;
+    if (!r) return;
+    state[r] = e.target.checked;
+    var E = Classeur.els();
+    if (E) { E.dessus.innerHTML = Classeur.page(state.page); Classeur.frapper(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (!$('#loupeVue').hidden) { $('#loupeVue').hidden = true; return; }
+      if (Ajout.ouvert) { Ajout.quitter(); return; }
+      if (Sommaire.ouvert) { poserQuery('menu', false); return; }
+      if (Feuille.actuelle) { poserQuery(Feuille.actuelle, false); return; }
+    }
+    if (e.target.id === 'champAjout' && e.key === 'Enter') {
+      e.preventDefault();
+      var b = $('#suggestions .sugg'); if (b) Ajout.ajouter(+b.dataset.ajoute);
+      return;
+    }
+    var champ = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (vueNom === 'classeur' && !champ && !Sommaire.ouvert && !Ajout.ouvert && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); Classeur.tourner(state.page + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); Classeur.tourner(state.page - 1); }
+    }
+  });
+
+  /* Tirer un onglet vers l'intérieur de l'écran ouvre le sommaire (le geste signature). */
+  (function () {
+    var nav = $('#onglets'), x0 = null, y0 = 0, onglet = null, id = null, tire = false;
+    nav.addEventListener('pointerdown', function (e) { var o = e.target.closest('.onglet'); if (!o) return; x0 = e.clientX; y0 = e.clientY; onglet = o; id = e.pointerId; tire = false; });
+    nav.addEventListener('pointermove', function (e) {
+      if (x0 === null || e.pointerId !== id) return;
+      var gauche = document.documentElement.dataset.main === 'gauche';
+      var dx = (e.clientX - x0) * (gauche ? -1 : 1), dy = e.clientY - y0;
+      if (dx < -6 && Math.abs(dx) > Math.abs(dy)) {
+        var d = Math.min(40, -dx);
+        onglet.style.transform = 'translateX(' + (gauche ? d : -d) + 'px)';
+        tire = d >= 28;
+      }
+    });
+    function fin(e) {
+      if (x0 === null || e.pointerId !== id) return;
+      onglet.style.transform = '';
+      if (tire) {
+        onglet.addEventListener('click', function stop(ev) { ev.preventDefault(); ev.stopPropagation(); onglet.removeEventListener('click', stop, true); }, true);
+        setTimeout(function () { poserQuery('menu', true); }, 10);
+      }
+      x0 = null; onglet = null; tire = false;
+    }
+    nav.addEventListener('pointerup', fin);
+    nav.addEventListener('pointercancel', fin);
+  })();
+
+  window.addEventListener('hashchange', routeur);
+  window.addEventListener('resize', function () { if (Classeur.anim) Classeur.finir(); });
+  routeur();
+})();

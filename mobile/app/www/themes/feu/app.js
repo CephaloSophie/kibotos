@@ -1,0 +1,1161 @@
+/* Kibôtos · La forge — thème feu de l'application mobile.
+   Pas de module ni de framework.
+   L'écran répond tout de suite ; ajouts, favoris et lots partent au serveur par window.KB. */
+(() => {
+  'use strict';
+
+  const K = window.KIBOTOS;
+  const IMG = K.imageBase;
+  const SERIE = K.series.find((s) => s.id === K.currentSeriesId) || K.series[0];
+  const PER = SERIE.binder.rows * SERIE.binder.cols;
+  const cards = K.cards.map((c) => ({ ...c, favorites: c.favorites.slice(), seq: 0 }));
+  const byIndex = new Map(cards.map((c) => [c.index, c]));
+  const PAGES = Math.ceil(cards.length / PER);
+  const TODAY = K.today;
+  const AN = TODAY.slice(0, 4);
+  const THEMES = Object.fromEntries(K.binderThemes.map((t) => [t.key, t]));
+  const FAVS = K.favorites;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = () => motion.matches;
+  let SEQ = 0;
+
+  const app = document.getElementById('app');
+  const hub = document.getElementById('foyer');
+  const forge = document.getElementById('forge');
+  const flamesSvg = forge.querySelector('.forge-flames');
+  const navEl = forge.querySelector('.forge-nav');
+  const atelierEl = forge.querySelector('.forge-atelier');
+
+  /* ---------- outils ---------- */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const pad = (n, w = 3) => String(n).padStart(w, '0');
+  const grp = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const num = (n) => grp(String(Math.round(n)));
+  const eur = (n) => { const [a, b] = n.toFixed(2).split('.'); return `${grp(a)},${b} €`; };
+  const plural = (n, one, many) => `${num(n)} ${n > 1 ? many : one}`;
+  const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const jour = (d) => { if (!d) return '—'; const [, m, j] = d.split('-'); return `${+j} ${MOIS[+m - 1]}`; };
+  const fold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const icon = (id, cls = '') => `<svg class="ic ${cls}" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
+  const pic = (c, { cls = '', lazy = false, alt = '' } = {}) =>
+    `<img class="${cls}" src="${IMG}${c.image}" alt="${esc(alt)}" width="63" height="88" decoding="async" draggable="false"${lazy ? ' loading="lazy"' : ''}>`;
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(`kibotos-feu:${k}`); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(`kibotos-feu:${k}`, v); } catch (e) { /* stockage refusé : tant pis, on garde en mémoire */ } },
+  };
+
+  const PRESETS = [
+    { id: 'toutes', label: 'Toutes', levels: [1, 1, 1, 1, 1, 1, 1, 1] },
+    { id: 'manquantes', label: 'Manquantes', levels: [1, 0, 0, 0, 0, 0, 0, 0] },
+    { id: 'possedees', label: 'Possédées', levels: [0, 1, 1, 1, 1, 1, 1, 1] },
+    { id: 'double', label: 'En double', levels: [0, 0, 1, 1, 1, 1, 1, 1] },
+  ];
+  const TRIS = [
+    { id: 'numero', label: 'Numéro', sens: 1 },
+    { id: 'valeur', label: 'Valeur', sens: -1 },
+    { id: 'quantite', label: 'Quantité', sens: -1 },
+    { id: 'date', label: 'Date', sens: -1 },
+  ];
+  // Chaleur d'une carte = son nombre d'exemplaires : de la cendre froide (0) au blanc (7 et plus).
+  const HEAT = ['#8fa3b3', '#e0502b', '#f2632a', '#ff7a1f', '#ff982e', '#ffb340', '#ffd06a', '#fff0c2'];
+
+  const S = {
+    hand: store.get('main', 'droite') === 'gauche' ? 'gauche' : 'droite',
+    mark: store.get('marque', '1') === '1',
+    view: '', page: 1, reglages: false, drawer: false,
+    f: { preset: 'toutes', levels: PRESETS[0].levels.slice(), q: '', tri: 'numero', sens: 1, fav: '' },
+    lot: [], hot: 0,
+    forge: false, geo: null,
+  };
+
+  /* ---------- calculs ---------- */
+  function totals() {
+    const t = { catalogue: cards.length, distinct: 0, qty: 0, singles: 0, dupCards: 0, dupCopies: 0, value: 0, catalogValue: 0 };
+    for (const c of cards) {
+      t.catalogValue += c.price;
+      if (!c.qty) continue;
+      t.distinct++; t.qty += c.qty; t.value += c.qty * c.price;
+      if (c.qty === 1) t.singles++; else { t.dupCards++; t.dupCopies += c.qty; }
+    }
+    t.extra = t.qty - t.distinct;
+    t.missing = t.catalogue - t.distinct;
+    t.pct = (t.distinct / t.catalogue) * 100;
+    return t;
+  }
+  const pageCards = (p) => cards.slice((p - 1) * PER, p * PER);
+  function pageInfo(p) {
+    const cs = pageCards(p);
+    const owned = cs.filter((c) => c.qty > 0).length;
+    const status = owned === 0 ? 'vide' : owned === cs.length ? 'complete' : 'partielle';
+    return { page: p, owned, slots: cs.length, status };
+  }
+  function pageStats() {
+    const s = { complete: 0, partielle: 0, vide: 0 };
+    for (let p = 1; p <= PAGES; p++) s[pageInfo(p).status]++;
+    return s;
+  }
+  function nextMissing(from) {
+    for (let k = 1; k <= PAGES; k++) {
+      const p = ((from - 1 + k) % PAGES) + 1;
+      const c = pageCards(p).find((x) => x.qty === 0);
+      if (c) return { page: p, card: c };
+    }
+    return null;
+  }
+  const lastArrivals = () => cards.filter((c) => c.qty > 0)
+    .sort((a, b) => (b.lastAt || '').localeCompare(a.lastAt || '') || b.seq - a.seq || b.index - a.index);
+
+  /* ---------- routeur ---------- */
+  const TITLES = { accueil: 'Accueil', series: 'Mes séries', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
+  const VIEWS = { accueil: viewAccueil, series: viewSeries, classeur: viewClasseur, cartes: viewCartes, carte: viewCarte, ajout: viewAjout };
+  const MOUNTS = { classeur: mountClasseur, cartes: mountCartes, ajout: mountAjout };
+
+  function parse() {
+    const h = location.hash.replace(/^#\/?/, '');
+    const i = h.indexOf('?');
+    const path = (i < 0 ? h : h.slice(0, i)).split('/').filter(Boolean);
+    return { name: path[0] || '', arg: path[1], q: new URLSearchParams(i < 0 ? '' : h.slice(i + 1)) };
+  }
+  const setHash = (h) => { if (location.hash !== h) history.replaceState(null, '', h); };
+  const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
+
+  function route() {
+    const r = parse();
+    if (!VIEWS[r.name]) { location.replace('#/accueil'); return; }
+    if (r.name === 'carte' && !byIndex.has(+r.arg)) { location.replace('#/cartes'); return; }
+    if (r.name === 'classeur') {
+      const p = parseInt(r.arg, 10);
+      if (!(p >= 1 && p <= PAGES)) { location.replace(`#/classeur/1${r.q.toString() ? `?${r.q}` : ''}`); return; }
+      if (S.view === 'classeur' && $('#frame')) {
+        // Même écran : on tourne la page au lieu de tout redessiner.
+        if (p !== S.page) turnTo(p, p > S.page ? 1 : -1, true);
+        setReglages(r.q.get('reglages') === '1', true);
+        syncForge(r.q);
+        return;
+      }
+      S.page = p;
+      S.reglages = r.q.get('reglages') === '1';
+    }
+    if (r.name === 'cartes') S.drawer = r.q.get('filtres') === '1';
+    const before = S.view;
+    S.view = r.name;
+    clearTimeout(S.turnTimer);
+    app.className = `view view--${r.name}`;
+    app.innerHTML = VIEWS[r.name](r);
+    document.title = `${TITLES[r.name]} · Kibôtos`;
+    if (MOUNTS[r.name]) MOUNTS[r.name](r);
+    if (before !== r.name || r.name === 'carte') window.scrollTo(0, 0);
+    syncForge(r.q);
+  }
+
+  /* ---------- accueil ---------- */
+  function crucible(pct) {
+    const top = 126 - 104 * (pct / 100);
+    return `<svg class="crucible" viewBox="0 0 120 150" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="cr-molten" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff4dc"/><stop offset=".08" stop-color="#ffd06a"/>
+          <stop offset=".45" stop-color="#ff7a1f"/><stop offset="1" stop-color="#9c1f14"/>
+        </linearGradient>
+        <linearGradient id="cr-iron" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#4a382e"/><stop offset=".35" stop-color="#2e231d"/><stop offset="1" stop-color="#1a1310"/>
+        </linearGradient>
+        <clipPath id="cr-cavity"><path d="M20 22h80l-9 104H29z"/></clipPath>
+      </defs>
+      <path d="M6 12h108l-4 10-10 114-6 6H26l-6-6L10 22z" fill="url(#cr-iron)" stroke="#6b5244" stroke-width="1.5"/>
+      <path d="M20 22h80l-9 104H29z" fill="#0b0706"/>
+      <g clip-path="url(#cr-cavity)">
+        <rect x="0" y="${top.toFixed(1)}" width="120" height="140" fill="url(#cr-molten)"/>
+        <rect x="0" y="${top.toFixed(1)}" width="120" height="2.5" fill="#fff4dc"/>
+        <circle class="bubble b1" cx="46" cy="${(top + 30).toFixed(1)}" r="2.6" fill="#ffd06a"/>
+        <circle class="bubble b2" cx="70" cy="${(top + 52).toFixed(1)}" r="1.8" fill="#fff0c2"/>
+        <circle class="bubble b3" cx="58" cy="${(top + 74).toFixed(1)}" r="2.2" fill="#ffd06a"/>
+      </g>
+      <path d="M2 9h116v6H2z" fill="#5a4236"/>
+      <path d="M2 9h116" stroke="#a08070" stroke-width="1"/>
+      <g stroke="#a08070" stroke-width="1.5">
+        <path d="M104 48h7M106 74h5M101 100h7"/>
+      </g>
+    </svg>`;
+  }
+
+  function viewAccueil() {
+    const t = totals();
+    const owned = cards.filter((c) => c.qty > 0);
+    const cher = owned.reduce((a, b) => (!a || b.price > a.price ? b : a), null);
+    const rep = owned.reduce((a, b) => (!a || b.qty > a.qty ? b : a), null);
+    const der = lastArrivals()[0];
+    const hist = [0, 0, 0, 0, 0, 0, 0];
+    owned.forEach((c) => { hist[Math.min(c.qty, 7) - 1]++; });
+    const max = Math.max(...hist);
+    const piece = (c, k, v) => `<a class="piece" href="#/carte/${c.index}">
+        <span class="piece-k">${k}</span>
+        <span class="piece-img">${pic(c)}</span>
+        <span class="piece-n">${esc(c.name)}</span>
+        <span class="piece-v">${v}</span>
+      </a>`;
+    return `<section class="screen accueil">
+      <header class="mast">
+        <h1 class="wordmark">Kibôtos</h1>
+        <p class="mast-sub"><span>Forge de collection</span><span>${jour(TODAY)} ${AN}</span></p>
+      </header>
+
+      <section class="creuset" aria-labelledby="cr-t">
+        <h2 id="cr-t" class="kicker">Le creuset · ${esc(SERIE.name)}</h2>
+        <div class="creuset-body">
+          ${crucible(t.pct)}
+          <div class="creuset-read">
+            <p class="creuset-pct"><span class="hot-num">${Math.round(t.pct)}</span><span class="creuset-unit">%</span></p>
+            <p class="creuset-frac"><b>${t.distinct} / ${t.catalogue}</b> cartes différentes</p>
+            <p class="creuset-note">Encore ${t.missing} empreintes froides à couler.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lingots" aria-label="Les compteurs">
+        <div class="lingot"><b>${num(t.qty)}</b><span>exemplaires</span><small>doublons compris</small></div>
+        <div class="lingot"><b>${num(t.dupCards)}</b><span>cartes en double</span><small>${t.singles} en un seul exemplaire</small></div>
+        <div class="lingot"><b>${num(t.extra)}</b><span>exemplaires en trop</span><small>au-delà du premier</small></div>
+        <div class="lingot lingot--froid"><b>${num(t.missing)}</b><span>manquantes</span><small>sur ${t.catalogue} au catalogue</small></div>
+        <div class="lingot lingot--or"><span>valeur</span><b>${eur(t.value)}</b><small>catalogue entier : ${eur(t.catalogValue)}</small></div>
+      </section>
+
+      ${cher ? `<section class="pieces" aria-labelledby="pc-t">
+        <h2 id="pc-t" class="sec-t">Pièces de la forge</h2>
+        <div class="pieces-row">
+          ${piece(cher, 'la plus chère', eur(cher.price))}
+          ${piece(rep, 'la plus répétée', `×${rep.qty}`)}
+          ${piece(der, 'la dernière arrivée', jour(der.lastAt))}
+        </div>
+      </section>` : ''}
+
+      <section class="chaleur" aria-labelledby="ch-t">
+        <h2 id="ch-t" class="sec-t">Par nombre d’exemplaires</h2>
+        <p class="sec-sub">Combien de cartes sont détenues 1, 2… 7 fois.</p>
+        <div class="bars" role="img" aria-label="${hist.map((v, i) => `${v} cartes détenues ${i + 1} fois`).join(', ')}">
+          ${hist.map((v, i) => `<div class="col"><span class="bar-v">${v}</span><span class="bar-b" style="--h:${(v / max).toFixed(3)}"></span><span class="bar-l">×${i + 1}${i === 6 ? '+' : ''}</span></div>`).join('')}
+        </div>
+      </section>
+    </section>`;
+  }
+
+  /* ---------- mes séries : la pile de classeurs ---------- */
+  function viewSeries() {
+    const t = totals();
+    const list = K.series.map((s) => (s.id === SERIE.id ? { ...s, owned: t.distinct, ownedQty: t.qty } : s));
+    const OFF = [6, 20, 0, 24, 10, 16];
+    const ROT = [-0.5, 0.45, -0.25, 0.6, -0.4, 0.3];
+    const spines = list.map((s, i) => {
+      const th = THEMES[s.theme] || THEMES.classique;
+      const done = s.owned >= s.total;
+      const p = done ? 100 : Math.floor((s.owned / s.total) * 100);
+      const h = Math.round(66 + ((s.total - 36) / (150 - 36)) * 30);
+      const label = `${s.name}${s.alias ? `, surnom ${s.alias}` : ''}, ${s.code}, ${s.owned} sur ${s.total}${s.runs > 1 ? `, faite ${s.runs} fois` : ''}${s.demo ? ', série d’exemple' : ''}`;
+      return `<a class="spine${done ? ' is-complete' : ''}" href="#/classeur/1"${s.id === SERIE.id ? '' : ` data-kb="serie:${s.id}"`} aria-label="${esc(label)}"
+          style="--from:${th.from};--to:${th.to};--ink:${th.ink};--accent:${th.accent};--h:${h}px;--off:${OFF[i % 6]}px;--rot:${ROT[i % 6]}deg;--p:${p}%;--i:${i}">
+        <span class="spine-ring" aria-hidden="true"></span>
+        <span class="spine-code">${esc(s.code)}${s.runs > 1 ? `<i>×${s.runs}</i>` : ''}</span>
+        <span class="spine-txt"><span class="spine-name">${esc(s.name)}</span>${s.alias ? `<span class="spine-alias">« ${esc(s.alias)} »</span>` : ''}</span>
+        <span class="spine-prog">${done ? '<span class="spine-stamp">Complète</span>' : ''}<b>${p} %</b><small>${s.owned} / ${s.total}</small></span>
+        <span class="spine-bar" aria-hidden="true"><i></i></span>
+      </a>`;
+    }).join('');
+    return `<section class="screen series">
+      <header class="screen-head">
+        <p class="kicker">L’étagère · ${plural(list.length, 'classeur', 'classeurs')}</p>
+        <h1 class="title">Mes séries</h1>
+        <p class="lede">Chaque classeur garde le métal de sa couleur. Touchez-en un pour l’ouvrir.</p>
+      </header>
+      <div class="pile">${spines}</div>
+      <div class="shelf" aria-hidden="true"><span></span><span></span></div>
+      <p class="pile-foot">${icon('i-etincelle')}Suivre une autre série : <a href="#/series" data-kb="catalogue">les réglages</a>.</p>
+    </section>`;
+  }
+
+  /* ---------- classeur ---------- */
+  const EMBER = '<svg class="ember" viewBox="0 0 63 88" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M6 1.5h51l4.5 4.5v76l-4.5 4.5H6L1.5 82V6z"/></svg>';
+
+  function sheetHTML(p) {
+    const cs = pageCards(p);
+    const info = pageInfo(p);
+    const slots = [];
+    for (let i = 0; i < PER; i++) {
+      const c = cs[i];
+      if (!c) { slots.push('<span class="pocket is-void" aria-hidden="true"></span>'); continue; }
+      if (c.qty > 0) {
+        slots.push(`<a class="pocket is-owned" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}${c.qty > 1 ? `, ${c.qty} exemplaires` : ''}">${pic(c, { cls: 'pocket-img' })}${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}</a>`);
+      } else {
+        slots.push(`<a class="pocket is-missing" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}, manquante">${EMBER}<span class="pocket-num">${pad(c.index)}</span><span class="pocket-name">${esc(c.name)}</span></a>`);
+      }
+    }
+    const done = info.status === 'complete' && S.mark;
+    return `<div class="sheet${done ? ' is-complete' : ''}" data-page="${p}">
+      <div class="sheet-band">
+        <span class="sheet-no">Page ${pad(p, 2)}</span>
+        ${done ? `<span class="brand" role="img" aria-label="Page complète">${icon('i-marteau')}<span>Complète</span></span>` : `<span class="sheet-count">${info.owned} / ${info.slots} garnies</span>`}
+      </div>
+      <div class="pockets">${slots.join('')}</div>
+    </div>`;
+  }
+
+  function rangeText(p) {
+    const cs = pageCards(p);
+    return `Cartes ${pad(cs[0].index)} à ${pad(cs[cs.length - 1].index)}`;
+  }
+
+  function filHTML() {
+    let s = '';
+    for (let p = 1; p <= PAGES; p++) {
+      const st = pageInfo(p).status;
+      s += `<i class="fil-${st}${p === S.page ? ' is-here' : ''}"></i>`;
+    }
+    return s;
+  }
+
+  function mapHTML() {
+    let s = '';
+    for (let p = 1; p <= PAGES; p++) {
+      const inf = pageInfo(p);
+      const word = { complete: 'complète', partielle: 'incomplète', vide: 'vide' }[inf.status];
+      s += `<button type="button" class="cru cru--${inf.status}${p === S.page ? ' is-here' : ''}" data-act="goto" data-page="${p}"
+          aria-label="Page ${p} : ${inf.owned} sur ${inf.slots}, ${word}"${p === S.page ? ' aria-current="page"' : ''}>
+        <span class="cru-n">${pad(p, 2)}</span>
+        <span class="cru-c">${inf.owned}/${inf.slots}</span>
+        <span class="cru-g" style="--f:${((inf.owned / inf.slots) * 100).toFixed(0)}%" aria-hidden="true"><i></i></span>
+      </button>`;
+    }
+    return s;
+  }
+
+  function nextMissingLine() {
+    const nm = nextMissing(S.page);
+    return nm ? `Prochaine : page ${nm.page}, n° ${nm.card.index} ${esc(nm.card.name)}` : 'Aucune carte ne manque : le classeur est plein.';
+  }
+
+  function viewClasseur() {
+    const p = S.page;
+    const st = pageStats();
+    return `<section class="screen classeur">
+      <header class="cl-head">
+        <div class="cl-title">
+          <p class="kicker">Classeur · ${esc(SERIE.code)} · 3 × 3</p>
+          <h1 class="title title--cl">${esc(SERIE.name)}</h1>
+        </div>
+        <button type="button" class="icon-btn ch" data-act="reglages" aria-label="Réglages du classeur" aria-expanded="${S.reglages}" aria-controls="reglages">${icon('i-reglages')}</button>
+      </header>
+
+      <div class="cl-body">
+        <div class="frame" id="frame">
+          ${sheetHTML(p)}
+          <span class="rivet rv1" aria-hidden="true"></span><span class="rivet rv2" aria-hidden="true"></span>
+          <span class="rivet rv3" aria-hidden="true"></span><span class="rivet rv4" aria-hidden="true"></span>
+        </div>
+        <div class="fil" id="fil" aria-hidden="true">${filHTML()}</div>
+        <p class="cl-legend"><span id="cl-range">${rangeText(p)}</span><span class="cl-swipe">${icon('i-main')}balayez pour tourner</span></p>
+      </div>
+
+      <nav class="turn sole" aria-label="Tourner les pages">
+        <button type="button" class="turn-btn ch" data-act="prev" aria-label="Page précédente"${p <= 1 ? ' disabled' : ''}>${icon('i-prec')}</button>
+        <button type="button" class="turn-page ch" data-act="reglages" aria-controls="reglages" aria-expanded="${S.reglages}">
+          <span class="turn-n">Page <b id="turn-p">${p}</b> sur ${PAGES}</span><small>carte des pages</small>
+        </button>
+        <button type="button" class="turn-btn ch" data-act="next" aria-label="Page suivante"${p >= PAGES ? ' disabled' : ''}>${icon('i-suiv')}</button>
+      </nav>
+
+      <div class="scrim${S.reglages ? ' is-open' : ''}" id="rg-scrim" data-act="reglages-close"${S.reglages ? '' : ' hidden'}></div>
+      <section class="reglages${S.reglages ? ' is-open' : ''}" id="reglages" role="dialog" aria-labelledby="rg-t" tabindex="-1"${S.reglages ? '' : ' hidden'}>
+        <div class="rg-head">
+          <h2 id="rg-t" class="sec-t">Réglages du classeur</h2>
+          <button type="button" class="icon-btn ch" data-act="reglages-close" aria-label="Fermer les réglages">${icon('i-fermer')}</button>
+        </div>
+        <label class="lever">
+          <input type="checkbox" role="switch" id="rg-mark"${S.mark ? ' checked' : ''}>
+          <span class="lever-track" aria-hidden="true"><span class="lever-knob"></span></span>
+          <span class="lever-txt"><b>Marquer les pages complètes</b><small>Une marque frappée au fer sur chaque page garnie.</small></span>
+        </label>
+        <div class="rg-map-head">
+          <h3 class="rg-t2">Carte des pages</h3>
+          <p class="rg-sum" id="rg-sum">${st.complete} complètes · ${st.partielle} incomplètes · ${st.vide} vide${st.vide > 1 ? 's' : ''}</p>
+        </div>
+        <div class="creusets" id="creusets">${mapHTML()}</div>
+        <button type="button" class="btn-molten ch" data-act="next-missing">${icon('i-cible')}<span>Aller à la prochaine manquante</span></button>
+        <p class="rg-next" id="rg-next">${nextMissingLine()}</p>
+      </section>
+    </section>`;
+  }
+
+  function refreshClasseurChrome() {
+    const p = S.page;
+    const tp = $('#turn-p'); if (tp) tp.textContent = p;
+    const prev = $('[data-act=prev]'), next = $('[data-act=next]');
+    if (prev) prev.disabled = p <= 1;
+    if (next) next.disabled = p >= PAGES;
+    const fil = $('#fil'); if (fil) fil.innerHTML = filHTML();
+    const rg = $('#cl-range'); if (rg) rg.textContent = rangeText(p);
+    const map = $('#creusets'); if (map) map.innerHTML = mapHTML();
+    const st = pageStats();
+    const sum = $('#rg-sum'); if (sum) sum.textContent = `${st.complete} complètes · ${st.partielle} incomplètes · ${st.vide} vide${st.vide > 1 ? 's' : ''}`;
+    const nx = $('#rg-next'); if (nx) nx.innerHTML = nextMissingLine();
+  }
+
+  function finishTurn() {
+    clearTimeout(S.turnTimer);
+    const f = $('#frame'); if (!f) return;
+    $$('.sheet.is-old, .hot-edge', f).forEach((e) => e.remove());
+    $$('.sheet.is-incoming', f).forEach((e) => e.classList.remove('is-incoming', 'from-right', 'from-left'));
+  }
+
+  function turnTo(p, dir, fromRoute) {
+    p = Math.min(PAGES, Math.max(1, p));
+    const frame = $('#frame');
+    if (!frame || p === S.page) return;
+    finishTurn();
+    const old = frame.querySelector('.sheet');
+    S.page = p;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = sheetHTML(p);
+    const neu = tmp.firstElementChild;
+    if (calm()) {
+      old.replaceWith(neu);
+    } else {
+      // Un bord incandescent traverse la page : derrière lui, la nouvelle page ; devant, l'ancienne qui roussit.
+      old.classList.add('is-old');
+      neu.classList.add('is-incoming', dir > 0 ? 'from-right' : 'from-left');
+      frame.insertBefore(neu, old.nextSibling);
+      const edge = document.createElement('div');
+      edge.className = `hot-edge ${dir > 0 ? 'go-left' : 'go-right'}`;
+      edge.setAttribute('aria-hidden', 'true');
+      edge.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>';
+      frame.appendChild(edge);
+      S.turnTimer = setTimeout(finishTurn, 640);
+    }
+    if (!fromRoute) setHash(`#/classeur/${p}${S.reglages ? '?reglages=1' : ''}`);
+    refreshClasseurChrome();
+  }
+
+  function turn(d) {
+    const p = S.page + d;
+    if (p < 1 || p > PAGES) {
+      const f = $('#frame');
+      if (f && !calm()) { f.classList.remove('is-bump'); void f.offsetWidth; f.classList.add('is-bump'); }
+      return;
+    }
+    turnTo(p, d);
+  }
+
+  function setReglages(open, fromRoute) {
+    S.reglages = open;
+    const sh = $('#reglages'), sc = $('#rg-scrim');
+    if (!sh) return;
+    if (open) {
+      refreshClasseurChrome();
+      sh.hidden = false; sc.hidden = false;
+      void sh.offsetWidth;
+      sh.classList.add('is-open'); sc.classList.add('is-open');
+      if (!fromRoute) sh.focus({ preventScroll: true });
+    } else {
+      sh.classList.remove('is-open'); sc.classList.remove('is-open');
+      setTimeout(() => { if (!S.reglages) { sh.hidden = true; sc.hidden = true; } }, calm() ? 0 : 300);
+    }
+    $$('[data-act=reglages]').forEach((b) => b.setAttribute('aria-expanded', String(open)));
+    if (!fromRoute) setHash(`#/classeur/${S.page}${open ? '?reglages=1' : ''}`);
+  }
+
+  function mountClasseur() {
+    const frame = $('#frame');
+    let sx = 0, sy = 0, pid = null;
+    frame.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pid = e.pointerId; sx = e.clientX; sy = e.clientY;
+    });
+    frame.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== pid) return;
+      pid = null;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.4) { S.swiped = Date.now(); turn(dx < 0 ? 1 : -1); }
+    });
+    frame.addEventListener('pointercancel', () => { pid = null; });
+    // Un balayage ne doit pas ouvrir la fiche de la carte sous le doigt.
+    frame.addEventListener('click', (e) => { if (Date.now() - (S.swiped || 0) < 450) { e.preventDefault(); e.stopPropagation(); } }, true);
+    const mk = $('#rg-mark');
+    mk.addEventListener('change', () => {
+      S.mark = mk.checked;
+      store.set('marque', S.mark ? '1' : '0');
+      finishTurn();
+      const sh = frame.querySelector('.sheet');
+      const tmp = document.createElement('div');
+      tmp.innerHTML = sheetHTML(S.page);
+      sh.replaceWith(tmp.firstElementChild);
+    });
+  }
+
+  /* ---------- mes cartes : grille et pyromètre ---------- */
+  function presetCount(p) { return cards.filter((c) => p.levels[Math.min(c.qty, 7)]).length; }
+  function levelCount(l) { return cards.filter((c) => Math.min(c.qty, 7) === l).length; }
+
+  function filtered() {
+    const f = S.f;
+    const q = f.q.trim();
+    let list = cards.filter((c) => f.levels[Math.min(c.qty, 7)]);
+    if (f.fav) list = list.filter((c) => c.favorites.includes(f.fav));
+    if (q) {
+      const m = q.match(/^0*(\d{1,3})(?:\s*\/\s*[A-Za-z0-9]*)?$/);
+      if (m) list = list.filter((c) => String(c.index).startsWith(m[1]));
+      else { const fq = fold(q); list = list.filter((c) => fold(c.name).includes(fq)); }
+    }
+    const key = { numero: (c) => c.index, valeur: (c) => c.price, quantite: (c) => c.qty, date: (c) => (c.lastAt ? Date.parse(c.lastAt) + c.seq : null) }[f.tri];
+    return list.sort((a, b) => {
+      const ka = key(a), kb = key(b);
+      if (ka === null || kb === null) { if (ka === kb) return a.index - b.index; return ka === null ? 1 : -1; }
+      return ka === kb ? a.index - b.index : (ka - kb) * f.sens;
+    });
+  }
+
+  function railHTML() {
+    return PRESETS.map((p) => `<button type="button" class="seg seg--${p.id}" role="radio" aria-checked="${S.f.preset === p.id}" data-act="preset" data-id="${p.id}">
+      <b>${p.label}</b><small>${presetCount(p)}</small></button>`).join('');
+  }
+  function presetsHTML() {
+    return PRESETS.map((p) => `<button type="button" class="pset ch${S.f.preset === p.id ? ' is-on' : ''}" role="radio" aria-checked="${S.f.preset === p.id}" data-act="preset" data-id="${p.id}">
+      <b>${p.label}</b><small>${presetCount(p)}</small></button>`).join('');
+  }
+  function thermoHTML() {
+    let s = '';
+    for (let l = 7; l >= 0; l--) {
+      const on = !!S.f.levels[l];
+      const n = levelCount(l);
+      s += `<button type="button" class="lvl lvl--${l}${on ? ' is-on' : ''}" role="checkbox" aria-checked="${on}" data-act="lvl" data-l="${l}" style="--heat:${HEAT[l]}"
+          aria-label="${l === 0 ? 'Aucun exemplaire' : `${l}${l === 7 ? ' exemplaires et plus' : l > 1 ? ' exemplaires' : ' exemplaire'}`} : ${n} carte${n > 1 ? 's' : ''}">
+        <span class="lvl-tube" aria-hidden="true"></span>
+        <span class="lvl-x">${l === 0 ? 'Aucun' : `×${l}${l === 7 ? '+' : ''}`}</span>
+        <span class="lvl-n">${n}</span>
+      </button>`;
+    }
+    return s;
+  }
+  function sortHTML() {
+    const t = TRIS.find((x) => x.id === S.f.tri);
+    return TRIS.map((x) => `<button type="button" class="opt ch${S.f.tri === x.id ? ' is-on' : ''}" role="radio" aria-checked="${S.f.tri === x.id}" data-act="tri" data-id="${x.id}">${x.label}</button>`).join('')
+      + `<button type="button" class="opt opt--sens ch" data-act="sens" aria-label="Ordre ${S.f.sens > 0 ? 'croissant' : 'décroissant'}, changer">${icon('i-trier')}<span>${S.f.sens > 0 ? 'Croissant' : 'Décroissant'}</span><small>${t.label.toLowerCase()}</small></button>`;
+  }
+  function favsHTML() {
+    const opts = [{ id: '', name: 'Toutes les cartes', n: cards.length }].concat(FAVS.map((f) => ({ id: f.id, name: f.name, n: cards.filter((c) => c.favorites.includes(f.id)).length })));
+    return opts.map((o) => `<button type="button" class="opt opt--fav ch${S.f.fav === o.id ? ' is-on' : ''}" role="radio" aria-checked="${S.f.fav === o.id}" data-act="fav-filter" data-id="${o.id}">
+      ${o.id ? icon('i-favori') : icon('i-cartes')}<span>${esc(o.name)}</span><small>${o.n}</small></button>`).join('');
+  }
+
+  function tileHTML(c) {
+    const own = c.qty > 0;
+    const extra = { numero: '', valeur: eur(c.price), quantite: own ? `×${c.qty}` : 'aucun', date: own ? jour(c.lastAt) : '—' }[S.f.tri];
+    return `<a class="tile${own ? '' : ' is-missing'}" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}, ${own ? `${c.qty} exemplaire${c.qty > 1 ? 's' : ''}` : 'manquante'}">
+      <span class="tile-img">${pic(c, { lazy: true })}${own && c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}${own ? '' : '<span class="tile-cold">Manquante</span>'}</span>
+      <span class="tile-meta"><b>${pad(c.index)}</b><span>${esc(c.name)}</span></span>
+      ${extra ? `<span class="tile-x">${extra}</span>` : ''}
+    </a>`;
+  }
+
+  function viewCartes() {
+    return `<section class="screen cartes${S.drawer ? ' has-drawer' : ''}">
+      <header class="screen-head screen-head--tight">
+        <p class="kicker">${esc(SERIE.name)} · ${cards.length} au catalogue</p>
+        <h1 class="title">Mes cartes</h1>
+      </header>
+      <div class="tools">
+        <label class="search ch">${icon('i-chercher')}<span class="vh">Chercher une carte par nom ou numéro</span>
+          <input id="q" type="search" placeholder="Nom ou numéro" value="${esc(S.f.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+        <button type="button" class="thermo-btn ch" data-act="filtres" aria-expanded="${S.drawer}" aria-controls="pyro">${icon('i-thermo')}<span>Chaleur</span></button>
+      </div>
+      <div class="rail" id="rail" role="radiogroup" aria-label="Quelles cartes montrer">${railHTML()}</div>
+      <p class="result" id="result" aria-live="polite"></p>
+      <div class="grid" id="grid"></div>
+
+      <aside class="pyro${S.drawer ? ' is-open' : ''}" id="pyro" aria-label="Pyromètre : filtres et tri"${S.drawer ? '' : ' hidden'}>
+        <div class="pyro-scroll">
+          <header class="pyro-head">
+            <div><h2 class="sec-t">Pyromètre</h2><p>La chaleur d’une carte, c’est son nombre d’exemplaires.</p></div>
+            <button type="button" class="icon-btn ch" data-act="filtres-close" aria-label="Fermer le pyromètre">${icon('i-fermer')}</button>
+          </header>
+          <div class="pyro-presets" id="pyro-presets" role="radiogroup" aria-label="Quelles cartes">${presetsHTML()}</div>
+          <div class="thermo-wrap">
+            <p class="thermo-cap thermo-cap--hot">chauffé à blanc</p>
+            <div class="thermo" id="thermo" role="group" aria-label="Chaleur : nombre d’exemplaires">${thermoHTML()}</div>
+            <p class="thermo-cap">froid</p>
+          </div>
+          <h3 class="pyro-t">Trier par</h3>
+          <div class="pyro-sort" id="pyro-sort" role="radiogroup" aria-label="Trier par">${sortHTML()}</div>
+          <h3 class="pyro-t">Liste de favoris</h3>
+          <div class="pyro-favs" id="pyro-favs" role="radiogroup" aria-label="Liste de favoris">${favsHTML()}</div>
+        </div>
+        <button type="button" class="btn-molten pyro-done ch" data-act="filtres-close" id="pyro-done">Voir les cartes</button>
+      </aside>
+    </section>`;
+  }
+
+  function refreshCartes() {
+    const list = filtered();
+    const rail = $('#rail'); if (rail) rail.innerHTML = railHTML();
+    const pp = $('#pyro-presets'); if (pp) pp.innerHTML = presetsHTML();
+    const th = $('#thermo'); if (th) th.innerHTML = thermoHTML();
+    const so = $('#pyro-sort'); if (so) so.innerHTML = sortHTML();
+    const fv = $('#pyro-favs'); if (fv) fv.innerHTML = favsHTML();
+    const preset = PRESETS.find((p) => p.id === S.f.preset);
+    const tri = TRIS.find((x) => x.id === S.f.tri);
+    const fav = FAVS.find((f) => f.id === S.f.fav);
+    const res = $('#result');
+    if (res) {
+      res.innerHTML = `<b>${plural(list.length, 'carte', 'cartes')}</b><span>${preset ? preset.label : 'Chaleur sur mesure'}${fav ? ` · ${esc(fav.name)}` : ''} · par ${tri.label.toLowerCase()}</span>`;
+    }
+    const done = $('#pyro-done'); if (done) done.textContent = `Voir ${plural(list.length, 'carte', 'cartes')}`;
+    const btn = $('.thermo-btn');
+    if (btn) btn.classList.toggle('is-custom', S.f.preset !== 'toutes' || !!S.f.fav || S.f.tri !== 'numero');
+    const grid = $('#grid');
+    if (grid) {
+      grid.innerHTML = list.length ? list.map(tileHTML).join('')
+        : `<div class="grid-empty"><p class="grid-empty-t">Rien à cette chaleur.</p><p>Aucune carte ne correspond. Élargissez la jauge ou changez la recherche.</p></div>`;
+    }
+  }
+
+  function applyPreset(id) {
+    const p = PRESETS.find((x) => x.id === id);
+    S.f.preset = id;
+    S.f.levels = p.levels.slice();
+  }
+  function toggleLevel(l) {
+    S.f.levels[l] = S.f.levels[l] ? 0 : 1;
+    if (!S.f.levels.some(Boolean)) S.f.levels[l] = 1;
+    const match = PRESETS.find((p) => p.levels.every((v, i) => v === S.f.levels[i]));
+    S.f.preset = match ? match.id : '';
+  }
+
+  function setDrawer(open, fromRoute) {
+    S.drawer = open;
+    const d = $('#pyro'); const sc = $('.screen.cartes');
+    if (!d) return;
+    sc.classList.toggle('has-drawer', open);
+    if (open) { d.hidden = false; void d.offsetWidth; d.classList.add('is-open'); if (!fromRoute) d.querySelector('.icon-btn').focus({ preventScroll: true }); }
+    else { d.classList.remove('is-open'); setTimeout(() => { if (!S.drawer) d.hidden = true; }, calm() ? 0 : 300); }
+    $$('[data-act=filtres]').forEach((b) => b.setAttribute('aria-expanded', String(open)));
+    if (!fromRoute) setHash(`#/cartes${open ? '?filtres=1' : ''}`);
+  }
+
+  function mountCartes() {
+    const q = $('#q');
+    q.addEventListener('input', () => { S.f.q = q.value; refreshCartes(); });
+    refreshCartes();
+  }
+
+  /* ---------- fiche carte ---------- */
+  function viewCarte(r) {
+    const c = byIndex.get(+r.arg);
+    const own = c.qty > 0;
+    const prev = c.index > 1 ? c.index - 1 : cards.length;
+    const next = c.index < cards.length ? c.index + 1 : 1;
+    const fav0 = FAVS[0];
+    const isFav = !!fav0 && c.favorites.includes(fav0.id);
+    const pips = own ? `<span class="pips" aria-hidden="true">${'<i></i>'.repeat(Math.min(c.qty, 10))}</span>` : '';
+    return `<section class="screen fiche">
+      <header class="fiche-top">
+        <a class="back ch" href="#/cartes">${icon('i-retour')}<span>Mes cartes</span></a>
+        <span class="fiche-no">${esc(c.number)}</span>
+      </header>
+      <div class="enclume">
+        <a class="fiche-nav ch" href="#/carte/${prev}" aria-label="Carte précédente, n° ${prev}">${icon('i-prec')}</a>
+        <figure class="fiche-fig${own ? '' : ' is-missing'}">
+          ${pic(c, { alt: `${c.name}, carte n° ${c.number}` })}
+          ${own ? (c.qty > 1 ? `<span class="qty qty--big">×${c.qty}</span>` : '') : '<figcaption class="fiche-cold">Manquante</figcaption>'}
+        </figure>
+        <a class="fiche-nav ch" href="#/carte/${next}" aria-label="Carte suivante, n° ${next}">${icon('i-suiv')}</a>
+        <svg class="anvil" viewBox="0 0 320 64" aria-hidden="true" focusable="false">
+          <defs><linearGradient id="anv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5e4e"/><stop offset=".2" stop-color="#4a382e"/><stop offset="1" stop-color="#1d1512"/></linearGradient></defs>
+          <path d="M18 8h210l74 8-64 12h-26l-16 16 22 18H104l22-18-16-16H50L18 18z" fill="url(#anv)" stroke="#8a6c5b" stroke-width="1.2"/>
+          <path d="M18 8h210l74 8" fill="none" stroke="#ff9a2e" stroke-width="2" opacity=".85"/>
+        </svg>
+      </div>
+      <h1 class="fiche-name">${esc(c.name)}</h1>
+      <div class="fiche-actions">
+        <button type="button" class="btn-molten ch" data-act="add-one" data-i="${c.index}">${icon('i-marteau')}<span>Ajouter un exemplaire</span></button>
+        <button type="button" class="btn-iron ch${isFav ? ' is-on' : ''}" data-act="fav" data-i="${c.index}" aria-pressed="${isFav}">${icon('i-favori')}<span>Favori</span></button>
+      </div>
+      <dl class="fiche-facts">
+        <div><dt>Numéro</dt><dd class="dd-num">${esc(c.number)}</dd></div>
+        <div><dt>Rareté</dt><dd>${esc(c.rarity)}</dd></div>
+        <div><dt>Illustrateur</dt><dd>${esc(c.illustrator)}</dd></div>
+        <div><dt>Valeur</dt><dd>${eur(c.price)}${c.qty > 1 ? `<small> · ${eur(c.price * c.qty)} les ${c.qty}</small>` : ''}</dd></div>
+        <div><dt>Exemplaires</dt><dd>${own ? `${pips}<b>×${c.qty}</b>${c.qty > 1 ? `<small> · ${c.qty - 1} en trop</small>` : '<small> · un seul</small>'}` : '<span class="cold-txt">aucun — empreinte froide</span>'}</dd></div>
+        <div><dt>Arrivée</dt><dd>${own ? (c.firstAt === c.lastAt ? jour(c.firstAt) : `${jour(c.firstAt)}, puis ${jour(c.lastAt)}`) : '—'}</dd></div>
+      </dl>
+      <section class="fiche-favs" aria-labelledby="fv-t">
+        <h2 id="fv-t" class="pyro-t">Listes de favoris</h2>
+        <div class="chips">${FAVS.map((f) => {
+          const on = c.favorites.includes(f.id);
+          return `<button type="button" class="chip ch${on ? ' is-on' : ''}" data-act="fav-list" data-i="${c.index}" data-id="${f.id}" aria-pressed="${on}">${icon(on ? 'i-check' : 'i-plus')}<span>${esc(f.name)}</span></button>`;
+        }).join('')}</div>
+      </section>
+    </section>`;
+  }
+
+  /* ---------- ajout : le creuset ---------- */
+  function suggestions(q) {
+    q = q.trim();
+    if (!q) return [];
+    const m = q.match(/^0*(\d{1,3})(?:\s*\/\s*[A-Za-z0-9]*)?$/);
+    if (m) {
+      const n = +m[1];
+      if (!n) return [];
+      const exact = byIndex.get(n);
+      const pref = cards.filter((c) => c.index !== n && String(c.index).startsWith(m[1]));
+      return (exact ? [exact] : []).concat(pref).slice(0, 6);
+    }
+    const f = fold(q);
+    const starts = cards.filter((c) => fold(c.name).startsWith(f));
+    const has = cards.filter((c) => !fold(c.name).startsWith(f) && fold(c.name).includes(f));
+    return starts.concat(has).slice(0, 6);
+  }
+
+  function viewAjout() {
+    return `<section class="screen ajout">
+      <header class="aj-head">
+        <div><p class="kicker">Le creuset · un lot</p><h1 class="title">Ajouter des cartes</h1></div>
+        <a class="icon-btn ch" href="#/accueil" aria-label="Fermer l’ajout">${icon('i-fermer')}</a>
+      </header>
+      <div class="aj-field">
+        <label class="search search--aj ch">${icon('i-chercher')}<span class="vh">Carte à ajouter : numéro ou nom</span>
+          <input id="aj-q" type="text" placeholder="${esc(K.exemple)}, ${esc(K.exempleIndex)} ou un nom" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"
+            role="combobox" aria-expanded="false" aria-controls="aj-sugg" aria-autocomplete="list"></label>
+        <ul class="aj-sugg" id="aj-sugg" role="listbox" aria-label="Suggestions" hidden></ul>
+      </div>
+      <p class="aj-ctx">${icon('i-classeur')}<span>${esc(SERIE.name)} · ${esc(SERIE.code)}</span><span>${jour(TODAY)} ${AN}</span></p>
+      <div class="aj-gauge" id="aj-gauge"></div>
+      <ol class="aj-lot" id="aj-lot" aria-label="Le lot en cours"></ol>
+      <div class="aj-empty" id="aj-empty"></div>
+      <div class="aj-foot sole">
+        <p class="aj-sum" id="aj-sum"></p>
+        <button type="button" class="btn-molten ch" data-act="aj-valider" id="aj-valider">Valider le lot</button>
+      </div>
+    </section>`;
+  }
+
+  function renderSugg() {
+    const input = $('#aj-q'), ul = $('#aj-sugg');
+    if (!input || !ul) return;
+    const list = suggestions(input.value);
+    if (!input.value.trim()) { ul.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
+    ul.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    ul.innerHTML = list.length ? list.map((c, i) => `<li role="option" aria-selected="${i === 0}"><button type="button" class="sug${i === 0 ? ' is-first' : ''}" data-act="aj-pick" data-i="${c.index}">
+        <span class="sug-img">${pic(c)}</span>
+        <span class="sug-t"><b>${esc(c.number)}</b><span>${esc(c.name)}</span></span>
+        <small>${c.qty ? `déjà ×${c.qty}` : 'manquante'}</small>
+      </button></li>`).join('')
+      : '<li class="sug-none" role="option" aria-disabled="true" aria-selected="false">Aucune carte ne porte ce nom ou ce numéro.</li>';
+  }
+
+  function renderLot() {
+    const lotEl = $('#aj-lot'); if (!lotEl) return;
+    const n = S.lot.length;
+    const ex = S.lot.reduce((a, l) => a + l.n, 0);
+    $('#aj-gauge').innerHTML = `<span class="aj-notches" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="aj-count"><b>${n} / 10</b> lignes</span>`;
+    lotEl.innerHTML = S.lot.map((l) => {
+      const c = byIndex.get(l.i);
+      return `<li class="aj-line${S.hot === l.i ? ' is-hot' : ''}">
+        <span class="aj-thumb">${pic(c)}</span>
+        <span class="aj-info"><b>${esc(c.number)}</b><span class="aj-name">${esc(c.name)}</span><small>${c.qty ? `déjà ×${c.qty}` : 'nouvelle'} · ${esc(c.rarity)}</small></span>
+        <span class="aj-step">
+          <button type="button" class="step ch" data-act="aj-minus" data-i="${c.index}" aria-label="${l.n === 1 ? `Retirer ${esc(c.name)} du lot` : `Un exemplaire de moins pour ${esc(c.name)}`}">${icon(l.n === 1 ? 'i-fermer' : 'i-moins')}</button>
+          <output class="aj-n" aria-live="polite">${l.n}</output>
+          <button type="button" class="step ch" data-act="aj-plus" data-i="${c.index}" aria-label="Un exemplaire de plus pour ${esc(c.name)}">${icon('i-plus')}</button>
+        </span>
+      </li>`;
+    }).join('');
+    S.hot = 0;
+    const empty = $('#aj-empty');
+    if (n) { empty.hidden = true; empty.innerHTML = ''; } else {
+      empty.hidden = false;
+      const picks = lastArrivals().slice(0, 6);
+      empty.innerHTML = `<div class="aj-cold">
+          <svg viewBox="0 0 120 70" aria-hidden="true" focusable="false"><path d="M8 6h104l-4 8-9 52H21l-9-52z" fill="#241a15" stroke="#8a6c5b" stroke-width="1.5"/><path d="M20 16h80l-8 44H28z" fill="#0b0706"/><path d="M34 52h52" stroke="#b0583a" stroke-width="2" stroke-dasharray="3 4"/></svg>
+          <p class="aj-cold-t">Le creuset est vide.</p>
+          <p>Saisissez un numéro — <b>${esc(K.exemple)}</b> ou <b>${esc(K.exempleIndex)}</b> — ou un nom. La dernière carte saisie remonte toujours en tête du lot.</p>
+        </div>
+        <h2 class="pyro-t">Dernières arrivées, en un toucher</h2>
+        <div class="aj-picks">${picks.map((c) => `<button type="button" class="pick ch" data-act="aj-pick" data-i="${c.index}" aria-label="Ajouter ${esc(c.name)}, n° ${c.index}">
+          <span class="pick-img">${pic(c)}</span><span class="pick-t"><b>${pad(c.index)}</b><span>${esc(c.name)}</span></span>${icon('i-plus', 'pick-plus')}</button>`).join('')}</div>`;
+    }
+    $('#aj-sum').innerHTML = n ? `<b>${plural(ex, 'exemplaire', 'exemplaires')}</b><span>${plural(n, 'carte', 'cartes')}</span>` : '<b>Lot vide</b><span>rien à couler</span>';
+    $('#aj-valider').disabled = !n;
+  }
+
+  function ajAdd(i) {
+    const at = S.lot.findIndex((l) => l.i === i);
+    if (at >= 0) {
+      const [l] = S.lot.splice(at, 1);
+      l.n = Math.min(99, l.n + 1);
+      S.lot.unshift(l);
+    } else {
+      if (S.lot.length >= 10) { toast('Le lot est plein : 10 lignes au plus. Validez-le d’abord.'); return; }
+      S.lot.unshift({ i, n: 1 });
+    }
+    S.hot = i;
+    renderLot();
+    const input = $('#aj-q');
+    if (input) { input.value = ''; renderSugg(); }
+  }
+
+  function ajValider() {
+    if (!S.lot.length) return;
+    KB.ajouterLot(S.lot.map((l) => ({ index: l.i, qty: l.n })));
+    let ex = 0;
+    S.lot.slice().reverse().forEach((l) => {
+      const c = byIndex.get(l.i);
+      c.qty += l.n; c.lastAt = TODAY; c.firstAt = c.firstAt || TODAY; c.seq = ++SEQ;
+      ex += l.n;
+    });
+    const n = S.lot.length;
+    S.lot = [];
+    renderLot();
+    toast(`Lot frappé : ${plural(ex, 'exemplaire', 'exemplaires')} sur ${plural(n, 'carte', 'cartes')}.`);
+  }
+
+  function mountAjout() {
+    const input = $('#aj-q');
+    input.addEventListener('input', renderSugg);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); const first = suggestions(input.value)[0]; if (first) ajAdd(first.index); }
+      if (e.key === 'Escape' && input.value) { e.stopPropagation(); input.value = ''; renderSugg(); }
+    });
+    renderLot();
+  }
+
+  /* ---------- la forge : le menu ---------- */
+  // De bas en haut, depuis le foyer : la plus vive (ajouter) au milieu de l'éventail.
+  const FLAMES = [
+    { id: 'atelier', label: 'Atelier', sub: '8 outils', icon: 'i-enclume', w: 0.85, kind: 'froide' },
+    { id: 'accueil', label: 'Accueil', icon: 'i-foyer', href: () => '#/accueil' },
+    { id: 'series', label: 'Mes séries', icon: 'i-series', href: () => '#/series' },
+    { id: 'ajout', label: 'Ajouter des cartes', icon: 'i-marteau', href: () => '#/ajout', w: 1.45, kind: 'vive' },
+    { id: 'classeur', label: 'Classeur', icon: 'i-classeur', href: () => `#/classeur/${S.page}` },
+    { id: 'cartes', label: 'Mes cartes', icon: 'i-cartes', href: () => '#/cartes' },
+  ];
+  const TOOLS = [
+    { id: 'doublons', label: 'Doublons', icon: 'i-doublons', note: () => `${totals().dupCards}` },
+    { id: 'favoris', label: 'Favoris', icon: 'i-favori', note: () => (FAVS[0] ? `${cards.filter((c) => c.favorites.includes(FAVS[0].id)).length}` : '0') },
+    { id: 'inventaire', label: 'Inventaire', icon: 'i-inventaire' },
+    { id: 'echanges', label: 'Échanges', icon: 'i-echanges' },
+    { id: 'historique', label: 'Historique', icon: 'i-historique' },
+    { id: 'catalogue', label: 'Catalogue des séries', icon: 'i-catalogue' },
+    { id: 'importer', label: 'Importer / sauvegarder', icon: 'i-importer' },
+    { id: 'reglages', label: 'Réglages', icon: 'i-reglages' },
+  ];
+  const HERE = { accueil: 'accueil', series: 'series', classeur: 'classeur', cartes: 'cartes', carte: 'cartes', ajout: 'ajout' };
+
+  const FLAME_DEFS = `<defs>
+    <linearGradient id="fl-std-a" x1="0" x2="1"><stop offset="0" stop-color="#6e170e"/><stop offset=".35" stop-color="#d23a17"/><stop offset=".72" stop-color="#ff8a2a"/><stop offset="1" stop-color="#ffc24a"/></linearGradient>
+    <linearGradient id="fl-std-b" x1="0" x2="1"><stop offset="0" stop-color="#3e0e08"/><stop offset=".4" stop-color="#9c2216"/><stop offset=".8" stop-color="#f0591c"/><stop offset="1" stop-color="#ffab3a"/></linearGradient>
+    <linearGradient id="fl-std-c" x1="0" x2="1"><stop offset="0" stop-color="#ff9a2e" stop-opacity="0"/><stop offset=".55" stop-color="#ffc24a" stop-opacity=".8"/><stop offset="1" stop-color="#fff0c2"/></linearGradient>
+    <linearGradient id="fl-vive-a" x1="0" x2="1"><stop offset="0" stop-color="#b3261e"/><stop offset=".3" stop-color="#ff7a1f"/><stop offset=".65" stop-color="#ffc24a"/><stop offset="1" stop-color="#fff4dc"/></linearGradient>
+    <linearGradient id="fl-vive-b" x1="0" x2="1"><stop offset="0" stop-color="#7a1810"/><stop offset=".35" stop-color="#f0591c"/><stop offset=".8" stop-color="#ffb340"/><stop offset="1" stop-color="#ffe6a8"/></linearGradient>
+    <linearGradient id="fl-vive-c" x1="0" x2="1"><stop offset="0" stop-color="#ffd06a" stop-opacity=".2"/><stop offset=".5" stop-color="#fff0c2"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+    <linearGradient id="fl-froide-a" x1="0" x2="1"><stop offset="0" stop-color="#2e130c"/><stop offset=".5" stop-color="#6e2414"/><stop offset="1" stop-color="#b8461c"/></linearGradient>
+    <linearGradient id="fl-froide-b" x1="0" x2="1"><stop offset="0" stop-color="#1c0b07"/><stop offset=".5" stop-color="#4e1a10"/><stop offset="1" stop-color="#8a3418"/></linearGradient>
+    <linearGradient id="fl-froide-c" x1="0" x2="1"><stop offset="0" stop-color="#ff7a1f" stop-opacity="0"/><stop offset="1" stop-color="#ff7a1f" stop-opacity=".55"/></linearGradient>
+  </defs>`;
+
+  const pts = (arr) => `M${arr.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}Z`;
+  function bladePaths(L, w, k) {
+    // Une lame de flamme taillée à facettes : un flanc clair, un flanc d'ombre, un cœur.
+    const up = [[0, 0], [0, -w * 0.5], [L * 0.16, -w * 0.95], [L * 0.4, -w * 1.1], [L * 0.57, -w * 0.72], [L * 0.65, -w * 0.96], [L * 0.8, -w * 0.46], [L, 0]];
+    const dn = [[0, 0], [0, w * 0.5], [L * 0.18, w * 0.9], [L * 0.42, w * 1.04], [L * 0.6, w * 0.9], [L * 0.73, w * 0.48], [L * 0.86, w * 0.3], [L, 0]];
+    const core = [[L * 0.05, 0], [L * 0.2, -w * 0.42], [L * 0.45, -w * 0.5], [L * 0.62, -w * 0.2], [L * 0.76, 0], [L * 0.52, w * 0.3], [L * 0.26, w * 0.44]];
+    return `<path fill="url(#fl-${k}-a)" d="${pts(up)}"/><path fill="url(#fl-${k}-b)" d="${pts(dn)}"/><path fill="url(#fl-${k}-c)" d="${pts(core)}"/>`;
+  }
+
+  function buildForge() {
+    const W = document.documentElement.clientWidth, H = window.innerHeight;
+    const r = hub.getBoundingClientRect();
+    const hx = r.left + r.width / 2, hy = r.top + r.height / 2;
+    const left = S.hand === 'gauche';
+    S.geo = { hx, hy, left };
+    flamesSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const here = HERE[S.view];
+    // Les plaques montent à pas régulier (jamais l'une sur l'autre) le long d'une ellipse centrée
+    // sur le foyer : les lames qui les portent s'ouvrent donc en éventail, de l'horizontale à la verticale.
+    const n = FLAMES.length;
+    const headroom = hy - 40 - 190;
+    const step = Math.max(54, Math.min(70, headroom / (n - 1)));
+    const a = Math.min(210, W * 0.53);
+    const b = 40 + (n - 1) * step + 26;
+    let svg = FLAME_DEFS, plates = '';
+    FLAMES.forEach((f, i) => {
+      const k = f.kind || 'std';
+      const dy = 40 + i * step;
+      const dx = a * Math.sqrt(Math.max(0, 1 - (dy / b) ** 2));
+      const ux = (left ? 1 : -1) * dx, uy = -dy;
+      const d = Math.hypot(dx, dy);
+      f.angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const theta = (Math.atan2(uy, ux) * 180) / Math.PI;
+      const L = d + 46;
+      const w = Math.max(11, Math.min(16, d * 0.05)) * (f.w || 1);
+      svg += `<g class="blade blade--${k}" data-id="${f.id}" style="--i:${i}" transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)}) rotate(${theta.toFixed(2)})"><g class="blade-in">${bladePaths(L, w, k)}</g></g>`;
+      plates += `<button type="button" class="plate ch plate--${k}${f.id === here ? ' is-here' : ''}" data-act="flame" data-id="${f.id}"${f.id === here ? ' aria-current="page"' : ''}
+          style="--i:${i};left:${(hx + ux).toFixed(1)}px;top:${(hy + uy).toFixed(1)}px">${icon(f.icon)}<span class="plate-l">${f.label}</span>${f.sub ? `<small>${f.sub}</small>` : ''}</button>`;
+    });
+    flamesSvg.innerHTML = svg;
+    navEl.innerHTML = plates;
+    for (const p of $$('.plate', navEl)) {
+      const w = p.offsetWidth, h = p.offsetHeight;
+      const x = Math.min(Math.max(parseFloat(p.style.left), 10 + w / 2), W - 10 - w / 2);
+      const y = Math.max(parseFloat(p.style.top), h / 2 + 10);
+      p.style.left = `${x.toFixed(1)}px`; p.style.top = `${y.toFixed(1)}px`;
+    }
+    atelierEl.innerHTML = TOOLS.map((t, i) => `<button type="button" class="bar ch" data-act="tool" data-id="${t.id}" style="--i:${i}">${icon(t.icon)}<span>${t.label}</span>${t.note ? `<small>${t.note()}</small>` : ''}</button>`).join('')
+      + `<button type="button" class="bar bar--main ch" data-act="main" style="--i:${TOOLS.length}">${icon('i-main')}<span>Foyer à ${left ? 'droite' : 'gauche'}</span><small>main</small></button>`;
+    $('.forge-where', forge).textContent = `Vous êtes ici : ${TITLES[S.view] || 'Accueil'}`;
+    updateForgeHint();
+    if (!$('.forge-sparks', forge).childElementCount) {
+      $('.forge-sparks', forge).innerHTML = Array.from({ length: 16 }, (_, i) => {
+        const x = 4 + ((i * 37) % 120), dl = ((i * 0.37) % 2.6).toFixed(2), du = (2.4 + ((i * 0.53) % 1.8)).toFixed(2), dr = ((i % 2 ? 1 : -1) * (10 + ((i * 13) % 50)));
+        return `<i style="--x:${x}px;--dl:${dl}s;--du:${du}s;--dr:${dr}px"></i>`;
+      }).join('');
+    }
+  }
+
+  function updateForgeHint() {
+    $('.forge-hint', forge).textContent = forge.dataset.stage === 'atelier'
+      ? 'L’atelier : les outils qui refroidissent sur le râtelier. Le foyer ramène aux flammes.'
+      : 'Touchez une flamme, ou glissez depuis le foyer et relâchez sur elle.';
+  }
+
+  function setHubState() {
+    hub.dataset.state = !S.forge ? 'ferme' : forge.dataset.stage;
+    hub.setAttribute('aria-expanded', String(S.forge));
+    hub.setAttribute('aria-label', !S.forge ? 'Ouvrir la forge, le menu' : forge.dataset.stage === 'atelier' ? 'Revenir aux flammes' : 'Fermer la forge');
+  }
+
+  function openForge(stage = 'flammes') {
+    clearTimeout(S.forgeTimer);
+    forge.dataset.stage = stage;
+    if (!S.forge) {
+      S.forge = true;
+      forge.hidden = false;
+      forge.classList.remove('is-open');
+      buildForge();
+      void forge.offsetWidth;
+      forge.classList.add('is-open');
+      document.body.classList.add('forge-open');
+    }
+    updateForgeHint();
+    setHubState();
+  }
+
+  function closeForge(instant) {
+    if (!S.forge) return;
+    S.forge = false;
+    forge.classList.remove('is-open');
+    document.body.classList.remove('forge-open');
+    setHubState();
+    const r = parse();
+    if (r.q.get('menu') === '1') { r.q.delete('menu'); const qs = r.q.toString(); setHash(`#/${[r.name, r.arg].filter(Boolean).join('/')}${qs ? `?${qs}` : ''}`); }
+    if (instant || calm()) forge.hidden = true;
+    else S.forgeTimer = setTimeout(() => { if (!S.forge) { forge.hidden = true; forge.dataset.stage = 'flammes'; } }, 280);
+  }
+
+  function setStage(stage) {
+    forge.dataset.stage = stage;
+    updateForgeHint();
+    setHubState();
+    const first = stage === 'atelier' ? $('.bar', atelierEl) : null;
+    if (first && S.kbd) first.focus();
+  }
+
+  function syncForge(q) {
+    if (q.get('menu') === '1') openForge('flammes'); else closeForge(true);
+  }
+
+  function activateFlame(f) {
+    if (!f) return;
+    if (f.id === 'atelier') { setStage('atelier'); return; }
+    closeForge();
+    go(f.href());
+  }
+
+  function activateTool(id) {
+    const t = TOOLS.find((x) => x.id === id);
+    if (id === 'doublons' || id === 'favoris') {
+      applyPreset(id === 'doublons' ? 'double' : 'toutes');
+      S.f.fav = id === 'favoris' && FAVS[0] ? FAVS[0].id : '';
+      S.f.q = '';
+      closeForge();
+      go('#/cartes');
+      toast(id === 'doublons' ? 'Les doublons : les cartes détenues plus d’une fois.' : (FAVS[0] ? `La liste « ${FAVS[0].name} ».` : 'Aucune liste de favoris pour l’instant.'));
+      return;
+    }
+    closeForge();
+    if (id === 'reglages') KB.reglages();
+    else if (id === 'catalogue') KB.reglages('catalogue');
+    else KB.indisponible(t.label);
+  }
+
+  function toggleHand() {
+    S.hand = S.hand === 'gauche' ? 'droite' : 'gauche';
+    store.set('main', S.hand);
+    applyHand();
+    requestAnimationFrame(() => { if (S.forge) buildForge(); });
+    toast(`Le foyer passe à ${S.hand}.`);
+  }
+  function applyHand() {
+    document.body.classList.toggle('main-gauche', S.hand === 'gauche');
+    document.body.classList.toggle('main-droite', S.hand !== 'gauche');
+  }
+
+  function pickFlame(x, y) {
+    const g = S.geo; if (!g) return null;
+    const dx = x - g.hx, dy = g.hy - y;
+    if (Math.hypot(dx, dy) < 50) return null;
+    const a = (Math.atan2(dy, g.left ? dx : -dx) * 180) / Math.PI;
+    let best = null, bd = 99;
+    for (const f of FLAMES) { const dd = Math.abs(f.angle - a); if (dd < bd) { bd = dd; best = f; } }
+    return bd <= 10 ? best : null;
+  }
+  function setHot(f) {
+    $$('.blade, .plate', forge).forEach((el) => el.classList.toggle('is-hot', !!f && el.dataset.id === f.id));
+  }
+
+  // Le geste : on presse le foyer, les flammes montent ; on glisse vers l'une d'elles et on relâche.
+  let G = null;
+  hub.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    G = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, wasOpen: S.forge, stage: forge.dataset.stage };
+    try { hub.setPointerCapture(e.pointerId); } catch (err) { /* capture refusée : le geste reste un simple toucher */ }
+    if (!S.forge) openForge('flammes');
+  });
+  hub.addEventListener('pointermove', (e) => {
+    if (!G || e.pointerId !== G.id) return;
+    if (Math.hypot(e.clientX - G.x0, e.clientY - G.y0) > 14) G.moved = true;
+    if (G.moved && forge.dataset.stage === 'flammes') setHot(pickFlame(e.clientX, e.clientY));
+  });
+  hub.addEventListener('pointerup', (e) => {
+    if (!G || e.pointerId !== G.id) return;
+    const g = G; G = null;
+    S.skipClick = true;
+    clearTimeout(S.skipTimer);
+    S.skipTimer = setTimeout(() => { S.skipClick = false; }, 450);
+    S.kbd = false;
+    if (g.moved) { const f = pickFlame(e.clientX, e.clientY); setHot(null); if (f) activateFlame(f); return; }
+    if (g.wasOpen) { if (g.stage === 'atelier') setStage('flammes'); else closeForge(); }
+  });
+  hub.addEventListener('pointercancel', () => { G = null; setHot(null); });
+  hub.addEventListener('click', () => {
+    if (S.skipClick) { S.skipClick = false; return; }
+    S.kbd = true;
+    if (!S.forge) { openForge('flammes'); const p = $('.plate', navEl); if (p) p.focus(); }
+    else if (forge.dataset.stage === 'atelier') setStage('flammes');
+    else closeForge();
+  });
+
+  /* ---------- toast ---------- */
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('is-on');
+    clearTimeout(S.toastT);
+    S.toastT = setTimeout(() => t.classList.remove('is-on'), 2800);
+  }
+
+  /* ---------- actions ---------- */
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    const id = el.dataset.id;
+    const i = +el.dataset.i;
+    switch (el.dataset.act) {
+      case 'forge-close': closeForge(); break;
+      case 'flame': activateFlame(FLAMES.find((f) => f.id === id)); break;
+      case 'tool': activateTool(id); break;
+      case 'main': toggleHand(); break;
+      case 'prev': turn(-1); break;
+      case 'next': turn(1); break;
+      case 'reglages': setReglages(!S.reglages); break;
+      case 'reglages-close': setReglages(false); break;
+      case 'goto': {
+        const p = +el.dataset.page;
+        setReglages(false);
+        if (p !== S.page) turnTo(p, p > S.page ? 1 : -1);
+        break;
+      }
+      case 'next-missing': {
+        const nm = nextMissing(S.page);
+        setReglages(false);
+        if (nm && nm.page !== S.page) turnTo(nm.page, nm.page > S.page ? 1 : -1);
+        if (nm) toast(`Page ${nm.page} : il manque le n° ${nm.card.index}, ${nm.card.name}.`);
+        break;
+      }
+      case 'filtres': setDrawer(!S.drawer); break;
+      case 'filtres-close': setDrawer(false); break;
+      case 'preset': applyPreset(id); refreshCartes(); break;
+      case 'lvl': toggleLevel(+el.dataset.l); refreshCartes(); break;
+      case 'tri': { const t = TRIS.find((x) => x.id === id); S.f.tri = id; S.f.sens = t.sens; refreshCartes(); break; }
+      case 'sens': S.f.sens *= -1; refreshCartes(); break;
+      case 'fav-filter': S.f.fav = id; refreshCartes(); break;
+      case 'add-one': {
+        const c = byIndex.get(i);
+        KB.ajouterExemplaire(c);
+        c.qty++; c.lastAt = TODAY; c.firstAt = c.firstAt || TODAY; c.seq = ++SEQ;
+        route();
+        toast(`${c.name} : ${plural(c.qty, 'exemplaire', 'exemplaires')} désormais.`);
+        break;
+      }
+      case 'fav':
+      case 'fav-list': {
+        const c = byIndex.get(i);
+        const fid = el.dataset.act === 'fav' ? FAVS[0] && FAVS[0].id : id;
+        if (!fid) { toast('Créez d’abord une liste de favoris dans la version complète.'); break; }
+        if (!KB.peutFavori(c)) break;
+        const at = c.favorites.indexOf(fid);
+        KB.favori(c, fid, at < 0);
+        if (at >= 0) c.favorites.splice(at, 1); else c.favorites.push(fid);
+        const name = FAVS.find((f) => f.id === fid).name;
+        const y = window.scrollY;
+        route();
+        window.scrollTo(0, y);
+        toast(at >= 0 ? `Retirée de « ${name} ».` : `Ajoutée à « ${name} ».`);
+        break;
+      }
+      case 'aj-pick': ajAdd(i); { const q = $('#aj-q'); if (q && e.detail === 0) q.focus(); } break;
+      case 'aj-plus': { const l = S.lot.find((x) => x.i === i); if (l) { l.n = Math.min(99, l.n + 1); renderLot(); } break; }
+      case 'aj-minus': {
+        const at = S.lot.findIndex((x) => x.i === i);
+        if (at >= 0) { S.lot[at].n--; if (!S.lot[at].n) S.lot.splice(at, 1); renderLot(); }
+        break;
+      }
+      case 'aj-valider': ajValider(); break;
+      default: break;
+    }
+  });
+
+  const typing = (t) => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (S.forge) { closeForge(); hub.focus(); return; }
+      if (S.view === 'classeur' && S.reglages) { setReglages(false); return; }
+      if (S.view === 'cartes' && S.drawer) { setDrawer(false); return; }
+    }
+    if (S.view !== 'classeur' || S.forge || typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); turn(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); turn(-1); }
+  });
+
+  let resizeT = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => { if (S.forge) buildForge(); }, 120);
+  });
+
+  window.addEventListener('hashchange', route);
+  applyHand();
+  setHubState();
+  route();
+})();

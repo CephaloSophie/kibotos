@@ -1,7 +1,8 @@
 import express from 'express';
 import { col } from '../db.js';
 import { HttpError, asyncRoute, oid } from '../lib.js';
-import { cached } from '../cache.js';
+import { cached, userKey } from '../cache.js';
+import { loadVisibleSeries, userStateOf } from '../access.js';
 
 const router = express.Router();
 
@@ -44,23 +45,32 @@ const fromItem = (item) => (item ? {
 } : null);
 
 router.get('/', asyncRoute(async (req, res) => {
-  const key = `board:${req.query.seriesId ?? ''}:${req.query.favorite ?? ''}:${req.query.tag ?? ''}`;
-  const payload = await cached(key, () => buildBoard(req.query));
+  const { userId, categoryId } = req.scope;
+  const key = userKey(userId, 'board', req.query.seriesId, req.query.favorite, req.query.tag, categoryId);
+  const payload = await cached(key, () => buildBoard(req.query, req));
   res.json(payload);
 }));
 
-async function buildBoard(query) {
+async function buildBoard(query, req) {
+  const { userId, categoryId } = req.scope;
+
   /* ------------------------------------------------------------ périmètre */
 
-  const match = {};
+  const match = { userId };
   const scope = { kind: 'global', name: 'Toute la collection', subtitle: null };
 
   if (query.seriesId) {
-    const seriesId = oid(query.seriesId, 'série');
-    const series = await col.series().findOne({ _id: seriesId }, {
-      projection: { name: 1, alias: 1, setNumber: 1, totalCards: 1, runs: 1, stats: 1, custom: 1 },
+    const found = await loadVisibleSeries(query.seriesId, req.user, {
+      projection: { name: 1, setNumber: 1, totalCards: 1, catalogValueEur: 1, ownerId: 1, status: 1 },
     });
-    if (!series) throw new HttpError(404, 'Série introuvable');
+    const state = await userStateOf(userId, found._id);
+    const series = {
+      ...found,
+      alias: state?.alias ?? null,
+      runs: state?.runs ?? 1,
+      stats: state?.stats ?? { catalogValueEur: found.catalogValueEur ?? 0, levels: [] },
+    };
+    const seriesId = found._id;
     match.seriesId = seriesId;
     scope.kind = 'series';
     scope.id = seriesId;
@@ -69,7 +79,7 @@ async function buildBoard(query) {
     scope.series = series;
   } else if (query.favorite) {
     const favoriteId = oid(query.favorite, 'favori');
-    const favorite = await col.favorites().findOne({ _id: favoriteId });
+    const favorite = await col.favorites().findOne({ _id: favoriteId, userId });
     if (!favorite) throw new HttpError(404, 'Liste de favoris introuvable');
     match.favoriteIds = favoriteId;
     scope.kind = 'favorite';
@@ -82,6 +92,9 @@ async function buildBoard(query) {
     scope.name = String(query.tag);
     scope.subtitle = 'Étiquette';
   }
+  // La catégorie active délimite la collection entière et les étiquettes ;
+  // une série ou une liste de favoris se suffit à elle-même.
+  if (categoryId && (scope.kind === 'global' || scope.kind === 'tag')) match.categoryId = categoryId;
 
   /* ---------------------------------------------- catalogue du périmètre */
 
@@ -94,12 +107,15 @@ async function buildBoard(query) {
     catalogValueEur = scope.series.stats?.catalogValueEur ?? 0;
     catalogMatch = { seriesId: scope.id };
   } else if (scope.kind === 'global') {
-    const [agg] = await col.series().aggregate([
-      { $group: { _id: null, cards: { $sum: '$totalCards' }, value: { $sum: { $ifNull: ['$stats.catalogValueEur', 0] } } } },
-    ]).toArray();
-    catalog = agg?.cards ?? 0;
-    catalogValueEur = agg?.value ?? 0;
-    catalogMatch = {};
+    // Le catalogue d'un collectionneur : les séries qu'il suit ou entame.
+    const stateMatch = { userId };
+    if (categoryId) stateMatch.categoryId = categoryId;
+    const states = await col.userSeries().find(stateMatch, {
+      projection: { seriesId: 1, totalCards: 1, 'stats.catalogValueEur': 1 },
+    }).toArray();
+    catalog = states.reduce((n, s) => n + (s.totalCards ?? 0), 0);
+    catalogValueEur = states.reduce((n, s) => n + (s.stats?.catalogValueEur ?? 0), 0);
+    catalogMatch = { seriesId: { $in: states.map((s) => s.seriesId) } };
   }
 
   /* --------------------------------------------------------- un seul balayage */
@@ -148,7 +164,7 @@ async function buildBoard(query) {
         ],
         valuable: [{ $sort: { 'card.priceEur': -1, _id: 1 } }, { $limit: 5 }],
         duplicated: [{ $sort: { quantity: -1, 'card.priceEur': -1 } }, { $limit: 5 }],
-        latest: [{ $match: { lastAcquiredAt: { $ne: null } } }, { $sort: { lastAcquiredAt: -1 } }, { $limit: 5 }],
+        latest: [{ $match: { lastAcquiredAt: { $ne: null } } }, { $sort: { lastAcquiredAt: -1, _id: -1 } }, { $limit: 5 }],
         timeline: [
           { $project: { copies: 1 } },
           { $unwind: '$copies' },
@@ -217,7 +233,7 @@ async function buildBoard(query) {
     missingTop = top ?? null;
   }
 
-  const favoriteLists = await col.favorites().find({}).sort({ createdAt: 1 }).limit(24).toArray();
+  const favoriteLists = await col.favorites().find({ userId }).sort({ createdAt: 1, _id: 1 }).limit(24).toArray();
   const favorites = [];
   for (const fav of favoriteLists) {
     const [agg] = await col.items().aggregate([
@@ -253,13 +269,15 @@ async function buildBoard(query) {
 
   let series = [];
   if (scope.kind === 'global') {
-    series = await col.series()
-      .find({ tracked: true }, {
-        projection: { name: 1, alias: 1, setNumber: 1, totalCards: 1, runs: 1, 'stats.ownedDistinct': 1, 'stats.ownedQty': 1, 'stats.completion': 1, 'stats.valueEur': 1, 'stats.missing': 1, 'stats.extraCopies': 1 },
+    const trackedMatch = { userId, tracked: true };
+    if (categoryId) trackedMatch.categoryId = categoryId;
+    series = (await col.userSeries()
+      .find(trackedMatch, {
+        projection: { seriesId: 1, name: 1, alias: 1, setNumber: 1, totalCards: 1, runs: 1, 'stats.ownedDistinct': 1, 'stats.ownedQty': 1, 'stats.completion': 1, 'stats.valueEur': 1, 'stats.missing': 1, 'stats.extraCopies': 1 },
       })
       .sort({ 'stats.completion': -1 })
       .limit(8)
-      .toArray();
+      .toArray()).map((s) => ({ ...s, _id: s.seriesId }));
   }
 
   const missing = catalogMatch ? Math.max(0, catalog - owned) : null;

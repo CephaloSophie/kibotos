@@ -5,15 +5,42 @@ import tailwindcss from '@tailwindcss/vite';
 const API_PORT = process.env.VITE_API_PORT || 4000;
 const target = `http://127.0.0.1:${API_PORT}`;
 
+/*
+ * Deux applications, un seul front : `index.html` pour les collectionneurs,
+ * `admin.html` pour l'administration. En développement, toute adresse sous
+ * /admin sert la seconde, comme le fait le serveur en production.
+ */
+const adminFallback = () => ({
+  name: 'kibotos-admin-fallback',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      const [path] = (req.url ?? '').split('?');
+      if ((path === '/admin' || path.startsWith('/admin/')) && !/\.[a-z0-9]+$/i.test(path)) req.url = '/admin.html';
+      next();
+    });
+  },
+});
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), adminFallback()],
   server: {
     port: 5173,
     strictPort: false,
     proxy: {
-      '/api': { target, changeOrigin: true },
+      '/api': { target, changeOrigin: false },
       '/images': { target, changeOrigin: true },
+      '/media': { target, changeOrigin: false },
     },
   },
-  build: { outDir: 'dist', sourcemap: false, chunkSizeWarningLimit: 900 },
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        admin: 'admin.html',
+      },
+    },
+  },
 });

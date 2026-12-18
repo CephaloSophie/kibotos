@@ -1,0 +1,174 @@
+# Kibôtos · mobile
+
+Deux choses vivent ici :
+
+- **`app/`** — l'**application mobile** de Kibôtos : l'espace collectionneur,
+  en sept thèmes au choix, branché sur le serveur. Elle s'ouvre dans un
+  navigateur et se compile en application Android par **Capacitor**.
+- **`designs/`** — les **sept maquettes** d'origine, d'où viennent les thèmes
+  de l'application. Elles restent telles quelles, sur un instantané des
+  données, pour comparer les directions.
+
+## L'application
+
+### Ce qu'elle contient
+
+L'espace collectionneur, **sans administration** : tableau de bord, étagère
+des séries, classeur, cartes et filtres, fiche d'une carte, ajout par lots,
+favoris. Les **Réglages** (dans le menu de chaque thème) changent le thème,
+la série affichée, les séries suivies, la collection, et déconnectent.
+Inventaire, échanges, historique et import restent dans la version complète,
+sur ordinateur : leurs entrées y renvoient.
+
+Les écrans portent sur **la série affichée** ; on en change depuis l'étagère
+ou les Réglages. Le classeur est en 3 × 3.
+
+### Dans un navigateur
+
+Rien à installer : le serveur Kibôtos sert l'application sur **`/mobile/`**.
+
+```bash
+npm start            # puis http://127.0.0.1:4000/mobile/
+```
+
+Même origine que l'application web : la session passe par le cookie
+habituel. Sur un téléphone du même réseau, lancez le serveur avec
+`HOST=0.0.0.0` et ouvrez `http://<ordinateur>:4000/mobile/`.
+
+### Sur Android
+
+```bash
+npm run mobile:install                      # une fois : Capacitor
+JAVA_HOME=/opt/android-studio/jbr npm run mobile:android
+```
+
+L'APK de débogage sort dans
+`mobile/app/android/app/build/outputs/apk/debug/app-debug.apk`. Capacitor 9
+demande **Java 21** (le JDK d'Android Studio convient) et le SDK Android 37 ;
+le premier build télécharge Gradle et ses dépendances.
+
+```bash
+adb install -r mobile/app/android/app/build/outputs/apk/debug/app-debug.apk
+npm --prefix mobile/app run open            # ou : ouvrir le projet dans Android Studio
+```
+
+Au premier lancement, l'application demande **l'adresse du serveur** :
+
+| Où tourne l'application | Adresse | Serveur lancé avec |
+|---|---|---|
+| émulateur Android | `http://10.0.2.2:4000` | rien de plus |
+| téléphone du même réseau | `http://192.168.x.x:4000` | `HOST=0.0.0.0` |
+
+Android 17 demande aussi l'autorisation de joindre les **appareils du réseau
+local** (groupe « appareils à proximité ») : sans elle, aucun serveur de la
+maison ne répond. L'application la demande au démarrage.
+
+En natif, la session est un **jeton** (`Authorization: Bearer`), gardé sur le
+téléphone ; le serveur admet l'origine de l'application par CORS
+(`KIBOTOS_APP_ORIGINS`), sans cookie. Les visuels d'une série privée arrivent
+par des **liens signés** (24 h), puisqu'une balise `<img>` n'envoie pas de
+jeton.
+
+iOS n'est pas généré : Xcode ne tourne pas sous Linux. `npx cap add ios`
+sur un Mac suffirait à commencer.
+
+### Comment elle est faite
+
+```
+app/
+  www/                  ce qui est servi, tel quel : pas d'étape de build
+    index.html          entrée : serveur (natif), connexion, collections, thème
+    kb/kb.js            le noyau partagé : API, session, données, écritures,
+                        Réglages, retour Android, barres du système
+    kb/entree.js        les étapes de l'entrée
+    kb/kb-systeme.css   la couche commune (feuilles, messages), dans un Shadow DOM
+    themes/<id>/        les sept maquettes, branchées sur le noyau
+  android/              projet Android généré par Capacitor (build ignoré par git)
+  tools/icones.mjs      icône du lanceur et écran de démarrage, tirés de kb/icone.svg
+  capacitor.config.json
+```
+
+Chaque thème lit `window.KIBOTOS`, que le noyau remplit depuis le serveur
+(`GET /api/v1/series/:id/deck`, une série d'un seul tenant), et écrit par
+`window.KB` : `ajouterLot`, `ajouterExemplaire`, `favori`. L'écran répond tout
+de suite ; si le serveur refuse, un message le dit et la page se recharge
+pour redire l'état réel.
+
+**Modifier un thème** : son `app.js` et son `styles.css` dans
+`app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
+`data-kb` (`reglages`, `catalogue`, `serie:<id>`, `indispo:<nom>`) ou par
+`KB.aller(…)` quand le menu doit d'abord se refermer.
+
+**Après une modification de `www/`** : rien à faire pour le navigateur ;
+pour Android, `npm run mobile:android` (qui fait `cap sync`).
+
+### Limites connues
+
+- Chaque nouvel écran est à écrire **sept fois**, une par thème
+  (`OBJECTIF.md`, Q8).
+- `androidScheme: http` et `cleartext` : l'application joint un serveur HTTP
+  du réseau local. Un serveur en ligne passerait en HTTPS.
+- L'identifiant `com.cephalosophie.kibotos` est à confirmer avant toute
+  publication sur un magasin d'applications.
+
+## Les maquettes
+
+### Voir les maquettes
+
+```bash
+npm --prefix mobile run designs
+```
+
+Puis **http://127.0.0.1:4200/** : la galerie des sept designs, côte à côte,
+avec un bouton « même écran partout » pour comparer, par exemple, les sept
+classeurs. Chaque design s'ouvre aussi seul, en plein écran.
+
+Le serveur (`serve.mjs`, sans dépendance) ne sert **que** `mobile/designs/` et
+`public/images/` — jamais `.env`, les sauvegardes ni le code.
+
+### Les sept designs
+
+| Dossier | Thème | Direction |
+|---|---|---|
+| `designs/electrique/` | électrique | Haute tension |
+| `designs/plante/` | plante | L'herbier |
+| `designs/mer/` | eau / mer | Le grand large |
+| `designs/sable/` | sable | Les dunes |
+| `designs/feu/` | feu | La forge |
+| `designs/craft/` | craft | L'atelier papier |
+| `designs/arcade/` | arcade | La borne |
+
+Chacun a sa fiche (`designs/<id>/README.md`) : concept, menu, classeur,
+filtres, palette avec ses contrastes mesurés, typographie, icônes, mouvement.
+
+### Les règles communes
+
+Elles sont dans **`designs/BRIEF.md`** : mêmes écrans, mêmes adresses
+(`#/accueil`, `#/classeur/N`…), même vocabulaire des compteurs que le
+prototype, aucun lien externe, aucun emprunt à Pokémon, impeccable de 360 à
+430 px de large.
+
+### Vérifier un design
+
+```bash
+npm --prefix mobile install             # une fois
+npm --prefix mobile run check -- mer     # zéro problème exigé
+npm --prefix mobile run planche -- mer   # les dix écrans sur une image
+```
+
+Captures dans `mobile/.captures/<id>/` (non suivi par git). Le contrôle est
+décrit dans `designs/BRIEF.md`, section 7.
+
+### Données
+
+`designs/_shared/data.js` est un **instantané en lecture seule** de la vraie
+collection (série 103), plus quelques séries fictives (`demo: true`) pour
+remplir l'étagère. Les maquettes n'écrivent jamais dans la base (l'application, elle, y écrit), et ne contiennent aucun
+chiffre en dur : regénérer l'instantané suffit à les mettre à jour.
+
+### Polices
+
+Installées par npm (`mobile/package.json`, licence OFL), puis les fichiers
+utiles sont **copiés** dans `designs/<id>/fonts/` : une maquette n'a pas besoin
+de `node_modules` pour s'afficher. `npm --prefix mobile install` n'est utile
+que pour changer de police.
