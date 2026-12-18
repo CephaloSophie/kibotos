@@ -50,6 +50,9 @@ export const col = {
   batches: () => getDb().collection('batches'),
   movements: () => getDb().collection('movements'),
   inventories: () => getDb().collection('inventories'),
+
+  /* Système : les migrations déjà passées, pour qu'aucune ne repasse. */
+  migrations: () => getDb().collection('migrations'),
 };
 
 /*
