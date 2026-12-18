@@ -1,12 +1,20 @@
 import { mkdtemp, rm } from 'node:fs/promises';
+import { MongoClient } from 'mongodb';
 import os from 'node:os';
 import path from 'node:path';
 
 /*
- * Chaque fichier de test a sa propre base, jetable : `kibotos_autotest_<pid>`.
- * Elle est supprimée à la fin. Jamais la base réelle, ni pokedex_test.
+ * Une base jetable par exécution de `npm test` : `kibotos_autotest_<pid du
+ * lanceur>`, partagée par ses fichiers (qui passent un par un) et vidée par
+ * chacun, au début et à la fin. Jamais la base réelle, ni pokedex_test.
+ *
+ * Pourquoi pas une base par fichier : chacune ouvre environ 170 fichiers dans
+ * MongoDB, qui ne les referme qu'une minute après sa suppression. Le conteneur
+ * local plafonne à 1 024 fichiers ouverts : à cinq fichiers de test, MongoDB
+ * s'arrêtait net (erreur 24, « too many open files »), le 18 décembre 2026.
+ * Vider une base garde ses fichiers ; en créer une nouvelle en ouvre d'autres.
  */
-export const TEST_DB = `kibotos_autotest_${process.pid}`;
+export const TEST_DB = `kibotos_autotest_${process.ppid}`;
 process.env.MONGO_DB = TEST_DB;
 process.env.KIBOTOS_SIGNUP = 'open';
 process.env.KIBOTOS_STORAGE_DIR = await mkdtemp(path.join(os.tmpdir(), 'kibotos-storage-'));
@@ -66,11 +74,35 @@ export class Client {
   }
 }
 
+const vivant = (pid) => {
+  try { process.kill(pid, 0); return true; } catch (err) { return err.code === 'EPERM'; }
+};
+
+/** Vide la base de test sans la supprimer : ses fichiers resservent au fichier suivant. */
+async function viderBase() {
+  const base = db.getDb();
+  if (!base.databaseName.startsWith('kibotos_autotest_')) throw new Error('Base de test inattendue');
+  for (const c of await base.listCollections({}, { nameOnly: true }).toArray()) {
+    if (!c.name.startsWith('system.')) await base.collection(c.name).deleteMany({});
+  }
+}
+
 /** Démarre l'application sur un port libre, avec une base vide. */
 export async function startServer() {
   await db.connect();
   if (!db.getDb().databaseName.startsWith('kibotos_autotest_')) throw new Error('Base de test inattendue');
-  await db.getDb().dropDatabase();
+  // Les bases laissées par une exécution terminée (interrompue, ou la précédente) partent.
+  const { databases } = await db.getDb().admin().listDatabases({ nameOnly: true });
+  const restes = databases.map((d) => d.name).filter((name) => {
+    const pid = Number(name.match(/^kibotos_autotest_(\d+)$/)?.[1]);
+    return pid && name !== TEST_DB && !vivant(pid);
+  });
+  if (restes.length) {
+    const nettoyage = await new MongoClient(process.env.MONGO_URL || 'mongodb://127.0.0.1:27019').connect();
+    for (const name of restes) await nettoyage.db(name).dropDatabase();
+    await nettoyage.close();
+  }
+  await viderBase();
   await db.ensureIndexes(db.getDb());
   const category = await ensureDefaultCategory();
   const server = await new Promise((resolve) => {
@@ -97,7 +129,7 @@ export async function startServer() {
         await rm(path.join(PUBLIC_DIR, 'images', 's', String(id)), { recursive: true, force: true });
       }
       await rm(process.env.KIBOTOS_STORAGE_DIR, { recursive: true, force: true });
-      if (db.getDb().databaseName.startsWith('kibotos_autotest_')) await db.getDb().dropDatabase();
+      await viderBase();
       await db.close();
     },
   };

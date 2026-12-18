@@ -7,6 +7,12 @@ services:
     # Réseau de l'hôte : sur cette machine, les ports publiés par Docker ne sont
     # pas routés jusqu'au conteneur. Mongo écoute donc directement sur 127.0.0.1.
     network_mode: host
+    # MongoDB recommande 64 000 fichiers ouverts ; à 1 024, la valeur de Docker,
+    # il s'est arrêté net deux fois en pleine suite de tests (18 décembre 2026).
+    ulimits:
+      nofile:
+        soft: 64000
+        hard: 64000
     volumes:
       - pokedex-mongo-data:/data/db
     command: ["--quiet", "--bind_ip", "127.0.0.1", "--port", "27019", "--wiredTigerCacheSizeGB", "0.5"]
