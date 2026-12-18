@@ -18,7 +18,13 @@ des séries, classeur, cartes et filtres, fiche d'une carte, ajout par lots,
 favoris. Les **Réglages** (dans le menu de chaque thème) changent le thème,
 la série affichée, les séries suivies, la collection, et déconnectent.
 Inventaire, échanges, historique et import restent dans la version complète,
-sur ordinateur : leurs entrées y renvoient.
+sur ordinateur : leurs entrées le disent, **sans lien** vers elle.
+
+**Aucune administration, d'aucune façon** — même pour un super
+administrateur. L'application n'a ni écran ni lien qui y mène, et le serveur
+la refuse au mobile : `/api/v1` ne monte pas `/admin`, et une session ouverte
+par le téléphone reçoit 404 sur `/api/admin`. L'administration se fait sur
+ordinateur, à `/admin`.
 
 Les écrans portent sur **la série affichée** ; on en change depuis l'étagère
 ou les Réglages. Le classeur est en 3 × 3.

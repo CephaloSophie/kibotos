@@ -23,11 +23,18 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 const CLIENT_DIST = path.join(ROOT, 'client/dist');
 const MOBILE_WWW = path.join(ROOT, 'mobile/app/www');
 
+/** Une session ouverte par l'application mobile n'atteint jamais l'administration. */
+function sansMobile(req, _res, next) {
+  if (req.session?.client === 'mobile') return next(new HttpError(404, 'Route inconnue'));
+  return next();
+}
+
 /**
  * L'API, montée deux fois : `/api` pour le web, `/api/v1` pour l'application
- * mobile à venir — elle gardera ce préfixe quand l'API web évoluera.
+ * mobile, qui gardera ce préfixe quand l'API web évoluera. Le mobile n'offre
+ * que l'espace collectionneur : `/api/v1` ne monte pas l'administration.
  */
-function apiRouter() {
+function apiRouter({ admin }) {
   const api = express.Router();
 
   api.get('/health', async (_req, res) => {
@@ -49,7 +56,7 @@ function apiRouter() {
   api.use('/inventory', inventoryRoutes);
   api.use('/movements', movementsRoutes);
   api.use('/binders', bindersRoutes);
-  api.use('/admin', adminRoutes);
+  if (admin) api.use('/admin', sansMobile, adminRoutes);
 
   api.use((_req, _res, next) => next(new HttpError(404, 'Route inconnue')));
   return api;
@@ -71,11 +78,9 @@ export function createApp() {
   // Visuels des séries privées : à leur propriétaire seulement.
   app.use('/media', crossOriginResource, authenticate, mediaRoutes);
 
-  const api = apiRouter();
   const cors = appCors(config.appOrigins);
-  for (const prefix of ['/api/v1', '/api']) {
-    app.use(prefix, cors, bodyParsers, authenticate, csrfGuard, scope, api);
-  }
+  app.use('/api/v1', cors, bodyParsers, authenticate, csrfGuard, scope, apiRouter({ admin: false }));
+  app.use('/api', cors, bodyParsers, authenticate, csrfGuard, scope, apiRouter({ admin: true }));
 
   // L'application mobile, aussi ouverte dans un navigateur : mêmes fichiers
   // que ceux que Capacitor embarque, sans étape de compilation.

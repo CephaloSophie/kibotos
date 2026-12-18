@@ -581,8 +581,7 @@
 
     var sApropos = el('<section class="section"><h3>À propos</h3>' +
       '<p class="discret">Kibôtos mobile ' + VERSION + (natif ? ' · serveur ' + esc(serveur()) : '') + '</p>' +
-      '<p class="discret">Inventaire, échanges, historique et sauvegardes sont dans la version complète, sur ordinateur.</p>' +
-      '<a class="bouton bouton--large" href="' + esc(serveur() + '/') + '">Ouvrir la version complète</a></section>');
+      '<p class="discret">Inventaire, échanges, historique et sauvegardes sont dans la version complète, sur ordinateur.</p></section>');
     corps.appendChild(sApropos);
 
     // Une série suivie ou retirée change l'étagère : on la recharge à la fermeture.
@@ -595,11 +594,13 @@
     }
   }
 
-  /** Une entrée du menu qui n'existe que dans la version complète. */
+  /**
+   * Une entrée du menu qui n'existe que dans la version complète. Pas de lien
+   * vers elle : elle mène aussi à l'administration, absente du mobile.
+   */
   function indisponible(nom) {
     var corps = el('<div class="reglages"><p>« ' + esc(nom) + ' » n’est pas encore dans l’application mobile. ' +
-      'Vous le trouverez dans la version complète de Kibôtos, sur ordinateur.</p>' +
-      '<a class="bouton bouton--large bouton--plein" href="' + esc(serveur() + '/') + '">Ouvrir la version complète</a></div>');
+      'Vous le trouverez dans la version complète de Kibôtos, sur ordinateur.</p></div>');
     ouvrirFeuille(nom, corps);
   }
 

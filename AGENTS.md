@@ -657,9 +657,12 @@ collection ». Elle n'est pas prévue pour l'application mobile.
 ### API de l'application mobile
 
 Toute l'API des collectionneurs est aussi servie sous **`/api/v1`**, avec un
-jeton `Bearer` : l'application mobile (section 19) s'y branche. Les routes
-d'administration y répondent aussi, mais l'application mobile ne les appelle
-pas.
+jeton `Bearer` : l'application mobile (section 19) s'y branche.
+
+**L'administration n'est jamais ouverte au mobile** (décision de l'architecte,
+18 décembre 2026) : `/api/v1` ne monte pas `/admin`, et une session
+`client: 'mobile'` reçoit **404** sur `/api/admin` (`sansMobile` dans
+`app.js`) — même un super administrateur. Vérifié par `mobile.test.js`.
 
 ### Limites connues
 
@@ -730,6 +733,9 @@ Tout cela est couvert par `server/test/mobile.test.js`.
 
 ### Limites voulues
 
+- **Seulement l'espace collectionneur** : aucun écran d'administration, et
+  **aucun lien** vers la version web — elle mène à l'administration. Les
+  entrées absentes (inventaire…) le disent, sans lien.
 - Les écrans portent sur **la série affichée** ; le classeur est en 3 × 3.
 - Inventaire, échanges, historique et import restent dans la version complète.
 - Pas d'iOS (Xcode ne tourne pas sous Linux).

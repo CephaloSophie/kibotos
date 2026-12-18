@@ -148,7 +148,9 @@ possédées (et la série elle-même si elle est privée). *Importer / sauvegard
 fois ne double rien.
 
 **L'administration** (`/admin`) est une application à part, ouverte aux
-rôles d'administration :
+rôles d'administration, et **jamais au mobile** : l'application mobile ne
+propose que l'espace collectionneur, et le serveur refuse l'administration à
+ses sessions. Les rôles :
 
 | Rôle | Ce qu'il fait |
 | --- | --- |
