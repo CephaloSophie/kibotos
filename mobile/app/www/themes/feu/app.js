@@ -721,10 +721,11 @@
         <div><p class="kicker">Le creuset · un lot</p><h1 class="title">Ajouter des cartes</h1></div>
         <a class="icon-btn ch" href="#/accueil" aria-label="Fermer l’ajout">${icon('i-fermer')}</a>
       </header>
-      <div class="aj-field">
-        <label class="search search--aj ch">${icon('i-chercher')}<span class="vh">Carte à ajouter : numéro ou nom</span>
+      <div class="aj-field" data-kb-champ>
+        <div class="aj-row"><label class="search search--aj ch">${icon('i-chercher')}<span class="vh">Carte à ajouter : numéro ou nom</span>
           <input id="aj-q" type="text" placeholder="${esc(K.exemple)}, ${esc(K.exempleIndex)} ou un nom" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"
             role="combobox" aria-expanded="false" aria-controls="aj-sugg" aria-autocomplete="list"></label>
+          <button type="button" class="icon-btn ch aj-cam" data-kb="camera" aria-label="Lire une carte avec la caméra">${icon('i-camera')}</button></div>
         <ul class="aj-sugg" id="aj-sugg" role="listbox" aria-label="Suggestions" hidden></ul>
       </div>
       <p class="aj-ctx">${icon('i-classeur')}<span>${esc(SERIE.name)} · ${esc(SERIE.code)}</span><span>${jour(TODAY)} ${AN}</span></p>
@@ -796,13 +797,18 @@
       l.n = Math.min(99, l.n + 1);
       S.lot.unshift(l);
     } else {
-      if (S.lot.length >= 10) { toast('Le lot est plein : 10 lignes au plus. Validez-le d’abord.'); return; }
+      if (S.lot.length >= 10) { toast('Le lot est plein : 10 lignes au plus. Validez-le d’abord.'); return false; }
       S.lot.unshift({ i, n: 1 });
     }
     S.hot = i;
     renderLot();
     const input = $('#aj-q');
     if (input) { input.value = ''; renderSugg(); }
+    return true;
+  }
+  function ajRetirer(i) {
+    const at = S.lot.findIndex((x) => x.i === i);
+    if (at >= 0) { S.lot[at].n--; if (!S.lot[at].n) S.lot.splice(at, 1); renderLot(); }
   }
 
   function ajValider() {
@@ -822,6 +828,12 @@
 
   function mountAjout() {
     const input = $('#aj-q');
+    // La caméra verse dans le même creuset que la saisie.
+    KB.lecteur.brancher({
+      ajouter: (c) => (ajAdd(c.index) ? undefined : 'plein'),
+      retirer: (c) => ajRetirer(c.index),
+      valider: ajValider,
+    });
     input.addEventListener('input', renderSugg);
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); const first = suggestions(input.value)[0]; if (first) ajAdd(first.index); }
@@ -1126,11 +1138,7 @@
       }
       case 'aj-pick': ajAdd(i); { const q = $('#aj-q'); if (q && e.detail === 0) q.focus(); } break;
       case 'aj-plus': { const l = S.lot.find((x) => x.i === i); if (l) { l.n = Math.min(99, l.n + 1); renderLot(); } break; }
-      case 'aj-minus': {
-        const at = S.lot.findIndex((x) => x.i === i);
-        if (at >= 0) { S.lot[at].n--; if (!S.lot[at].n) S.lot.splice(at, 1); renderLot(); }
-        break;
-      }
+      case 'aj-minus': ajRetirer(i); break;
       case 'aj-valider': ajValider(); break;
       default: break;
     }

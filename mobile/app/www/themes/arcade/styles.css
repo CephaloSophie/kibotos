@@ -793,6 +793,11 @@ body.menu-open .btn-a { box-shadow: 0 4px 0 #6d1554, 0 5px 0 #000, 0 0 0 4px #0b
 .a-field:focus-within { box-shadow: 0 -2px 0 0 var(--yel), 0 2px 0 0 var(--yel), -2px 0 0 0 var(--yel), 2px 0 0 0 var(--yel), 0 0 18px rgba(255,210,63,.3); }
 .a-ok { --fc: var(--yel); display: grid; place-items: center; width: 46px; height: 46px; margin: 2px; border: 0; background: var(--yel); color: #1a1200; }
 .a-ok .ic { width: 16px; height: 16px; }
+.a-cam { display: grid; place-items: center; width: 46px; height: 46px; margin: 2px; border: 0; background: var(--crt3); color: var(--cyan); --ic2: var(--yel); }
+.a-cam .ic { width: 24px; height: 24px; }
+.a-cam:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+/* Le viseur de la caméra (kb/lecteur.js) : l'écran cathodique, le jaune « insert coin ». */
+.a-field { --lecteur-accent: var(--yel); --lecteur-fond: var(--crt2); --lecteur-encre: var(--ink); --lecteur-rayon: 0px; --lecteur-police: var(--f-ui); --lecteur-bouton: var(--yel); --lecteur-bouton-encre: #1a1200; --lecteur-mot: " · dans le lot"; }
 .sugg {
   --fc: var(--cyan);
   position: absolute; left: 2px; right: 2px; top: calc(100% + 6px);

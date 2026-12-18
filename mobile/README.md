@@ -29,6 +29,28 @@ ordinateur, à `/admin`.
 Les écrans portent sur **la série affichée** ; on en change depuis l'étagère
 ou les Réglages. Le classeur est en 3 × 3.
 
+### Le lecteur de cartes (caméra)
+
+Sur l'écran **Ajouter**, le bouton caméra du champ de saisie le transforme en
+**viseur** : on montre une carte, sa référence imprimée en bas (`DLR FR
+007/103`) est lue, la carte entre dans le lot, et on passe à la suivante sans
+quitter la caméra. Objectif, architecture, décisions et mesures :
+**[`LECTEUR.md`](LECTEUR.md)**.
+
+- Le texte **propose** (le numéro lu et ses voisins à un chiffre près), l'**image
+  confirme** (l'illustration comparée aux visuels de la série) : une carte
+  n'entre que si les deux la désignent. Si seule l'image est sûre, le viseur
+  **propose** la carte, et c'est l'utilisateur qui l'ajoute.
+- « Annuler » pendant 4 s, `+1` ; lot plein → « Valider et continuer » ; une
+  carte d'une autre série est signalée (`GET /api/v1/cards/identify`), pas
+  ajoutée.
+- Moteur : **Tesseract.js**, servi par Kibôtos depuis `www/vendor/tesseract/`
+  (10,8 Mo, chargé au premier usage ; l'APK passe à 11,9 Mo). Pour le mettre à jour :
+  `npm --prefix mobile/app install` puis `node mobile/app/tools/vendor.mjs`.
+- La caméra n'existe que dans une page **sécurisée** : l'APK, ou
+  `http://127.0.0.1` sur l'ordinateur. Sur un téléphone en
+  `http://192.168.x.x`, le bouton explique pourquoi et renvoie au clavier.
+
 ### Dans un navigateur
 
 Rien à installer : le serveur Kibôtos sert l'application sur **`/mobile/`**.
@@ -88,9 +110,12 @@ app/
                         Réglages, retour Android, barres du système
     kb/entree.js        les étapes de l'entrée
     kb/kb-systeme.css   la couche commune (feuilles, messages), dans un Shadow DOM
+    kb/lecteur.js       le lecteur de cartes par caméra, chargé à la demande
+    vendor/tesseract/   le moteur de lecture, copié par tools/vendor.mjs
     themes/<id>/        les sept maquettes, branchées sur le noyau
   android/              projet Android généré par Capacitor (build ignoré par git)
   tools/icones.mjs      icône du lanceur et écran de démarrage, tirés de kb/icone.svg
+  tools/vendor.mjs      copie Tesseract.js et ses données depuis node_modules
   capacitor.config.json
 ```
 
@@ -102,8 +127,16 @@ pour redire l'état réel.
 
 **Modifier un thème** : son `app.js` et son `styles.css` dans
 `app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
-`data-kb` (`reglages`, `catalogue`, `serie:<id>`, `indispo:<nom>`) ou par
-`KB.aller(…)` quand le menu doit d'abord se refermer.
+`data-kb` (`reglages`, `catalogue`, `serie:<id>`, `indispo:<nom>`, `camera`)
+ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
+
+**Brancher le lecteur dans un thème** : l'enveloppe du champ porte
+`data-kb-champ`, le bouton `data-kb="camera"`, et l'écran d'ajout appelle
+`KB.lecteur.brancher({ ajouter, retirer, valider })` — `ajouter(carte)` rend
+`'plein'` si le lot ne peut plus prendre de ligne. Le viseur s'habille par les
+variables `--lecteur-accent`, `--lecteur-fond`, `--lecteur-encre`,
+`--lecteur-rayon`, `--lecteur-police`, `--lecteur-bouton`,
+`--lecteur-bouton-encre` et `--lecteur-mot`, posées sur l'enveloppe.
 
 **Après une modification de `www/`** : rien à faire pour le navigateur ;
 pour Android, `npm run mobile:android` (qui fait `cap sync`).

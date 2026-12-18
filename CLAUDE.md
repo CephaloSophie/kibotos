@@ -137,12 +137,13 @@ server/src/
   query.js          filtres et tris partagés
   import.js         import d'une série (JSON + ZIP ou base64)
   media-links.js    liens signés vers les visuels privés (application mobile)
+  identifiers.js    identifiant de carte DLR-fr-007/103 (lecteur de cartes)
   collection-io.js  export / import de la collection possédée
   collection-write.js  primitives d'écriture : ajout, retrait d'exemplaires
   migrate-prices.js conversion unique des valeurs (prix source → valeur retenue)
   migrate-multiuser.js  rattache les données du prototype à un compte
-  routes/           auth, categories, series, collection, favorites, stats,
-                    board, inventory, movements, binders, media
+  routes/           auth, categories, series, cards, collection, favorites,
+                    stats, board, inventory, movements, binders, media
   routes/admin/     series, categories, reviews, users, journal (index.js)
 server/test/        tests d'API (node --test), base jetable
 client/
@@ -165,6 +166,7 @@ client/src/
 scripts/            launch, scrape, seed, backup, setup-admin
 mobile/             Kibôtos sur téléphone (mobile/README.md)
   app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor)
+  LECTEUR.md        le lecteur de cartes par caméra (section 19)
   designs/          les sept maquettes d'origine : electrique, plante, mer, sable, feu, craft, arcade
 ```
 
@@ -710,9 +712,36 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
 | Session sans cookie | connexion avec `client: 'mobile'` → jeton `Bearer`, gardé sur le téléphone |
 | Requêtes depuis l'application native | CORS limité à `KIBOTOS_APP_ORIGINS` (`http://localhost`…), **jamais** avec cookie |
 | Visuels d'une série privée | liens signés HMAC (`media-links.js`), 24 h, par dossier `<compte>/<série>` : une balise `<img>` n'envoie pas de jeton |
-| Les pages | `/mobile/` → `mobile/app/www`, sans cache pour le HTML et le JS |
+| Pixels des visuels (lecteur de cartes) | CORS sur `/images` et `/media` pour les seules origines de l'application |
+| Une carte par sa référence | `GET /api/v1/cards/identify?id=DLR-fr-007/103` : la carte, sa série, la quantité ; la sienne d'abord, sinon publiée, sinon **404** |
+| Les pages | `/mobile/` → `mobile/app/www`, sans cache pour le HTML et le JS ; `camera=(self)` et `'wasm-unsafe-eval'` (le moteur de lecture) sur ce seul chemin |
 
 Tout cela est couvert par `server/test/mobile.test.js`.
+
+### Lecteur de cartes (caméra)
+
+Demandé par l'architecte le 18 décembre 2026 ; objectif, architecture,
+décisions et mesures dans **`mobile/LECTEUR.md`**.
+
+- **Identifiant de carte** `cards.identifier` = `<CODE>-<langue>-<numéro
+  imprimé>`, soit **`DLR-fr-007/103`** : calculé par `server/src/identifiers.js`,
+  recalculé pour toute la série par `refreshSeriesCatalog` (donc après chaque
+  écriture du catalogue), rattrapé au démarrage par `migrateIdentifiers`.
+  Index `{ identifier, ownerId }` **non unique** (deux séries privées peuvent
+  porter le même code).
+- **Le lecteur** (`www/kb/lecteur.js`, chargé à la demande) transforme le champ
+  `[data-kb-champ]` en viseur ; le moteur est **Tesseract.js**, copié dans
+  `www/vendor/tesseract/` par `tools/vendor.mjs` — ses fichiers pointent par
+  défaut vers un CDN : toujours lui donner les chemins locaux.
+- **Règle d'or : ne jamais ajouter une mauvaise carte.** Le texte propose (le
+  numéro lu et ses voisins à un chiffre près), l'**image confirme**
+  (l'illustration comparée aux visuels du deck) ; 2 décisions sur 3. L'image
+  seule ne fait que **proposer** : l'utilisateur tranche.
+- Chaque thème branche son lot par `KB.lecteur.brancher({ ajouter, retirer,
+  valider })` et s'habille par les variables `--lecteur-*`.
+- La caméra exige une page sécurisée : APK ou `127.0.0.1`, pas un téléphone en
+  `http://192.168.x.x` (décision Q7). Android : permission `CAMERA`, relayée
+  par Capacitor.
 
 ### Pièges connus
 
@@ -738,6 +767,8 @@ Tout cela est couvert par `server/test/mobile.test.js`.
   entrées absentes (inventaire…) le disent, sans lien.
 - Les écrans portent sur **la série affichée** ; le classeur est en 3 × 3.
 - Inventaire, échanges, historique et import restent dans la version complète.
+- Le lecteur de cartes n'a **pas été essayé sur un vrai téléphone** : seulement
+  sur un banc d'essai à fausse caméra (`mobile/LECTEUR.md`, section 14).
 - Pas d'iOS (Xcode ne tourne pas sous Linux).
 - Chaque nouvel écran s'écrit **sept fois** (`OBJECTIF.md`, Q8).
 
@@ -827,3 +858,9 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     par Capacitor et lançable aussi dans un navigateur ; le thème se choisit
     et se change dans les Réglages de l'espace collectionneur ; aucune
     interface d'administration.
+29. **Lecteur de cartes par caméra** (section 19, `mobile/LECTEUR.md`) : sur
+    l'écran Ajouter, le champ devient un viseur après la permission du
+    téléphone ; il lit la référence en bas de la carte (série, langue,
+    numéro) ; chaque carte reçoit un identifiant comme `DLR-fr-007/103` ;
+    plusieurs cartes à la suite, une seule traitée à l'écran ; design
+    cohérent avec chacun des sept thèmes.

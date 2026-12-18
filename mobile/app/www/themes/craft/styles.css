@@ -881,6 +881,11 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
   box-shadow: 0 0 0 1.8px var(--encre), 3px 3px 0 rgba(34, 26, 20, .3);
 }
 .saisie:focus-within { box-shadow: 0 0 0 2.6px var(--tampon), 3px 3px 0 rgba(34, 26, 20, .3); }
+.saisie-camera { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 3px; background: var(--encre); color: var(--bristol); cursor: pointer; box-shadow: 2px 2px 0 rgba(34, 26, 20, .3); }
+.saisie-camera .ico { --ip: var(--bristol); --it: var(--encre); width: 24px; height: 24px; }
+.saisie-camera:focus-visible { outline: 2.6px solid var(--tampon); outline-offset: 2px; }
+/* Le viseur de la caméra (kb/lecteur.js) : bristol et moutarde, à la machine à écrire. */
+.saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond: var(--bristol); --lecteur-encre: var(--encre); --lecteur-rayon: 3px; --lecteur-police: var(--f-texte); --lecteur-bouton: var(--encre); --lecteur-bouton-encre: var(--bristol); --lecteur-mot: " · dans la pochette"; }
 .saisie .ico { --ip: var(--encre); --it: var(--bristol); }
 .saisie input { flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; font-size: 18px; font-weight: 600; outline: none; }
 .saisie input::placeholder { font: 600 21px/1 var(--f-main); color: var(--crayon-fonce); opacity: 1; }

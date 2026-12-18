@@ -40,4 +40,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 17 : joindre un serveur Kibôtos du réseau local demande cette permission. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Le lecteur de cartes : Capacitor relaie la demande de getUserMedia à Android.
+         Sans caméra, l'application s'installe quand même : on tape le numéro. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

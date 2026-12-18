@@ -736,6 +736,11 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 .saisie__champ:focus-within { border-color: #062B40; box-shadow: 0 0 0 4px rgba(42, 166, 180, .35), 0 14px 26px -18px rgba(6, 43, 64, .6); }
 .saisie__champ .ico { color: #245166; }
 .saisie__champ input:focus-visible, .recherche__champ input:focus-visible { outline: none; }
+.saisie__camera { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 14px; background: #DDF2EF; color: #0B5A7E; cursor: pointer; }
+.saisie__camera .ico { width: 24px; height: 24px; }
+.saisie__camera:focus-visible { outline: 3px solid #2AA6B4; outline-offset: 2px; }
+/* Le viseur de la caméra (kb/lecteur.js) prend les couleurs du grand large. */
+.saisie__champ { --lecteur-accent: #FF7A62; --lecteur-fond: #F3FBF9; --lecteur-encre: #062B40; --lecteur-rayon: 18px; --lecteur-police: "Sora", system-ui, sans-serif; --lecteur-mot: " · dans le filet"; --lecteur-bouton: #FF7A62; --lecteur-bouton-encre: #062B40; }
 .saisie__champ input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; font-size: 18px; color: #062B40; }
 .saisie__champ input::placeholder { color: #557A8C; opacity: 1; }
 .saisie__aide { margin-top: 8px; font-size: 13px; color: var(--ink-2); }

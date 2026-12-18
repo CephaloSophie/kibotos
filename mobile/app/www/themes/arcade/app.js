@@ -88,6 +88,11 @@
      '#' = trait (couleur courante) · '+' = ombre (40 %) · '*' = accent (--ic2)
      ================================================================ */
   var PIX = {
+    camera: [
+      '................', '.....#####......', '....#+++++#.....', '.##############.',
+      '.#............#.', '.#....####..*.#.', '.#...#****#...#.', '.#..#**++**#..#.',
+      '.#..#*+..+*#..#.', '.#..#**++**#..#.', '.#...#****#...#.', '.#....####....#.',
+      '.#............#.', '.##############.', '................', '................'],
     borne: [
       '................', '..############..', '..#**********#..', '..############..',
       '..#..........#..', '..#.########.#..', '..#.#++++++#.#..', '..#.#++++++#.#..',
@@ -859,9 +864,10 @@
       '<header class="a-head"><h1 class="coin-t">Insert coin</h1><p class="sub">Ajouter des cartes · ' + esc(SERIE.name) + ' (' + SERIE.code + ')</p></header>' +
       '<div class="entry">' +
         '<label class="a-lbl" for="addq">Numéro ou nom de la carte</label>' +
-        '<div class="a-field">' + ic('piece', 'af-ic') +
+        '<div class="a-field" data-kb-champ>' + ic('piece', 'af-ic') +
           '<input id="addq" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex + ' ou ' + K.exempleNom) + '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">' +
           '<button type="button" class="a-ok" data-act="add-first" aria-label="Ajouter la première suggestion au lot">' + ic('plus') + '</button>' +
+          '<button type="button" class="a-cam" data-kb="camera" aria-label="Lire une carte avec la caméra">' + ic('camera') + '</button>' +
         '</div>' +
         '<ul class="sugg" id="sugg" role="listbox" aria-label="Suggestions" hidden></ul>' +
       '</div>' +
@@ -970,6 +976,12 @@
   };
   MOUNT.ajout = function () {
     paintLot(false);
+    // La caméra remplit le même lot que la saisie.
+    KB.lecteur.brancher({
+      ajouter: function (c) { return addToLot(c.index) ? undefined : 'plein'; },
+      retirer: function (c) { retirerDuLot(c.index); },
+      valider: validerLot
+    });
     var input = $('#addq');
     input.addEventListener('input', paintSugg);
     input.addEventListener('keydown', function (e) {
@@ -1279,28 +1291,31 @@
       if (addToLot(Number(b.dataset.i))) { var input = $('#addq'); input.value = ''; paintSugg(); input.focus(); }
     },
     'lot-plus': function (b) { addToLot(Number(b.dataset.i)); },
-    'lot-minus': function (b) {
-      var i = state.lot.findIndex(function (l) { return l.index === Number(b.dataset.i); });
-      if (i < 0) return;
-      if (state.lot[i].n > 1) state.lot[i].n--; else state.lot.splice(i, 1);
-      paintLot(false);
-    },
-    validate: function () {
-      if (!state.lot.length) { toast('Le lot est vide'); return; }
-      KB.ajouterLot(state.lot.map(function (l) { return { index: l.index, qty: l.n }; }));
-      var n = 0, k = state.lot.length;
-      state.lot.forEach(function (l) {
-        var c = BY.get(l.index);
-        c.qty += l.n; n += l.n;
-        c.firstAt = c.firstAt || TODAY; c.lastAt = TODAY;
-      });
-      state.credits += n;
-      state.lot = [];
-      paintLot(false);
-      syncPanel();
-      celebrate('Lot validé', '+' + n + ' ' + (n > 1 ? 'exemplaires' : 'exemplaire') + ' · ' + k + ' ' + (k > 1 ? 'cartes' : 'carte'));
-    },
+    'lot-minus': function (b) { retirerDuLot(Number(b.dataset.i)); },
+    validate: function () { validerLot(); },
   };
+
+  function retirerDuLot(index) {
+    var i = state.lot.findIndex(function (l) { return l.index === index; });
+    if (i < 0) return;
+    if (state.lot[i].n > 1) state.lot[i].n--; else state.lot.splice(i, 1);
+    paintLot(false);
+  }
+  function validerLot() {
+    if (!state.lot.length) { toast('Le lot est vide'); return; }
+    KB.ajouterLot(state.lot.map(function (l) { return { index: l.index, qty: l.n }; }));
+    var n = 0, k = state.lot.length;
+    state.lot.forEach(function (l) {
+      var c = BY.get(l.index);
+      c.qty += l.n; n += l.n;
+      c.firstAt = c.firstAt || TODAY; c.lastAt = TODAY;
+    });
+    state.credits += n;
+    state.lot = [];
+    paintLot(false);
+    syncPanel();
+    celebrate('Lot validé', '+' + n + ' ' + (n > 1 ? 'exemplaires' : 'exemplaire') + ' · ' + k + ' ' + (k > 1 ? 'cartes' : 'carte'));
+  }
 
   function celebrate(title, sub) {
     var el = document.createElement('div');
