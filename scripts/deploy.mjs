@@ -36,6 +36,11 @@ etape(`Kibôtos ${VERSION} → ${HOTE}:${DOSSIER}`);
 lancer(process.execPath, ['scripts/version.mjs', '--check'], { stdio: ['ignore', 'ignore', 'inherit'] });
 
 if (!ESSAI) {
+  // Les migrations de données passent au redémarrage : une copie complète de la
+  // base du serveur d'abord, qui ne se reconstruit pas depuis la locale.
+  etape('Sauvegarde complète de la base du serveur');
+  distant('npm run backup:full --silent');
+
   etape('Construction du front');
   lancer('npm', ['--prefix', 'client', 'run', 'build'], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
