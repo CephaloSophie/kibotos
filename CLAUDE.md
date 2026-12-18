@@ -60,8 +60,9 @@ codé ici.
 2. **Sauvegarder avant toute opération qui écrit** : `npm run backup`.
 3. **Tester sur la base de test**, jamais sur la base réelle :
    `MONGO_DB=pokedex_test PORT=4100 node server/src/index.js`. Les tests
-   automatiques (`npm test`) créent leur propre base `kibotos_autotest_<pid>`
-   et la suppriment à la fin.
+   automatiques (`npm test`) ont leur propre base, `kibotos_autotest_<pid du
+   lanceur>`, vidée par chaque fichier de test ; l'exécution suivante supprime
+   celles des exécutions terminées.
 4. **Aucun lien externe dans le projet** : pas de CDN, pas de police distante,
    pas d'image hébergée ailleurs. Les dépendances passent par npm, les polices
    par npm, les visuels sont copiés dans `public/images/`.
@@ -89,7 +90,7 @@ codé ici.
 |---|---|
 | `npm start` | MongoDB si besoin, build du front, serveur sur <http://127.0.0.1:4000> |
 | `npm run dev` | Même chose avec rechargement à chaud |
-| `npm test` | Tests d'API (comptes, rôles, validation, isolement, classeurs) sur une base jetable |
+| `npm test` | Tests d'API (comptes, rôles, validation, isolement, classeurs, boosters, couvertures, migrations) sur une base jetable |
 | `npm run setup:admin -- --username <id>` | Crée ou promeut le super administrateur et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
 | `npm run backup` | Une sauvegarde par compte : `backups/collection-<id>-<horodatage>.json` |
 | `npm run backup:full` | Toute la base, en EJSON, dans `backups/raw/` |
@@ -119,6 +120,14 @@ place de celles de la vraie dans la rotation des 40.
 
 Mongo écoute sur le **port 27019** (27017 est déjà pris sur cette machine).
 Les conteneurs publient en `network_mode: host`.
+
+Le conteneur peut ouvrir **64 000 fichiers** (`ulimits` dans
+`docker-compose.yml`, la valeur que recommande MongoDB). À 1 024, celle de
+Docker, MongoDB s'est arrêté net deux fois en pleine suite de tests
+(« too many open files », 18 décembre 2026) : chaque base ouvre environ
+170 fichiers, et il ne les referme qu'une minute après sa suppression. D'où
+aussi une seule base par exécution de `npm test`, vidée plutôt que recréée
+(`server/test/helpers.js`).
 
 **Ne pas renommer le dossier `pokemon` sans précaution.** Docker Compose
 prend le nom du dossier comme nom de projet : la vraie base vit dans le volume
@@ -152,6 +161,7 @@ server/src/
   collection-write.js  primitives d'écriture : ajout, retrait d'exemplaires
   migrate-prices.js conversion unique des valeurs (prix source → valeur retenue)
   migrate-multiuser.js  rattache les données du prototype à un compte
+  migrate-boosters.js   2.0.5 : les séries d'avant gardent 10 cartes par lot, une fois
   routes/           auth, categories, series, cards, collection, favorites,
                     stats, board, inventory, movements, binders, media
   routes/admin/     series, categories, reviews, users, journal (index.js)
@@ -196,8 +206,8 @@ celui qui la fait, quel que soit le nombre de comptes.
 | `users` | comptes : identifiant, nom affiché, rôle, statut, `categoryIds` (collections choisies), `activeCategoryId` |
 | `sessions` | empreinte SHA-256 du jeton (jamais le jeton), expiration TTL, client (`web` ou `mobile`), navigateur |
 | `categories` | Pokémon, One Piece… : nom, `slug`, icône, couleur, ordre, statut |
-| `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
-| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `stats` |
+| `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `booster` (section 18), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
+| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `covers` (couverture de chaque classeur, section 7), `stats` |
 | `cards` | le catalogue, une ligne par carte, avec `categoryId`, `ownerId`, `published` |
 | `items` | **ce qu'un compte possède** : `quantity`, `copies[]` (une entrée datée par exemplaire), `tags`, `favoriteIds`, et un instantané `card` pour que les tris globaux soient servis par un index |
 | `batches` | lots d'ajout, annulables |
@@ -206,6 +216,7 @@ celui qui la fait, quel que soit le nombre de comptes.
 | `inventories` | pointages physiques : ce que l'application croyait détenir, ce qui a été compté, ce qui a été décidé |
 | `reviews` | envois en validation : cible, auteur, validateur assigné, décision, historique |
 | `auditLogs` | journal de l'administration : auteur signé, action, cible, changements avant → après |
+| `migrations` | les migrations de données déjà passées (`_id` = leur nom), pour qu'aucune ne repasse sur un réglage fait depuis |
 
 ## 5. Vocabulaire des compteurs — à respecter partout
 
@@ -257,21 +268,46 @@ Modèle central, à comprendre avant de toucher aux séries.
   pastille et dans « Mes séries » déplié.
 - Les noms n'entrent dans aucun calcul.
 
-### Couleur du catalogue
+### Couvertures des classeurs
 
-Chaque série a la couleur de son classeur (`userSeries.theme`) : une des douze
-couvertures de `client/src/binderThemes.js` — classique, écarlate, océan,
-forêt, soleil, améthyste, corail, glace, nuit, rose, ardoise, cuivre.
+Une série faite N fois, c'est **N classeurs** (section 6) : le 1ᵉʳ exemplaire
+d'une carte garnit le classeur 1, le 2ᵉ le classeur 2. Une carte n'est jamais
+dans deux classeurs à la fois, et rien ne s'affecte à la main.
 
-- Le serveur ne connaît que les **clés** (`BINDER_THEMES` dans `lib.js`) et
-  refuse toute autre valeur : les deux listes doivent rester identiques.
+Chaque classeur a sa **couverture**, choisie par le collectionneur :
+
+| Réglage | Où il vit | Valeurs |
+|---|---|---|
+| couleur ou matière | classeur 1 : `userSeries.theme` ; les autres : `userSeries.covers[n].theme` | les 24 clés de `client/src/binderThemes.js` |
+| titre | `covers[n].title` | libre, 40 caractères ; par défaut le nom du niveau (`runLabels[n]`), sinon celui de la série |
+| informations affichées | `covers[n].show` | `serie`, `code`, `pourcentage`, `cartes`, `fois`, `valeur` |
+| mise en page | `covers[n].layout` | `classique`, `bandeau`, `tranche`, `centre` |
+
+- **24 couvertures** : seize couleurs (classique, écarlate, océan, forêt,
+  soleil, améthyste, corail, glace, nuit, rose, ardoise, cuivre, bordeaux,
+  lagon, menthe, lavande) et huit **matières** (or, argent, cuir, kraft,
+  carbone, holographique, denim, marbre). Une matière n'est qu'un dégradé de
+  plus, posé sur la couleur : aucune image.
+- Le serveur ne connaît que les **clés** (`BINDER_THEMES`, `COVER_LAYOUTS`,
+  `COVER_FIELDS` dans `lib.js`) et refuse toute autre valeur (`parseCovers`).
+  Le mobile a sa copie, **générée** : `node mobile/app/tools/couvertures.mjs`
+  après toute modification de `binderThemes.js`. `binder-themes.test.js`
+  échoue si les trois listes divergent.
 - `null` = couleur **automatique**, stable et propre à chaque série (déduite
-  de son identifiant), rien n'est stocké.
-- Elle se choisit à la création d'une série personnelle et dans les réglages
-  de toute série ; elle habille l'étagère de « Mes séries » et la couverture
-  du classeur.
-- Chaque couverture a été **mesurée** : nom ≥ 4,5:1 et accent ≥ 3:1 sur les
-  deux extrémités du dégradé. Une couleur ajoutée demande la même mesure.
+  de son identifiant), rien n'est stocké. Elle est tirée des **douze couleurs
+  d'origine** : aucune série d'avant les 24 couvertures n'a changé de couleur.
+  Un classeur n ≥ 2 sans choix prend la couleur de la série décalée de
+  (n − 1) × 5 crans, pour distinguer les classeurs d'un coup d'œil.
+- La couleur du classeur 1 se choisit à la création d'une série personnelle ;
+  toutes les couvertures dans les réglages de la série (onglets « Classeur
+  n »), et sur mobile dans les Réglages.
+- **Étagère de « Mes séries »** : repliée, un classeur par série, marqué ×N ;
+  dépliée (« Un classeur par fois »), un classeur par niveau, chacun à sa
+  couverture, qui ouvre le classeur à ce niveau (`?vue=classeur&level=n`).
+- Chaque couverture est **mesurée** par `server/test/binder-themes.test.js` :
+  nom ≥ 4,5:1 (aussi sous la fenêtre d'étiquette) et accent ≥ 3:1, sur les
+  deux extrémités du dégradé, grain et matière compris. Une couverture
+  ajoutée passe la même mesure, ou le test échoue.
 
 ## 8. Tableaux de bord
 
@@ -525,7 +561,7 @@ Sur téléphone : **quatre onglets** (Accueil, Mes séries, Mes cartes, Catalogu
 
 | Page | Sujet | Ce qu'on y voit |
 |---|---|---|
-| **Mes séries** | *votre avancement* | par défaut une **étagère de classeurs**, chacun à la couleur choisie, avec nom, code, progression et nombre de fois ; en **liste**, une ligne par série suivie : progression, exemplaires, manquantes, doublons, valeur ; l'aperçu montre l'état de possession (les manquantes sont ternes) |
+| **Mes séries** | *votre avancement* | par défaut une **étagère de classeurs**, chacun à sa couverture (section 7), repliée (un classeur par série, ×N) ou dépliée (un classeur par fois) ; en **liste**, une ligne par série suivie : progression, exemplaires, manquantes, doublons, valeur ; l'aperçu montre l'état de possession (les manquantes sont ternes) |
 | **Catalogue des séries** | *les séries elles-mêmes* | toutes les séries existantes, avec un large ruban de **leurs** cartes en vraies couleurs, « Voir les N cartes » et « Classeur » ; ce que vous en possédez tient en une mention discrète |
 
 ## 15. Conventions de code
@@ -546,6 +582,9 @@ Sur téléphone : **quatre onglets** (Accueil, Mes séries, Mes cartes, Catalogu
   tout l'écran, le champ reste collé en haut et série / date se replient.
   La remise à zéro ne se fait **qu'à l'ouverture** : la relancer quand la
   série par défaut change effaçait la première carte saisie.
+- **Booster** : le lot s'arrête au booster de chaque série (section 18) ; la
+  fenêtre le lit par `useBoosters()`, et le serveur le vérifie de toute façon
+  (`checkBoosters` dans `routes/collection.js`).
 
 ## 17. Modèles d'affichage
 
@@ -645,6 +684,30 @@ une fois, dans `server/src/auth/roles.js`.
 - Le **prix** d'une carte publiée ne change que par le super administrateur ;
   la valeur retenue (+60 %, section 10) suit dans toutes les collections.
 
+### Booster d'une série
+
+Combien de cartes un **lot d'ajout** accepte pour une série avant validation,
+comme un booster qu'on ouvre : `series.booster = { size, countRepeats }`.
+
+- `size` de 1 à 50 ; `null` = aucun réglage : **50**, répétitions non
+  comptées. `boosterOf()` (`lib.js`) rend toujours le booster effectif, avec
+  `custom` ; la fiche, le deck et l'export d'une série le portent.
+- `countRepeats` : une carte saisie deux fois compte-t-elle deux fois ? Non :
+  un lot pèse ses **cartes différentes** ; oui : tous ses **exemplaires**.
+- Réglé dans l'**administration** pour une série du catalogue (mêmes droits
+  que le reste de la série, journalisé) ; par son **propriétaire** pour une
+  série privée (réglages de la série, ou `booster` dans le JSON d'import). Un
+  collectionneur qui l'envoie sur une série du catalogue reçoit 400.
+- **Le serveur fait foi** : `POST /api/collection/batches` refuse, avant
+  toute écriture, un lot dont une série dépasse son booster — série par
+  série dans un lot mêlé. Une correction de ligne n'est refusée que si elle
+  **alourdit** un lot déjà trop lourd : un booster abaissé après coup ne
+  bloque pas les anciens lots. Un lot compte au plus 200 lignes.
+- **Règne Delta : 10 cartes différentes.** Jusqu'à la 2.0.4, tout lot
+  s'arrêtait à 10 cartes différentes ; `migrate-boosters.js` a donné ce
+  booster, une seule fois, à chaque série qui existait avant la 2.0.5 (marque
+  `boosters-2.0.5` dans `migrations`). Les séries créées depuis ont 50.
+
 ### Séries privées et visibilité
 
 - Un collectionneur importe **sa propre série** (JSON, visuels en ZIP ou en
@@ -719,6 +782,24 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   `npm run mobile:serveur`), aujourd'hui `https://kibotos.cephalosophie.com` ;
   un serveur choisi dans l'application (`kb.serveur`) l'emporte.
 
+### Classeurs et booster
+
+- **Étagère** : `K.classeurs`, construit par le noyau (`construireClasseurs`) —
+  un classeur par série, ou un par niveau si les Réglages disent « Un
+  classeur par fois » (`localStorage kb.classeurs = 'deplies'`). Chaque entrée
+  porte sa couverture (`couverture`, `matiere`, `titre`, `sous`, `fois`,
+  `voir`) ; chacun des sept thèmes la dessine à sa façon.
+- **Ouvrir le classeur n** (`data-kb="classeur:<id>:<n>"`, `KB.ouvrirClasseur`) :
+  le deck est présenté au niveau n (`qty = max(0, quantité − (n − 1))`, la
+  vraie quantité dans `qtyTotale`), sous un bandeau système « Classeur n ·
+  titre » dont la croix ramène au classeur 1. Gardé par série dans
+  `localStorage kb.niveau.<id>`.
+- **Couvertures** : dans les Réglages (`#kb-classeurs`), pour la série
+  affichée — couleur ou matière, titre, informations. La **mise en page**
+  n'y est pas proposée : chaque thème garde sa forme de classeur.
+- **Booster** : tout ajout au lot passe par `KB.booster` (`accepte`,
+  `charge`, `plein`, `refus`), au clavier, aux boutons + et à la caméra.
+
 ### Ce que le serveur lui fournit
 
 | Besoin | Réponse |
@@ -781,6 +862,10 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   **aucun lien** vers la version web — elle mène à l'administration. Les
   entrées absentes (inventaire…) le disent, sans lien.
 - Les écrans portent sur **la série affichée** ; le classeur est en 3 × 3.
+- Au classeur n ≥ 2, les quantités affichées sont celles du niveau : une
+  carte détenue 4 fois s'y lit ×3.
+- Le contraste des couvertures est mesuré sur le web, pas sous les effets
+  propres à chaque thème mobile (le haut éclairci de La forge, par exemple).
 - Inventaire, échanges, historique et import restent dans la version complète.
 - Le lecteur de cartes n'a **pas été essayé sur un vrai téléphone** : seulement
   sur un banc d'essai à fausse caméra (`mobile/LECTEUR.md`, section 14).
@@ -808,8 +893,8 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.0.4 au
-18 décembre 2026).
+**Une seule source : `version` du `package.json` racine** (2.0.5 au
+19 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.0.5` la recopie là où elle ne peut pas être lue :
   `client/` et `mobile/app/` (`package.json` et verrous), `VERSION` de
@@ -818,10 +903,18 @@ arrière : **`deploy/README.md`**.
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.
 - Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
-  Kibôtos »), l'administration (« Administration · 2.0.4 »), le mobile (entrée,
+  Kibôtos »), l'administration (« Administration · 2.0.5 »), le mobile (entrée,
   Réglages, avec celle du serveur) ; `/api/health` la donne.
 - Ne pas nommer un script npm « version » : npm l'appellerait pendant
   `npm version`.
+
+### Migrations de données
+
+Elles passent **au démarrage du serveur** (`server/src/index.js`), en local
+comme en ligne : `npm run deploy`, qui relance `kibotos`, les applique donc
+d'elle-même, après la sauvegarde automatique du démarrage. Chacune est
+idempotente : reconnaissable à ses données (prix, identifiants) ou marquée
+dans la collection `migrations` (boosters).
 
 ## 16. Historique des besoins exprimés
 
@@ -922,3 +1015,12 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     installée sur le téléphone de l'architecte ; une **version** affichée dans
     le web, l'administration et le mobile, mise à jour partout par une seule
     commande (2.0.4).
+31. **Booster et classeurs** (2.0.5) : le nombre de cartes d'un lot se règle
+    par série dans l'administration (1 à 50, 50 par défaut ; Règne Delta :
+    10), avec le choix de compter ou non une carte répétée ; le mobile le
+    respecte. Une série faite plusieurs fois s'affiche en autant de
+    classeurs, chacun à la couverture choisie (étagère dépliée), ou en un
+    seul marqué ×N (repliée) ; une carte ne garnit jamais deux classeurs.
+    24 couvertures (couleurs et matières), titre libre, informations
+    affichées (série, code, pourcentage, cartes, ×N, valeur) et mise en page,
+    dans le web et les sept thèmes mobiles.

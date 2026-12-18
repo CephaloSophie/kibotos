@@ -21,7 +21,7 @@ l'ancien nom (`pokemon`, `pokedex-collection`, `pokedex`).
 
 ## Démarrer
 
-Kibôtos **2.0.4** est en ligne : <https://kibotos.cephalosophie.com> (l'application,
+Kibôtos **2.0.5** est en ligne : <https://kibotos.cephalosophie.com> (l'application,
 `/admin` pour l'administration, `/mobile/` pour l'application mobile dans un
 navigateur). Pour le faire tourner sur cet ordinateur :
 
@@ -148,6 +148,12 @@ navigation passe de l'une à l'autre ; *Toutes mes collections* les réunit.
 série importée par un collectionneur n'est visible que de lui, visuels
 compris.
 
+**Un booster par série.** L'administration règle, série par série, combien de
+cartes un lot d'ajout accepte avant validation (1 à 50, 50 sans réglage ;
+Règne Delta : 10) et si une carte saisie deux fois compte deux fois. Le
+propriétaire d'une série privée règle le sien. Le serveur refuse un lot trop
+lourd, même si l'écran l'a laissé passer.
+
 **Des classeurs qui voyagent.** Depuis une série, l'icône *Exporter mon classeur* donne
 un fichier `kibotos-binder/1` : les réglages du classeur et les cartes
 possédées (et la série elle-même si elle est privée). *Importer / sauvegarder*
@@ -212,9 +218,19 @@ antérieure.
 
 **Mes séries** — la page qui compte au quotidien : les séries réellement
 collectionnées, rangées par défaut comme des **classeurs sur une étagère** —
-chacun à la **couleur de catalogue** choisie (douze couvertures, à la création
-d'une série personnelle ou dans les réglages de n'importe quelle série), avec
-son nom, son code et sa progression ; un clic ouvre le classeur. La vue
+chacun avec sa **couverture**, son titre et sa progression ; un clic ouvre le
+classeur. Une série faite deux fois, ce sont **deux classeurs** : l'étagère
+repliée en montre un, marqué ×2 ; dépliée (*Un classeur par fois*), elle les
+montre tous, chacun à sa couverture. Une carte ne garnit jamais deux classeurs
+à la fois — le premier exemplaire va au premier, le deuxième au second.
+
+**Les couvertures** se règlent dans les réglages de la série, classeur par
+classeur : vingt-quatre au choix — seize couleurs et huit matières (or,
+argent, cuir, kraft, carbone, holographique, denim, marbre) —, un **titre
+libre** (par défaut le nom du classeur, sinon celui de la série), les
+**informations affichées** (nom de la série, code, pourcentage, cartes, nombre
+de fois, valeur) et la **mise en page** : classique, bandeau, tranche ou
+centrée. Toutes sont mesurées pour rester lisibles. La vue
 **Liste** donne pour chacune sa progression, un aperçu de ses cartes, et
 un accès direct à la grille ou au classeur. Repliée, chaque série tient sur une
 ligne et affiche **combien de fois vous la faites** (`×3`). Dépliée — bouton
@@ -377,8 +393,10 @@ ce que vous possédez hors du contexte d'une série.
   ou « Nouvelle carte ») ;
 - une référence déjà saisie incrémente sa ligne, qui remonte elle aussi en
   tête ;
-- la liste est défilante, limitée à **10 cartes** par lot — au-delà, le champ de
-  saisie laisse place à une invitation à valider ;
+- la liste est défilante, limitée par le **booster** de la série (50 cartes
+  sans réglage, 10 pour Règne Delta ; une carte répétée compte ou non selon la
+  série) — au-delà, le champ de saisie laisse place à une invitation à
+  valider ; un lot peut mêler des séries, chacune garde sa limite ;
 - sur téléphone, la fenêtre prend tout l'écran : le champ reste collé en haut
   au-dessus du clavier, la série et la date tiennent sur une ligne repliée, la
   liste suit juste dessous, et les boutons + / − sont à la taille du pouce.
@@ -542,10 +560,15 @@ de l'ordinateur, serveur lancé avec `HOST=0.0.0.0`). Tout est expliqué dans
 Sur l'écran **Ajouter**, un **lecteur de cartes** transforme le champ de
 saisie en viseur : la référence imprimée en bas de la carte (`DLR FR 007/103`)
 est lue, l'illustration la confirme, la carte entre dans le lot, puis on passe
-à la suivante. Chaque carte porte pour cela un **identifiant** comme
+à la suivante, jusqu'au booster de la série. Chaque carte porte pour cela un **identifiant** comme
 `DLR-fr-007/103`. Le moteur, Tesseract.js, est servi par Kibôtos (`node
 mobile/app/tools/vendor.mjs` le copie depuis npm). Objectif, architecture et
 mesures : [mobile/LECTEUR.md](mobile/LECTEUR.md).
+
+L'**étagère** se replie (un classeur par série, ×N) ou se déplie (un classeur
+par fois) dans les Réglages, où se règlent aussi les couvertures de la série
+affichée — couleur ou matière, titre, informations ; la mise en page reste
+celle de chaque thème. Ouvrir le classeur 2 montre la série au niveau 2.
 
 Les thèmes viennent des **sept maquettes** de `mobile/designs/`, qui restent
 consultables côte à côte :

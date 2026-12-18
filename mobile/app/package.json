@@ -1,6 +1,6 @@
 {
   "name": "kibotos-mobile",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "private": true,
   "description": "Kibôtos sur téléphone : l'espace collectionneur, en sept thèmes, emballé par Capacitor.",
   "scripts": {

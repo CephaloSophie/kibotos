@@ -16,7 +16,8 @@ Deux choses vivent ici :
 L'espace collectionneur, **sans administration** : tableau de bord, étagère
 des séries, classeur, cartes et filtres, fiche d'une carte, ajout par lots,
 favoris. Les **Réglages** (dans le menu de chaque thème) changent le thème,
-la série affichée, les séries suivies, la collection, et déconnectent.
+la série affichée, les séries suivies, les classeurs, la collection, et
+déconnectent.
 Inventaire, échanges, historique et import restent dans la version complète,
 sur ordinateur : leurs entrées le disent, **sans lien** vers elle.
 
@@ -28,6 +29,19 @@ ordinateur, à `/admin`.
 
 Les écrans portent sur **la série affichée** ; on en change depuis l'étagère
 ou les Réglages. Le classeur est en 3 × 3.
+
+**Classeurs.** Une série faite deux fois, ce sont deux classeurs. Repliée,
+l'étagère en montre un par série, marqué ×2 ; dépliée (Réglages → *Un
+classeur par fois*), un par fois, chacun à sa couverture. Ouvrir le classeur 2
+montre la série au niveau 2 — les cartes détenues au moins deux fois —, sous
+un bandeau « Classeur 2 · titre » dont la croix ramène au premier. Les
+couvertures de la série affichée se règlent dans les Réglages : couleur ou
+matière (24 au choix), titre libre, informations affichées. La mise en page,
+elle, reste celle de chaque thème.
+
+**Booster.** L'écran Ajouter s'arrête au booster de la série — 50 cartes sans
+réglage, 10 pour Règne Delta, réglé dans l'administration —, au clavier, aux
+boutons + et à la caméra ; une carte répétée compte ou non selon la série.
 
 ### Le lecteur de cartes (caméra)
 
@@ -131,12 +145,16 @@ app/
   android/              projet Android généré par Capacitor (build ignoré par git)
   tools/icones.mjs      icône du lanceur et écran de démarrage, tirés de kb/icone.svg
   tools/vendor.mjs      copie Tesseract.js et ses données depuis node_modules
+  tools/couvertures.mjs recopie dans kb.js les 24 couvertures de client/src/binderThemes.js
   capacitor.config.json
 ```
 
 Chaque thème lit `window.KIBOTOS`, que le noyau remplit depuis le serveur
 (`GET /api/v1/series/:id/deck`, une série d'un seul tenant), et écrit par
-`window.KB` : `ajouterLot`, `ajouterExemplaire`, `favori`. L'écran répond tout
+`window.KB` : `ajouterLot`, `ajouterExemplaire`, `favori`. L'étagère est
+`KIBOTOS.classeurs` (un classeur par série ou par fois, couverture comprise) ;
+le lot se mesure par `KB.booster` (`accepte`, `charge`, `plein`, `refus`).
+L'écran répond tout
 de suite ; si le serveur refuse, un message le dit et la page se recharge
 pour redire l'état réel.
 
@@ -156,10 +174,18 @@ variables `--lecteur-accent`, `--lecteur-fond`, `--lecteur-encre`,
 **Après une modification de `www/`** : rien à faire pour le navigateur ;
 pour Android, `npm run mobile:android` (qui fait `cap sync`).
 
+**Après une modification des couvertures** (`client/src/binderThemes.js`) :
+`node mobile/app/tools/couvertures.mjs`, sinon `binder-themes.test.js` échoue.
+
 ### Limites connues
 
 - Chaque nouvel écran est à écrire **sept fois**, une par thème
   (`OBJECTIF.md`, Q8).
+- La **mise en page** d'une couverture (bandeau, tranche, centrée) n'est pas
+  appliquée : chaque thème garde sa forme de classeur. Le contraste des
+  couvertures est mesuré pour le web, pas sous les effets de chaque thème.
+- Au classeur 2 et au-delà, les quantités sont celles du niveau : une carte
+  détenue 4 fois s'y lit ×3.
 - `androidScheme: http` et `cleartext` : l'application joint un serveur HTTP
   du réseau local. Un serveur en ligne passerait en HTTPS.
 - L'identifiant `com.cephalosophie.kibotos` est à confirmer avant toute

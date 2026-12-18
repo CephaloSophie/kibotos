@@ -227,6 +227,15 @@ variables CSS, une icône et le branchement sur leur lot — une quinzaine de
 lignes par thème. C'est l'issue 2 appliquée à un composant : elle marche pour
 ce qui se pose *dans* un écran ; elle ne dit rien encore des écrans entiers.
 
+**Fait nouveau (19 décembre 2026)** : les classeurs par niveau et leurs
+couvertures (2.0.5) confirment les deux faces de la question. Ce qui tient
+dans le noyau — l'étagère calculée (`K.classeurs`), la vue d'un niveau, le
+booster, l'éditeur de couvertures dans les Réglages — s'est écrit une fois.
+Mais chaque thème a dû reprendre son étagère, son lot et ses boutons +, et
+la **mise en page** des couvertures (bandeau, tranche, centrée), offerte sur
+le web, n'a pas été portée sur mobile : elle aurait demandé sept dessins de
+plus. C'est le coût ×7 de l'issue 1, payé cette fois par une fonction absente.
+
 ---
 
 ## Décisions
@@ -250,4 +259,5 @@ ce qui se pose *dans* un écran ; elle ne dit rien encore des écrans entiers.
 | 2026-12-17 | L'**application mobile** reprend les **sept maquettes** comme thèmes, choisis et changés dans ses Réglages ; Capacitor pour Android, et lançable dans un navigateur ; aucune administration | demande de l'architecte ; le coût de sept thèmes reste ouvert (Q8) |
 | 2026-12-18 | Le mobile ne propose **que l'espace collectionneur** : ni écran ni lien vers l'administration, et le serveur la refuse à `/api/v1` et à toute session mobile, super administrateur compris | demande de l'architecte |
 | 2026-12-18 | Kibôtos est **en ligne** sur `kibotos.cephalosophie.com`, sur le serveur de Cephalo Sophie, à côté de ses autres applications, avec la base locale recopiée ; l'APK vise ce serveur ; une **version** unique (2.0.4) s'affiche partout | demande de l'architecte ; lève la recommandation de Q7 (« rester sur 127.0.0.1 »), dont les autres points restent ouverts |
+| 2026-12-19 | **Booster par série** : l'administration règle le nombre de cartes d'un lot (1 à 50, 50 par défaut, Règne Delta 10) et si une carte répétée compte ; une série faite N fois = **N classeurs**, une carte n'en garnit jamais deux (priorité automatique, sans reprise) ; 24 couvertures, titre, informations et mise en page choisis par le collectionneur ; sur mobile, la mise en page reste celle du thème ; version **2.0.5** | demande de l'architecte ; réponses aux trois questions (lot 1–50, exemplaires automatiques, couvertures complètes) |
 | 2026-12-18 | **Lecteur de cartes par caméra** dans l'écran Ajouter du mobile ; chaque carte reçoit un identifiant `DLR-fr-007/103` (comme imprimé, pour toutes les séries) ; Tesseract.js d'abord, ML Kit seulement si les essais réels le demandent ; ajout automatique avec « Annuler » ; cartes à la suite, une seule traitée à l'écran ; pas de caméra en HTTP sur téléphone | demande et réponses de l'architecte (Q1 à Q8 de `mobile/LECTEUR.md`) |

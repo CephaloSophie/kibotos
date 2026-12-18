@@ -1,7 +1,7 @@
 # Kibôtos en ligne — https://kibotos.cephalosophie.com
 
-Mis en ligne le 18 décembre 2026, version 2.0.4, sur le serveur de Cephalo
-Sophie. **Ce serveur héberge d'autres applications** (kydos, mantis, board…) :
+Mis en ligne le 18 décembre 2026 (2.0.4), mis à jour le 19 décembre (2.0.5),
+sur le serveur de Cephalo Sophie. **Ce serveur héberge d'autres applications** (kydos, mantis, board…) :
 Kibôtos s'y ajoute sans rien toucher d'autre. Toute intervention garde cette
 règle.
 
@@ -44,7 +44,9 @@ JAVA_HOME=/opt/android-studio/jbr npm run mobile:android   # l'APK, si le mobile
 Le script :
 
 1. refuse de partir si la version n'est pas la même partout ;
-2. construit le front ici (le serveur n'a pas les outils de build) ;
+2. fait une **sauvegarde complète** de la base du serveur (`npm run
+   backup:full`, dans `/opt/kibotos/backups/raw/`), puis construit le front
+   ici (le serveur n'a pas les outils de build) ;
 3. copie par `rsync` ce que git suit, plus `client/dist` ; **ne copie ni
    n'efface** `.env`, `backups/`, `logs/`, `storage/`, `public/images/s/`,
    `node_modules/` du serveur ;
@@ -53,6 +55,15 @@ Le script :
    `restart all`, jamais `pm2 update` ;
 6. attend que `https://kibotos.cephalosophie.com/api/health` réponde avec la
    nouvelle version.
+
+**Les migrations de données** passent au démarrage du serveur, donc à l'étape
+5, après la sauvegarde complète de l'étape 2 et la sauvegarde automatique du
+démarrage. Chacune ne passe qu'une fois (collection `migrations`, ou ses
+données la reconnaissent).
+
+La 2.0.5 a donné un booster de 10 cartes différentes aux séries d'avant
+(`server/src/migrate-boosters.js`) : son passage se lit dans `logs/` (« Booster
+de 10 cartes gardé ») et au journal de l'administration, signé « Système ».
 
 ## L'application Android
 
@@ -66,7 +77,7 @@ npm run mobile:serveur -- https://kibotos.cephalosophie.com
 Un serveur choisi dans l'application (« Changer de serveur ») garde la
 priorité. Installer sur un téléphone branché : `adb install -r
 mobile/app/android/app/build/outputs/apk/debug/app-debug.apk`. Le `versionCode`
-suit la version (2.0.4 → 20004) : Android refuse une mise à jour qui le fait
+suit la version (2.0.5 → 20005) : Android refuse une mise à jour qui le fait
 reculer.
 
 Sur `https://kibotos.cephalosophie.com/mobile/`, la caméra marche aussi dans le
