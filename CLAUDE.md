@@ -30,8 +30,9 @@ approuve.
 Sophie. Ce dépôt en est le **prototype** : un gestionnaire de collection de
 cartes — Pokémon d'abord, d'autres jeux rangés par **catégories** —, avec des
 **comptes** : chaque collectionneur ne voit que sa collection. Il tourne en
-local, sur un ordinateur, et a son **application mobile** (section 19), dans
-un navigateur ou en APK Android.
+local, sur un ordinateur, **en ligne** sur <https://kibotos.cephalosophie.com>
+(section 20), et a son **application mobile** (section 19), dans un
+navigateur ou en APK Android.
 
 Le produit visé — Kibôtos pour tous les collectionneurs de cartes — est décrit
 dans **`OBJECTIF.md`**, avec ses questions ouvertes et ses décisions. Ce qui
@@ -75,6 +76,12 @@ codé ici.
    aucune ligne `Co-Authored-By`.
    Le dépôt est **`CephaloSophie/kibotos`** (privé) : Kibôtos appartient
    entièrement à Cephalo Sophie.
+7. **Le serveur en ligne est partagé** avec d'autres applications (kydos,
+   mantis, board…) : n'y toucher qu'à `/opt/kibotos`, au processus PM2
+   `kibotos`, à son site Nginx, à sa base et à son utilisateur MongoDB
+   `kibotos`. Jamais `pm2 restart all`, `pm2 update`, `docker compose`, ni la
+   configuration de MongoDB ou de Nginx des autres. La règle 1 vaut aussi pour
+   la base du serveur, qui ne se reconstruit pas depuis la locale (section 20).
 
 ## 3. Lancer et vérifier
 
@@ -94,6 +101,9 @@ codé ici.
 | `npm run pm2:restart` · `pm2:status` · `pm2:logs` · `pm2:stop` · `pm2:save` | Relance, état, journaux (`logs/`), arrêt, mémorisation |
 | `npm run mobile:install` | Une fois : Capacitor, dans `mobile/app/` |
 | `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
+| `npm run mobile:serveur -- <adresse>` | le serveur que l'APK joint d'elle-même (sans argument : l'affiche) |
+| `npm run version:set -- 2.0.5` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
+| `npm run deploy` (`-- --essai`) | met en ligne sur kibotos.cephalosophie.com (`deploy/README.md`) |
 
 Trois adresses, une seule connexion : l'application sur `/`, l'administration
 sur `/admin`, l'application mobile sur `/mobile/`.
@@ -163,7 +173,9 @@ client/src/
                     SeriesAdmin, SeriesEditor, Categories, Users, Audit)
   templates/        modèles d'affichage (section 17) : studio, atelier
   binderThemes.js   couleurs de catalogue (section 7)
-scripts/            launch, scrape, seed, backup, setup-admin
+  version.js        la version, posée au build depuis le package.json racine
+scripts/            launch, scrape, seed, backup, setup-admin, version, deploy
+deploy/             la mise en ligne : PM2 du serveur, site Nginx, README.md
 mobile/             Kibôtos sur téléphone (mobile/README.md)
   app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor)
   LECTEUR.md        le lecteur de cartes par caméra (section 19)
@@ -703,6 +715,9 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
 - Changer de **thème** recharge sur `themes/<id>/index.html` ; changer de
   **série** aussi. Le thème est gardé dans `localStorage` (`kb.theme`).
+- **Le serveur** : l'APK joint `SERVEUR_PAR_DEFAUT` (`kb.js`, écrit par
+  `npm run mobile:serveur`), aujourd'hui `https://kibotos.cephalosophie.com` ;
+  un serveur choisi dans l'application (`kb.serveur`) l'emporte.
 
 ### Ce que le serveur lui fournit
 
@@ -739,9 +754,9 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   seule ne fait que **proposer** : l'utilisateur tranche.
 - Chaque thème branche son lot par `KB.lecteur.brancher({ ajouter, retirer,
   valider })` et s'habille par les variables `--lecteur-*`.
-- La caméra exige une page sécurisée : APK ou `127.0.0.1`, pas un téléphone en
-  `http://192.168.x.x` (décision Q7). Android : permission `CAMERA`, relayée
-  par Capacitor.
+- La caméra exige une page sécurisée : APK, `127.0.0.1` ou le site en ligne
+  (HTTPS), pas un téléphone en `http://192.168.x.x` (décision Q7). Android :
+  permission `CAMERA`, relayée par Capacitor.
 
 ### Pièges connus
 
@@ -771,6 +786,42 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   sur un banc d'essai à fausse caméra (`mobile/LECTEUR.md`, section 14).
 - Pas d'iOS (Xcode ne tourne pas sous Linux).
 - Chaque nouvel écran s'écrit **sept fois** (`OBJECTIF.md`, Q8).
+
+## 20. En ligne et version
+
+Demandé par l'architecte le 18 décembre 2026. Guide complet, pièges et retour
+arrière : **`deploy/README.md`**.
+
+- **<https://kibotos.cephalosophie.com>** : VPS AlmaLinux 217.160.186.250,
+  `/opt/kibotos`, PM2 `kibotos` (Node 24 de nvm) sur `127.0.0.1:4300`, Nginx et
+  Let's Encrypt devant, MongoDB du serveur, base et utilisateur `kibotos`.
+  Secrets dans `/opt/kibotos/.env`, nulle part ailleurs.
+- **Mettre à jour** : `npm run deploy`. Le script ne copie ni n'efface ce qui
+  n'existe que là-bas (`.env`, `backups/`, `logs/`, `storage/`,
+  `public/images/s/`), ne relance que `kibotos`, et attend la nouvelle version
+  sur `/api/health`.
+- **Deux bases depuis le 18 décembre** : la locale (`pokedex`) a été copiée une
+  fois sur le serveur ; depuis, chacune vit sa vie. Le téléphone écrit sur le
+  serveur. Recopier la locale écraserait le serveur.
+- `KIBOTOS_SANS_DOCKER=1` sur le serveur : le lanceur n'y démarre jamais Docker.
+  Il ne le démarre d'ailleurs, partout, que pour la base locale du port 27019.
+
+### Version
+
+**Une seule source : `version` du `package.json` racine** (2.0.4 au
+18 décembre 2026).
+
+- `npm run version:set -- 2.0.5` la recopie là où elle ne peut pas être lue :
+  `client/` et `mobile/app/` (`package.json` et verrous), `VERSION` de
+  `mobile/app/www/kb/kb.js`, `versionName` et `versionCode` d'Android
+  (`majeure × 10000 + mineure × 100 + correctif` : Android refuse une mise à
+  jour dont le code recule). `npm run version:check` dit où elle diverge ;
+  `server/test/version.test.js` le vérifie.
+- Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
+  Kibôtos »), l'administration (« Administration · 2.0.4 »), le mobile (entrée,
+  Réglages, avec celle du serveur) ; `/api/health` la donne.
+- Ne pas nommer un script npm « version » : npm l'appellerait pendant
+  `npm version`.
 
 ## 16. Historique des besoins exprimés
 
@@ -864,3 +915,10 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     numéro) ; chaque carte reçoit un identifiant comme `DLR-fr-007/103` ;
     plusieurs cartes à la suite, une seule traitée à l'écran ; design
     cohérent avec chacun des sept thèmes.
+30. **En ligne** (section 20) : Kibôtos déployé par PM2 sur le serveur de
+    Cephalo Sophie, sans toucher les applications qui y tournent, sur le
+    MongoDB déjà en place, avec la base locale recopiée ;
+    `kibotos.cephalosophie.com` en HTTPS ; l'APK régénérée vers le serveur et
+    installée sur le téléphone de l'architecte ; une **version** affichée dans
+    le web, l'administration et le mobile, mise à jour partout par une seule
+    commande (2.0.4).

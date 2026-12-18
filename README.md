@@ -21,6 +21,10 @@ l'ancien nom (`pokemon`, `pokedex-collection`, `pokedex`).
 
 ## Démarrer
 
+Kibôtos **2.0.4** est en ligne : <https://kibotos.cephalosophie.com> (l'application,
+`/admin` pour l'administration, `/mobile/` pour l'application mobile dans un
+navigateur). Pour le faire tourner sur cet ordinateur :
+
 ```bash
 npm install     # dépendances serveur + front
 npm start       # base, import initial, compilation du front, serveur
@@ -122,6 +126,9 @@ MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
 | `npm run mobile:install` | Installe Capacitor pour l'application mobile |
 | `npm run mobile:sync` | Recopie `mobile/app/www` dans le projet Android |
 | `npm run mobile:android` | Construit l'APK Android de débogage (Java 21 : `JAVA_HOME=/opt/android-studio/jbr`) |
+| `npm run mobile:serveur -- <adresse>` | Le serveur que l'APK joint d'elle-même |
+| `npm run version:set -- 2.0.5` | Écrit la version partout (web, administration, mobile, Android) ; `version:check` dit où elle diverge |
+| `npm run deploy` | Met en ligne sur kibotos.cephalosophie.com (`deploy/README.md`) ; `-- --essai` pour voir sans rien changer |
 | `npm run scrape -- --from 26642 --to 26782 --set 103` | Récupère une série depuis PokéCardex |
 
 ---
@@ -777,6 +784,9 @@ scripts/
   backup.mjs        sauvegardes et restauration
   seed.mjs          import des JSON de data/
   scrape.mjs        récupération depuis PokéCardex
+  version.mjs       la version, écrite partout (npm run version:set)
+  deploy.mjs        la mise en ligne (npm run deploy)
+deploy/             le serveur en ligne : PM2, Nginx, guide (README.md)
 mobile/
   app/              l'application mobile : www/ (noyau, lecteur de cartes, sept thèmes), android/ (Capacitor)
   LECTEUR.md        le lecteur de cartes par caméra : objectif, architecture, mesures

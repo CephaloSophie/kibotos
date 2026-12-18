@@ -46,8 +46,10 @@ async function ensureMongo() {
   // Docker ne fournit que la base locale de docker-compose.yml. Pour toute autre
   // adresse (un serveur où MongoDB tourne déjà, à côté d'autres applications),
   // on n'en démarre jamais un second : on s'arrête.
-  if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):27019(\/|\?|$)/.test(MONGO_URL)) {
-    fail('MongoDB injoignable à l\'adresse de MONGO_URL (identifiants, hôte ou port).');
+  // KIBOTOS_SANS_DOCKER (posé par deploy/ecosystem.config.cjs) couvre aussi le
+  // cas où le .env manque : MONGO_URL retomberait alors sur l'adresse locale.
+  if (process.env.KIBOTOS_SANS_DOCKER === '1' || !/^mongodb:\/\/(127\.0\.0\.1|localhost):27019(\/|\?|$)/.test(MONGO_URL)) {
+    fail(`MongoDB injoignable (${MONGO_URL.replace(/\/\/[^@/]*@/, '//…@')}) : vérifiez le .env (identifiants, hôte, port).`);
     process.exit(1);
   }
 
@@ -126,6 +128,9 @@ function buildClientIfNeeded() {
   const builtAt = Math.min(...['index.html', 'admin.html'].map((f) => mtime(path.join(ROOT, 'client/dist', f))));
   if (builtAt > sourcesAt) return ok('Front déjà à jour');
 
+  // Les outils de build ne s'installent que s'il faut compiler : un serveur
+  // qui reçoit client/dist déjà construit n'en a pas besoin.
+  ensureClientDeps();
   log('Compilation du front…');
   const res = run('npm', ['--prefix', 'client', 'run', 'build']);
   if (res.status !== 0) {
@@ -139,7 +144,6 @@ function buildClientIfNeeded() {
 
 await ensureMongo();
 await seedIfEmpty();
-ensureClientDeps();
 
 const children = [];
 const stop = () => {
@@ -150,6 +154,7 @@ process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 
 if (DEV) {
+  ensureClientDeps();
   log('Mode développement');
   children.push(spawn(process.execPath, ['server/src/index.js'], {
     cwd: ROOT, stdio: 'inherit', env: { ...process.env, PORT },

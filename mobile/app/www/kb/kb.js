@@ -19,7 +19,7 @@
   var VERSION = '2.0.4';
   // Le serveur proposé à l'application installée, tant qu'on n'en a pas choisi
   // un autre. Écrit par « npm run mobile:serveur -- <adresse> ».
-  var SERVEUR_PAR_DEFAUT = '';
+  var SERVEUR_PAR_DEFAUT = 'https://kibotos.cephalosophie.com';
 
   /* ───────── Les thèmes : les sept maquettes ───────── */
   var THEMES = [
