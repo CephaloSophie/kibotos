@@ -187,6 +187,7 @@ client/src/
   version.js        la version, posée au build depuis le package.json racine
 scripts/            launch, scrape, seed, backup, setup-admin, version, deploy
 deploy/             la mise en ligne : PM2 du serveur, site Nginx, README.md
+docs/               études : identification-des-cartes.md (caméra, OCR téléphone ou serveur)
 mobile/             Kibôtos sur téléphone (mobile/README.md)
   app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor)
   LECTEUR.md        le lecteur de cartes par caméra (section 19)
@@ -982,6 +983,36 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   (HTTPS), pas un téléphone en `http://192.168.x.x` (décision Q7). Android :
   permission `CAMERA`, relayée par Capacitor.
 
+### Sujet en pause : reconnaître les cartes à la caméra
+
+Mis en pause par l'architecte le 19 décembre 2026. À reprendre d'ici dès que
+le sujet revient (lecteur, caméra, OCR, scanner, empreinte).
+
+- **Où on en est** : la 2.0.7 (cadrage Référence, zoom, caméra 4K) **ne lit pas
+  sur le vrai téléphone** — mesuré à distance : la ligne de la référence est
+  dans la fenêtre mais **floue** (carte trop près pour la mise au point), et
+  **6 s par lecture** (0,2 s sur l'ordinateur). Le WebView n'ouvre pas le
+  zoom de la caméra (`getCapabilities()` sans `zoom`) ; demander
+  `zoom: true` fait prendre la caméra avant.
+- **Piste de l'architecte, étudiée et mesurée** dans
+  **`docs/identification-des-cartes.md`** : ne plus lire la seule référence
+  (1,2 mm), mais reconnaître la carte à une **fiche** par carte (mots lus,
+  nom, illustrateur, empreinte d'image) : 97 % trouvées sans hésiter, 0 erreur,
+  sur 299 photos simulées. Le nom seul n'identifie que 49 % des cartes
+  (31 Pikachu dans 30C) ; le nombre de mots ne sert à rien.
+- **OCR sur le serveur** : possible, Tesseract 0,4 s et 150 Mo par carte
+  (mesuré) ; ≈ 0,6–1 s pour l'utilisateur. PaddleOCR (≈ 2 Go) ne tient pas
+  sur le serveur (4 cœurs, 1,2 Go libres).
+- **Recommandation** : fiches `empreintes` calculées par le serveur, comparées
+  sur le téléphone par un moteur natif (ML Kit + CameraX) ; le serveur ne lit
+  les photos que pour le navigateur.
+- **Décision attendue** : **Q10** (téléphone ou serveur), dans le document ;
+  **Q9** (ajout au toucher ou automatique en cadrage Référence), dans
+  `mobile/LECTEUR.md`.
+- **Prochaine étape** : la collection `empreintes`, puis un essai sur de
+  vraies cartes. Les scripts de mesure n'ont pas été gardés : la méthode est
+  décrite en section 3 du document.
+
 ### Pièges connus
 
 - **Android 17 (API 37) isole le réseau local** : sans la permission
@@ -1205,6 +1236,11 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     restait illisible dans le viseur cadré sur la carte entière ; le viseur
     doit pouvoir zoomer sur la seule référence, sans s'ouvrir aux dimensions
     de la carte.
+38. **Reconnaître la carte autrement** (19 décembre 2026) : la référence
+    reste trop petite ; étudier la reconnaissance par le nom, les PV, les
+    mots et l'image comparés à une fiche par carte, et l'OCR sur le serveur
+    par un service indépendant et rapide ; le tout expliqué, avec schémas,
+    latence et ressources, dans `docs/identification-des-cartes.md`.
 39. **Finir le mobile** (2.1.0) : la version monte selon l'ampleur du
     changement ; dans les Réglages, vibrer ou non et le volume des sons,
     propres à chaque thème, pour une page tournée et une carte ajoutée ;

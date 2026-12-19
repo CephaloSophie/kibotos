@@ -4,8 +4,9 @@
 > jour.** Ses réponses aux questions sont en section 12 ; ce qui a changé en
 > route, et les mesures du banc d'essai, en section 14. **Essayé une fois sur
 > le téléphone de l'architecte** : la référence restait illisible. D'où le
-> cadrage « Référence » et le zoom (2.0.7, section 15), mesurés au banc, pas
-> encore sur le téléphone.
+> cadrage « Référence » et le zoom (2.0.7, section 15), mesurés au banc, puis
+> sur le téléphone : image floue, 6 s par lecture. La suite est étudiée dans
+> `docs/identification-des-cartes.md`.
 
 ## 1. L'objectif
 
