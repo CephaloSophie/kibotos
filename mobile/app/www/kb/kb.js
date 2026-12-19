@@ -1091,6 +1091,7 @@
      les cartes vues entre-temps (précédente, suivante) ne s'empilent pas sur le retour.
      La chaîne vit dans sessionStorage, pour survivre au rechargement d'un thème. */
   var PARCOURS = 'kb.parcours';
+  var HISTORIQUE_MAX = 50;
   var parcours = (function () {
     try { var p = JSON.parse(sessionStorage.getItem(PARCOURS)); if (p && p.e) return p; } catch (e) { /* illisible : on repart */ }
     return { n: 0, e: {}, ici: null, l: history.length };
@@ -1111,7 +1112,9 @@
     var st = history.state, id = st && st.kbId;
     if (!id || !parcours.e[id]) {
       // Entrée jamais vue : poussée si l'historique s'est allongé, sinon elle en remplace une.
-      var pousse = history.length > parcours.l, avant = parcours.e[parcours.ici];
+      // Chrome n'en garde que 50 : au plafond, la longueur ne bouge plus, et un changement
+      // d'ancre est presque toujours une page de plus (les thèmes remplacent sans événement).
+      var pousse = history.length > parcours.l || history.length >= HISTORIQUE_MAX, avant = parcours.e[parcours.ici];
       id = ++parcours.n;
       parcours.e[id] = [location.hash, pousse ? parcours.ici : (avant ? avant[1] : null), location.pathname];
       try { history.replaceState(Object.assign({}, st || {}, { kbId: id }), ''); } catch (x) { /* état refusé : la chaîne s'arrête là */ }
@@ -1125,8 +1128,32 @@
   noterEntree();
   window.addEventListener('hashchange', noterEntree);
 
+  /**
+   * L'historique tel que le navigateur le tient (Navigation API : Chrome, le WebView
+   * d'Android) : de la fiche, on remonte les entrées jusqu'à la première qui n'est pas
+   * une fiche. Juste même au-delà des 50 entrées que Chrome garde. null s'il ne le dit pas.
+   */
+  function origineParNavigation() {
+    var N = window.navigation;
+    if (!N || !N.currentEntry || typeof N.entries !== 'function') return null;
+    var entrees = N.entries(), i = N.currentEntry.index;
+    if (!(i >= 0) || !entrees[i]) return null;
+    for (var j = i; j >= 0; j--) {
+      var u;
+      try { u = new URL(entrees[j].url); } catch (e) { return null; }
+      if (u.pathname !== location.pathname) return null;
+      if (!estFiche(u.hash)) return j < i && NOMS_ECRANS[ecranDe(u.hash)] ? { hash: u.hash, pas: i - j } : null;
+    }
+    return null;
+  }
+
   /** D'où vient la fiche affichée : { hash, nom, libelle, vers, pas }, « Mes cartes » à défaut. */
   function retourFiche() {
+    var nav = estFiche(location.hash) ? origineParNavigation() : null;
+    if (nav) {
+      var n = ecranDe(nav.hash);
+      return { hash: nav.hash, nom: n, libelle: NOMS_ECRANS[n][0], vers: NOMS_ECRANS[n][1], pas: nav.pas };
+    }
     var id = parcours.ici, x = parcours.e[id], pas = 0;
     while (x && estFiche(x[0]) && pas < 100) { id = x[1]; x = parcours.e[id]; pas++; }
     var connu = x && pas > 0 && x[2] === location.pathname && NOMS_ECRANS[ecranDe(x[0])];
