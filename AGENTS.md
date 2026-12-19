@@ -103,7 +103,7 @@ codé ici.
 | `npm run mobile:install` | Une fois : Capacitor, dans `mobile/app/` |
 | `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
 | `npm run mobile:serveur -- <adresse>` | le serveur que l'APK joint d'elle-même (sans argument : l'affiche) |
-| `npm run version:set -- 2.0.7` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
+| `npm run version:set -- 2.1.0` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
 | `npm run deploy` (`-- --essai`) | met en ligne `origin/main` sur kibotos.cephalosophie.com (`deploy/README.md`) |
 
 Trois adresses, une seule connexion : l'application sur `/`, l'administration
@@ -811,6 +811,26 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   classeur où l'on a touché la carte, même après « carte suivante », sans
   empiler d'entrée. Fiche ouverte directement : « Mes cartes ». Arcade
   revient par son bouton B, ses flèches remplaçant l'entrée.
+  **Piège (2.1.0)** : Chrome et le WebView ne comptent pas plus de **50**
+  entrées (`history.length` plafonne) ; passé ce cap, la chaîne prenait chaque
+  nouvelle page pour un remplacement et sautait le classeur. `retourFiche()`
+  lit d'abord l'historique du navigateur (**Navigation API**,
+  `navigation.entries()`), juste à toute longueur ; la chaîne ne sert plus
+  que de repli. Vérifié après 60 écrans dans les sept thèmes.
+- **Sons et vibrations** (2.1.0) : `KB.effet('page' | 'ajout' | 'lot' |
+  'refus')`. Chaque thème a sa voix, **synthétisée par WebAudio** dans
+  `kb.js` (`VOIX`) : aucun fichier de son (règle 4). Le noyau joue lui-même
+  le changement d'écran, le lot validé, le refus du booster et le +1 d'une
+  fiche ; chaque thème appelle `KB.effet('page')` en tournant la page et
+  `KB.effet('ajout')` en mettant une carte au lot. Réglages : `kb.son.volume`
+  (0 à 100, 50 par défaut, 0 = muet), `kb.son.quand` (les moments),
+  `kb.vibration` (`navigator.vibrate`, permission `VIBRATE` d'Android).
+- **Beaucoup d'exemplaires** : `KB.repartition(cartes)` groupe la répartition
+  « par nombre d'exemplaires » au-delà de 8 (1, 2, 3, 4, 5–9, 10–19, 20–49…,
+  la dernière ouverte : 200+) ; six thèmes l'affichent, Feu garde ses sept
+  niveaux (×7+), qui portent ses filtres. Les marques d'exemplaires d'une
+  fiche sont plafonnées, le nombre écrit dit le reste : un élément plus large
+  que l'écran élargit la page et la garde dézoomée aux écrans suivants.
 - Changer de **thème** recharge sur `themes/<id>/index.html` ; changer de
   **série** aussi. Le thème est gardé dans `localStorage` (`kb.theme`).
 - **Le serveur** : l'APK joint `SERVEUR_PAR_DEFAUT` (`kb.js`, écrit par
@@ -827,7 +847,9 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   le classeur de la série affichée, et reste allumée quand un classeur est
   ouvert. Chaque entrée porte sa couverture (`couverture`, `matiere`, `titre`,
   `sous`, `serieNom`, `fois`, `voir`) ; chacun des sept thèmes la dessine à sa
-  façon. `K.limiteClasseurs` (`GET /series/binders`) donne « 2 classeurs sur
+  façon. Dans « Mes classeurs », `sous` dit « Classeur 2 sur 3 » pour une
+  série faite plusieurs fois : sans lui, ses classeurs portaient le même
+  titre. `K.limiteClasseurs` (`GET /series/binders`) donne « 2 classeurs sur
   3 », `KB.texteClasseurs()` la phrase.
 - **Ouvrir le classeur n** (`data-kb="classeur:<id>:<n>"`, `KB.ouvrirClasseur`) :
   le deck est présenté au niveau n (`qty = max(0, quantité − (n − 1))`, la
@@ -958,18 +980,22 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.0.7 au
-19 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
+**Une seule source : `version` du `package.json` racine** (2.1.0 au
+20 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
-- `npm run version:set -- 2.0.7` la recopie là où elle ne peut pas être lue :
+- `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
   `client/` et `mobile/app/` (`package.json` et verrous), `VERSION` de
   `mobile/app/www/kb/kb.js`, `versionName` et `versionCode` d'Android
   (`majeure × 10000 + mineure × 100 + correctif` : Android refuse une mise à
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.
 - Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
-  Kibôtos »), l'administration (« Administration · 2.0.7 »), le mobile (entrée,
+  Kibôtos »), l'administration (« Administration · 2.1.0 »), le mobile (entrée,
   Réglages, avec celle du serveur) ; `/api/health` la donne.
+- **Quel chiffre monter** : le correctif (2.0.7 → 2.0.8) pour une correction ;
+  la mineure (2.0.7 → 2.1.0) quand une fonction nouvelle apparaît (sons et
+  vibrations) ; la majeure si des données ou l'API changent de façon
+  incompatible.
 - Ne pas nommer un script npm « version » : npm l'appellerait pendant
   `npm version`.
 
@@ -1116,3 +1142,9 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     restait illisible dans le viseur cadré sur la carte entière ; le viseur
     doit pouvoir zoomer sur la seule référence, sans s'ouvrir aux dimensions
     de la carte.
+39. **Finir le mobile** (2.1.0) : la version monte selon l'ampleur du
+    changement ; dans les Réglages, vibrer ou non et le volume des sons,
+    propres à chaque thème, pour une page tournée et une carte ajoutée ;
+    une carte ouverte depuis un classeur ramène à sa page du classeur, pas à
+    la liste des cartes ; l'accueil tient avec beaucoup de cartes ; « Mes
+    classeurs » plus lisible.

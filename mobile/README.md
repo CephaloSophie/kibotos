@@ -16,8 +16,8 @@ Deux choses vivent ici :
 L'espace collectionneur, **sans administration** : tableau de bord, étagère
 des séries, classeur, cartes et filtres, fiche d'une carte, ajout par lots,
 favoris. Les **Réglages** (dans le menu de chaque thème) changent le thème,
-la série affichée, les séries suivies, les classeurs, la collection, et
-déconnectent.
+les sons et vibrations, la série affichée, les séries suivies, les classeurs,
+la collection, et déconnectent.
 Inventaire, échanges, historique et import restent dans la version complète,
 sur ordinateur : leurs entrées le disent, **sans lien** vers elle.
 
@@ -34,13 +34,27 @@ ou les Réglages. Le classeur est en 3 × 3.
 classeurs : deux écrans, dans chaque thème. **Mes séries** (`#/series`)
 montre un classeur par série, marqué ×2 ; **Mes classeurs** (`#/classeurs`,
 l'entrée « Mes classeurs » du menu) un par fois, chacun à sa couverture, avec
-« 2 classeurs sur 3 » quand le serveur donne la limite du compte. Ouvrir le
+« 2 classeurs sur 3 » quand le serveur donne la limite du compte ; ceux
+d'une même série se distinguent par « Classeur 1 sur 2 », « 2 sur 2 ». Ouvrir le
 classeur 2 montre la série au niveau 2 — les cartes détenues au moins deux
 fois —, sous un bandeau « Classeur 2 · titre » dont la croix ramène au
 premier. La couverture de **n'importe quel** classeur se règle — couleur ou
 matière (24 au choix), titre libre, informations affichées — depuis « Mes
 classeurs » ou les Réglages, quelle que soit la série affichée. La mise en
 page, elle, reste celle de chaque thème.
+
+**Sons et vibrations.** Chaque thème a sa voix — décharge électrique,
+bruissement de papier, bulle, sable, crépitement et enclume, tampon, bips
+8 bits —, synthétisée par le téléphone (WebAudio) : aucun fichier de son.
+Elle joue quand une page du classeur tourne, qu'une carte entre au lot,
+qu'un lot est validé, qu'un booster est plein ; le changement d'écran est
+proposé, éteint par défaut. Les Réglages donnent le volume (0 % = silence),
+les moments, et la vibration (`navigator.vibrate`, permission `VIBRATE`).
+
+**Retour d'une carte.** La fiche ramène à la page d'où on l'a ouverte (la
+page du classeur, même après « carte suivante ») : le noyau lit l'historique
+du navigateur, qui reste juste au-delà des 50 entrées où `history.length`
+s'arrête.
 
 **Booster.** L'écran Ajouter s'arrête au booster de la série — 50 cartes sans
 réglage, 10 pour Règne Delta, réglé dans l'administration —, au clavier, aux
@@ -127,7 +141,7 @@ connexion, en choisit un autre, qui garde ensuite la priorité :
 | cet ordinateur, vu d'un téléphone du même réseau | `http://192.168.x.x:4000` | `HOST=0.0.0.0` |
 
 La version de l'application (`VERSION` de `kb.js`, `versionName` et
-`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.0.7`
+`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.1.0`
 à la racine. Les Réglages affichent celle de l'application et celle du serveur.
 
 Android 17 demande aussi l'autorisation de joindre les **appareils du réseau
