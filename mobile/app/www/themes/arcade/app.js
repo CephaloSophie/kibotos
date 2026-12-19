@@ -597,6 +597,7 @@
     cur.page = n; state.lastPage = n;
     cur.key = 'classeur/' + n;
     history.replaceState(history.state, '', hashOf(cur, cur.q));
+    KB.effet('page');
     var celebrate = state.mark && pageInfo(n).status === 'complete';
     var pk = $('#pockets');
     if (reduced() || !pk) { paintBinder(n, false); return; }
@@ -929,6 +930,7 @@
     } else {
       state.lot.unshift({ index: index, n: 1 });
     }
+    KB.effet('ajout');
     paintLot(true);
     toast(c.name + ' · ' + c.number + ' entre dans le lot');
     return true;

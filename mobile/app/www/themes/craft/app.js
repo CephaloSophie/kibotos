@@ -370,6 +370,7 @@
       if (cible === state.page) return;
       var E = this.els(), avant = state.page, self = this;
       this.validerPage(cible);
+      KB.effet('page');
       if (!E) return;
       if (reduit()) { E.dessus.innerHTML = this.page(cible); this.frapper(); return; }
       this.mesurer();
@@ -849,6 +850,7 @@
       if (i >= 0) { var x = l.splice(i, 1)[0]; x.n = Math.min(99, x.n + 1); l.unshift(x); }
       else l.unshift({ index: index, n: 1 });
       state.derniere = index; state.anime = index;
+      KB.effet('ajout');
       var champ = $('#champAjout'); champ.value = '';
       this.majSugg(); this.majLot();
       if (!KB.lecteur.actif()) champ.focus({ preventScroll: true });

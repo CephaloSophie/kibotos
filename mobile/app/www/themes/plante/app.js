@@ -674,6 +674,7 @@
   function jouer(t, depart) {
     etat.page = t.cible;
     history.replaceState(null, '', '#/classeur/' + t.cible);
+    KB.effet('page');
     etat.precedente = '#/classeur/' + t.cible;
     majNav();
     function fin() {
@@ -1070,6 +1071,7 @@
     var l = k >= 0 ? etat.lot.splice(k, 1)[0] : { index: index, n: 0 };
     l.n++;
     etat.lot.unshift(l);
+    KB.effet('ajout');
     majLot(true);
     return true;
   }

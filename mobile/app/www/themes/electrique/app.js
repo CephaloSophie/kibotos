@@ -368,6 +368,7 @@
     state.page = p;
     cur.key = 'classeur/' + p;
     history.replaceState(null, '', '#/classeur/' + p);
+    KB.effet('page');
     swapLayer(dir);
     binderChrome(true);
   }
@@ -764,6 +765,7 @@
       L.unshift({ i: index, n: 1 });
     }
     state.flash = index;
+    KB.effet('ajout');
     renderLot();
     const a = $('#ajout-live');
     if (a) a.textContent = `${c.name} branchée en tête du lot.`;

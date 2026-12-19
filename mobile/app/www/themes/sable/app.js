@@ -404,6 +404,7 @@
     if (etat.revers) retourner(false);
     etat.page = n; etat.derniereP = n;
     if (!opts.sansAdresse) remplacer('#/classeur/' + n);
+    KB.effet('page');
     document.title = 'Classeur, page ' + n + ' · Kibôtos';
     var niches = $('#niches');
     if (tour) { tour.fin(); }
@@ -743,6 +744,7 @@
     if (k >= 0) { ligne = l.splice(k, 1)[0]; ligne.n++; } else ligne = { index: i, n: 1 };
     l.unshift(ligne);
     etat.lotValide = null;
+    KB.effet('ajout');
     var inp = $('#saisie'); inp.value = ''; majSuggestions();
     if (!KB.lecteur.actif()) inp.focus({ preventScroll: true });
     majLot(true);

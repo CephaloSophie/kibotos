@@ -439,6 +439,7 @@
       if (!lines.length) return Promise.resolve(null);
       return requete('/collection/batches', { methode: 'POST', corps: { lines: lines } }).then(function (r) {
         touchees.forEach(function (x) { recaler(x[0], x[1]); });
+        sons.jouer('lot');
         return r;
       }).catch(echec);
     },
@@ -447,6 +448,7 @@
       var c = carte(ref);
       if (!c) return Promise.resolve(null);
       var d = delta === undefined ? 1 : delta;
+      if (d > 0) sons.jouer('ajout');
       return requete('/collection/cards/' + c.id + '/increment', { methode: 'POST', corps: { delta: d } }).then(function (r) {
         recaler(c, d);
         return r;
@@ -864,6 +866,10 @@
     sThemes.appendChild(blocThemes(themeActif));
     corps.appendChild(sThemes);
 
+    var sSons = el('<section class="section" id="kb-sons"><h3>Sons et vibrations</h3><p class="discret">Chaque thème a ses sons. 0 % : silence.</p></section>');
+    sSons.appendChild(blocSons());
+    corps.appendChild(sSons);
+
     var sSeries = el('<section class="section" id="kb-series"><h3>Série affichée</h3></section>');
     if (K && K.series && K.series.length) {
       var listeSeries = el('<div class="series"></div>');
@@ -1112,6 +1118,174 @@
     });
   }
 
+  /* — Sons et vibrations —
+     Chaque thème a sa voix, synthétisée par le téléphone : aucun fichier, rien à
+     télécharger. Réglés dans les Réglages : volume, quand jouer, vibrer ou non. */
+  var CLE_VOLUME = 'kb.son.volume', CLE_QUAND = 'kb.son.quand', CLE_VIBRER = 'kb.vibration';
+  var MOMENTS = [
+    { cle: 'page', nom: 'Page du classeur tournée', defaut: true },
+    { cle: 'ecran', nom: 'Changement d’écran', defaut: false },
+    { cle: 'ajout', nom: 'Carte ajoutée', defaut: true },
+    { cle: 'lot', nom: 'Lot validé', defaut: true }
+  ];
+  var VIBRATIONS = { page: 8, ecran: 0, ajout: 18, lot: [20, 60, 30], refus: [45, 40, 45] };
+  var sons = (function () {
+    var ctx = null, bruitBlanc = null;
+    function volume() { var v = parseInt(lire(CLE_VOLUME), 10); return isNaN(v) ? 50 : Math.max(0, Math.min(100, v)); }
+    function quand() {
+      var q = {};
+      try { q = JSON.parse(lire(CLE_QUAND)) || {}; } catch (e) { q = {}; }
+      MOMENTS.forEach(function (m) { if (typeof q[m.cle] !== 'boolean') q[m.cle] = m.defaut; });
+      q.refus = q.ajout;
+      return q;
+    }
+    function vibrer() { return lire(CLE_VIBRER) !== '0'; }
+    function audio() {
+      var A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return null;
+      if (!ctx) { try { ctx = new A(); } catch (e) { return null; } }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+    function bruit(c) {
+      if (bruitBlanc) return bruitBlanc;
+      bruitBlanc = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      var d = bruitBlanc.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return bruitBlanc;
+    }
+    // Une note : forme, fréquence de départ et d'arrivée, début, durée, force.
+    function ton(c, sortie, o) {
+      var t = c.currentTime + (o.t || 0), osc = c.createOscillator(), g = c.createGain();
+      osc.type = o.forme || 'sine';
+      osc.frequency.setValueAtTime(o.f, t);
+      if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + o.d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(o.g || 0.3, t + (o.a || 0.005));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.d);
+      osc.connect(g); g.connect(sortie);
+      osc.start(t); osc.stop(t + o.d + 0.02);
+    }
+    // Un souffle filtré : papier, sable, eau, feu.
+    function souffle(c, sortie, o) {
+      var t = c.currentTime + (o.t || 0), src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = bruit(c);
+      f.type = o.filtre || 'bandpass';
+      f.frequency.setValueAtTime(o.f, t);
+      if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.d);
+      f.Q.value = o.q || 1;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(o.g || 0.3, t + (o.a || 0.01));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.d);
+      src.connect(f); f.connect(g); g.connect(sortie);
+      src.start(t, Math.random() * 0.5); src.stop(t + o.d + 0.02);
+    }
+    // Les voix : pour chaque thème, page, écran, ajout, lot, refus.
+    var VOIX = {
+      electrique: {
+        page: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 3000, f2: 6000, d: 0.06, g: 0.25 }); ton(c, s, { forme: 'square', f: 1800, f2: 900, d: 0.05, g: 0.08 }); },
+        ecran: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 5000, d: 0.025, g: 0.15 }); },
+        ajout: function (c, s) { ton(c, s, { forme: 'square', f: 880, f2: 1760, d: 0.08, g: 0.12 }); souffle(c, s, { filtre: 'highpass', f: 4000, d: 0.05, g: 0.15, t: 0.02 }); },
+        lot: function (c, s) { [660, 880, 1320].forEach(function (f, i) { ton(c, s, { forme: 'square', f: f, d: 0.09, g: 0.1, t: i * 0.07 }); }); },
+        refus: function (c, s) { ton(c, s, { forme: 'sawtooth', f: 200, f2: 110, d: 0.18, g: 0.12 }); }
+      },
+      plante: {
+        page: function (c, s) { souffle(c, s, { f: 1500, f2: 3200, q: 0.8, d: 0.18, g: 0.22, a: 0.03 }); },
+        ecran: function (c, s) { souffle(c, s, { f: 2200, q: 0.8, d: 0.08, g: 0.12, a: 0.02 }); },
+        ajout: function (c, s) { ton(c, s, { forme: 'triangle', f: 560, f2: 380, d: 0.12, g: 0.35 }); ton(c, s, { f: 1120, d: 0.05, g: 0.08 }); },
+        lot: function (c, s) { [523, 659, 784].forEach(function (f, i) { ton(c, s, { forme: 'triangle', f: f, d: 0.35, g: 0.25, t: i * 0.09 }); }); },
+        refus: function (c, s) { ton(c, s, { forme: 'triangle', f: 190, f2: 150, d: 0.18, g: 0.3 }); }
+      },
+      mer: {
+        page: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 400, f2: 1400, d: 0.28, g: 0.35, a: 0.08 }); },
+        ecran: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 600, f2: 300, d: 0.14, g: 0.2, a: 0.04 }); },
+        ajout: function (c, s) { ton(c, s, { f: 280, f2: 950, d: 0.12, g: 0.3, a: 0.01 }); },
+        lot: function (c, s) { [0, 0.09, 0.2].forEach(function (t, i) { ton(c, s, { f: 300 + i * 120, f2: 1000 + i * 200, d: 0.1, g: 0.25, t: t }); }); },
+        refus: function (c, s) { ton(c, s, { f: 150, f2: 90, d: 0.22, g: 0.3 }); }
+      },
+      sable: {
+        page: function (c, s) { souffle(c, s, { f: 2200, f2: 800, q: 1.4, d: 0.24, g: 0.25, a: 0.05 }); },
+        ecran: function (c, s) { souffle(c, s, { f: 1600, q: 1.4, d: 0.1, g: 0.12, a: 0.03 }); },
+        ajout: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 700, d: 0.1, g: 0.3 }); ton(c, s, { f: 220, d: 0.12, g: 0.2 }); },
+        lot: function (c, s) { [1046, 1318, 1568].forEach(function (f, i) { ton(c, s, { f: f, d: 0.6, g: 0.12, t: i * 0.11 }); }); },
+        refus: function (c, s) { ton(c, s, { f: 110, f2: 80, d: 0.2, g: 0.35 }); }
+      },
+      feu: {
+        page: function (c, s) { for (var i = 0; i < 4; i++) souffle(c, s, { filtre: 'highpass', f: 1500 + Math.random() * 2500, d: 0.03, g: 0.2, t: i * 0.035 + Math.random() * 0.02 }); },
+        ecran: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 2500, d: 0.03, g: 0.15 }); },
+        ajout: function (c, s) { ton(c, s, { f: 1650, d: 0.35, g: 0.12 }); ton(c, s, { f: 2430, d: 0.25, g: 0.07 }); },
+        lot: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 300, f2: 2000, d: 0.35, g: 0.3, a: 0.15 }); ton(c, s, { f: 1650, d: 0.4, g: 0.1, t: 0.25 }); },
+        refus: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 900, f2: 200, d: 0.25, g: 0.25 }); }
+      },
+      craft: {
+        page: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 1200, d: 0.07, g: 0.28 }); souffle(c, s, { filtre: 'highpass', f: 1800, d: 0.09, g: 0.2, t: 0.07 }); },
+        ecran: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 1500, d: 0.05, g: 0.15 }); },
+        ajout: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 500, d: 0.08, g: 0.45 }); ton(c, s, { f: 150, f2: 90, d: 0.1, g: 0.3 }); },
+        lot: function (c, s) { [0, 0.1].forEach(function (t) { souffle(c, s, { filtre: 'highpass', f: 3000, d: 0.03, g: 0.2, t: t }); }); souffle(c, s, { filtre: 'lowpass', f: 500, d: 0.1, g: 0.45, t: 0.25 }); },
+        refus: function (c, s) { for (var i = 0; i < 3; i++) souffle(c, s, { f: 1000 + i * 400, d: 0.05, g: 0.2, t: i * 0.05 }); }
+      },
+      arcade: {
+        page: function (c, s) { ton(c, s, { forme: 'square', f: 1046, d: 0.04, g: 0.1 }); ton(c, s, { forme: 'square', f: 1318, d: 0.05, g: 0.1, t: 0.04 }); },
+        ecran: function (c, s) { ton(c, s, { forme: 'square', f: 784, d: 0.03, g: 0.07 }); },
+        ajout: function (c, s) { ton(c, s, { forme: 'square', f: 1046, d: 0.06, g: 0.1 }); ton(c, s, { forme: 'square', f: 1568, d: 0.16, g: 0.1, t: 0.06 }); },
+        lot: function (c, s) { [523, 659, 784, 1046].forEach(function (f, i) { ton(c, s, { forme: 'square', f: f, d: 0.08, g: 0.1, t: i * 0.07 }); }); },
+        refus: function (c, s) { ton(c, s, { forme: 'square', f: 330, d: 0.08, g: 0.1 }); ton(c, s, { forme: 'square', f: 165, d: 0.16, g: 0.1, t: 0.08 }); }
+      }
+    };
+    function jouer(moment, essai) {
+      var q = quand();
+      if (!essai && !q[moment]) return;
+      var vol = volume();
+      var v = VIBRATIONS[moment];
+      if (vibrer() && v && navigator.vibrate) { try { navigator.vibrate(v); } catch (e) { /* refusé : sans conséquence */ } }
+      if (!vol) return;
+      var voix = VOIX[themeCourant() || THEME_PAR_DEFAUT] || VOIX.mer;
+      if (!voix[moment]) return;
+      var c = audio();
+      if (!c) return;
+      var g = c.createGain();
+      // Le curseur suit l'oreille : 50 % sonne à moitié moins fort, pas à −6 dB.
+      g.gain.value = Math.pow(vol / 100, 2);
+      g.connect(c.destination);
+      try { voix[moment](c, g); } catch (e) { /* un son raté ne casse rien */ }
+    }
+    return { jouer: jouer, volume: volume, quand: quand, vibrer: vibrer };
+  })();
+
+  /** Le réglage des sons et vibrations, dans les Réglages. */
+  function blocSons() {
+    var q = sons.quand();
+    var b = el('<div class="sons">' +
+      '<label class="son-volume"><span>Volume</span><input type="range" min="0" max="100" step="5" value="' + sons.volume() + '" aria-describedby="kb-volume-val"><output id="kb-volume-val"></output></label>' +
+      '<div class="choix">' + MOMENTS.map(function (m) {
+        return '<label><input type="checkbox" data-moment="' + m.cle + '"' + (q[m.cle] ? ' checked' : '') + '><span>' + esc(m.nom) + '</span></label>';
+      }).join('') + '</div>' +
+      '<div class="choix"><label><input type="checkbox" data-vibrer' + (sons.vibrer() ? ' checked' : '') + '><span>Vibrer en même temps</span></label></div>' +
+      '<button type="button" class="bouton bouton--large" data-ecouter>Écouter les sons du thème</button>' +
+      '</div>');
+    var curseur = b.querySelector('input[type=range]'), sortie = b.querySelector('output');
+    function dire() { sortie.textContent = curseur.value === '0' ? 'muet' : curseur.value + ' %'; }
+    dire();
+    curseur.addEventListener('input', function () { ecrire(CLE_VOLUME, curseur.value); dire(); });
+    curseur.addEventListener('change', function () { sons.jouer('ajout', true); });
+    b.querySelectorAll('[data-moment]').forEach(function (x) {
+      x.addEventListener('change', function () {
+        var choix = {};
+        b.querySelectorAll('[data-moment]').forEach(function (y) { choix[y.dataset.moment] = y.checked; });
+        ecrire(CLE_QUAND, JSON.stringify(choix));
+        if (x.checked) sons.jouer(x.dataset.moment, true);
+      });
+    });
+    b.querySelector('[data-vibrer]').addEventListener('change', function (e) {
+      ecrire(CLE_VIBRER, e.target.checked ? '1' : '0');
+      if (e.target.checked && navigator.vibrate) navigator.vibrate(30);
+    });
+    b.querySelector('[data-ecouter]').addEventListener('click', function () {
+      ['page', 'ajout', 'lot'].forEach(function (m, i) { setTimeout(function () { sons.jouer(m, true); }, i * 650); });
+    });
+    return b;
+  }
+
   /* — Le retour d'une fiche de carte : vers la page d'où on l'a ouverte —
      Chaque entrée de l'historique reçoit un numéro (kbId, dans history.state) et retient
      celle d'avant. De la fiche, on remonte cette chaîne jusqu'à la première page qui n'est
@@ -1155,6 +1329,10 @@
   }
   noterEntree();
   window.addEventListener('hashchange', noterEntree);
+  window.addEventListener('hashchange', function (e) {
+    // Un écran de plus, pas une page tournée ni un filtre dans le même écran.
+    if (ecranDe(location.hash) !== ecranDe(e.oldURL && e.oldURL.slice(e.oldURL.indexOf('#')))) sons.jouer('ecran');
+  });
 
   /**
    * L'historique tel que le navigateur le tient (Navigation API : Chrome, le WebView
@@ -1271,6 +1449,7 @@
         return n > 1 ? (r ? 'exemplaires' : 'cartes différentes') : (r ? 'exemplaire' : 'carte différente');
       },
       refus: function () {
+        sons.jouer('refus');
         return 'Booster plein : ' + KB.booster.max() + ' ' + KB.booster.unite(KB.booster.max()) + ' au plus. Validez d’abord.';
       }
     },
@@ -1283,6 +1462,12 @@
     },
     /** Cartes détenues par nombre d'exemplaires, groupées au-delà de 8 : [{ min, max, n, court, long }]. */
     repartition: repartition,
+    /**
+     * Le son (et la vibration) d'un moment, s'il est activé dans les Réglages :
+     * 'page' (page du classeur tournée), 'ajout' (carte mise dans le lot), 'lot', 'refus'.
+     * Le noyau joue lui-même 'ecran', 'lot', 'refus' et le +1 d'une fiche.
+     */
+    effet: function (moment) { sons.jouer(moment); },
     reglages: reglages,
     indisponible: indisponible,
     toast: toast,

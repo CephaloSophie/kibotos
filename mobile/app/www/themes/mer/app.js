@@ -683,6 +683,7 @@
       var dir = p > page ? 1 : -1;
       page = p; etat.page = p;
       if (!opts.depuisAdresse) remplacerAdresse('#/classeur/' + p + (feuilleOuverte ? '?reglages=1' : ''));
+      KB.effet('page');
       vagueTourne(dir);
       majPage(true);
       majMaree();
@@ -1119,6 +1120,7 @@
         etat.lot.unshift({ index: index, qty: 1 });
         rendreLot({ index: index, nouvelle: true });
       }
+      KB.effet('ajout');
       bulle(c.name + ' remonte en tête du filet.');
     }
 

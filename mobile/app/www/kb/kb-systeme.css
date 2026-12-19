@@ -248,3 +248,12 @@ button, input, a { font: inherit; color: inherit; }
 .bandeau-niveau span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bandeau-niveau button { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 99px; background: var(--fond-3); color: var(--texte); cursor: pointer; }
 .bandeau-niveau svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* — Sons et vibrations — */
+.sons { display: grid; gap: 10px; }
+.son-volume {
+  display: grid; grid-template-columns: auto 1fr 3.6em; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px;
+  border-radius: 14px; background: var(--fond); border: 1px solid var(--filet);
+}
+.son-volume input { width: 100%; min-height: 32px; accent-color: var(--or); }
+.son-volume output { text-align: right; color: var(--texte-2); font-variant-numeric: tabular-nums; }
