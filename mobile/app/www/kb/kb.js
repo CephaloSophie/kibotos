@@ -74,7 +74,7 @@
   }
 
   /* ───────── Environnement et mémoire locale ───────── */
-  var CLE = { serveur: 'kb.serveur', jeton: 'kb.jeton', theme: 'kb.theme', serie: 'kb.serie.', niveau: 'kb.niveau.', classeurs: 'kb.classeurs' };
+  var CLE = { serveur: 'kb.serveur', jeton: 'kb.jeton', theme: 'kb.theme', serie: 'kb.serie.', niveau: 'kb.niveau.' };
   var natif = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
@@ -254,21 +254,17 @@
     var l = (s.levels || []).find(function (x) { return x.level === n; });
     return l || { owned: 0, valueEur: 0 };
   }
-  function classeursDeplies() { return lire(CLE.classeurs) === 'deplies'; }
 
   /**
-   * L'étagère telle que les thèmes la dessinent. Repliée : un classeur par
-   * série (×N quand on la fait plusieurs fois). Dépliée : un par niveau, chacun
-   * à sa couverture. Chaque entrée garde les champs d'une série (name, code,
-   * owned, total…) et ajoute :
-   *   titre, sous (nom officiel quand le titre diffère), couverture { from, to,
-   *   ink, accent, texture }, matiere (texture ou none), fond (CSS complet),
-   *   fois (« ×3 », « 2/3 » ou vide), voir { serie, code, pourcentage, cartes,
-   *   fois, valeur }, courant (le classeur affiché), kb (code data-kb pour
-   *   l'ouvrir, null pour le courant).
+   * Les deux étagères que les thèmes dessinent : « Mes séries » (deplies =
+   * false), un classeur par série, marqué ×N quand on la fait plusieurs fois ;
+   * « Mes classeurs » (deplies = true), un par niveau, chacun à sa couverture.
+   * Chaque entrée garde les champs d'une série (name, code, owned, total…) et
+   * ajoute : cle, niveau, theme, couverture, matiere, fond, titre, sous,
+   * serieNom, fois, voir, courant (ce que le thème affiche déjà) et kb (le code
+   * à poser en data-kb pour l'ouvrir, null pour le classeur courant).
    */
-  function construireClasseurs(series, courante, niveauVu) {
-    var deplies = classeursDeplies();
+  function construireClasseurs(series, courante, niveauVu, deplies) {
     var liste = [];
     series.forEach(function (s) {
       var runs = Math.max(1, s.runs || 1);
@@ -293,6 +289,7 @@
           name: titre,
           titre: titre,
           sous: voir.serie && titre !== s.name ? s.name : null,
+          serieNom: s.name,
           alias: null,
           owned: owned,
           // Un classeur tient un exemplaire par pochette.
@@ -330,8 +327,11 @@
   function chargerDonnees() {
     return Promise.all([
       requete('/series/tracked'),
-      requete('/favorites')
+      requete('/favorites'),
+      // Un serveur d'avant la 2.0.6 ne connaît pas la limite : l'écran s'en passe.
+      requete('/series/binders').catch(function () { return null; })
     ]).then(function (r) {
+      var limite = r[2];
       var suivies = r[0].data.map(versSerie);
       var favoris = r[1].data.map(function (f) {
         return { id: String(f._id), name: f.name, color: f.color || '#888888', count: f.cards || 0 };
@@ -370,8 +370,10 @@
           kibotos: {
             niveau: niveau,
             niveauTitre: titreDe(courante, niveau),
-            classeurs: construireClasseurs(series, courante, niveau),
-            classeursDeplies: classeursDeplies(),
+            // « Mes séries » : un classeur par série ; « Mes classeurs » : un par fois.
+            mesSeries: construireClasseurs(series, courante, niveau, false),
+            mesClasseurs: construireClasseurs(series, courante, niveau, true),
+            limiteClasseurs: limite,
             // Le booster de la série : combien de cartes un lot accepte, et si une carte répétée compte.
             lot: { max: booster.size || BOOSTER_MAX, compteRepetitions: !!booster.countRepeats },
             generatedAt: aujourdhui(),
@@ -632,33 +634,50 @@
     return l;
   }
 
-  /* — Classeurs : l'étagère repliée ou dépliée, et la couverture de chacun — */
+  /* — Classeurs : combien, et la couverture de chacun — */
+  function texteClasseurs(K) {
+    var l = K && K.limiteClasseurs;
+    if (!l) return '';
+    return l.used + ' classeur' + (l.used > 1 ? 's' : '') + ' sur ' + l.max +
+      (l.remaining ? ' · encore ' + l.remaining + ' libre' + (l.remaining > 1 ? 's' : '') : ' : limite atteinte');
+  }
+
   function blocClasseurs(K) {
     var b = el('<div class="classeurs"></div>');
-    var deplies = classeursDeplies();
-    var puces = el('<div class="puces" role="radiogroup" aria-label="Étagère de Mes séries"></div>');
-    [['replies', 'Un classeur par série'], ['deplies', 'Un classeur par fois']].forEach(function (o) {
-      var actif = (o[0] === 'deplies') === deplies;
-      var p = el('<button type="button" class="puce" role="radio" aria-checked="' + actif + '">' + o[1] + '</button>');
-      p.addEventListener('click', function () {
-        if (actif) return;
-        ecrire(CLE.classeurs, o[0] === 'deplies' ? 'deplies' : null);
-        location.replace(location.pathname + '#/series');
-        location.reload();
-      });
-      puces.appendChild(p);
+    var texte = texteClasseurs(K);
+    b.appendChild(el('<p class="discret">' + (texte ? esc(texte) + '. ' : '') +
+      'Une série faite trois fois tient dans trois classeurs. Touchez-en un pour choisir sa couverture.</p>'));
+    var liste = el('<div class="series"></div>');
+    (K.mesClasseurs || []).forEach(function (c) {
+      if (c.demo) return;
+      var t = c.couverture;
+      var l = el('<button type="button" class="serie">' +
+        '<span class="serie__dos" style="background:' + c.fond + ';color:' + t.ink + '">' + esc(c.code || '') + '</span>' +
+        '<span class="serie__texte"><span class="serie__nom">' + esc(c.titre) + '</span>' +
+        '<span class="serie__meta">' + (c.runs > 1 ? 'Classeur ' + c.niveau + ' sur ' + c.runs + ' · ' : '') +
+        (c.titre !== c.serieNom ? esc(c.serieNom) + ' · ' : '') + esc(t.label) + '</span></span>' +
+        '<span class="pastille">Couverture</span></button>');
+      l.addEventListener('click', function () { habiller(c.id, c.niveau || 1); });
+      liste.appendChild(l);
     });
-    b.appendChild(puces);
-    b.appendChild(el('<p class="discret">' + (deplies
-      ? 'Une série faite trois fois tient dans trois classeurs, chacun à sa couverture.'
-      : 'Une série faite plusieurs fois tient en un seul classeur, marqué ×N.') + '</p>'));
+    b.appendChild(liste);
+    return b;
+  }
 
-    var s = K.series[0];
-    if (!s || s.demo) return b;
+  /** La feuille qui habille le classeur n d'une série suivie : n'importe laquelle. */
+  function habiller(id, n) {
+    var K = window.KIBOTOS;
+    var s = K && (K.series || []).find(function (x) { return x.id === String(id); });
+    if (!s || s.demo) return;
+    ouvrirFeuille('Couverture du classeur', editeurCouvertures(s, Number(n) || 1));
+  }
+
+  function editeurCouvertures(s, nDepart) {
+    var b = el('<div class="classeurs"></div>');
     var runs = Math.max(1, s.runs || 1);
     var covers = JSON.parse(JSON.stringify(s.covers || {}));
     covers[1] = Object.assign({}, covers[1] || {}, { theme: s.themeChoisi });
-    var n = Math.min(Math.max(1, K.niveau || 1), runs);
+    var n = Math.min(Math.max(1, nDepart || 1), runs);
 
     var editeur = el('<div class="couv-editeur"><p class="sous-titre">Couverture' + (runs > 1 ? 's' : '') + ' de « ' + esc(s.name) + ' »</p></div>');
     var onglets = el('<div class="puces" role="tablist" aria-label="Classeur à habiller"></div>');
@@ -860,8 +879,8 @@
     sSeries.appendChild(deplier);
     corps.appendChild(sSeries);
 
-    if (K && K.series && K.series.length) {
-      var sClasseurs = el('<section class="section" id="kb-classeurs"><h3>Classeurs</h3></section>');
+    if (K && K.mesClasseurs && K.mesClasseurs.length) {
+      var sClasseurs = el('<section class="section" id="kb-classeurs"><h3>Couvertures des classeurs</h3></section>');
       sClasseurs.appendChild(blocClasseurs(K));
       corps.appendChild(sClasseurs);
     }
@@ -962,7 +981,8 @@
   }
 
   /* Ce que les thèmes délèguent au noyau, par un attribut posé dans leur menu :
-       data-kb="reglages" · "catalogue" · "serie:<id>" · "classeur:<id>:<n>" · "indispo:<nom>".
+       data-kb="reglages" · "catalogue" · "serie:<id>" · "classeur:<id>:<n>" · "indispo:<nom>"
+                · "couvertures" (Réglages, couvertures des classeurs) · "couverture:<id>:<n>" (un classeur).
      Intercepté avant les gestionnaires du thème, qui n'ont rien à en savoir. */
   document.addEventListener('click', function (e) {
     var cible = e.target.closest && e.target.closest('[data-kb]');
@@ -979,6 +999,8 @@
     else if (v === 'catalogue') reglages('catalogue');
     else if (v.indexOf('serie:') === 0) ouvrirSerie(v.slice(6));
     else if (v.indexOf('classeur:') === 0) { var p = v.split(':'); ouvrirClasseur(p[1], p[2]); }
+    else if (v === 'couvertures') reglages('classeurs');
+    else if (v.indexOf('couverture:') === 0) { var q = v.split(':'); habiller(q[1], q[2]); }
     else if (v.indexOf('indispo:') === 0) indisponible(v.slice(8));
   }
 
@@ -1100,6 +1122,10 @@
     ouvrirSerie: ouvrirSerie,
     ouvrirClasseur: ouvrirClasseur,
     couverture: couvertureParCle,
+    /** Ouvre l'éditeur de couverture du classeur n d'une série suivie. */
+    habiller: habiller,
+    /** « 2 classeurs sur 3 · encore 1 libre », ou '' face à un serveur qui ne le dit pas. */
+    texteClasseurs: function () { return texteClasseurs(window.KIBOTOS); },
     /**
      * Le booster de la série affichée (KIBOTOS.lot) appliqué au lot d'un thème :
      * `lignes` est son lot, `cle` le nom de la quantité dans une ligne.
@@ -1126,7 +1152,7 @@
         return 'Booster plein : ' + KB.booster.max() + ' ' + KB.booster.unite(KB.booster.max()) + ' au plus. Validez d’abord.';
       }
     },
-    /** Ce qu'un lecteur d'écran dit d'un classeur de l'étagère (KIBOTOS.classeurs). */
+    /** Ce qu'un lecteur d'écran dit d'un classeur de l'étagère (KIBOTOS.mesSeries, KIBOTOS.mesClasseurs). */
     libelleClasseur: function (c) {
       var pct = c.total ? Math.round(c.owned / c.total * 100) : 0;
       return c.titre + (c.sous ? ', série ' + c.sous : '') + ', ' + c.code + ', ' + c.owned + ' sur ' + c.total + ', ' + pct + ' %' +

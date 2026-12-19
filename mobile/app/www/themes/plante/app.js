@@ -145,7 +145,7 @@
   var FEUILLES = [
     { cle: 'accueil', href: '#/accueil', txt: 'Accueil', ico: 'i-accueil', cote: 'g', noeud: 1 },
     { cle: 'series', href: '#/series', txt: 'Mes séries', ico: 'i-series', cote: 'd', noeud: 1 },
-    { cle: 'classeur', href: '#/classeur/1', txt: 'Classeur', ico: 'i-classeur', cote: 'g', noeud: 2 },
+    { cle: 'classeurs', href: '#/classeurs', txt: 'Mes classeurs', ico: 'i-classeur', cote: 'g', noeud: 2 },
     { cle: 'cartes', href: '#/cartes', txt: 'Mes cartes', ico: 'i-cartes', cote: 'd', noeud: 2 }
   ];
   var RACINES = [
@@ -284,8 +284,9 @@
 
   function marquerCourante() {
     $$('.feuille', plante).forEach(function (f) {
-      if (f.dataset.cible === etat.route) f.setAttribute('aria-current', 'page'); else f.removeAttribute('aria-current');
-      if (f.dataset.cible === 'classeur') f.setAttribute('href', '#/classeur/' + etat.page);
+      // Le classeur ouvert appartient à la feuille « Mes classeurs ».
+      var ici = etat.route === 'classeur' ? 'classeurs' : etat.route;
+      if (f.dataset.cible === ici) f.setAttribute('aria-current', 'page'); else f.removeAttribute('aria-current');
     });
   }
 
@@ -380,7 +381,7 @@
   window.addEventListener('resize', function () { if (tige.classList.contains('visible')) disposerTige(); });
 
   /* ------------------------------------------------------------------ adresses */
-  var ROUTES = { accueil: 'Accueil', series: 'Mes séries', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche', ajout: 'Récolte' };
+  var ROUTES = { accueil: 'Accueil', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche', ajout: 'Récolte' };
 
   function lireAdresse() {
     var h = location.hash.replace(/^#\/?/, '');
@@ -541,9 +542,9 @@
       (pm ? '<a class="raccourci" href="#/classeur/' + pm.page + '">' + ico('i-manquante', 'grand') + '<div><b>Prochaine à récolter</b><small>n° ' + p3(pm.carte.index) + ' · ' + esc(pm.carte.name) + ' — page ' + pm.page + '</small></div>' + ico('i-suiv') + '</a>' : '');
   };
 
-  /* ------------------------------------------------------------ mes séries */
-  VUES.series = function () {
-    var series = K.classeurs;
+  /* ------------------------------------------------- mes séries, mes classeurs */
+  // « Mes séries » : une boîte par série ; « Mes classeurs » : une par fois, chacune à sa couverture.
+  function etagere(series, classeurs) {
     var completes = series.filter(function (s) { return s.owned >= s.total; }).length;
     var rayons = [];
     for (var i = 0; i < series.length; i += 2) rayons.push(series.slice(i, i + 2));
@@ -564,13 +565,17 @@
                 '</a>';
     }
     return '' +
-      '<header class="tete"><div><p class="surtitre">L’étagère</p><h1 class="titre">Mes <em>séries</em></h1></div>' +
+      '<header class="tete"><div><p class="surtitre">L’étagère</p><h1 class="titre">Mes <em>' + (classeurs ? 'classeurs' : 'séries') + '</em></h1></div>' +
       '<p class="tete-date"><b>' + pluriel(series.length, 'boîte', 'boîtes') + '</b>' + pluriel(completes, 'complète', 'complètes') + '</p></header>' +
-      '<p class="etagere-note">Chaque série est une boîte d’herbier, toilée à sa couleur. Touchez-en une pour l’ouvrir.</p>' +
+      '<p class="etagere-note">' + (classeurs
+        ? 'Une série faite deux fois, ce sont deux boîtes.' + (KB.texteClasseurs() ? ' ' + esc(KB.texteClasseurs()) + '.' : '') + ' <a href="#/classeurs" data-kb="couvertures">Choisir leurs couvertures</a>.'
+        : 'Chaque série est une boîte d’herbier, toilée à sa couleur. Touchez-en une pour l’ouvrir.') + '</p>' +
       '<div class="etagere">' + rayons.map(function (r, i) {
         return '<div class="rayon"><div class="rayon-boites">' + r.map(boite).join('') + '</div><div class="planche-bois" aria-hidden="true"><span>Rayon ' + 'ABCDEF'[i] + '</span></div></div>';
       }).join('') + '</div>';
-  };
+  }
+  VUES.series = function () { return etagere(K.mesSeries, false); };
+  VUES.classeurs = function () { return etagere(K.mesClasseurs, true); };
 
   /* ------------------------------------------------------------ classeur */
   function poche(c) {

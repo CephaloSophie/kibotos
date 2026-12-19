@@ -306,7 +306,7 @@
     var q = {};
     new URLSearchParams(qs).forEach(function (v, k) { q[k] = v; });
     var r = { name: parts[0] || '', parts: parts, q: q };
-    if (['accueil', 'series', 'cartes', 'ajout'].indexOf(r.name) >= 0) return r;
+    if (['accueil', 'series', 'classeurs', 'cartes', 'ajout'].indexOf(r.name) >= 0) return r;
     if (r.name === 'classeur') {
       var n = parseInt(parts[1] || '1', 10);
       r.page = isNaN(n) ? 1 : Math.min(PAGES, Math.max(1, n));
@@ -370,7 +370,7 @@
     if (prev) wipe(); // le premier affichage n'a pas besoin de balayage
     document.title = TITLES[r.name] + ' · Kibôtos Arcade';
   }
-  var TITLES = { accueil: 'Accueil', series: 'Mes séries', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche', ajout: 'Ajouter des cartes' };
+  var TITLES = { accueil: 'Accueil', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche', ajout: 'Ajouter des cartes' };
 
   // Balayage du canon à électrons : le nouvel écran se dévoile de haut en bas.
   function wipe() {
@@ -490,7 +490,8 @@
   }
   function glowOf(t) { return lum(t.from) > lum(t.accent) ? t.from : t.accent; } // la plus lumineuse : lisible sur l'écran noir
 
-  VIEWS.series = function () {
+  /* « Mes séries » (une borne par série) et « Mes classeurs » (une par fois) : la même salle. */
+  function salle(liste, classeurs) {
     var cab = function (s) {
       var t = THEMES.get(s.theme) || THEMES.get('classique');
       var v = s.voir;
@@ -514,12 +515,17 @@
         (v.valeur ? '<span class="cab-meta"><span>' + KB.eur(s.valueEur || 0) + '</span></span>' : '') +
       '</a></li>';
     };
-    var n = K.classeurs.length;
+    var n = liste.length;
+    var compte = classeurs ? KB.texteClasseurs() : '';
     return '' +
-      '<header class="scr-head"><h1 class="ttl-xl">Mes séries</h1>' +
-        '<p class="sub">' + nums((K.classeursDeplies ? 'La salle : une borne par classeur, à sa couverture. ' : 'La salle : une borne par série suivie, à sa couleur. ') + n + (n > 1 ? ' bornes.' : ' borne.')) + '</p></header>' +
-      '<ul class="hall">' + K.classeurs.map(cab).join('') + '</ul>';
-  };
+      '<header class="scr-head"><h1 class="ttl-xl">' + (classeurs ? 'Mes classeurs' : 'Mes séries') + '</h1>' +
+        '<p class="sub">' + nums((classeurs ? 'La salle : une borne par classeur, à sa couverture. ' : 'La salle : une borne par série suivie, à sa couleur. ') + n + (n > 1 ? ' bornes.' : ' borne.')) + '</p>' +
+        (classeurs ? (compte ? '<p class="sub">' + nums(esc(compte)) + '.</p>' : '') + '<p class="sub"><a class="lnk" href="#/classeurs" data-kb="couvertures">Choisir les couvertures</a></p>' : '') +
+      '</header>' +
+      '<ul class="hall">' + liste.map(cab).join('') + '</ul>';
+  }
+  VIEWS.series = function () { return salle(K.mesSeries, false); };
+  VIEWS.classeurs = function () { return salle(K.mesClasseurs, true); };
 
   /* ---------- Classeur ---------- */
   VIEWS.classeur = function (r) {
@@ -1052,7 +1058,7 @@
   var MENU_MAIN = [
     { id: 'accueil', icon: 'borne', label: 'Accueil', meta: function (t) { return t.distinct + '/' + t.catalogue; }, go: function () { return '#/accueil'; } },
     { id: 'series', icon: 'etagere', label: 'Mes séries', meta: function () { return K.series.length + (K.series.length > 1 ? ' séries' : ' série'); }, go: function () { return '#/series'; } },
-    { id: 'classeur', icon: 'classeur', label: 'Classeur', meta: function () { return 'Page ' + state.lastPage + ' sur ' + PAGES; }, go: function () { return '#/classeur/' + state.lastPage; } },
+    { id: 'classeurs', icon: 'classeur', label: 'Mes classeurs', meta: function () { return K.mesClasseurs.length + (K.mesClasseurs.length > 1 ? ' classeurs' : ' classeur'); }, go: function () { return '#/classeurs'; } },
     { id: 'cartes', icon: 'cartes', label: 'Mes cartes', meta: function (t) { return t.catalogue + ' cartes'; }, go: function () { return '#/cartes'; } },
   ];
   var MENU_BONUS = [
@@ -1067,7 +1073,7 @@
   ];
   function openMenu() {
     var t = totals();
-    var here = cur.name === 'carte' ? 'cartes' : cur.name;
+    var here = cur.name === 'carte' ? 'cartes' : cur.name === 'classeur' ? 'classeurs' : cur.name;
     var html = '' +
       '<section class="menu" role="dialog" aria-modal="true" aria-labelledby="menu-t">' +
         '<header class="m-head"><h2 class="m-title" id="menu-t">Select stage</h2>' +
@@ -1132,8 +1138,8 @@
   /* ================================================================
      Panneau de commande
      ================================================================ */
-  var DPAD_LABEL = { accueil: 'Écrans', series: 'Écrans', classeur: 'Pages', cartes: 'Vues', carte: 'Cartes', ajout: 'Écrans' };
-  var ORDER = ['accueil', 'series', 'classeur', 'cartes'];
+  var DPAD_LABEL = { accueil: 'Écrans', series: 'Écrans', classeurs: 'Écrans', classeur: 'Pages', cartes: 'Vues', carte: 'Cartes', ajout: 'Écrans' };
+  var ORDER = ['accueil', 'series', 'classeurs', 'cartes'];
 
   function syncPanel() {
     var menu = cur.q.menu === '1';
@@ -1188,7 +1194,7 @@
     var k = ORDER.indexOf(cur.name);
     if (k < 0) k = 0;
     var nx = ORDER[(k + step + ORDER.length) % ORDER.length];
-    replace(nx === 'classeur' ? '#/classeur/' + state.lastPage : '#/' + nx);
+    replace('#/' + nx);
   }
 
   function btnA() {

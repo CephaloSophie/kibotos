@@ -30,14 +30,17 @@ ordinateur, à `/admin`.
 Les écrans portent sur **la série affichée** ; on en change depuis l'étagère
 ou les Réglages. Le classeur est en 3 × 3.
 
-**Classeurs.** Une série faite deux fois, ce sont deux classeurs. Repliée,
-l'étagère en montre un par série, marqué ×2 ; dépliée (Réglages → *Un
-classeur par fois*), un par fois, chacun à sa couverture. Ouvrir le classeur 2
-montre la série au niveau 2 — les cartes détenues au moins deux fois —, sous
-un bandeau « Classeur 2 · titre » dont la croix ramène au premier. Les
-couvertures de la série affichée se règlent dans les Réglages : couleur ou
-matière (24 au choix), titre libre, informations affichées. La mise en page,
-elle, reste celle de chaque thème.
+**Mes séries et Mes classeurs.** Une série faite deux fois, ce sont deux
+classeurs : deux écrans, dans chaque thème. **Mes séries** (`#/series`)
+montre un classeur par série, marqué ×2 ; **Mes classeurs** (`#/classeurs`,
+l'entrée « Mes classeurs » du menu) un par fois, chacun à sa couverture, avec
+« 2 classeurs sur 3 » quand le serveur donne la limite du compte. Ouvrir le
+classeur 2 montre la série au niveau 2 — les cartes détenues au moins deux
+fois —, sous un bandeau « Classeur 2 · titre » dont la croix ramène au
+premier. La couverture de **n'importe quel** classeur se règle — couleur ou
+matière (24 au choix), titre libre, informations affichées — depuis « Mes
+classeurs » ou les Réglages, quelle que soit la série affichée. La mise en
+page, elle, reste celle de chaque thème.
 
 **Booster.** L'écran Ajouter s'arrête au booster de la série — 50 cartes sans
 réglage, 10 pour Règne Delta, réglé dans l'administration —, au clavier, aux
@@ -151,8 +154,10 @@ app/
 
 Chaque thème lit `window.KIBOTOS`, que le noyau remplit depuis le serveur
 (`GET /api/v1/series/:id/deck`, une série d'un seul tenant), et écrit par
-`window.KB` : `ajouterLot`, `ajouterExemplaire`, `favori`. L'étagère est
-`KIBOTOS.classeurs` (un classeur par série ou par fois, couverture comprise) ;
+`window.KB` : `ajouterLot`, `ajouterExemplaire`, `favori`. Les étagères sont
+`KIBOTOS.mesSeries` (un classeur par série) et `KIBOTOS.mesClasseurs` (un par
+fois), couverture comprise ; `KB.habiller(id, n)` ouvre l'éditeur de
+couverture d'un classeur ;
 le lot se mesure par `KB.booster` (`accepte`, `charge`, `plein`, `refus`).
 L'écran répond tout
 de suite ; si le serveur refuse, un message le dit et la page se recharge
@@ -160,7 +165,8 @@ pour redire l'état réel.
 
 **Modifier un thème** : son `app.js` et son `styles.css` dans
 `app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
-`data-kb` (`reglages`, `catalogue`, `serie:<id>`, `indispo:<nom>`, `camera`)
+`data-kb` (`reglages`, `catalogue`, `serie:<id>`, `classeur:<id>:<n>`,
+`couverture:<id>:<n>`, `couvertures`, `indispo:<nom>`, `camera`)
 ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
 
 **Brancher le lecteur dans un thème** : l'enveloppe du champ porte

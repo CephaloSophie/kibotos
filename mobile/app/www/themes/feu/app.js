@@ -109,8 +109,8 @@
     .sort((a, b) => (b.lastAt || '').localeCompare(a.lastAt || '') || b.seq - a.seq || b.index - a.index);
 
   /* ---------- routeur ---------- */
-  const TITLES = { accueil: 'Accueil', series: 'Mes séries', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
-  const VIEWS = { accueil: viewAccueil, series: viewSeries, classeur: viewClasseur, cartes: viewCartes, carte: viewCarte, ajout: viewAjout };
+  const TITLES = { accueil: 'Accueil', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
+  const VIEWS = { accueil: viewAccueil, series: () => viewSeries(false), classeurs: () => viewSeries(true), classeur: viewClasseur, cartes: viewCartes, carte: viewCarte, ajout: viewAjout };
   const MOUNTS = { classeur: mountClasseur, cartes: mountCartes, ajout: mountAjout };
 
   function parse() {
@@ -242,10 +242,11 @@
     </section>`;
   }
 
-  /* ---------- mes séries : la pile de classeurs ---------- */
-  function viewSeries() {
+  /* ---------- mes séries et mes classeurs : la pile de classeurs ---------- */
+  // « Mes séries » : un classeur par série ; « Mes classeurs » : un par fois, chacun à sa couverture.
+  function viewSeries(classeurs) {
     const t = totals();
-    const list = K.classeurs.map((s) => (s.courant ? { ...s, owned: t.distinct, ownedQty: s.niveau ? t.distinct : t.qty } : s));
+    const list = (classeurs ? K.mesClasseurs : K.mesSeries).map((s) => (s.courant ? { ...s, owned: t.distinct, ownedQty: s.niveau ? t.distinct : t.qty } : s));
     const OFF = [6, 20, 0, 24, 10, 16];
     const ROT = [-0.5, 0.45, -0.25, 0.6, -0.4, 0.3];
     const spines = list.map((s, i) => {
@@ -266,12 +267,16 @@
     return `<section class="screen series">
       <header class="screen-head">
         <p class="kicker">L’étagère · ${plural(list.length, 'classeur', 'classeurs')}</p>
-        <h1 class="title">Mes séries</h1>
-        <p class="lede">Chaque classeur garde le métal de sa couleur. Touchez-en un pour l’ouvrir.</p>
+        <h1 class="title">${classeurs ? 'Mes classeurs' : 'Mes séries'}</h1>
+        <p class="lede">${classeurs
+          ? `Une série faite deux fois, ce sont deux classeurs.${KB.texteClasseurs() ? ` ${esc(KB.texteClasseurs())}.` : ''}`
+          : 'Chaque classeur garde le métal de sa couleur. Touchez-en un pour l’ouvrir.'}</p>
       </header>
       <div class="pile">${spines}</div>
       <div class="shelf" aria-hidden="true"><span></span><span></span></div>
-      <p class="pile-foot">${icon('i-etincelle')}Suivre une autre série : <a href="#/series" data-kb="catalogue">les réglages</a>.</p>
+      <p class="pile-foot">${icon('i-etincelle')}${classeurs
+        ? '<a href="#/classeurs" data-kb="couvertures">Choisir les couvertures</a> de vos classeurs.'
+        : 'Suivre une autre série : <a href="#/series" data-kb="catalogue">les réglages</a>.'}</p>
     </section>`;
   }
 
@@ -852,7 +857,7 @@
     { id: 'accueil', label: 'Accueil', icon: 'i-foyer', href: () => '#/accueil' },
     { id: 'series', label: 'Mes séries', icon: 'i-series', href: () => '#/series' },
     { id: 'ajout', label: 'Ajouter des cartes', icon: 'i-marteau', href: () => '#/ajout', w: 1.45, kind: 'vive' },
-    { id: 'classeur', label: 'Classeur', icon: 'i-classeur', href: () => `#/classeur/${S.page}` },
+    { id: 'classeurs', label: 'Mes classeurs', icon: 'i-classeur', href: () => '#/classeurs' },
     { id: 'cartes', label: 'Mes cartes', icon: 'i-cartes', href: () => '#/cartes' },
   ];
   const TOOLS = [
@@ -865,7 +870,7 @@
     { id: 'importer', label: 'Importer / sauvegarder', icon: 'i-importer' },
     { id: 'reglages', label: 'Réglages', icon: 'i-reglages' },
   ];
-  const HERE = { accueil: 'accueil', series: 'series', classeur: 'classeur', cartes: 'cartes', carte: 'cartes', ajout: 'ajout' };
+  const HERE = { accueil: 'accueil', series: 'series', classeurs: 'classeurs', classeur: 'classeurs', cartes: 'cartes', carte: 'cartes', ajout: 'ajout' };
 
   const FLAME_DEFS = `<defs>
     <linearGradient id="fl-std-a" x1="0" x2="1"><stop offset="0" stop-color="#6e170e"/><stop offset=".35" stop-color="#d23a17"/><stop offset=".72" stop-color="#ff8a2a"/><stop offset="1" stop-color="#ffc24a"/></linearGradient>

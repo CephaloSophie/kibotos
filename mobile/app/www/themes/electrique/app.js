@@ -224,9 +224,10 @@
         <span class="b-stats">${cartes}${v.pourcentage ? `<span>${pct} %</span>` : ''}${valeur}</span>
       </span></a>`;
   }
-  function vSeries() {
+  // « Mes séries » : un classeur par série ; « Mes classeurs » : un par fois, chacun à sa couverture.
+  function vSeries(classeurs) {
     const t = totals();
-    const list = K.classeurs.map((s) => (s.courant ? Object.assign({}, s, { owned: t.distinct, ownedQty: s.niveau ? t.distinct : t.qty }) : s));
+    const list = (classeurs ? K.mesClasseurs : K.mesSeries).map((s) => (s.courant ? Object.assign({}, s, { owned: t.distinct, ownedQty: s.niveau ? t.distinct : t.qty }) : s));
     const main = list[0];
     const rest = list.slice(1);
     let rows = `<div class="shelf-row wide">${binderHTML(main, true)}</div>`;
@@ -234,9 +235,11 @@
     const full = list.filter((s) => s.owned >= s.total).length;
     return `${topbar()}
     <section class="screen">
-      ${head('Q2', 'Mes séries', `${list.length} ${plural(list.length, 'classeur', 'classeurs')} sur le rail · ${full} chargé à 100 %`)}
+      ${head(classeurs ? 'Q3' : 'Q2', classeurs ? 'Mes classeurs' : 'Mes séries', `${list.length} ${plural(list.length, 'classeur', 'classeurs')} sur le rail · ${full} chargé à 100 %`)}
       <div class="shelf">${rows}</div>
-      <p class="shelf-note">Chaque classeur garde la couleur de son catalogue. Suivre une autre série : <a href="#/series" data-kb="catalogue">réglages</a>.</p>
+      ${classeurs
+        ? `<p class="shelf-note">${KB.texteClasseurs() ? `${esc(KB.texteClasseurs())}. ` : ''}Une série faite deux fois tient dans deux classeurs : <a href="#/classeurs" data-kb="couvertures">choisir leurs couvertures</a>.</p>`
+        : '<p class="shelf-note">Chaque classeur garde la couleur de son catalogue. Suivre une autre série : <a href="#/series" data-kb="catalogue">réglages</a>.</p>'}
     </section>`;
   }
 
@@ -858,11 +861,11 @@
     const r = cur.name;
     const mains = [
       { key: 'accueil', q: 'Q1', href: '#/accueil', ic: 'i-home', label: 'Accueil', meta: `${t.distinct} / ${t.catalogue}`, side: 'left' },
-      { key: 'series', q: 'Q2', href: '#/series', ic: 'i-series', label: 'Mes séries', meta: `${K.classeurs.length} ${plural(K.classeurs.length, 'classeur', 'classeurs')}`, side: 'right' },
-      { key: 'classeur', q: 'Q3', href: '#/classeur/' + state.page, ic: 'i-binder', label: 'Classeur', meta: `page ${state.page} / ${PAGES}`, side: 'left' },
+      { key: 'series', q: 'Q2', href: '#/series', ic: 'i-series', label: 'Mes séries', meta: `${K.mesSeries.length} ${plural(K.mesSeries.length, 'série', 'séries')}`, side: 'right' },
+      { key: 'classeurs', q: 'Q3', href: '#/classeurs', ic: 'i-binder', label: 'Mes classeurs', meta: `${K.mesClasseurs.length} ${plural(K.mesClasseurs.length, 'classeur', 'classeurs')}`, side: 'left' },
       { key: 'cartes', q: 'Q4', href: '#/cartes', ic: 'i-cards', label: 'Mes cartes', meta: `${int(t.qty)} exemplaires`, side: 'right' },
     ];
-    $('#mains').innerHTML = mains.map((m) => `<a class="node" href="${m.href}" data-node="${m.key}" data-side="${m.side}"${r === m.key || (m.key === 'cartes' && r === 'carte') ? ' aria-current="page"' : ''}>
+    $('#mains').innerHTML = mains.map((m) => `<a class="node" href="${m.href}" data-node="${m.key}" data-side="${m.side}"${r === m.key || (m.key === 'cartes' && r === 'carte') || (m.key === 'classeurs' && r === 'classeur') ? ' aria-current="page"' : ''}>
       <span class="nd-top"><span class="nd-code">${m.q}</span><span class="nd-led" aria-hidden="true"></span></span>
       <span class="nd-row">${icon(m.ic)}<b>${m.label}</b></span>
       <span class="nd-meta">${m.meta}</span></a>`).join('');
@@ -1039,7 +1042,7 @@
   /* ======================================================================
      ROUTEUR
      ====================================================================== */
-  const ROUTES = ['accueil', 'series', 'classeur', 'cartes', 'carte', 'ajout'];
+  const ROUTES = ['accueil', 'series', 'classeurs', 'classeur', 'cartes', 'carte', 'ajout'];
   const cur = { key: null, name: null };
   function parse() {
     const raw = location.hash.replace(/^#\/?/, '');
@@ -1078,14 +1081,14 @@
     document.body.classList.add('route-' + r.name);
     if (cmdOpen) cmdOpen = false;
     const v = $('#view');
-    const html = { accueil: vAccueil, series: vSeries, classeur: () => vClasseur(r.arg), cartes: vCartes, carte: () => vCarte(r.arg), ajout: vAjout }[r.name]();
+    const html = { accueil: vAccueil, series: () => vSeries(false), classeurs: () => vSeries(true), classeur: () => vClasseur(r.arg), cartes: vCartes, carte: () => vCarte(r.arg), ajout: vAjout }[r.name]();
     v.innerHTML = html;
     window.scrollTo(0, 0);
     if (r.name === 'accueil') lcdSelfTest();
     else if (r.name === 'classeur') { binderChrome(false); bindPcb(); }
     else if (r.name === 'cartes') bindCartes();
     else if (r.name === 'ajout') bindAjout();
-    const titles = { accueil: 'Tableau de bord', series: 'Mes séries', classeur: 'Classeur · page ' + r.arg, cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
+    const titles = { accueil: 'Tableau de bord', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur · page ' + r.arg, cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
     document.title = `${titles[r.name]} · Kibôtos`;
     if (state.nav > 0 && r.name !== 'ajout') v.focus({ preventScroll: true });
     state.nav++;

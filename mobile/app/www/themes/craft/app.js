@@ -92,8 +92,8 @@
   function verrou(on) { document.body.style.overflow = on ? 'hidden' : ''; }
 
   /* ---------- Adresses ---------- */
-  var ROUTES = ['accueil', 'series', 'classeur', 'cartes', 'carte', 'ajout'];
-  var TITRES = { accueil: 'Accueil', series: 'Mes séries', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
+  var ROUTES = ['accueil', 'series', 'classeurs', 'classeur', 'cartes', 'carte', 'ajout'];
+  var TITRES = { accueil: 'Accueil', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
   function lire() {
     var h = location.hash.replace(/^#\/?/, '');
     var i = h.indexOf('?');
@@ -164,8 +164,9 @@
   }
   function syncOnglets() {
     $$('.onglet[data-sec]').forEach(function (o) {
-      if (o.dataset.sec === vueNom) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current');
-      if (o.dataset.sec === 'classeur') o.setAttribute('href', '#/classeur/' + state.page);
+      // Le classeur ouvert appartient à l'onglet « Classeurs ».
+      var ici = vueNom === 'classeur' ? 'classeurs' : vueNom;
+      if (o.dataset.sec === ici) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current');
     });
   }
   function synchroniser(r, parApp) {
@@ -261,11 +262,11 @@
     return out.join('');
   }
 
-  /* ---------- Mes séries : la pile de carnets ---------- */
-  VUES.series = {
-    html: function () {
+  /* ---------- Mes séries et Mes classeurs : la pile de carnets ---------- */
+  // « Mes séries » : un carnet par série ; « Mes classeurs » : un par fois, chacun à sa couverture.
+  function pile(liste, classeurs) {
       var rot = [-0.7, 0.5, -0.3, 0.8, -0.5, 0.35], ml = [8, 0, 14, 3, 10, 2], mr = [0, 10, 2, 12, 0, 7];
-      var dos = K.classeurs.map(function (s, i) {
+      var dos = liste.map(function (s, i) {
         var th = THEMES[s.theme] || THEMES.classique;
         var v = s.voir;
         var p = s.owned / s.total * 100;
@@ -279,12 +280,16 @@
           (v.pourcentage || v.cartes ? '<span class="dos-cote">' + (v.pourcentage ? '<b class="chiffre">' + pct(p) + '</b>' : '') + (v.cartes ? '<small>' + s.owned + '/' + s.total + '</small>' : '') + '</span>' : '') +
           '<span class="dos-couture" aria-hidden="true"></span></a>';
       }).join('');
-      var n = K.classeurs.length;
-      return '<header class="tete"><div><h1 class="titre">Mes séries</h1><p class="main">' + n + (n > 1 ? ' carnets empilés' : ' carnet posé') + ' sur l’étagère</p></div></header>' +
+      var n = liste.length;
+      var compte = classeurs ? KB.texteClasseurs() : '';
+      return '<header class="tete"><div><h1 class="titre">' + (classeurs ? 'Mes classeurs' : 'Mes séries') + '</h1><p class="main">' + n + (n > 1 ? ' carnets empilés' : ' carnet posé') + ' sur l’étagère' + (compte ? ' · ' + esc(compte) : '') + '</p></div></header>' +
         '<div class="pile">' + dos + '</div><div class="planche" aria-hidden="true"></div>' +
-        '<p class="main planche-note">L’épaisseur d’un carnet suit le nombre de cartes de la série ; le fil cousu sur le dos, sa progression.</p>';
-    }
-  };
+        '<p class="main planche-note">' + (classeurs
+          ? 'Une série faite deux fois, ce sont deux carnets. <a href="#/classeurs" data-kb="couvertures">Choisir leurs couvertures</a>.'
+          : 'L’épaisseur d’un carnet suit le nombre de cartes de la série ; le fil cousu sur le dos, sa progression.') + '</p>';
+  }
+  VUES.series = { html: function () { return pile(K.mesSeries, false); } };
+  VUES.classeurs = { html: function () { return pile(K.mesClasseurs, true); } };
 
   /* ---------- Classeur ---------- */
   var Classeur = {
@@ -722,8 +727,8 @@
       }).join('');
       var prim = [
         ['accueil', 'Accueil', '#/accueil', 'accueil', 'var(--corail)', pct(t.completion) + ' faite', '100%'],
-        ['series', 'Mes séries', '#/series', 'series', 'var(--moutarde)', K.classeurs.length + (K.classeurs.length > 1 ? ' carnets' : ' carnet'), '95%'],
-        ['classeur', 'Classeur', '#/classeur/' + state.page, 'classeur', 'var(--sauge)', 'page ' + state.page + ' / ' + PAGES, '90%'],
+        ['series', 'Mes séries', '#/series', 'series', 'var(--moutarde)', K.mesSeries.length + (K.mesSeries.length > 1 ? ' séries' : ' série'), '95%'],
+        ['classeurs', 'Mes classeurs', '#/classeurs', 'classeur', 'var(--sauge)', K.mesClasseurs.length + (K.mesClasseurs.length > 1 ? ' carnets' : ' carnet'), '90%'],
         ['cartes', 'Mes cartes', '#/cartes', 'cartes', 'var(--ciel)', t.distinct + ' / ' + t.catalogue, '85%']
       ];
       return '<button class="som-onglet" type="button" data-action="fermer-sommaire" aria-label="Refermer le sommaire">' + ico('fermer') + '<span>Refermer</span></button>' +
@@ -732,7 +737,7 @@
           '<button class="interrupteur" type="button" role="switch" aria-checked="' + gauche + '" data-action="main">' + ico('main') + '<span>Onglets<br>à gauche</span></button></div>' +
         '<div class="som-groupes">' + groupes + '</div>' +
         '<nav class="som-intercalaires" aria-label="Sections du carnet">' + prim.map(function (p, i) {
-          return '<a class="intercalaire" href="' + p[2] + '" style="--tab:' + p[4] + ';--w:' + p[6] + ';--d:' + (0.05 + i * 0.05) + 's"' + (vueNom === p[0] ? ' aria-current="page"' : '') + '>' + ico(p[3]) + '<b>' + p[1] + '</b><span class="main">' + p[5] + '</span></a>';
+          return '<a class="intercalaire" href="' + p[2] + '" style="--tab:' + p[4] + ';--w:' + p[6] + ';--d:' + (0.05 + i * 0.05) + 's"' + (vueNom === p[0] || (p[0] === 'classeurs' && vueNom === 'classeur') ? ' aria-current="page"' : '') + '>' + ico(p[3]) + '<b>' + p[1] + '</b><span class="main">' + p[5] + '</span></a>';
         }).join('') + '</nav>' +
         '<a class="btn btn--encre som-ajout" href="#/ajout">' + ico('ajout') + 'Ajouter des cartes</a>' +
         '</div>';

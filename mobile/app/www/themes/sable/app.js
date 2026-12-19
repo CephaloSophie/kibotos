@@ -67,7 +67,7 @@
   var HEURES = [
     { id: 'accueil', court: 'Accueil', nom: 'Accueil', desc: 'Le tableau de bord : la course du soleil sur la collection.', ic: 'foyer', href: '#/accueil' },
     { id: 'series', court: 'Séries', nom: 'Mes séries', desc: 'Le mur des stèles : un classeur par série.', ic: 'steles', href: '#/series' },
-    { id: 'classeur', court: 'Classeur', nom: 'Classeur', desc: SERIE.name + ', gravée page à page dans le grès.', ic: 'tablette', href: null },
+    { id: 'classeurs', court: 'Classeurs', nom: 'Mes classeurs', desc: 'Une stèle par classeur : une série faite deux fois en dresse deux.', ic: 'tablette', href: '#/classeurs' },
     { id: 'cartes', court: 'Cartes', nom: 'Mes cartes', desc: 'La grille, la recherche et les strates de filtres.', ic: 'cartes', href: '#/cartes' },
     { id: 'doublons', court: 'Doublons', nom: 'Doublons', desc: 'Les cartes détenues plus d’une fois.', ic: 'jumeaux', href: '#/cartes?voir=double' },
     { id: 'favoris', court: 'Favoris', nom: 'Favoris', desc: FAV1 ? 'Vos listes : ' + K.favorites.map(function (l) { return l.name; }).slice(0, 3).join(', ') + '.' : 'Aucune liste pour l’instant.', ic: 'coeur', href: FAV1 ? '#/cartes?liste=' + FAV1.id : '#/cartes' },
@@ -138,7 +138,7 @@
   function heureDeVue(v, q) {
     if (v === 'accueil') return 0;
     if (v === 'series') return 1;
-    if (v === 'classeur') return 2;
+    if (v === 'classeurs' || v === 'classeur') return 2;
     if (v === 'cartes' || v === 'carte') {
       if (q && q.get('voir') === 'double') return 4;
       if (q && q.get('liste')) return 5;
@@ -153,6 +153,7 @@
     var a = lireAdresse(), v = a.parts[0], q = a.q, r = null;
     if (v === 'accueil') r = { vue: 'accueil' };
     else if (v === 'series') r = { vue: 'series' };
+    else if (v === 'classeurs') r = { vue: 'classeurs' };
     else if (v === 'classeur') {
       var n = parseInt(a.parts[1] || '1', 10);
       if (!(n >= 1 && n <= NB_PAGES)) n = 1;
@@ -175,7 +176,8 @@
     document.documentElement.classList.remove('strates-ouvertes', 'fige');
     couche.innerHTML = '';
     if (r.vue === 'accueil') vueAccueil();
-    else if (r.vue === 'series') vueSeries();
+    else if (r.vue === 'series') vueSeries(false);
+    else if (r.vue === 'classeurs') vueSeries(true);
     else if (r.vue === 'classeur') vueClasseur(r.page, q.get('reglages') === '1');
     else if (r.vue === 'cartes') vueCartes(q);
     else if (r.vue === 'carte') vueCarte(r.index);
@@ -192,7 +194,7 @@
     route();
   });
   function titreDe(r) {
-    return { accueil: 'Accueil', series: 'Mes séries', classeur: 'Classeur, page ' + r.page, cartes: 'Mes cartes', carte: 'Carte ' + r.index, ajout: 'Ajouter des cartes' }[r.vue];
+    return { accueil: 'Accueil', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur, page ' + r.page, cartes: 'Mes cartes', carte: 'Carte ' + r.index, ajout: 'Ajouter des cartes' }[r.vue];
   }
   function tete(heure, titre, sous) {
     return '<p class="heure-k"><span class="num">' + ROMAINS[heure] + '</span>' + esc(HEURES[heure].nom) + '</p>' +
@@ -280,11 +282,16 @@
       '<p class="course-sous"><b>' + b.distinct + ' / ' + b.catalogue + '</b><span>cartes différentes</span></p>';
   }
 
-  // ————— II · Mes séries —————
-  function vueSeries() {
-    var h = '<section class="vue vue-series">' + tete(1, 'Mes séries', 'Un mur de stèles, une par classeur, chacune teinte de son pigment.') +
+  // ————— II · Mes séries, III · Mes classeurs —————
+  // « Mes séries » : une stèle par série ; « Mes classeurs » : une par fois, chacune à sa couverture.
+  function vueSeries(classeurs) {
+    var liste = classeurs ? K.mesClasseurs : K.mesSeries;
+    var compte = classeurs ? KB.texteClasseurs() : '';
+    var h = '<section class="vue vue-series">' + (classeurs
+      ? tete(2, 'Mes classeurs', 'Une stèle par classeur, chacune teinte de sa couverture.' + (compte ? ' ' + esc(compte) + '.' : '') + ' <a href="#/classeurs" data-kb="couvertures">Choisir les couvertures</a>.')
+      : tete(1, 'Mes séries', 'Un mur de stèles, une par série suivie, chacune teinte de son pigment.')) +
       '<div class="etagere">';
-    K.classeurs.forEach(function (s, i) {
+    liste.forEach(function (s, i) {
       // Les douze couleurs d'origine ont leur pigment ; les autres couvertures gardent leurs teintes.
       var p = PIGMENTS[s.theme] || s.couverture || PIGMENTS.classique;
       var v = s.voir;
@@ -299,7 +306,7 @@
         '<span class="stele-bas"><span class="stele-chiffres">' + (v.pourcentage ? '<span class="stele-pct">' + pct + '<small> %</small></span>' : '<span></span>') + (s.fois ? '<span class="stele-runs">' + s.fois + '</span>' : '') + '</span>' +
         '<span class="stele-jauge"><i style="width:' + pct + '%"></i></span>' +
         '<span class="stele-compte">' + [v.cartes ? owned + ' / ' + s.total + ' cartes' : '', v.valeur ? KB.eur(s.valueEur || 0) : ''].filter(Boolean).join(' · ') + '</span></span></a>';
-      if (i % 2 === 1 || i === K.classeurs.length - 1) h += '<div class="corniche" aria-hidden="true"></div>';
+      if (i % 2 === 1 || i === liste.length - 1) h += '<div class="corniche" aria-hidden="true"></div>';
     });
     h += '</div></section>';
     scene.innerHTML = h;
@@ -909,7 +916,6 @@
   function choisirHeure(i) {
     var h = HEURES[i];
     animerRot(rotVers(i), 260, function () {
-      if (h.id === 'classeur') h.href = '#/classeur/' + etat.derniereP;
       if (h.kb) {
         fermerCadran(true);
         if (h.kb === 'reglages') KB.reglages();

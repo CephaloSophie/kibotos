@@ -73,6 +73,8 @@
     series: { zone: 'recif', prof: 12, lieu: 'Le récif' },
     cartes: { zone: 'pleine', prof: 40, lieu: 'Pleine eau' },
     carte: { zone: 'pleine', prof: 40, lieu: 'Pleine eau' },
+    // Les classeurs reposent au bord du tombant : de là, on plonge dans l'un d'eux.
+    classeurs: { zone: 'pleine', prof: 120, lieu: 'Le tombant' },
     classeur: { zone: 'abysses', prof: 200, lieu: 'Les abysses' }
   };
   function fmtProf(p) { return p === 0 ? '0 m' : '−' + p + ' m'; }
@@ -199,7 +201,7 @@
     { nom: 'accueil', label: 'Accueil', ico: 'i-surface', href: function () { return '#/accueil'; } },
     { nom: 'series', label: 'Mes séries', ico: 'i-recif', href: function () { return '#/series'; } },
     { nom: 'cartes', label: 'Mes cartes', ico: 'i-cartes', href: function () { return '#/cartes'; } },
-    { nom: 'classeur', label: 'Classeur', ico: 'i-hublot', href: function () { return '#/classeur/' + etat.page; } }
+    { nom: 'classeurs', label: 'Mes classeurs', ico: 'i-hublot', href: function () { return '#/classeurs'; } }
   ];
   var LARGE = [
     ['Doublons', 'i-doublons'], ['Favoris', 'i-favori'], ['Inventaire', 'i-inventaire'], ['Échanges', 'i-echanges'],
@@ -223,7 +225,7 @@
 
   function majMaree() {
     var nom = etat.route ? etat.route.nom : 'accueil';
-    var ici = nom === 'carte' ? 'cartes' : nom;
+    var ici = nom === 'carte' ? 'cartes' : nom === 'classeur' ? 'classeurs' : nom;
     $$('#fonds a').forEach(function (a) {
       var d = DEST.find(function (x) { return x.nom === a.dataset.dest; });
       a.setAttribute('href', d.href());
@@ -453,9 +455,11 @@
     var th = themes[s.theme] || themes.ocean;
     return '--from:' + th.from + ';--to:' + th.to + ';--ink-d:' + th.ink + ';--acc:' + th.accent + ';--kb-matiere:' + (s.matiere || 'none') + ';';
   }
-  function ecranSeries(el) {
+  /* « Mes séries » (un dos par série, ×N) et « Mes classeurs » (un dos par fois) : la même étagère. */
+  function ecranSeries(el, r) {
+    var mode = r && r.nom === 'classeurs' ? 'classeurs' : 'series';
     var balance = [96, 88, 100, 84, 92, 90];
-    var classeurs = K.classeurs;
+    var classeurs = mode === 'classeurs' ? K.mesClasseurs : K.mesSeries;
     if (!classeurs.some(function (c) { return c.cle === etat.serie; })) etat.serie = (classeurs.find(function (c) { return c.courant; }) || classeurs[0]).cle;
     var dos = classeurs.map(function (s, i) {
       var inf = infoSerie(s), pct = Math.round(inf.owned / inf.total * 100), v = s.voir;
@@ -468,9 +472,14 @@
         '<span class="dos__jauge"><span style="width:' + pct + '%"></span></span>' +
         '<span class="dos__pct">' + (v.pourcentage ? pct + ' %' : v.cartes ? inf.owned + '/' + inf.total : '') + '</span></button>';
     }).join('');
-    el.innerHTML = tete('series') +
-      '<div class="titre"><p class="kicker">Le récif · ' + fmtProf(12) + '</p><h1>Mes séries</h1>' +
-      '<p class="sous">' + (classeurs.length > 1 ? classeurs.length + ' classeurs ondulent' : 'Un classeur ondule') + ' sur le récif. Touchez un dos pour le sortir.</p></div>' +
+    var compte = mode === 'classeurs' ? KB.texteClasseurs() : '';
+    el.innerHTML = tete(mode) +
+      (mode === 'classeurs'
+        ? '<div class="titre"><p class="kicker">' + lieuTexte('classeurs') + '</p><h1>Mes classeurs</h1>' +
+          '<p class="sous">' + (classeurs.length > 1 ? classeurs.length + ' classeurs reposent' : 'Un classeur repose') + ' au bord du tombant : une série faite deux fois en pose deux. Touchez un dos pour le sortir.</p>' +
+          (compte ? '<p class="sous sous--compte">' + esc(compte) + '</p>' : '') + '</div>'
+        : '<div class="titre"><p class="kicker">' + lieuTexte('series') + '</p><h1>Mes séries</h1>' +
+          '<p class="sous">' + (classeurs.length > 1 ? classeurs.length + ' séries ondulent' : 'Une série ondule') + ' sur le récif, chacune marquée du nombre de fois qu’on la fait. Touchez un dos pour le sortir.</p></div>') +
       '<div class="recif"><div class="etagere" role="group" aria-label="Étagère des classeurs">' + dos + '</div><div class="rebord"></div></div>' +
       '<div id="couv"></div>';
     function couverture(anim) {
@@ -489,9 +498,12 @@
         '<div class="ligne-eau" role="img" aria-label="Progression ' + pct + ' %"><span style="width:' + pct + '%"></span></div>' +
         '<p class="couverture__note">' + pct + ' % · ' + (s.niveau ? (s.runs > 1 ? 'classeur ' + s.niveau + ' sur ' + s.runs : 'faite une fois') : s.runs > 1 ? 'faite ' + s.runs + ' fois (×' + s.runs + ')' : 'faite une fois') +
           (s.demo ? ' · son classeur ouvre celui de ' + esc(serieReelle.name) : '') + '</p>' +
+        '<div class="couverture__actions">' +
         (s.courant
           ? '<a class="bouton-plein" href="#/classeur/1">' + ico('i-hublot') + 'Ouvrir le classeur</a>'
           : '<button type="button" class="bouton-plein" data-ouvrir="' + s.kb + '">' + ico('i-hublot') + 'Ouvrir le classeur</button>') +
+        (s.demo ? '' : '<button type="button" class="bouton-habit" data-ouvrir="couverture:' + s.id + ':' + (s.niveau || 1) + '">' + ico('i-perle') + 'Couverture</button>') +
+        '</div>' +
         '</article>';
       if (anim && !mvtReduit.matches) $('.couverture', c).animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.3,1.4,.5,1)' });
     }
@@ -1188,7 +1200,7 @@
   }
 
   /* ════════════════════ Routeur ════════════════════ */
-  var ECRANS = { accueil: ecranAccueil, series: ecranSeries, classeur: ecranClasseur, cartes: ecranCartes, carte: ecranCarte, ajout: ecranAjout };
+  var ECRANS = { accueil: ecranAccueil, series: ecranSeries, classeurs: ecranSeries, classeur: ecranClasseur, cartes: ecranCartes, carte: ecranCarte, ajout: ecranAjout };
   var main = $('#ecran'), courant = null, retourAjout = null;
 
   function lireHash() {
@@ -1234,7 +1246,7 @@
     document.body.classList.toggle('sans-maree', r.nom === 'ajout');
     var el = document.createElement('section');
     el.className = 'ecran ecran--' + r.nom;
-    el.setAttribute('aria-label', r.nom === 'accueil' ? 'Tableau de bord' : r.nom === 'series' ? 'Mes séries' : r.nom === 'cartes' ? 'Mes cartes' : r.nom === 'classeur' ? 'Classeur' : r.nom === 'ajout' ? 'Ajouter des cartes' : 'Fiche de la carte');
+    el.setAttribute('aria-label', r.nom === 'accueil' ? 'Tableau de bord' : r.nom === 'series' ? 'Mes séries' : r.nom === 'classeurs' ? 'Mes classeurs' : r.nom === 'cartes' ? 'Mes cartes' : r.nom === 'classeur' ? 'Classeur' : r.nom === 'ajout' ? 'Ajouter des cartes' : 'Fiche de la carte');
     var calque = document.createElement('div');
     calque.className = 'calque';
     main.appendChild(el);

@@ -811,19 +811,27 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
 
 ### Classeurs et booster
 
-- **Étagère** : `K.classeurs`, construit par le noyau (`construireClasseurs`) —
-  un classeur par série, ou un par niveau si les Réglages disent « Un
-  classeur par fois » (`localStorage kb.classeurs = 'deplies'`). Chaque entrée
-  porte sa couverture (`couverture`, `matiere`, `titre`, `sous`, `fois`,
-  `voir`) ; chacun des sept thèmes la dessine à sa façon.
+- **Deux étagères, deux écrans** (depuis la 2.0.6), construites par le noyau
+  (`construireClasseurs`) : **Mes séries** (`#/series`, `K.mesSeries`), un
+  classeur par série marqué ×N ; **Mes classeurs** (`#/classeurs`,
+  `K.mesClasseurs`), un par fois, chacun à sa couverture. L'entrée du menu
+  est « Mes classeurs » : elle mène à l'étagère, **jamais** directement dans
+  le classeur de la série affichée, et reste allumée quand un classeur est
+  ouvert. Chaque entrée porte sa couverture (`couverture`, `matiere`, `titre`,
+  `sous`, `serieNom`, `fois`, `voir`) ; chacun des sept thèmes la dessine à sa
+  façon. `K.limiteClasseurs` (`GET /series/binders`) donne « 2 classeurs sur
+  3 », `KB.texteClasseurs()` la phrase.
 - **Ouvrir le classeur n** (`data-kb="classeur:<id>:<n>"`, `KB.ouvrirClasseur`) :
   le deck est présenté au niveau n (`qty = max(0, quantité − (n − 1))`, la
   vraie quantité dans `qtyTotale`), sous un bandeau système « Classeur n ·
   titre » dont la croix ramène au classeur 1. Gardé par série dans
   `localStorage kb.niveau.<id>`.
-- **Couvertures** : dans les Réglages (`#kb-classeurs`), pour la série
-  affichée — couleur ou matière, titre, informations. La **mise en page**
-  n'y est pas proposée : chaque thème garde sa forme de classeur.
+- **Couvertures de n'importe quel classeur** : `KB.habiller(id, n)` ou
+  `data-kb="couverture:<id>:<n>"` ouvre l'éditeur (couleur ou matière, titre,
+  informations, un onglet par classeur de la série) pour toute série suivie,
+  pas seulement l'affichée ; `data-kb="couvertures"` ouvre la liste de tous
+  les classeurs dans les Réglages (`#kb-classeurs`). La **mise en page** n'y
+  est pas proposée : chaque thème garde sa forme de classeur.
 - **Booster** : tout ajout au lot passe par `KB.booster` (`accepte`,
   `charge`, `plein`, `refus`), au clavier, aux boutons + et à la caméra.
 
@@ -1054,3 +1062,8 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
 32. **Inscription libre, classeurs limités** (2.0.6) : l'inscription reste
     ouverte ; chaque compte tient au plus 3 classeurs par défaut, réglable
     dans l'administration, pour tous ou compte par compte.
+33. **Mes séries et Mes classeurs sur mobile** (2.0.6) : deux écrans
+    distincts dans les sept thèmes — une série peut compter plusieurs
+    classeurs —, l'entrée « Classeur » du menu ne saute plus dans la série
+    affichée, et la couverture de **chaque** classeur se choisit, quelle que
+    soit la série affichée.
