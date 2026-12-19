@@ -210,11 +210,10 @@
     var derniere = poss.slice().sort(function (a, c) { return (c.lastAt || '').localeCompare(a.lastAt || '') || c.index - a.index; })[0];
     var d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-    var hist = {}, max = 0;
-    poss.forEach(function (c) { hist[c.qty] = (hist[c.qty] || 0) + 1; });
-    var qmax = Math.max.apply(null, Object.keys(hist).map(Number));
-    var cols = [];
-    for (var q = 1; q <= qmax; q++) { cols.push(hist[q] || 0); max = Math.max(max, hist[q] || 0); }
+    // Groupé par tranches au-delà de 8 exemplaires (KB.repartition) : une colonne par quantité ne tient plus.
+    var cols = KB.repartition(poss);
+    var max = Math.max.apply(null, [1].concat(cols.map(function (x) { return x.n; })));
+    var grille = ' style="--n:' + Math.max(7, cols.length) + '"', dense = cols.length > 7 ? ' rep--dense' : '';
 
     var h = '<section class="vue vue-accueil">' +
       '<header><div class="marque-ligne"><p class="marque" aria-label="Kibôtos">Kib<span class="marque-o" aria-hidden="true">o</span>tos</p>' +
@@ -224,7 +223,7 @@
       course(b) +
       '<dl class="compteurs" aria-label="Les compteurs">' +
       cpt(ent.format(b.qty), 'exemplaires', 'doublons compris') +
-      cpt(eur.format(b.valeur), 'valeur', 'valeur retenue', true) +
+      cpt(eur.format(b.valeur), 'valeur', 'valeur retenue', true, eur.format(b.valeur).length > 9) +
       cpt(ent.format(b.dupCards), 'cartes en double', 'détenues plus d’une fois') +
       cpt(ent.format(b.extra), 'exemplaires en trop', 'au-delà du premier') +
       cpt(ent.format(b.missing), 'manquantes', 'pour finir la série') +
@@ -237,16 +236,16 @@
       piece(derniere, 'La dernière arrivée', dateCourte(derniere.lastAt)) +
       '</div>' : '') +
       '<div class="bloc-titre"><h2>Combien de fois</h2><p>cartes par nombre<br>d’exemplaires</p></div>' +
-      '<div class="rep" role="img" aria-label="Répartition par nombre d’exemplaires : ' + cols.map(function (v, i) { return v + ' cartes détenues ' + (i + 1) + ' fois'; }).join(', ') + '">' +
-      cols.map(function (v) { return '<div class="rep-col"><span class="rep-val">' + v + '</span><span class="rep-barre" style="height:' + Math.max(3, v / max * 138).toFixed(1) + 'px"></span></div>'; }).join('') +
-      '</div><div class="rep-x" aria-hidden="true">' + cols.map(function (v, i) { return '<span>×' + (i + 1) + '</span>'; }).join('') + '</div>' +
+      '<div class="rep' + dense + '"' + grille + ' role="img" aria-label="Répartition par nombre d’exemplaires : ' + cols.map(function (x) { return x.n + ' cartes à ' + x.long; }).join(', ') + '">' +
+      cols.map(function (x) { return '<div class="rep-col"><span class="rep-val">' + x.n + '</span><span class="rep-barre" style="height:' + Math.max(3, x.n / max * 138).toFixed(1) + 'px"></span></div>'; }).join('') +
+      '</div><div class="rep-x' + dense + '"' + grille + ' aria-hidden="true">' + cols.map(function (x) { return '<span>×' + (x.min === x.max || x.max === Infinity ? x.court : x.min + '<br>–' + x.max) + '</span>'; }).join('') + '</div>' +
       '<p class="rep-note">' + pluriel(b.singles, 'carte', 'cartes') + ' en un seul exemplaire, ' + pluriel(b.dupCards, 'carte', 'cartes') + ' en double ou plus.</p>' +
       '<aside class="mode-emploi">' + ic('gnomon') + '<p><b>Le cadran, en bas.</b> Tournez-le du pouce : l’heure qui passe sous l’ombre du style est l’écran où vous allez. Douze heures, douze destinations. Le soleil, au moyeu, ajoute des cartes.</p></aside>' +
       '</section>';
     scene.innerHTML = h;
   }
-  function cpt(v, mot, glose, fort) {
-    return '<div class="cpt' + (fort ? ' cpt-fort' : '') + '"><dt>' + mot + '</dt><dd>' + v + '</dd><span class="glose">' + glose + '</span></div>';
+  function cpt(v, mot, glose, fort, long) {
+    return '<div class="cpt' + (fort ? ' cpt-fort' : '') + (long ? ' cpt-long' : '') + '"><dt>' + mot + '</dt><dd>' + v + '</dd><span class="glose">' + glose + '</span></div>';
   }
   function piece(c, k, val) {
     return '<a class="piece" href="#/carte/' + c.index + '"><span class="piece-img"><img src="' + src(c) + '" alt="" width="63" height="88"></span>' +

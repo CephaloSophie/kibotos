@@ -374,13 +374,17 @@
   function graphiqueSondes(hist) {
     var n = hist.length, W = 340, col = W / n, max = Math.max.apply(null, hist.map(function (h) { return h.v; })) || 1;
     var s = '<svg viewBox="0 0 340 250" role="img" aria-label="Répartition par nombre d’exemplaires : ' +
-      hist.map(function (h) { return h.v + ' cartes détenues ' + h.n + ' fois'; }).join(', ') + '.">';
+      hist.map(function (h) { return h.v + ' cartes à ' + h.long; }).join(', ') + '.">';
     var surf = 'M0 44';
     for (var x = 0; x <= W; x += 17) surf += ' Q' + (x + 8.5) + ' ' + (x / 17 % 2 ? 40 : 48) + ' ' + (x + 17) + ' 44';
     s += '<path class="surface-ligne" d="' + surf + '"/>';
     hist.forEach(function (h, i) {
       var cx = col * (i + .5), len = 8 + 140 * h.v / max, yb = 46 + len;
-      s += '<text class="etiq" x="' + cx.toFixed(1) + '" y="24">×' + h.n + '</text>';
+      // Une tranche (« 100–199 ») s'écrit sur deux lignes : elle ne tient pas dans une sonde.
+      var bornes = String(h.n).split('–');
+      s += bornes.length > 1
+        ? '<text class="etiq etiq--tranche" x="' + cx.toFixed(1) + '" y="14">×' + bornes[0] + '–<tspan x="' + cx.toFixed(1) + '" dy="13">' + bornes[1] + '</tspan></text>'
+        : '<text class="etiq" x="' + cx.toFixed(1) + '" y="24">×' + h.n + '</text>';
       s += '<rect class="barre" x="' + (cx - 7).toFixed(1) + '" y="46" width="14" height="' + len.toFixed(1) + '" rx="3"/>';
       s += '<path class="barre" d="M' + cx.toFixed(1) + ' ' + (yb - 4).toFixed(1) + 'c-7 7-10 11-10 15a10 10 0 0 0 20 0c0-4-3-8-10-15Z"/>';
       s += '<text class="val" x="' + cx.toFixed(1) + '" y="' + (yb + 44).toFixed(1) + '">' + h.v + '</text>';
@@ -394,9 +398,8 @@
     var chere = possedees.slice().sort(function (a, b) { return b.price - a.price || a.index - b.index; })[0];
     var repetee = possedees.slice().sort(function (a, b) { return b.qty - a.qty || b.price - a.price || a.index - b.index; })[0];
     var derniere = possedees.slice().sort(function (a, b) { return (b.lastAt || '').localeCompare(a.lastAt || '') || (b.firstAt || '').localeCompare(a.firstAt || '') || b.index - a.index; })[0];
-    var maxQ = Math.max(7, possedees.reduce(function (m, c) { return Math.max(m, c.qty); }, 0));
-    var hist = [];
-    for (var q = 1; q <= maxQ; q++) hist.push({ n: q, v: possedees.filter(function (c) { return c.qty === q; }).length });
+    // Groupé par tranches au-delà de 8 exemplaires (KB.repartition) : une sonde par quantité ne tient plus.
+    var hist = KB.repartition(possedees).map(function (d) { return { n: d.court, long: d.long, v: d.n }; });
     var prochaine = prochaineManquante(0);
 
     function tresor(c, k, v, i) {

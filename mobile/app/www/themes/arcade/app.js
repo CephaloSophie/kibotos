@@ -392,10 +392,9 @@
     var last = owned.slice().sort(function (a, b) {
       return (b.lastAt || '').localeCompare(a.lastAt || '') || (b.firstAt || '').localeCompare(a.firstAt || '') || b.index - a.index;
     })[0];
-    var hist = {}, maxQ = 0;
-    owned.forEach(function (c) { hist[c.qty] = (hist[c.qty] || 0) + 1; maxQ = Math.max(maxQ, c.qty); });
-    var maxN = 0;
-    for (var q = 1; q <= maxQ; q++) maxN = Math.max(maxN, hist[q] || 0);
+    // Groupé par tranches au-delà de 8 exemplaires (KB.repartition) : une barre par quantité ne tient plus.
+    var tranches = KB.repartition(owned);
+    var maxN = Math.max.apply(null, [1].concat(tranches.map(function (x) { return x.n; })));
     var segs = 28, lit = Math.round(t.distinct / t.catalogue * segs);
     var nextP = nextMissing(0, 1) || 1;
     var nextInfo = pageInfo(nextP);
@@ -410,11 +409,14 @@
         '<span class="p-art"><img src="' + src(c) + '" alt="" width="63" height="88"></span>' +
         '<span class="p-name">' + esc(c.name) + '</span><b class="p-stat">' + stat + '</b></a>';
     };
+    // Une case par carte tant que la plus longue barre en compte 24 au plus ; au-delà, une case
+    // en vaut plusieurs, sinon les cases n'auraient plus un pixel.
+    var unite = Math.max(1, Math.ceil(maxN / 24));
     var bars = '';
-    for (var k = 1; k <= maxQ; k++) {
-      var n = hist[k] || 0;
-      bars += '<li class="bar"><span class="b-k">×' + k + '</span><span class="b-track"><span class="b-fill" style="--n:' + n + ';width:' + (n / maxN * 100) + '%"></span></span><b class="b-v">' + n + '</b></li>';
-    }
+    tranches.forEach(function (x) {
+      var cases = Math.ceil(x.n / unite);
+      bars += '<li class="bar"><span class="b-k">×' + x.court + '</span><span class="b-track"><span class="b-fill" style="--n:' + Math.max(1, cases) + ';width:' + Math.min(100, cases * unite / maxN * 100) + '%"></span></span><b class="b-v">' + x.n + '</b></li>';
+    });
 
     return '' +
       '<section class="hero" aria-labelledby="hero-t">' +
@@ -451,7 +453,7 @@
 
       '<section class="block" aria-labelledby="ch-t">' +
         '<h2 class="ttl" id="ch-t"><span>Par nombre d\'exemplaires</span></h2>' +
-        '<p class="note">' + nums('Une case = une carte : combien de cartes vous détenez 1 fois, 2 fois…') + '</p>' +
+        '<p class="note">' + nums((unite > 1 ? 'Une case = ' + unite + ' cartes' : 'Une case = une carte') + ' : combien de cartes vous détenez 1 fois, 2 fois…') + '</p>' +
         '<ul class="bars">' + bars + '</ul>' +
       '</section>' +
 

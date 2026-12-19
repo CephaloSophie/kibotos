@@ -118,11 +118,12 @@
     const rep = owned.slice().sort((a, b) => b.qty - a.qty || a.index - b.index)[0];
     const last = lastArrival();
 
-    const maxQ = Math.max(7, ...cards.map((c) => c.qty));
-    const dist = [];
-    for (let n = 1; n <= maxQ; n++) dist.push({ n, count: cards.filter((c) => c.qty === n).length });
+    // Groupé par tranches au-delà de 8 exemplaires (KB.repartition) : une barre par quantité ne tient plus.
+    const dist = KB.repartition(cards).map((d) => ({ n: d.court, long: d.long, count: d.n, min: d.min, max: d.max }));
     const maxC = Math.max(...dist.map((d) => d.count), 1);
-    const cols = `style="grid-template-columns:repeat(${dist.length},1fr)"`;
+    const cols = `style="grid-template-columns:repeat(${dist.length},1fr)"` + (dist.length > 8 ? ' data-dense' : '');
+    // Une tranche s'écrit sur deux lignes, coupée avant le tiret : « ×10 / –19 ».
+    const axe = (d) => (d.min === d.max ? '×' + d.min : d.max === Infinity ? '×' + d.min + '+' : `×${d.min}<br>–${d.max}`);
 
     const lcd = (v, unit) => `<span class="lcd"><span class="digits"><span class="ghost" aria-hidden="true">${v.replace(/\d/g, '8')}</span><span class="val">${v}</span></span>${unit ? `<span class="unit"> ${unit}</span>` : ''}</span>`;
     const mod = (label, v, note, preset, cls) => `<a class="mod ${cls || ''}" href="#/cartes" data-preset="${preset}">
@@ -166,11 +167,11 @@
 
       <h2 class="sec-h">Répartition <small>par nombre d’exemplaires</small></h2>
       <figure class="scope" style="margin:0 16px">
-        <div class="bars" ${cols} role="img" aria-label="Cartes détenues : ${dist.map((d) => `${d.count} détenues ${d.n} fois`).join(', ')}">
+        <div class="bars" ${cols} role="img" aria-label="Cartes détenues : ${dist.map((d) => `${d.count} à ${d.long}`).join(', ')}">
           ${dist.map((d) => `<div class="bar"><b>${d.count}</b><i style="height:calc((100% - 20px) * ${(d.count / maxC).toFixed(3)})"></i></div>`).join('')}
         </div>
-        <div class="bars-x" ${cols} aria-hidden="true">${dist.map((d) => `<span>×${d.n}</span>`).join('')}</div>
-        <figcaption>Nombre de cartes détenues ×1, ×2… ×${maxQ}. Les ${t.missing} manquantes n’y figurent pas.</figcaption>
+        <div class="bars-x" ${cols} aria-hidden="true">${dist.map((d) => `<span>${axe(d)}</span>`).join('')}</div>
+        <figcaption>Nombre de cartes détenues ×1, ×2… ×${dist[dist.length - 1].n}. Les ${t.missing} manquantes n’y figurent pas.</figcaption>
       </figure>
     </section>`;
   }
@@ -608,7 +609,8 @@
     const isFav = c.favorites.includes(FAV_MAIN.id);
     const favs = FAVS.filter((f) => c.favorites.includes(f.id));
     let pips = '';
-    const nP = Math.max(7, c.qty);
+    // Dix diodes au plus : le nombre écrit à côté dit le reste (×180).
+    const nP = Math.min(10, Math.max(7, c.qty));
     for (let k = 0; k < nP; k++) pips += `<i class="${k < c.qty ? 'on' : ''}"></i>`;
     const nav = (x, dir) => (x
       ? `<a href="#/carte/${x.index}" aria-label="Carte ${dir} : ${esc(x.name)}, n° ${x.number}">${icon(dir === 'précédente' ? 'i-prev' : 'i-next')}</a>`
