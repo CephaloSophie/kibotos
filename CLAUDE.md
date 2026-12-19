@@ -1085,3 +1085,12 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
 35. **Mise en ligne depuis GitHub** (2.0.6) : chaque tâche dans un commit au
     nom de l'architecte, poussé sur `main` ; le serveur est mis à jour depuis
     `main` tel qu'il est sur GitHub, jamais depuis un dossier local.
+36. **Série 30ᵉ Anniversaire et 30 000 cartes simulées** (19 décembre 2026) :
+    la série (30C, 191 cartes : 158 numérotées, 30 de la Collection
+    Classique, 3 Mew RGB) au catalogue Pokémon, avec visuels, prix Cardmarket
+    et booster réel de 5 cartes ; 6 000 boosters simulés aux taux
+    d'apparition publiés, au compte `ameur`, un lot daté par booster,
+    identiques en local et en ligne. Sources, taux, scripts et moyen
+    d'annuler : `backups/simulation-30C/README.md` (local seulement).
+    PokéCardex n'a pas servi : son `robots.txt` exclut les robots
+    d'Anthropic ; la source est TCGdex.
