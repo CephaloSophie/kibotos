@@ -288,7 +288,10 @@
           fond: fondCouverture(t),
           name: titre,
           titre: titre,
-          sous: voir.serie && titre !== s.name ? s.name : null,
+          // Deux classeurs d'une série portent le même titre par défaut : le sous-titre les distingue.
+          sous: deplies && runs > 1
+            ? (titre !== s.name && voir.serie ? s.name + ' · ' : '') + 'Classeur ' + n + ' sur ' + runs
+            : (voir.serie && titre !== s.name ? s.name : null),
           serieNom: s.name,
           alias: null,
           owned: owned,
@@ -1274,7 +1277,7 @@
     /** Ce qu'un lecteur d'écran dit d'un classeur de l'étagère (KIBOTOS.mesSeries, KIBOTOS.mesClasseurs). */
     libelleClasseur: function (c) {
       var pct = c.total ? Math.round(c.owned / c.total * 100) : 0;
-      return c.titre + (c.sous ? ', série ' + c.sous : '') + ', ' + c.code + ', ' + c.owned + ' sur ' + c.total + ', ' + pct + ' %' +
+      return c.titre + (c.serieNom && c.titre !== c.serieNom ? ', série ' + c.serieNom : '') + ', ' + c.code + ', ' + c.owned + ' sur ' + c.total + ', ' + pct + ' %' +
         (c.niveau ? (c.runs > 1 ? ', classeur ' + c.niveau + ' sur ' + c.runs : '') : (c.runs > 1 ? ', faite ' + c.runs + ' fois' : '')) +
         (c.demo ? ', série d’exemple' : '') + ' : ouvrir le classeur';
     },
