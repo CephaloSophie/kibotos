@@ -104,7 +104,7 @@ codé ici.
 | `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
 | `npm run mobile:serveur -- <adresse>` | le serveur que l'APK joint d'elle-même (sans argument : l'affiche) |
 | `npm run version:set -- 2.0.5` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
-| `npm run deploy` (`-- --essai`) | met en ligne sur kibotos.cephalosophie.com (`deploy/README.md`) |
+| `npm run deploy` (`-- --essai`) | met en ligne `origin/main` sur kibotos.cephalosophie.com (`deploy/README.md`) |
 
 Trois adresses, une seule connexion : l'application sur `/`, l'administration
 sur `/admin`, l'application mobile sur `/mobile/`.
@@ -924,10 +924,14 @@ arrière : **`deploy/README.md`**.
   `/opt/kibotos`, PM2 `kibotos` (Node 24 de nvm) sur `127.0.0.1:4300`, Nginx et
   Let's Encrypt devant, MongoDB du serveur, base et utilisateur `kibotos`.
   Secrets dans `/opt/kibotos/.env`, nulle part ailleurs.
-- **Mettre à jour** : `npm run deploy`. Le script ne copie ni n'efface ce qui
-  n'existe que là-bas (`.env`, `backups/`, `logs/`, `storage/`,
-  `public/images/s/`), ne relance que `kibotos`, et attend la nouvelle version
-  sur `/api/health`.
+- **Mettre à jour** : `git push origin main`, puis `npm run deploy`. **Ce qui
+  part est `origin/main`** (depuis la 2.0.6), extrait par `git archive` et
+  construit dans un dossier temporaire ; le script refuse si ce dossier n'est
+  pas exactement `origin/main` (rien de non commité, rien de non poussé). Il
+  ne copie ni n'efface ce qui n'existe que là-bas (`.env`, `backups/`,
+  `logs/`, `storage/`, `public/images/s/`), ne relance que `kibotos`, écrit le
+  commit dans `/opt/kibotos/REVISION` et attend la nouvelle version sur
+  `/api/health`. Revenir en arrière : `git revert`, push, deploy.
 - **Deux bases depuis le 18 décembre** : la locale (`pokedex`) a été copiée une
   fois sur le serveur ; depuis, chacune vit sa vie. Le téléphone écrit sur le
   serveur. Recopier la locale écraserait le serveur.
@@ -1078,3 +1082,6 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
 34. **Retour d'une carte agrandie** (2.0.6) : le bouton de la fiche ramène à
     la page d'où on l'a ouverte (la page du classeur, « Mes cartes »…) et le
     dit, au lieu de toujours mener à « Mes cartes ».
+35. **Mise en ligne depuis GitHub** (2.0.6) : chaque tâche dans un commit au
+    nom de l'architecte, poussé sur `main` ; le serveur est mis à jour depuis
+    `main` tel qu'il est sur GitHub, jamais depuis un dossier local.

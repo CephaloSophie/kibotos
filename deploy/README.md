@@ -32,32 +32,49 @@ KIBOTOS_MEDIA_SECRET=<64 caractères hexadécimaux>
 
 ## Mettre à jour
 
+**Ce qui part en ligne, c'est `main` tel qu'il est sur GitHub** — depuis la
+2.0.6, jamais le contenu de ce dossier.
+
 ```bash
-npm run version:set -- 2.0.5   # si la version change : partout d'un coup
+npm run version:set -- 2.0.6   # si la version change : partout d'un coup
 npm test
+git push origin main           # ce qui n'est pas sur GitHub ne part pas
 npm run deploy                 # construit, copie, installe, relance, contrôle
 JAVA_HOME=/opt/android-studio/jbr npm run mobile:android   # l'APK, si le mobile a changé
 ```
 
-`npm run deploy -- --essai` montre ce qui serait copié, sans rien changer.
+`npm run deploy -- --essai` construit et montre ce qui serait copié, sans rien
+changer sur le serveur.
 
 Le script :
 
-1. refuse de partir si la version n'est pas la même partout ;
-2. fait une **sauvegarde complète** de la base du serveur (`npm run
+1. `git fetch`, puis **refuse de partir** si ce dossier n'est pas exactement
+   `origin/main` : modifications non commitées, commits non poussés, ou retard
+   sur GitHub. On sait ainsi toujours ce qui est en ligne ;
+2. extrait ce commit par `git archive` dans un dossier temporaire, effacé à la
+   fin, et y écrit `REVISION` (le commit) ; refuse si la version n'y est pas la
+   même partout ;
+3. fait une **sauvegarde complète** de la base du serveur (`npm run
    backup:full`, dans `/opt/kibotos/backups/raw/`), puis construit le front
-   ici (le serveur n'a pas les outils de build) ;
-3. copie par `rsync` ce que git suit, plus `client/dist` ; **ne copie ni
+   dans le dossier temporaire, depuis les verrous du commit (`npm ci`) — le
+   serveur n'a pas les outils de build ;
+4. copie par `rsync --checksum` ce commit, plus `client/dist` ; **ne copie ni
    n'efface** `.env`, `backups/`, `logs/`, `storage/`, `public/images/s/`,
    `node_modules/` du serveur ;
-4. `npm ci --omit=dev` avec Node 24 ;
-5. `pm2 startOrReload deploy/ecosystem.config.cjs --only kibotos` — jamais
+5. `npm ci --omit=dev` avec Node 24 ;
+6. `pm2 startOrReload deploy/ecosystem.config.cjs --only kibotos` — jamais
    `restart all`, jamais `pm2 update` ;
-6. attend que `https://kibotos.cephalosophie.com/api/health` réponde avec la
-   nouvelle version.
+7. vérifie `/opt/kibotos/REVISION`, puis attend que
+   `https://kibotos.cephalosophie.com/api/health` réponde avec la nouvelle
+   version.
+
+**Quel commit est en ligne** : `ssh root@217.160.186.250 cat
+/opt/kibotos/REVISION`. Il n'est pas exposé par `/api/health` : un détail
+interne n'a pas à être public. Le serveur n'a aucune clé GitHub : c'est ce
+poste qui lit le dépôt et pousse les fichiers.
 
 **Les migrations de données** passent au démarrage du serveur, donc à l'étape
-5, après la sauvegarde complète de l'étape 2 et la sauvegarde automatique du
+6, après la sauvegarde complète de l'étape 3 et la sauvegarde automatique du
 démarrage. Chacune ne passe qu'une fois (collection `migrations`, ou ses
 données la reconnaissent).
 
@@ -124,7 +141,13 @@ Aucune sauvegarde n'est planifiée (cron) : à décider.
 
 ## Revenir en arrière
 
-Tout ce qui a été ajouté au serveur, et rien d'autre :
+**Une version** : ce qui est en ligne suit `main`. On revient donc par git —
+`git revert <commit>`, `git push origin main`, `npm run deploy` —, jamais en
+copiant un vieux dossier à la main. Une migration de données déjà passée ne se
+défait pas ainsi : la sauvegarde complète prise par le déploiement
+(`/opt/kibotos/backups/raw/`) est là pour ça.
+
+**Kibôtos entier** — tout ce qui a été ajouté au serveur, et rien d'autre :
 
 ```bash
 pm2 delete kibotos && pm2 save          # le processus
