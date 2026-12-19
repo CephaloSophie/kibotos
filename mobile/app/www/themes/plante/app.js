@@ -987,7 +987,7 @@
     var listes = K.favorites.filter(function (f) { return c.favorites.indexOf(f.id) >= 0; });
     return '' +
       '<nav class="fiche-nav" aria-label="Parcourir les fiches">' +
-      '<a class="retour" href="#/cartes">' + ico('i-prec') + 'Mes cartes</a>' +
+      '<a class="retour" href="' + KB.retourFiche().hash + '" data-kb="retour">' + ico('i-prec') + esc(KB.retourFiche().libelle) + '</a>' +
       '<div class="duo">' +
       (prev ? '<a class="btn-rond" href="#/carte/' + prev.index + '" aria-label="Fiche précédente : n° ' + p3(prev.index) + '">' + ico('i-prec') + '</a>' : '') +
       (next ? '<a class="btn-rond" href="#/carte/' + next.index + '" aria-label="Fiche suivante : n° ' + p3(next.index) + '">' + ico('i-suiv') + '</a>' : '') +

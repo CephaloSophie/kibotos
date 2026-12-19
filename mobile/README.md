@@ -166,8 +166,12 @@ pour redire l'état réel.
 **Modifier un thème** : son `app.js` et son `styles.css` dans
 `app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
 `data-kb` (`reglages`, `catalogue`, `serie:<id>`, `classeur:<id>:<n>`,
-`couverture:<id>:<n>`, `couvertures`, `indispo:<nom>`, `camera`)
-ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
+`couverture:<id>:<n>`, `couvertures`, `retour`, `indispo:<nom>`, `camera`)
+ou par `KB.aller(…)` quand le menu doit d'abord se refermer. Le lien de
+retour d'une fiche de carte porte `data-kb="retour"` et le libellé de
+`KB.retourFiche()` : le noyau ramène à la page d'où la carte a été ouverte
+(la page du classeur, « Mes cartes »…), par l'historique, sans empiler
+d'entrée.
 
 **Brancher le lecteur dans un thème** : l'enveloppe du champ porte
 `data-kb-champ`, le bouton `data-kb="camera"`, et l'écran d'ajout appelle

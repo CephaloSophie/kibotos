@@ -219,6 +219,7 @@ const SECTIONS = [
       ['L\'espace collectionneur, et lui seul', 'Tableau de bord, étagère des séries, classeur, cartes et filtres, fiche d\'une carte, ajout par lots, favoris. Aucune administration : ni écran, ni lien, et le serveur la refuse au téléphone, même à un super administrateur.'],
       ['Réglages', 'Thème, série affichée, séries suivies, classeurs, collection, déconnexion, et la version de l\'application et du serveur.'],
       ['Mes séries et Mes classeurs sur le téléphone', 'Deux écrans dans les sept thèmes : « Mes séries », un classeur par série marqué ×N ; « Mes classeurs », un par fois, chacun à sa couverture, avec la limite du compte. Ouvrir le classeur 2 montre la série au niveau 2, sous un bandeau qui le rappelle.'],
+      ['Revenir d\'une carte agrandie', 'Le bouton de la fiche ramène à la page d\'où vous l\'avez ouverte — la page du classeur, « Mes cartes »… — et dit laquelle, même après avoir fait défiler les cartes suivantes.'],
       ['La couverture de chaque classeur', 'Couleur ou matière, titre et informations se choisissent pour n\'importe quel classeur, depuis « Mes classeurs » ou les Réglages, quelle que soit la série affichée.'],
       ['Lot et booster', 'L\'écran Ajouter s\'arrête au booster de la série, au clavier comme à la caméra.'],
       ['Version', 'Une seule version pour tout Kibôtos (2.0.5), affichée dans le web, l\'administration et le mobile, et écrite partout par une seule commande.'],

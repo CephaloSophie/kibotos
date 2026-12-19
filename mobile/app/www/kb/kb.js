@@ -982,7 +982,8 @@
 
   /* Ce que les thèmes délèguent au noyau, par un attribut posé dans leur menu :
        data-kb="reglages" · "catalogue" · "serie:<id>" · "classeur:<id>:<n>" · "indispo:<nom>"
-                · "couvertures" (Réglages, couvertures des classeurs) · "couverture:<id>:<n>" (un classeur).
+                · "couvertures" (Réglages, couvertures des classeurs) · "couverture:<id>:<n>" (un classeur)
+                · "retour" (de la fiche d'une carte à la page d'où on l'a ouverte, KB.retourFiche()).
      Intercepté avant les gestionnaires du thème, qui n'ont rien à en savoir. */
   document.addEventListener('click', function (e) {
     var cible = e.target.closest && e.target.closest('[data-kb]');
@@ -1002,6 +1003,7 @@
     else if (v === 'couvertures') reglages('classeurs');
     else if (v.indexOf('couverture:') === 0) { var q = v.split(':'); habiller(q[1], q[2]); }
     else if (v.indexOf('indispo:') === 0) indisponible(v.slice(8));
+    else if (v === 'retour') revenir();
   }
 
   /* — Lecteur de cartes par la caméra (mobile/LECTEUR.md) —
@@ -1082,6 +1084,69 @@
     window.addEventListener('load', function () { ajusterBarres(); });
   }
 
+  /* — Le retour d'une fiche de carte : vers la page d'où on l'a ouverte —
+     Chaque entrée de l'historique reçoit un numéro (kbId, dans history.state) et retient
+     celle d'avant. De la fiche, on remonte cette chaîne jusqu'à la première page qui n'est
+     pas une fiche — le classeur, « Mes cartes »… — et on y revient par history.go(-pas) :
+     les cartes vues entre-temps (précédente, suivante) ne s'empilent pas sur le retour.
+     La chaîne vit dans sessionStorage, pour survivre au rechargement d'un thème. */
+  var PARCOURS = 'kb.parcours';
+  var parcours = (function () {
+    try { var p = JSON.parse(sessionStorage.getItem(PARCOURS)); if (p && p.e) return p; } catch (e) { /* illisible : on repart */ }
+    return { n: 0, e: {}, ici: null, l: history.length };
+  })();
+  var NOMS_ECRANS = {
+    accueil: ['Accueil', 'à l’accueil'], series: ['Mes séries', 'à Mes séries'], classeurs: ['Mes classeurs', 'à Mes classeurs'],
+    classeur: ['Classeur', 'au classeur'], cartes: ['Mes cartes', 'à Mes cartes'], ajout: ['Ajouter', 'à l’ajout']
+  };
+  function estFiche(h) { return /^#\/carte\//.test(h || ''); }
+  function ecranDe(h) { return (String(h || '').match(/^#\/([a-z]+)/) || [])[1] || ''; }
+
+  function noterEntree(e) {
+    // La page quittée a pu changer d'adresse sans événement (page tournée, filtre) : oldURL fait foi.
+    if (e && e.oldURL && parcours.e[parcours.ici]) {
+      var i = e.oldURL.indexOf('#');
+      parcours.e[parcours.ici][0] = i < 0 ? '' : e.oldURL.slice(i);
+    }
+    var st = history.state, id = st && st.kbId;
+    if (!id || !parcours.e[id]) {
+      // Entrée jamais vue : poussée si l'historique s'est allongé, sinon elle en remplace une.
+      var pousse = history.length > parcours.l, avant = parcours.e[parcours.ici];
+      id = ++parcours.n;
+      parcours.e[id] = [location.hash, pousse ? parcours.ici : (avant ? avant[1] : null), location.pathname];
+      try { history.replaceState(Object.assign({}, st || {}, { kbId: id }), ''); } catch (x) { /* état refusé : la chaîne s'arrête là */ }
+    } else parcours.e[id][0] = location.hash;
+    parcours.ici = id;
+    parcours.l = history.length;
+    var ids = Object.keys(parcours.e);
+    if (ids.length > 150) ids.slice(0, ids.length - 100).forEach(function (k) { delete parcours.e[k]; });
+    try { sessionStorage.setItem(PARCOURS, JSON.stringify(parcours)); } catch (x) { /* navigation privée pleine : sans conséquence */ }
+  }
+  noterEntree();
+  window.addEventListener('hashchange', noterEntree);
+
+  /** D'où vient la fiche affichée : { hash, nom, libelle, vers, pas }, « Mes cartes » à défaut. */
+  function retourFiche() {
+    var id = parcours.ici, x = parcours.e[id], pas = 0;
+    while (x && estFiche(x[0]) && pas < 100) { id = x[1]; x = parcours.e[id]; pas++; }
+    var connu = x && pas > 0 && x[2] === location.pathname && NOMS_ECRANS[ecranDe(x[0])];
+    var hash = connu ? x[0] : '#/cartes', nom = connu ? ecranDe(hash) : 'cartes';
+    return { hash: hash, nom: nom, libelle: NOMS_ECRANS[nom][0], vers: NOMS_ECRANS[nom][1], pas: connu ? pas : 0 };
+  }
+  function revenir() {
+    var r = retourFiche();
+    if (!r.pas) { location.replace(r.hash); return; }
+    // Si l'historique ne mène pas là (entrée effacée par le système), on y va sans empiler.
+    function verifier() {
+      window.removeEventListener('hashchange', verifier);
+      clearTimeout(garde);
+      if (ecranDe(location.hash) !== r.nom) location.replace(r.hash);
+    }
+    var garde = setTimeout(verifier, 1200);
+    window.addEventListener('hashchange', verifier);
+    history.go(-r.pas);
+  }
+
   /* Bouton retour d'Android : d'abord la feuille ouverte, puis l'historique, puis quitter. */
   function brancherRetour() {
     var App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
@@ -1122,6 +1187,8 @@
     ouvrirSerie: ouvrirSerie,
     ouvrirClasseur: ouvrirClasseur,
     couverture: couvertureParCle,
+    /** D'où vient la fiche affichée : { hash, nom, libelle, vers }. Le lien porte data-kb="retour". */
+    retourFiche: retourFiche,
     /** Ouvre l'éditeur de couverture du classeur n d'une série suivie. */
     habiller: habiller,
     /** « 2 classeurs sur 3 · encore 1 libre », ou '' face à un serveur qui ne le dit pas. */

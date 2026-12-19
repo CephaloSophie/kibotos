@@ -803,6 +803,14 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   page se recharge pour redire l'état réel.
 - Les menus délèguent au noyau par `data-kb="reglages|catalogue|serie:<id>|indispo:<nom>"`,
   ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
+- **Retour d'une fiche de carte** : le lien porte `data-kb="retour"` et le
+  libellé de `KB.retourFiche()` (« Classeur », « Mes cartes »…). Le noyau
+  numérote chaque entrée de l'historique (`kbId` dans `history.state`, la
+  chaîne dans `sessionStorage kb.parcours`), remonte jusqu'à la première page
+  qui n'est pas une fiche et y revient par `history.go(-pas)` : la page du
+  classeur où l'on a touché la carte, même après « carte suivante », sans
+  empiler d'entrée. Fiche ouverte directement : « Mes cartes ». Arcade
+  revient par son bouton B, ses flèches remplaçant l'entrée.
 - Changer de **thème** recharge sur `themes/<id>/index.html` ; changer de
   **série** aussi. Le thème est gardé dans `localStorage` (`kb.theme`).
 - **Le serveur** : l'APK joint `SERVEUR_PAR_DEFAUT` (`kb.js`, écrit par
@@ -1067,3 +1075,6 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     classeurs —, l'entrée « Classeur » du menu ne saute plus dans la série
     affichée, et la couverture de **chaque** classeur se choisit, quelle que
     soit la série affichée.
+34. **Retour d'une carte agrandie** (2.0.6) : le bouton de la fiche ramène à
+    la page d'où on l'a ouverte (la page du classeur, « Mes cartes »…) et le
+    dit, au lieu de toujours mener à « Mes cartes ».

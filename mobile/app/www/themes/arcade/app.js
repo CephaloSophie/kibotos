@@ -1208,6 +1208,8 @@
     if (cur.q.reglages) return setFlag('reglages', false);
     if (cur.q.filtres) return setFlag('filtres', false);
     if (depth() > 0) { history.back(); return; }
+    // Fiche ouverte directement (lien, rechargement) : on revient à la liste des cartes.
+    if (cur.name === 'carte') { replace('#/cartes'); return; }
     if (cur.name !== 'accueil') { replace('#/accueil'); return; }
     toast('Vous êtes déjà à l’accueil');
   }

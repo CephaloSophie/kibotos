@@ -641,7 +641,7 @@
     var fav = K.favorites[0];
     var dansCoeur = !!fav && c.favorites.indexOf(fav.id) >= 0;
     var h = '<section class="vue vue-carte">' +
-      '<div class="barre-fiche"><a class="retour" href="#/cartes">' + ic('retour') + 'Mes cartes</a>' +
+      '<div class="barre-fiche"><a class="retour" href="' + KB.retourFiche().hash + '" data-kb="retour">' + ic('retour') + esc(KB.retourFiche().libelle) + '</a>' +
       '<div class="fleches">' +
       (prec ? '<a class="rond" href="#/carte/' + prec.index + '" aria-label="Carte précédente : ' + n3(prec) + '">' + ic('prec') + '</a>' : '') +
       (suiv ? '<a class="rond" href="#/carte/' + suiv.index + '" aria-label="Carte suivante : ' + n3(suiv) + '">' + ic('suiv') + '</a>' : '') +

@@ -934,7 +934,8 @@
     function rendre() {
       var manque = c.qty === 0, fav = c.favorites.indexOf(K.favorites[0].id) >= 0;
       var bulles = ''; for (var i = 0; i < Math.min(c.qty, 12); i++) bulles += '<i></i>';
-      el.innerHTML = '<div class="fiche-tete"><a class="remonter" href="#/cartes">' + ico('i-retour') + 'Remonter</a>' +
+      var rt = KB.retourFiche(), plus = LIEUX[rt.nom] && LIEUX[rt.nom].prof > LIEUX.carte.prof;
+      el.innerHTML = '<div class="fiche-tete"><a class="remonter" href="' + rt.hash + '" data-kb="retour">' + ico(plus ? 'i-plonger' : 'i-retour') + (plus ? 'Redescendre ' : 'Remonter ') + rt.vers + '</a>' +
         '<span class="sonde">' + ico('i-sonde') + '<span class="vh">Profondeur : </span><span class="sonde__m" data-prof="40">' + fmtProf(40) + '</span></span></div>' +
         '<div class="scene">' +
           '<a class="scene__nav scene__nav--p" href="#/carte/' + prec + '" aria-label="Carte précédente, n° ' + pad3(prec) + '">' + ico('i-prec') + '</a>' +

@@ -663,7 +663,7 @@
     const pips = own ? `<span class="pips" aria-hidden="true">${'<i></i>'.repeat(Math.min(c.qty, 10))}</span>` : '';
     return `<section class="screen fiche">
       <header class="fiche-top">
-        <a class="back ch" href="#/cartes">${icon('i-retour')}<span>Mes cartes</span></a>
+        <a class="back ch" href="${KB.retourFiche().hash}" data-kb="retour">${icon('i-retour')}<span>${esc(KB.retourFiche().libelle)}</span></a>
         <span class="fiche-no">${esc(c.number)}</span>
       </header>
       <div class="enclume">

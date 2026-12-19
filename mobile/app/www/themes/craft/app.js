@@ -676,7 +676,7 @@
       var coeur = !!FAV1 && c.favorites.indexOf(FAV1.id) >= 0;
       var arrivee = c.firstAt ? (c.firstAt === c.lastAt ? dateFr(c.firstAt, true) : dateFr(c.firstAt) + ' → ' + dateFr(c.lastAt, true)) : '—';
       return '' +
-        '<div class="fiche-barre"><a class="lien-retour" href="#/cartes">' + ico('retour') + 'Mes cartes</a>' +
+        '<div class="fiche-barre"><a class="lien-retour" href="' + KB.retourFiche().hash + '" data-kb="retour">' + ico('retour') + esc(KB.retourFiche().libelle) + '</a>' +
           '<div class="fiche-nav"><a class="btn" href="#/carte/' + prev + '" aria-label="Carte précédente, n° ' + prev + '">' + ico('prec') + '</a>' +
           '<a class="btn" href="#/carte/' + next + '" aria-label="Carte suivante, n° ' + next + '">' + ico('suiv') + '</a></div></div>' +
         '<div class="fiche-scene">' +

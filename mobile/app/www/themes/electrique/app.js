@@ -615,7 +615,7 @@
       : `<span aria-hidden="true">${icon(dir === 'précédente' ? 'i-prev' : 'i-next')}</span>`);
     return `<section class="screen fiche">
       <header class="subhead">
-        <a class="back" href="#/cartes" data-act="back">${icon('i-back')}Retour</a>
+        <a class="back" href="${KB.retourFiche().hash}" data-kb="retour">${icon('i-back')}${esc(KB.retourFiche().libelle)}</a>
         <span class="mono">Q4 · fiche ${pad(c.index)}</span>
         <span class="cnav">${nav(prev, 'précédente')}${nav(next, 'suivante')}</span>
       </header>
