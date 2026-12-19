@@ -876,6 +876,21 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   numéro lu et ses voisins à un chiffre près), l'**image confirme**
   (l'illustration comparée aux visuels du deck) ; 2 décisions sur 3. L'image
   seule ne fait que **proposer** : l'utilisateur tranche.
+- **Deux cadrages** (2.0.7), choisis sous l'image et retenus
+  (`kb.lecteur.cadrage`) : **Référence**, par défaut, une fenêtre large sur la
+  seule ligne de la référence, après un zoom ; **Carte entière**, la règle
+  ci-dessus. En cadrage Référence l'illustration n'est plus dans l'image : la
+  carte lue y est **toujours proposée**, l'utilisateur l'ajoute d'un toucher
+  (le banc a lu la 147 « 157 » quatorze fois de suite ; `mobile/LECTEUR.md`,
+  section 15). **Zoom** : pincement ou paliers ; celui de la caméra
+  (`zoom` de `getCapabilities`) quand le navigateur l'ouvre, sinon celui de
+  l'image (CSS, aucun pixel de plus), retenu par cadrage
+  (`kb.lecteur.zoom.<cadrage>`). Le WebView d'Android ne l'ouvre pas : la
+  caméra arrière est exigée et demandée en 3 840 × 2 160. Ne pas demander
+  `zoom: true` à l'ouverture : Android prend alors la caméra avant.
+  `KBLecteur.diagnostic()` (résolution, zoom, réglages de la caméra) et
+  `KBLecteur.apercu()` (la dernière image lue par le moteur) servent aux
+  essais à distance sur un vrai téléphone.
 - Chaque thème branche son lot par `KB.lecteur.brancher({ ajouter, retirer,
   valider })` et s'habille par les variables `--lecteur-*`.
 - La caméra exige une page sécurisée : APK, `127.0.0.1` ou le site en ligne
@@ -910,8 +925,11 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
 - Le contraste des couvertures est mesuré sur le web, pas sous les effets
   propres à chaque thème mobile (le haut éclairci de La forge, par exemple).
 - Inventaire, échanges, historique et import restent dans la version complète.
-- Le lecteur de cartes n'a **pas été essayé sur un vrai téléphone** : seulement
-  sur un banc d'essai à fausse caméra (`mobile/LECTEUR.md`, section 14).
+- Le lecteur de cartes a été essayé **une fois** sur le téléphone de
+  l'architecte (19 décembre 2026) : en cadrage carte entière, la référence
+  restait illisible. Le cadrage Référence et le zoom (2.0.7) n'ont été
+  mesurés que sur un banc d'essai à fausse caméra (`mobile/LECTEUR.md`,
+  sections 14 et 15).
 - Pas d'iOS (Xcode ne tourne pas sous Linux).
 - Chaque nouvel écran s'écrit **sept fois** (`OBJECTIF.md`, Q8).
 
@@ -1094,3 +1112,7 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     d'annuler : `backups/simulation-30C/README.md` (local seulement).
     PokéCardex n'a pas servi : son `robots.txt` exclut les robots
     d'Anthropic ; la source est TCGdex.
+37. **Zoomer sur la référence** (2.0.7) : sur le téléphone, la référence
+    restait illisible dans le viseur cadré sur la carte entière ; le viseur
+    doit pouvoir zoomer sur la seule référence, sans s'ouvrir aux dimensions
+    de la carte.

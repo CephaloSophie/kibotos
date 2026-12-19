@@ -54,10 +54,21 @@ Sur l'écran **Ajouter**, le bouton caméra du champ de saisie le transforme en
 quitter la caméra. Objectif, architecture, décisions et mesures :
 **[`LECTEUR.md`](LECTEUR.md)**.
 
-- Le texte **propose** (le numéro lu et ses voisins à un chiffre près), l'**image
-  confirme** (l'illustration comparée aux visuels de la série) : une carte
-  n'entre que si les deux la désignent. Si seule l'image est sûre, le viseur
-  **propose** la carte, et c'est l'utilisateur qui l'ajoute.
+- **Deux cadrages**, choisis sous l'image (le dernier est retenu) :
+  **Référence**, par défaut, une fenêtre large où l'on place la seule ligne de
+  la référence, après avoir zoomé ; **Carte entière**, le cadre aux dimensions
+  de la carte.
+- **Zoom** : pincement à deux doigts ou paliers 1×, 2×, 3×… ; celui de la
+  caméra si le navigateur l'ouvre à la page, sinon celui de l'image. La
+  caméra arrière est demandée en 3 840 × 2 160 : le WebView d'Android n'ouvre
+  pas son zoom, la netteté vient de la résolution.
+- Carte entière : le texte **propose** (le numéro lu et ses voisins à un
+  chiffre près), l'**image confirme** (l'illustration comparée aux visuels de
+  la série) ; une carte n'entre que si les deux la désignent. Si seule l'image
+  est sûre, le viseur **propose** la carte, et c'est l'utilisateur qui
+  l'ajoute.
+- Référence : l'illustration n'est plus dans l'image ; la carte lue est
+  **toujours proposée**, avec son visuel, et un toucher l'ajoute.
 - « Annuler » pendant 4 s, `+1` ; lot plein → « Valider et continuer » ; une
   carte d'une autre série est signalée (`GET /api/v1/cards/identify`), pas
   ajoutée.
