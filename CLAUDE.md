@@ -103,7 +103,7 @@ codé ici.
 | `npm run mobile:install` | Une fois : Capacitor, dans `mobile/app/` |
 | `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
 | `npm run mobile:serveur -- <adresse>` | le serveur que l'APK joint d'elle-même (sans argument : l'affiche) |
-| `npm run version:set -- 2.0.6` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
+| `npm run version:set -- 2.0.7` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
 | `npm run deploy` (`-- --essai`) | met en ligne `origin/main` sur kibotos.cephalosophie.com (`deploy/README.md`) |
 
 Trois adresses, une seule connexion : l'application sur `/`, l'administration
@@ -958,17 +958,17 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.0.6 au
+**Une seule source : `version` du `package.json` racine** (2.0.7 au
 19 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
-- `npm run version:set -- 2.0.6` la recopie là où elle ne peut pas être lue :
+- `npm run version:set -- 2.0.7` la recopie là où elle ne peut pas être lue :
   `client/` et `mobile/app/` (`package.json` et verrous), `VERSION` de
   `mobile/app/www/kb/kb.js`, `versionName` et `versionCode` d'Android
   (`majeure × 10000 + mineure × 100 + correctif` : Android refuse une mise à
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.
 - Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
-  Kibôtos »), l'administration (« Administration · 2.0.6 »), le mobile (entrée,
+  Kibôtos »), l'administration (« Administration · 2.0.7 »), le mobile (entrée,
   Réglages, avec celle du serveur) ; `/api/health` la donne.
 - Ne pas nommer un script npm « version » : npm l'appellerait pendant
   `npm version`.

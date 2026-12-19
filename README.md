@@ -127,7 +127,7 @@ MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
 | `npm run mobile:sync` | Recopie `mobile/app/www` dans le projet Android |
 | `npm run mobile:android` | Construit l'APK Android de débogage (Java 21 : `JAVA_HOME=/opt/android-studio/jbr`) |
 | `npm run mobile:serveur -- <adresse>` | Le serveur que l'APK joint d'elle-même |
-| `npm run version:set -- 2.0.6` | Écrit la version partout (web, administration, mobile, Android) ; `version:check` dit où elle diverge |
+| `npm run version:set -- 2.0.7` | Écrit la version partout (web, administration, mobile, Android) ; `version:check` dit où elle diverge |
 | `npm run deploy` | Met en ligne `origin/main` (ce qui est sur GitHub) sur kibotos.cephalosophie.com (`deploy/README.md`) ; `-- --essai` pour voir sans rien changer |
 | `npm run scrape -- --from 26642 --to 26782 --set 103` | Récupère une série depuis PokéCardex |
 

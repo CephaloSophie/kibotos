@@ -127,7 +127,7 @@ connexion, en choisit un autre, qui garde ensuite la priorité :
 | cet ordinateur, vu d'un téléphone du même réseau | `http://192.168.x.x:4000` | `HOST=0.0.0.0` |
 
 La version de l'application (`VERSION` de `kb.js`, `versionName` et
-`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.0.6`
+`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.0.7`
 à la racine. Les Réglages affichent celle de l'application et celle du serveur.
 
 Android 17 demande aussi l'autorisation de joindre les **appareils du réseau

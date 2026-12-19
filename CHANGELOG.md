@@ -3,6 +3,35 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.0.7 — 19 décembre 2026
+
+### Mobile : zoomer sur la référence
+
+Premier essai sur un vrai téléphone : la référence de la carte restait
+illisible dans le viseur, cadré sur la carte entière.
+
+- **Zoom** dans le viseur : pincement à deux doigts, ou paliers 1×, 2×, 3×…
+  Le zoom de la caméra elle-même quand le navigateur l'ouvre (de vrais pixels
+  en plus) ; sinon celui de l'image. Retenu d'une fois sur l'autre.
+- **Caméra arrière en 4K** quand elle le permet, au lieu de 1080p : le WebView
+  d'Android (159, essayé sur l'émulateur) n'ouvre pas le zoom de la caméra,
+  les pixels en plus doivent venir de là.
+- **Deux cadrages**, au choix sous l'image, le dernier retenu :
+  - **Référence** (par défaut) : plus de cadre aux dimensions de la carte,
+    une fenêtre large où placer la seule ligne `30C FR 001/128`, avec un
+    exemple tiré de la série affichée. La carte lue est **proposée**, avec
+    son image, et un toucher sur « Ajouter » la fait entrer dans le lot.
+  - **Carte entière** : le viseur d'avant ; le texte propose, l'illustration
+    confirme, la carte entre seule.
+- Pourquoi un toucher en cadrage Référence : sans l'illustration, rien ne
+  confirme la lecture, et le moteur peut se tromper toujours de la même façon
+  (sur le banc d'essai, la 147 lue « 157 » quatorze fois de suite). Règle
+  d'or : ne jamais ajouter une mauvaise carte. Mesures et question ouverte :
+  `mobile/LECTEUR.md`, section 15.
+- La lecture comprend mieux la référence : le symbole de rareté « ● » collé
+  au total (`072/1280`), la barre lue comme un 7 (`1097128`), une lettre
+  collée devant le numéro quand elle ne peut désigner aucune autre carte.
+
 ## 2.0.6 — 19 décembre 2026
 
 ### Inscription libre, classeurs limités

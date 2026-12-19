@@ -222,7 +222,7 @@ const SECTIONS = [
       ['Revenir d\'une carte agrandie', 'Le bouton de la fiche ramène à la page d\'où vous l\'avez ouverte — la page du classeur, « Mes cartes »… — et dit laquelle, même après avoir fait défiler les cartes suivantes.'],
       ['La couverture de chaque classeur', 'Couleur ou matière, titre et informations se choisissent pour n\'importe quel classeur, depuis « Mes classeurs » ou les Réglages, quelle que soit la série affichée.'],
       ['Lot et booster', 'L\'écran Ajouter s\'arrête au booster de la série, au clavier comme à la caméra.'],
-      ['Version', 'Une seule version pour tout Kibôtos (2.0.6), affichée dans le web, l\'administration et le mobile, et écrite partout par une seule commande.'],
+      ['Version', 'Une seule version pour tout Kibôtos (2.0.7), affichée dans le web, l\'administration et le mobile, et écrite partout par une seule commande.'],
       ['Lecteur de cartes', 'Sur l\'écran Ajouter, le bouton caméra transforme le champ en viseur : montrez une carte, sa référence (DLR FR 007/103) est lue, l\'illustration la confirme, et elle entre dans le lot. Puis la suivante, sans quitter la caméra. « Annuler » pendant 4 secondes, +1 pour un doublon.'],
       ['Zoomer sur la référence', 'Le viseur s\'ouvre sur une fenêtre où placer la seule ligne de la référence (30C FR 001/128), et zoome au pincement ou par paliers 1×, 2×, 3×. La carte lue est proposée avec son image : un toucher l\'ajoute. « Carte entière » reprend le cadre aux dimensions de la carte.'],
       ['Identifiant de carte', 'Chaque carte porte sa référence complète, comme imprimée : DLR-fr-007/103 pour Apireine — code de la série, langue, numéro.'],
