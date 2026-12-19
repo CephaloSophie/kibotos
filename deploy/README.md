@@ -36,7 +36,7 @@ KIBOTOS_MEDIA_SECRET=<64 caractères hexadécimaux>
 2.0.6, jamais le contenu de ce dossier.
 
 ```bash
-npm run version:set -- 2.0.6   # si la version change : partout d'un coup
+npm run version:set -- 2.0.7   # si la version change : partout d'un coup
 npm test
 git push origin main           # ce qui n'est pas sur GitHub ne part pas
 npm run deploy                 # construit, copie, installe, relance, contrôle
@@ -94,7 +94,7 @@ npm run mobile:serveur -- https://kibotos.cephalosophie.com
 Un serveur choisi dans l'application (« Changer de serveur ») garde la
 priorité. Installer sur un téléphone branché : `adb install -r
 mobile/app/android/app/build/outputs/apk/debug/app-debug.apk`. Le `versionCode`
-suit la version (2.0.6 → 20006) : Android refuse une mise à jour qui le fait
+suit la version (2.0.7 → 20007) : Android refuse une mise à jour qui le fait
 reculer.
 
 Sur `https://kibotos.cephalosophie.com/mobile/`, la caméra marche aussi dans le

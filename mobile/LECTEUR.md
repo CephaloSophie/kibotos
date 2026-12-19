@@ -2,8 +2,10 @@
 
 > **Statut : validé par l'architecte le 18 décembre 2026, construit le même
 > jour.** Ses réponses aux questions sont en section 12 ; ce qui a changé en
-> route, et les mesures du banc d'essai, en section 14. **Pas encore essayé
-> sur un vrai téléphone avec de vraies cartes.**
+> route, et les mesures du banc d'essai, en section 14. **Essayé une fois sur
+> le téléphone de l'architecte** : la référence restait illisible. D'où le
+> cadrage « Référence » et le zoom (2.0.7, section 15), mesurés au banc, pas
+> encore sur le téléphone.
 
 ## 1. L'objectif
 
@@ -516,3 +518,124 @@ avec de vraies cartes**.
   (numéros comme `OP01-001`) : prévus dans l'analyseur, jamais essayés ;
 - une carte d'**une autre série** : la route est testée, pas le parcours
   dans le viseur.
+
+## 15. Zoomer sur la référence (2.0.7, 19 décembre 2026)
+
+### La demande
+
+Premier essai de l'architecte, sur son téléphone, avec de vraies cartes : la
+référence n'est pas lisible dans le viseur. Il veut **pouvoir zoomer sur la
+référence**, sans que la caméra s'ouvre aux dimensions de la carte : avec
+l'appareil photo du téléphone, zoomé sur le bas de la carte, il la lit sans
+peine.
+
+**Pourquoi le cadre « carte entière » ne suffit pas.** Sur une carte 30C, le
+numéro (`001/128`) a 1,3 mm de haut, 1,5 % de la carte. La carte occupant
+80 % de la hauteur du viseur, une image de 1 080 pixels de large ne lui donne
+qu'une quinzaine de pixels : à la limite du moteur, et en dessous dès que la
+mise au point flotte. S'approcher n'aide pas : sous 10 cm, l'objectif
+principal ne fait plus le point.
+
+### Ce qui a été fait
+
+| | |
+|---|---|
+| **Zoom** | pincement à deux doigts sur l'image, ou paliers `1×` `2×` `3×` `5×` (ceux que la caméra permet). Si le navigateur ouvre le **zoom de la caméra** (`zoom` dans `getCapabilities()`, demandé par `zoom: true` à l'ouverture), c'est lui : la caméra recadre son capteur, ce qui donne de **vrais pixels en plus**. Sinon, l'image est agrandie à l'écran (jusqu'à 4×) : aucun pixel de plus, mais on vise mieux et la carte reste à une distance où l'objectif fait le point. Le zoom est retenu par cadrage (`kb.lecteur.zoom.<cadrage>`). |
+| **Cadrage « Référence »** (par défaut) | plus de cadre aux dimensions de la carte : une **fenêtre large** (88 % × 3,4:1) au milieu de l'image, et un exemple de la série affichée au-dessus (« Ex. : 30C FR 001/128 »). Le moteur lit toute la fenêtre, à deux tailles d'image (160 et 240 px de haut), clair sur sombre et l'inverse. |
+| **Cadrage « Carte entière »** | le viseur d'avant, zoom en plus. |
+| **Choix** | sous l'image (« Référence » · « Carte entière »), retenu (`kb.lecteur.cadrage`). |
+| **Lecture exacte** | `lectureExacte()` : le numéro et le total lus chiffre pour chiffre tels qu'ils sont imprimés (`007/103`, pas `07/103`). Elle comprend le symbole de rareté « ● » collé au total (`072/1280`), la barre lue comme un 7 (`1097128`), et une lettre collée devant le numéro quand elle ne peut désigner aucune autre carte (`D072` ; `T25` reste ambigu si `125` existe). |
+| **Essais à distance** | `KBLecteur.diagnostic()` : résolution, zoom, réglages et capacités réels de la caméra ; `KBLecteur.apercu()` : la dernière image envoyée au moteur. Lisibles par le débogage du WebView (`chrome://inspect`) sur le téléphone branché. |
+
+### En cadrage Référence, la carte est proposée, pas ajoutée
+
+Sans l'illustration dans l'image, **rien ne confirme la lecture**. Le banc l'a
+montré : rejouées hors navigateur, les 14 lectures de la carte 147 ont toutes
+donné « 157 », dans les quatre façons de lire ; la 118 a donné « 115 » huit
+fois, la 038 « 035 » sept fois. Une règle « 3 lectures exactes sur 6 » aurait
+ajouté la mauvaise carte. Le cadrage Référence **propose donc toujours** la
+carte lue, avec son visuel, son nom et son numéro ; un toucher sur
+« Ajouter » la fait entrer dans le lot :
+
+- lue exactement 2 fois (et aucune autre carte lue exactement) : proposée
+  aussitôt, « Référence lue : touchez « Ajouter » si c'est la bonne carte » ;
+- lue de façon incertaine (le numéro et ses voisins) : proposée après 1,5 s,
+  « Lecture incertaine : comparez l'image avant d'ajouter » ;
+- la carte ajoutée n'est plus proposée tant qu'elle reste dans la fenêtre ;
+  une seconde sans rien de lisible, et elle peut être reprise (deux
+  exemplaires de suite) ; `+1` reste là ;
+- une carte d'une autre série est signalée, comme avant.
+
+C'est la règle d'or appliquée au texte comme elle l'était à l'image (« l'image
+seule ne fait que proposer »).
+
+### Banc d'essai
+
+Les visuels 30C (600 × 825) sont posés sur la table et agrandis comme les
+verrait une caméra zoomée sur le bas gauche de la carte : la ligne de la
+référence couvre 60 à 85 % de la fenêtre, avec rotation (±2°), décalage,
+flou (0 à 0,8 px), lumière et reflet une fois sur quatre ; 41 présentations
+(10 cartes secrètes, une carte montrée deux fois de suite), 3,2 s chacune,
+1,2 s de table entre deux. Un utilisateur simulé touche « Ajouter » 0,6 s
+après qu'on lui propose la carte qu'il montre, et seulement celle-là.
+
+| Banc | Proposées justes, ajoutées | Sans proposition juste | Propositions fausses (écartées) | **Faux ajouts** | Délai médian |
+|---|---|---|---|---|---|
+| zoom de la caméra (l'image arrive agrandie) | 29 / 41 | 12 | 1 (157 pour 147) | **0** | 1,1 s |
+| zoom de l'image ×2 (deux fois moins de pixels) | 28 / 41 | 13 | 4 (012 pour 017, 059 pour 049…) | **0** | 1,35 s |
+
+- Les **cartes secrètes** restent les plus dures : leur numéro est blanc,
+  cerné de noir, sur fond holographique. Sur les 10, 2 sont lues au premier
+  banc, 4 au second.
+- **Non-régression, cadrage Carte entière** : le banc de la section 14
+  (Règne Delta, 142 présentations), même utilisateur simulé : 138 cartes
+  ajoutées justes (72 seules, 66 proposées puis touchées), 80 propositions,
+  toutes justes, **aucun faux ajout**.
+- Avant les règles de lecture exacte (`● ` collé, barre lue 7, lettre
+  collée), le même banc ne donnait que 17 cartes : la plupart des communes
+  se lisaient `LED072/1280`.
+- Le banc est **plus dur qu'un téléphone pour le texte** : les visuels sont
+  agrandis 2 à 3 fois, le numéro y est flou ; une caméra zoomée le voit net.
+  Il est **plus facile pour tout le reste** : ni perspective, ni main, ni
+  reflet holographique réel.
+
+### L'APK sur l'émulateur Android
+
+L'APK 2.0.7, sur l'émulateur (Android 17, **WebView 159, celui du téléphone
+de l'architecte**), interrogée par le débogage du WebView :
+
+- **le WebView n'ouvre pas le zoom de la caméra** : `getCapabilities()` ne
+  porte pas `zoom`, ni `pan`, ni `tilt`. Seul le zoom de l'image reste ;
+- pire, demander `zoom: true` à l'ouverture fait **préférer la caméra
+  avant** : `facingMode: 'environment'` n'étant qu'une préférence, le
+  navigateur prend la caméra qui satisfait le plus de contraintes. Retiré ;
+- d'où la **caméra arrière exigée** (`facingMode: { exact: 'environment' }`,
+  repli sans exigence si l'appareil n'en a pas, un ordinateur par exemple) et
+  demandée en **3 840 × 2 160** : c'est là que sont les pixels en plus. La
+  caméra de l'émulateur plafonne à 1 280 × 960, rien n'est mesuré au-delà ;
+- `ImageCapture` existe : une photo pleine résolution au moment de lire
+  (`takePhoto()`) reste une piste si la vidéo plafonne trop bas ;
+- le viseur s'ouvre, en cadrage Référence à 2× par défaut ; paliers, passage
+  en Carte entière et retour fonctionnent.
+
+### Pas vérifié
+
+- **Le téléphone de l'architecte** (Samsung, Android 16, WebView 159) : la
+  résolution que donne vraiment sa caméra arrière à la page, et donc ce que
+  gagne la 4K. À mesurer avec `KBLecteur.diagnostic()`, téléphone branché et
+  déverrouillé, viseur ouvert.
+- La lecture sur de **vraies cartes**, zoomées : taux de lecture, cartes
+  secrètes, reflets.
+
+### Question ouverte
+
+**Q9. Cadrage Référence : ajout au toucher, ou automatique ?** Q3 a décidé
+l'ajout automatique dès que la lecture est sûre ; en cadrage Référence, elle
+ne l'est jamais, faute d'image pour confirmer (147 lu « 157 », ci-dessus).
+Pour l'automatiser sans enfreindre la règle d'or, il faudrait confirmer par
+l'image ce que la caméra voit autour de la référence — le bas de la carte, sa
+couleur, le nom de l'illustrateur —, comparé au même endroit du visuel de
+chaque carte candidate. C'est faisable, mais les seuils ne se régleront que
+sur de vraies cartes. *Recommandation : garder le toucher jusqu'aux essais
+sur le téléphone, puis décider avec les mesures.*
+

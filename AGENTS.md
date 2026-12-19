@@ -103,7 +103,7 @@ codé ici.
 | `npm run mobile:install` | Une fois : Capacitor, dans `mobile/app/` |
 | `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
 | `npm run mobile:serveur -- <adresse>` | le serveur que l'APK joint d'elle-même (sans argument : l'affiche) |
-| `npm run version:set -- 2.0.6` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
+| `npm run version:set -- 2.0.7` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
 | `npm run deploy` (`-- --essai`) | met en ligne `origin/main` sur kibotos.cephalosophie.com (`deploy/README.md`) |
 
 Trois adresses, une seule connexion : l'application sur `/`, l'administration
@@ -876,6 +876,21 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   numéro lu et ses voisins à un chiffre près), l'**image confirme**
   (l'illustration comparée aux visuels du deck) ; 2 décisions sur 3. L'image
   seule ne fait que **proposer** : l'utilisateur tranche.
+- **Deux cadrages** (2.0.7), choisis sous l'image et retenus
+  (`kb.lecteur.cadrage`) : **Référence**, par défaut, une fenêtre large sur la
+  seule ligne de la référence, après un zoom ; **Carte entière**, la règle
+  ci-dessus. En cadrage Référence l'illustration n'est plus dans l'image : la
+  carte lue y est **toujours proposée**, l'utilisateur l'ajoute d'un toucher
+  (le banc a lu la 147 « 157 » quatorze fois de suite ; `mobile/LECTEUR.md`,
+  section 15). **Zoom** : pincement ou paliers ; celui de la caméra
+  (`zoom` de `getCapabilities`) quand le navigateur l'ouvre, sinon celui de
+  l'image (CSS, aucun pixel de plus), retenu par cadrage
+  (`kb.lecteur.zoom.<cadrage>`). Le WebView d'Android ne l'ouvre pas : la
+  caméra arrière est exigée et demandée en 3 840 × 2 160. Ne pas demander
+  `zoom: true` à l'ouverture : Android prend alors la caméra avant.
+  `KBLecteur.diagnostic()` (résolution, zoom, réglages de la caméra) et
+  `KBLecteur.apercu()` (la dernière image lue par le moteur) servent aux
+  essais à distance sur un vrai téléphone.
 - Chaque thème branche son lot par `KB.lecteur.brancher({ ajouter, retirer,
   valider })` et s'habille par les variables `--lecteur-*`.
 - La caméra exige une page sécurisée : APK, `127.0.0.1` ou le site en ligne
@@ -910,8 +925,11 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
 - Le contraste des couvertures est mesuré sur le web, pas sous les effets
   propres à chaque thème mobile (le haut éclairci de La forge, par exemple).
 - Inventaire, échanges, historique et import restent dans la version complète.
-- Le lecteur de cartes n'a **pas été essayé sur un vrai téléphone** : seulement
-  sur un banc d'essai à fausse caméra (`mobile/LECTEUR.md`, section 14).
+- Le lecteur de cartes a été essayé **une fois** sur le téléphone de
+  l'architecte (19 décembre 2026) : en cadrage carte entière, la référence
+  restait illisible. Le cadrage Référence et le zoom (2.0.7) n'ont été
+  mesurés que sur un banc d'essai à fausse caméra (`mobile/LECTEUR.md`,
+  sections 14 et 15).
 - Pas d'iOS (Xcode ne tourne pas sous Linux).
 - Chaque nouvel écran s'écrit **sept fois** (`OBJECTIF.md`, Q8).
 
@@ -940,17 +958,17 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.0.6 au
+**Une seule source : `version` du `package.json` racine** (2.0.7 au
 19 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
-- `npm run version:set -- 2.0.6` la recopie là où elle ne peut pas être lue :
+- `npm run version:set -- 2.0.7` la recopie là où elle ne peut pas être lue :
   `client/` et `mobile/app/` (`package.json` et verrous), `VERSION` de
   `mobile/app/www/kb/kb.js`, `versionName` et `versionCode` d'Android
   (`majeure × 10000 + mineure × 100 + correctif` : Android refuse une mise à
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.
 - Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
-  Kibôtos »), l'administration (« Administration · 2.0.6 »), le mobile (entrée,
+  Kibôtos »), l'administration (« Administration · 2.0.7 »), le mobile (entrée,
   Réglages, avec celle du serveur) ; `/api/health` la donne.
 - Ne pas nommer un script npm « version » : npm l'appellerait pendant
   `npm version`.
@@ -1085,3 +1103,16 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
 35. **Mise en ligne depuis GitHub** (2.0.6) : chaque tâche dans un commit au
     nom de l'architecte, poussé sur `main` ; le serveur est mis à jour depuis
     `main` tel qu'il est sur GitHub, jamais depuis un dossier local.
+36. **Série 30ᵉ Anniversaire et 30 000 cartes simulées** (19 décembre 2026) :
+    la série (30C, 191 cartes : 158 numérotées, 30 de la Collection
+    Classique, 3 Mew RGB) au catalogue Pokémon, avec visuels, prix Cardmarket
+    et booster réel de 5 cartes ; 6 000 boosters simulés aux taux
+    d'apparition publiés, au compte `ameur`, un lot daté par booster,
+    identiques en local et en ligne. Sources, taux, scripts et moyen
+    d'annuler : `backups/simulation-30C/README.md` (local seulement).
+    PokéCardex n'a pas servi : son `robots.txt` exclut les robots
+    d'Anthropic ; la source est TCGdex.
+37. **Zoomer sur la référence** (2.0.7) : sur le téléphone, la référence
+    restait illisible dans le viseur cadré sur la carte entière ; le viseur
+    doit pouvoir zoomer sur la seule référence, sans s'ouvrir aux dimensions
+    de la carte.

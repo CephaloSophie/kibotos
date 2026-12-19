@@ -54,10 +54,21 @@ Sur l'écran **Ajouter**, le bouton caméra du champ de saisie le transforme en
 quitter la caméra. Objectif, architecture, décisions et mesures :
 **[`LECTEUR.md`](LECTEUR.md)**.
 
-- Le texte **propose** (le numéro lu et ses voisins à un chiffre près), l'**image
-  confirme** (l'illustration comparée aux visuels de la série) : une carte
-  n'entre que si les deux la désignent. Si seule l'image est sûre, le viseur
-  **propose** la carte, et c'est l'utilisateur qui l'ajoute.
+- **Deux cadrages**, choisis sous l'image (le dernier est retenu) :
+  **Référence**, par défaut, une fenêtre large où l'on place la seule ligne de
+  la référence, après avoir zoomé ; **Carte entière**, le cadre aux dimensions
+  de la carte.
+- **Zoom** : pincement à deux doigts ou paliers 1×, 2×, 3×… ; celui de la
+  caméra si le navigateur l'ouvre à la page, sinon celui de l'image. La
+  caméra arrière est demandée en 3 840 × 2 160 : le WebView d'Android n'ouvre
+  pas son zoom, la netteté vient de la résolution.
+- Carte entière : le texte **propose** (le numéro lu et ses voisins à un
+  chiffre près), l'**image confirme** (l'illustration comparée aux visuels de
+  la série) ; une carte n'entre que si les deux la désignent. Si seule l'image
+  est sûre, le viseur **propose** la carte, et c'est l'utilisateur qui
+  l'ajoute.
+- Référence : l'illustration n'est plus dans l'image ; la carte lue est
+  **toujours proposée**, avec son visuel, et un toucher l'ajoute.
 - « Annuler » pendant 4 s, `+1` ; lot plein → « Valider et continuer » ; une
   carte d'une autre série est signalée (`GET /api/v1/cards/identify`), pas
   ajoutée.
@@ -116,7 +127,7 @@ connexion, en choisit un autre, qui garde ensuite la priorité :
 | cet ordinateur, vu d'un téléphone du même réseau | `http://192.168.x.x:4000` | `HOST=0.0.0.0` |
 
 La version de l'application (`VERSION` de `kb.js`, `versionName` et
-`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.0.6`
+`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.0.7`
 à la racine. Les Réglages affichent celle de l'application et celle du serveur.
 
 Android 17 demande aussi l'autorisation de joindre les **appareils du réseau

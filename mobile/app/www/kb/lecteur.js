@@ -25,6 +25,22 @@
   var DIFFERENTE = 0.55;             // corrélation sous laquelle l'image a changé
   var LANGUES = ['FR', 'EN', 'DE', 'IT', 'ES', 'PT', 'NL', 'PL', 'RU', 'JA', 'JP', 'KO', 'ZH', 'CN', 'TW', 'ID', 'TH'];
 
+  /* Deux cadrages. « Carte » : la carte entière ; le texte propose, l'illustration
+     confirme, la carte entre seule. « Référence » : on zoome sur la seule ligne de la
+     référence, bien plus lisible ; mais sans l'illustration rien ne confirme, et le
+     moteur peut se tromper toujours de la même façon (sur le banc, 147 lu « 157 »
+     quatorze fois de suite). La carte lue y est donc proposée, et l'utilisateur
+     l'ajoute d'un toucher. */
+  var CLE_CADRAGE = 'kb.lecteur.cadrage', CLE_ZOOM = 'kb.lecteur.zoom.';
+  var HAUTEURS_REFERENCE = [160, 240];   // px envoyés au moteur, à tour de rôle : la taille du texte dépend du zoom
+  var VOTES_REFERENCE = 6;
+  var LIBERER_REFERENCE_MS = 1000;       // plus rien de lisible depuis 1 s : la carte est partie
+  var SUGGERER_REFERENCE_MS = 1500;      // lecture incertaine : la proposer après 1,5 s
+  // Sans zoom de la caméra, on agrandit l'image : ça ne crée pas de pixels, mais
+  // on vise mieux, et on garde la carte à la distance où l'objectif fait le point.
+  var ZOOM_ECRAN_MAX = 4;
+  var PALIERS = [1, 2, 3, 5];
+
   var etat = null;
 
   function signaler(type, detail) {
@@ -165,6 +181,28 @@
   }
 
   /**
+   * Le numéro et le total lus tels qu'ils sont imprimés, chiffre pour chiffre :
+   * « 007/103 », pas « 07/103 », ni « OO7/103 », ni « T25/103 » (125 ou 025 ?).
+   */
+  function lectureExacte(brutN, brutT, savoir) {
+    var n = (brutN.match(/\d+$/) || [''])[0], t = (brutT.match(/^\d+/) || [''])[0];
+    if (!n || !t) return null;
+    // Le symbole de rareté « ● », collé au total, se lit « 0 » : « 072/1280 ».
+    if (!savoir.totaux.has(Number(t)) && /0$/.test(t) && savoir.totaux.has(Number(t.slice(0, -1)))) t = t.slice(0, -1);
+    var c = savoir.parNumero.get(Number(n) + '/' + Number(t));
+    if (!c) return null;
+    // Une lettre qui peut être un chiffre, collée devant : « T25 » est-il 025 ou 125 ?
+    // Ambigu seulement si cet autre numéro existe (« D072 » ne peut être que 072).
+    var avant = brutN.charAt(brutN.length - n.length - 1);
+    if (avant && CHIFFRES[avant]) {
+      var plus = savoir.parNumero.get(Number(CHIFFRES[avant] + n) + '/' + Number(t));
+      if (plus && plus !== c) return null;
+    }
+    var imprime = String(c.number).replace(/\s+/g, '').split('/');
+    return imprime[0] === n && imprime[1] === t ? c : null;
+  }
+
+  /**
    * Une lecture → les cartes qu'elle peut désigner. Le texte ne tranche pas
    * seul : « T25 » se lit 125, et 016 alterne avec 019 sur la même image.
    * Il propose des candidats (le numéro lu, ses voisins à un chiffre près),
@@ -172,7 +210,7 @@
    */
   function analyser(texte, savoir) {
     var t = String(texte || '').toUpperCase();
-    var res = { candidats: [], totalVu: false, sur: false, autre: null, brut: null };
+    var res = { candidats: [], exactes: [], totalVu: false, sur: false, autre: null, brut: null };
     var vus = new Map();
     function proposer(carte, exact) {
       var id = String(carte.id), deja = vus.get(id);
@@ -208,6 +246,8 @@
         continue;
       }
       if (cl.code) res.sur = true;
+      var exacte = lectureExacte(m[1], m[2], savoir);
+      if (exacte && res.exactes.indexOf(exacte) < 0) res.exactes.push(exacte);
       numeros(m[1], total, true);
     }
     // La barre oblique perdue : « 434 103 », seulement si le total est connu tel quel.
@@ -222,12 +262,20 @@
     while ((m = RE_BARRE_LUE.exec(t))) {
       if (!savoir.totaux.has(Number(m[2]))) continue;
       res.totalVu = true;
+      // « 1097128 » : numéro et total gardent leur longueur imprimée, la barre ne peut être qu'au milieu.
+      var exacteBarre = lectureExacte(m[1], m[2], savoir);
+      if (exacteBarre && res.exactes.indexOf(exacteBarre) < 0) res.exactes.push(exacteBarre);
       numeros(m[1], Number(m[2]), false);
     }
     // Séries numérotées autrement (« OP01-001 ») : le numéro tel qu'imprimé.
     if (savoir.generiques.length) {
       var compact = t.replace(/\s+/g, '');
-      savoir.generiques.forEach(function (x) { if (compact.indexOf(x.cle) >= 0) { proposer(x.carte, true); res.brut = res.brut || x.cle; } });
+      savoir.generiques.forEach(function (x) {
+        if (compact.indexOf(x.cle) < 0) return;
+        proposer(x.carte, true);
+        if (res.exactes.indexOf(x.carte) < 0) res.exactes.push(x.carte);
+        res.brut = res.brut || x.cle;
+      });
     }
     if (res.candidats.length) res.autre = null;
     return res;
@@ -340,8 +388,54 @@
     return null;
   }
 
+  /**
+   * Cadrage « Référence » : une seule carte lue exactement → un vote « r » ; un seul
+   * candidat incertain → « v ». Les deux ne font que proposer la carte.
+   */
+  function deciderReference(lu) {
+    if (lu.exactes.length === 1) return { carte: lu.exactes[0], mode: 'exacte', vote: 'r:' + lu.exactes[0].id };
+    if (!lu.exactes.length && lu.candidats.length === 1) {
+      return { carte: lu.candidats[0].carte, mode: 'incertaine', vote: 'v:' + lu.candidats[0].carte.id };
+    }
+    return null;
+  }
+
+  /** Une carte d'une autre série, lue 2 fois sur les dernières lectures. */
+  function autreReference(votes) {
+    var compte = {};
+    for (var i = 0; i < votes.length; i++) {
+      var v = votes[i];
+      if (!v || v.charAt(0) !== 'a') continue;
+      compte[v] = (compte[v] || 0) + 1;
+      if (compte[v] >= 2) return v;
+    }
+    return null;
+  }
+
+  /**
+   * La carte que désignent au moins 2 des 6 dernières lectures, et aucune autre autant.
+   * « sure » : lue exactement 2 fois au moins, et aucune autre carte lue exactement. Le
+   * moteur lit de quatre façons à tour de rôle (boucle) ; sur une carte donnée, deux
+   * seulement réussissent parfois : d'où 6 lectures.
+   */
+  function favoriteReference(votes) {
+    var compte = {}, exactes = {}, meilleur = null, n1 = 0, n2 = 0;
+    votes.forEach(function (v) {
+      if (!v || 'rv'.indexOf(v.charAt(0)) < 0) return;
+      var id = v.slice(2);
+      compte[id] = (compte[id] || 0) + 1;
+      if (v.charAt(0) === 'r') exactes[id] = (exactes[id] || 0) + 1;
+    });
+    Object.keys(compte).forEach(function (id) {
+      if (compte[id] > n1) { n2 = n1; n1 = compte[id]; meilleur = id; } else if (compte[id] > n2) n2 = compte[id];
+    });
+    if (n1 < 2 || n1 <= n2) return null;
+    var autresExactes = Object.keys(exactes).some(function (id) { return id !== meilleur; });
+    return { id: meilleur, sure: (exactes[meilleur] || 0) >= 2 && !autresExactes };
+  }
+
   /* ───────── Image ───────── */
-  /** La part de l'image vidéo sous un élément, malgré object-fit: cover. */
+  /** La part de l'image vidéo sous un élément, malgré object-fit: cover (et le zoom de l'écran). */
   function sousElement(video, element) {
     var b = video.getBoundingClientRect(), r = element.getBoundingClientRect();
     var vw = video.videoWidth, vh = video.videoHeight;
@@ -355,12 +449,9 @@
   }
   /** La bande de la référence, en niveaux de gris contrastés ; inversée une fois sur deux
       (le code est clair sur sombre, le numéro sombre sur clair). */
-  function bande(video, cadre, toile, inverser, zone) {
-    var z = borner({
-      x: cadre.x + zone.x0 * cadre.w, y: cadre.y + zone.y0 * cadre.h,
-      w: (zone.x1 - zone.x0) * cadre.w, h: (zone.y1 - zone.y0) * cadre.h
-    }, video);
-    var h = HAUTEUR_BANDE, w = Math.round(h * z.w / z.h);
+  function bande(video, zone, toile, inverser, hauteur) {
+    var z = borner(zone, video);
+    var h = hauteur, w = Math.round(h * z.w / z.h);
     toile.width = w; toile.height = h;
     var ctx = toile.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
@@ -387,7 +478,9 @@
     lampe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1.5 5h-5zM9.5 8h5v4.5l-1.2 8.5h-2.6l-1.2-8.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 12v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     annuler: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    valider: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    valider: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    reference: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7.5" width="19" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 12h3M11.5 12h6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    carte: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 18h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
   };
 
   var STYLE = [
@@ -397,7 +490,8 @@
     '[hidden]{display:none!important}',
     '.viseur{position:relative;width:100%;display:flex;flex-direction:column;background:var(--f);color:var(--e);border-radius:var(--r);overflow:hidden;isolation:isolate;-webkit-tap-highlight-color:transparent}',
     /* L'image seule en haut : rien ne recouvre le cadre, ni la bande de la référence. */
-    '.scene{position:relative;height:var(--lecteur-hauteur,min(54svh,112vw,480px));min-height:300px;background:#000;overflow:hidden;color:#fff}',
+    /* touch-action : le pincement zoome la caméra, pas la page. */
+    '.scene{position:relative;height:var(--lecteur-hauteur,min(54svh,112vw,480px));min-height:300px;background:#000;overflow:hidden;color:#fff;touch-action:none}',
     'video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}',
     /* Le cadre de la carte : hors du cadre, l'image est voilée. */
     '.cadre{position:absolute;left:50%;top:54%;height:80%;aspect-ratio:63/88;transform:translate(-50%,-50%);border-radius:4.6%/3.3%;box-shadow:0 0 0 100vmax rgba(4,6,10,.5);transition:box-shadow .25s}',
@@ -412,6 +506,26 @@
     '.viseur[data-etat="cherche"] .balai,.viseur[data-etat="lit"] .balai{opacity:1}',
     '@keyframes balai{from{left:-30%}to{left:100%}}',
     '.indice{position:absolute;left:1.5%;bottom:calc(11% + 6px);font-size:12px;font-weight:600;letter-spacing:.02em;color:#fff;background:rgba(4,6,10,.72);padding:3px 8px;border-radius:999px;white-space:nowrap}',
+    /* Cadrage « Référence » : une fenêtre large au milieu, la seule ligne à lire. */
+    '.fenetre{position:absolute;left:50%;top:46%;width:88%;aspect-ratio:3.4/1;transform:translate(-50%,-50%);border-radius:10px;box-shadow:0 0 0 100vmax rgba(4,6,10,.5);transition:box-shadow .25s}',
+    '.fenetre .coin{width:auto;height:40%}',
+    '.fenetre .piste{position:absolute;inset:0;overflow:hidden;border-radius:inherit}',
+    '.fenetre .indice{left:0;bottom:calc(100% + 10px)}',
+    '.viseur[data-cadrage="reference"] .cadre,.viseur[data-cadrage="carte"] .fenetre{display:none}',
+    '.viseur[data-etat="ajoutee"] .fenetre{box-shadow:0 0 0 100vmax rgba(4,6,10,.5),0 0 0 4px var(--a),0 0 32px 6px color-mix(in srgb,var(--a) 60%,transparent)}',
+    '.viseur[data-etat="ajoutee"] .fenetre .coin{transform:scale(1.06)}',
+    '.viseur[data-etat="plein"] .fenetre,.viseur[data-etat="autre"] .fenetre{box-shadow:0 0 0 100vmax rgba(4,6,10,.62)}',
+    /* Le zoom, sur l'image comme dans l'appareil photo : sous la fenêtre, ou à droite de la carte. */
+    '.zooms{position:absolute;z-index:2;display:flex;gap:6px}',
+    '.viseur[data-cadrage="reference"] .zooms{left:50%;bottom:12px;transform:translateX(-50%)}',
+    '.viseur[data-cadrage="carte"] .zooms{right:8px;top:54%;transform:translateY(-50%);flex-direction:column}',
+    '.zooms button{min-width:44px;height:44px;padding:0 8px;border-radius:999px;background:rgba(4,6,10,.62);color:#fff;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}',
+    '.zooms button[aria-pressed="true"]{background:var(--a);color:#111}',
+    /* Le choix du cadrage, sous l'image. */
+    '.cadrages{display:flex;align-self:center;gap:3px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--e) 10%,transparent)}',
+    '.cadrages button{min-height:40px;padding:0 14px;border-radius:999px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px}',
+    '.cadrages button svg{width:18px;height:18px}',
+    '.cadrages button[aria-checked="true"]{background:var(--lecteur-bouton,var(--a));color:var(--lecteur-bouton-encre,#111)}',
     /* Carte reconnue : le cadre s'allume. */
     '.viseur[data-etat="ajoutee"] .cadre{box-shadow:0 0 0 100vmax rgba(4,6,10,.5),0 0 0 4px var(--a),0 0 32px 6px color-mix(in srgb,var(--a) 60%,transparent)}',
     '.viseur[data-etat="ajoutee"] .coin{transform:scale(1.06)}',
@@ -450,7 +564,7 @@
     '.centre p{margin:0;font-size:15px;line-height:1.45;max-width:30ch}',
     '.roue{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--a);animation:roue .9s linear infinite}',
     '@keyframes roue{to{transform:rotate(360deg)}}',
-    '@media (prefers-reduced-motion:reduce){.balai,.roue{animation:none}.viseur.anime .prise{animation:none}.cadre,.coin{transition:none}}'
+    '@media (prefers-reduced-motion:reduce){.balai,.roue{animation:none}.viseur.anime .prise{animation:none}.cadre,.fenetre,.coin{transition:none}}'
   ].join('');
 
   function construire() {
@@ -463,6 +577,9 @@
         '<video playsinline muted autoplay disablepictureinpicture></video>' +
         '<div class="cadre" aria-hidden="true"><i class="coin hg"></i><i class="coin hd"></i><i class="coin bg"></i><i class="coin bd"></i>' +
           '<div class="bande"><i class="balai"></i></div><span class="indice">Référence ici</span></div>' +
+        '<div class="fenetre" aria-hidden="true"><i class="coin hg"></i><i class="coin hd"></i><i class="coin bg"></i><i class="coin bd"></i>' +
+          '<div class="piste"><i class="balai"></i></div><span class="indice"></span></div>' +
+        '<div class="zooms" role="group" aria-label="Zoom" hidden></div>' +
         '<div class="haut">' +
           '<button type="button" class="rond clavier" aria-label="Revenir au clavier">' + ICONES.clavier + '<span>Clavier</span></button>' +
           '<span class="serie"></span>' +
@@ -470,6 +587,9 @@
         '</div>' +
         '</div>' +
         '<div class="bas">' +
+          '<div class="cadrages" role="radiogroup" aria-label="Cadrage">' +
+            '<button type="button" role="radio" data-cadrage="reference">' + ICONES.reference + 'Référence</button>' +
+            '<button type="button" role="radio" data-cadrage="carte">' + ICONES.carte + 'Carte entière</button></div>' +
           '<p class="etat" role="status" aria-live="polite"></p>' +
           '<div class="prise" hidden><img alt=""><span class="t"><b></b><small></small></span>' +
             '<button type="button" class="act plus" aria-label="Un exemplaire de plus">' + ICONES.plus + '1</button>' +
@@ -488,7 +608,8 @@
       '</div>';
     var $ = function (s) { return ombre.querySelector(s); };
     return {
-      hote: hote, viseur: $('.viseur'), video: $('video'), cadre: $('.cadre'), serie: $('.serie'), lampe: $('.lampe'),
+      hote: hote, viseur: $('.viseur'), scene: $('.scene'), video: $('video'), cadre: $('.cadre'), fenetre: $('.fenetre'), serie: $('.serie'), lampe: $('.lampe'),
+      zooms: $('.zooms'), cadrages: $('.cadrages'),
       etat: $('.etat'), prise: $('.prise:not(.suggestion)'), suggestion: $('.suggestion'), plein: $('.plein'), prepa: $('.prepa'), refus: $('.refus'), refusTxt: $('.refus-txt'),
       pause: $('.pause'), $: $
     };
@@ -547,9 +668,16 @@
     ui.prepa.hidden = false;
     poser('prepare');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject({ name: 'NonSecurise' });
-    return navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    // 3 840 × 2 160 quand la caméra le donne : le numéro de la carte n'a que 1,3 mm de haut,
+    // et le WebView d'Android n'ouvre pas le zoom de la caméra. Ne pas y ajouter
+    // « zoom: true » : sur Android, il fait préférer la caméra avant (essayé sur l'émulateur).
+    // La caméra arrière est exigée quand elle existe : à cette résolution, une caméra avant
+    // plus fine l'emporterait sur une arrière modeste.
+    var video = function (cote) { return { facingMode: cote, width: { ideal: 3840 }, height: { ideal: 2160 } }; };
+    var demander = function (v) { return navigator.mediaDevices.getUserMedia({ audio: false, video: v }); };
+    return demander(video({ exact: 'environment' })).catch(function (err) {
+      if (err && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) return demander(video({ ideal: 'environment' }));
+      throw err;
     }).then(function (flux) {
       if (!etat) { flux.getTracks().forEach(function (p) { p.stop(); }); return; }
       etat.flux = flux;
@@ -572,6 +700,122 @@
     etat.ui.video.srcObject = null;
   }
 
+  /* ───────── Zoom ───────── */
+  function formatZoom(v) { return String(Math.round(v * 10) / 10).replace('.', ',') + '×'; }
+  function lireRetenu(cle) { try { return localStorage.getItem(cle); } catch (x) { return null; } }
+  function retenir(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (x) { /* navigation privée */ } }
+
+  /** Le zoom de la caméra quand le navigateur l'ouvre (de vrais pixels en plus) ; sinon celui de l'image. */
+  function preparerZoom(e) {
+    var cap = {}, reglages = {};
+    try {
+      cap = e.piste && e.piste.getCapabilities ? e.piste.getCapabilities() : {};
+      reglages = e.piste && e.piste.getSettings ? e.piste.getSettings() : {};
+    } catch (x) { /* rien */ }
+    var z = cap.zoom;
+    var materiel = !!(z && typeof z.max === 'number' && typeof z.min === 'number' && z.max >= Math.max(1, z.min) + 0.2);
+    e.zoom = materiel
+      ? { materiel: true, min: Math.max(1, z.min), max: z.max, pas: z.step > 0 ? z.step : 0.1, valeur: reglages.zoom || 1, voulu: null, enCours: false }
+      : { materiel: false, min: 1, max: ZOOM_ECRAN_MAX, pas: 0.1, valeur: 1 };
+    e.ui.video.style.transform = '';
+    var paliers = PALIERS.filter(function (p) { return p >= e.zoom.min - 0.01 && p <= e.zoom.max + 0.01; });
+    if (paliers.length < 2 && e.zoom.max > e.zoom.min + 0.2) paliers.push(Math.floor(e.zoom.max * 10) / 10);
+    var boite = e.ui.zooms;
+    boite.textContent = '';
+    paliers.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.zoom = String(p);
+      b.setAttribute('aria-label', 'Zoom ' + formatZoom(p));
+      b.addEventListener('click', function () { if (etat === e) { appliquerZoom(e, p); retenirZoom(e); } });
+      boite.appendChild(b);
+    });
+    boite.hidden = paliers.length < 2;
+    appliquerZoom(e, zoomRetenu(e));
+    signaler('zoom', { materiel: e.zoom.materiel, min: e.zoom.min, max: e.zoom.max, valeur: e.zoom.valeur });
+  }
+  function zoomRetenu(e) {
+    var v = Number(lireRetenu(CLE_ZOOM + e.cadrage));
+    if (v > 0) return v;
+    return e.cadrage === 'reference' ? Math.min(2, e.zoom.max) : 1;
+  }
+  function retenirZoom(e) { if (e.zoom) retenir(CLE_ZOOM + e.cadrage, String(Math.round(e.zoom.valeur * 10) / 10)); }
+
+  function appliquerZoom(e, voulu) {
+    var z = e.zoom;
+    if (!z) return;
+    var v = Math.min(z.max, Math.max(z.min, Math.round(voulu / z.pas) * z.pas));
+    z.valeur = v;
+    afficherZoom(e);
+    if (!z.materiel) { e.ui.video.style.transform = v > 1.001 ? 'scale(' + v + ')' : ''; return; }
+    // Pendant un pincement, une seule demande à la fois à la caméra, toujours la dernière valeur.
+    z.voulu = v;
+    if (z.enCours || !e.piste) return;
+    (function envoyer() {
+      var x = z.voulu;
+      z.voulu = null;
+      z.enCours = true;
+      e.piste.applyConstraints({ advanced: [{ zoom: x }] }).catch(function () {}).then(function () {
+        z.enCours = false;
+        if (z.voulu !== null && etat === e && e.piste) envoyer();
+      });
+    })();
+  }
+  function afficherZoom(e) {
+    var v = e.zoom.valeur, boutons = Array.prototype.slice.call(e.ui.zooms.querySelectorAll('button')), actif = null;
+    boutons.forEach(function (b) { if (Number(b.dataset.zoom) <= v + 0.05) actif = b; });
+    boutons.forEach(function (b) {
+      var p = Number(b.dataset.zoom);
+      b.setAttribute('aria-pressed', String(b === actif));
+      b.textContent = b === actif && Math.abs(p - v) > 0.05 ? formatZoom(v) : formatZoom(p);
+    });
+  }
+  function ecart(touches) { return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY) || 1; }
+  function brancherPincement(e) {
+    var pince = null;
+    e.ui.scene.addEventListener('touchstart', function (ev) {
+      if (ev.touches.length !== 2 || etat !== e || !e.zoom) return;
+      pince = { d: ecart(ev.touches), z: e.zoom.valeur };
+      ev.preventDefault();
+    }, { passive: false });
+    e.ui.scene.addEventListener('touchmove', function (ev) {
+      if (!pince || ev.touches.length !== 2 || etat !== e) return;
+      ev.preventDefault();
+      appliquerZoom(e, pince.z * ecart(ev.touches) / pince.d);
+    }, { passive: false });
+    var fin = function (ev) { if (pince && ev.touches.length < 2) { pince = null; retenirZoom(e); } };
+    e.ui.scene.addEventListener('touchend', fin);
+    e.ui.scene.addEventListener('touchcancel', fin);
+  }
+
+  /* ───────── Cadrage ───────── */
+  function consigne(e) {
+    return e.cadrage === 'reference'
+      ? 'Zoomez sur la référence, en bas à gauche de la carte, et placez-la dans le cadre.'
+      : 'Placez la carte dans le cadre, la référence en bas à gauche.';
+  }
+  function exempleReference(savoir) {
+    var c = savoir.cartes.find(function (x) { return /^\d+\/\d+$/.test(String(x.number || '').replace(/\s+/g, '')); }) || savoir.cartes[0];
+    var t = [savoir.code, savoir.langue, c && c.number].filter(Boolean).join(' ');
+    return t ? 'Ex. : ' + t : 'Référence ici';
+  }
+  function changerCadrage(e, cadrage, garder) {
+    e.cadrage = cadrage === 'carte' ? 'carte' : 'reference';
+    if (garder) retenir(CLE_CADRAGE, e.cadrage);
+    e.ui.viseur.setAttribute('data-cadrage', e.cadrage);
+    e.ui.cadrages.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.cadrage === e.cadrage)); });
+    e.votes = []; e.bloque = null; e.reference = null; e.enAttente = null;
+    e.candidatRef = null; e.videDepuis = 0; e.serieSuggeree = 0;
+    e.ui.suggestion.hidden = true;
+    if (e.zoom) appliquerZoom(e, zoomRetenu(e));
+    if (!e.moteur || e.enPause) return;
+    if (!e.plein) { poser('cherche'); texte(consigne(e)); }
+    // La lecture en cours a été faite dans l'autre cadrage : on l'ignore.
+    clearTimeout(e.minuteur);
+    e.jeton = (e.jeton || 0) + 1;
+    boucle(e.jeton);
+  }
+
   function lancer() {
     var e = etat;
     Promise.all([demarrerCamera(), preparerMoteur()]).then(function (r) {
@@ -580,11 +824,12 @@
       e.ui.prepa.hidden = true;
       e.depuis = Date.now();
       e.derniereLecture = Date.now();
+      preparerZoom(e);
       precharger(e);
       clearInterval(e.veille);
       e.veille = setInterval(veiller, 150);
       poser('cherche');
-      texte('Placez la carte dans le cadre, la référence en bas à gauche.');
+      texte(consigne(e));
       signaler('pret');
       // Une seule boucle de lecture : après une pause, la lecture d'avant peut encore être en cours.
       clearTimeout(e.minuteur);
@@ -602,8 +847,14 @@
     });
   }
 
-  function signatureCadre(e) {
-    var v = e.ui.video, cadre = sousElement(v, e.ui.cadre);
+  /** Ce que la caméra voit de la carte : son illustration, ou la ligne de la référence. */
+  function empreinte(e) {
+    var v = e.ui.video;
+    if (e.cadrage === 'reference') {
+      var f = sousElement(v, e.ui.fenetre);
+      return { fenetre: f, sig: signature(v, f.x, f.y, f.w, f.h, e.toileEmpreinte) };
+    }
+    var cadre = sousElement(v, e.ui.cadre);
     return { cadre: cadre, sig: signature(v, cadre.x + ZONE.x * cadre.w, cadre.y + ZONE.y * cadre.h, ZONE.w * cadre.w, ZONE.h * cadre.h, e.toileEmpreinte) };
   }
 
@@ -617,8 +868,10 @@
     if (!e || e.enPause || !e.moteur) return;
     var v = e.ui.video;
     if (v.readyState < 2 || !v.videoWidth) return;
-    var sig = signatureCadre(e).sig;
-    if (e.bloque && e.reference) {
+    var sig = empreinte(e).sig;
+    // Cadrage « Référence » : l'image de la ligne change au moindre tremblement quand on
+    // zoome ; c'est la lecture qui dit que la carte est partie (traiter).
+    if (e.cadrage === 'carte' && e.bloque && e.reference) {
       e.ecarts = correlation(sig, e.reference) < DIFFERENTE ? e.ecarts + 1 : 0;
       if (e.ecarts >= 2) {
         e.bloque = null; e.reference = null; e.votes = [];
@@ -629,7 +882,43 @@
       e.enAttente = null;
       texte('Le lot est plein : validez-le pour continuer.');
     }
-    suggerer(e, sig);
+    if (e.cadrage === 'carte') suggerer(e, sig);
+  }
+
+  function montrerSuggestion(e, carte, message, detail) {
+    var p = e.ui.suggestion;
+    if (!p.hidden && p.dataset.id === String(carte.id)) return;
+    p.dataset.id = String(carte.id);
+    p.querySelector('img').src = carte.image || '';
+    p.querySelector('b').textContent = carte.name;
+    p.querySelector('small').textContent = carte.number;
+    p.hidden = false;
+    e.ui.prise.hidden = true;
+    texte(message);
+    signaler('suggestion', Object.assign({ carte: carte.id, numero: carte.number, cadrage: e.cadrage }, detail || {}));
+  }
+
+  /** Cadrage « Référence » : la carte lue est proposée ; l'utilisateur l'ajoute d'un toucher. */
+  function proposerReference(e) {
+    var p = e.ui.suggestion;
+    var f = e.plein ? null : favoriteReference(e.votes);
+    // La carte qu'on vient d'ajouter n'est plus proposée tant qu'elle reste devant
+    // l'objectif ; une autre carte lue, elle, est partie.
+    if (f && e.bloque) {
+      if (e.bloque.slice(2) === f.id) f = null;
+      else { e.bloque = null; e.reference = null; }
+    }
+    if (!f) {
+      e.candidatRef = null;
+      var partie = e.videDepuis && Date.now() - e.videDepuis >= LIBERER_REFERENCE_MS;
+      if (!p.hidden && (e.bloque || e.plein || partie)) p.hidden = true;
+      return !p.hidden;
+    }
+    if (!e.candidatRef || e.candidatRef.id !== f.id) e.candidatRef = { id: f.id, depuis: Date.now() };
+    var carte = e.savoir.parId.get(f.id);
+    if (!carte || (!f.sure && Date.now() - e.candidatRef.depuis < SUGGERER_REFERENCE_MS)) return !p.hidden;
+    montrerSuggestion(e, carte, f.sure ? 'Référence lue : touchez « Ajouter » si c’est la bonne carte.' : 'Lecture incertaine : comparez l’image avant d’ajouter.', { sure: f.sure });
+    return true;
   }
 
   function suggerer(e, sig) {
@@ -647,16 +936,7 @@
     e.suggereeId = net ? t1.id : null;
     var p = e.ui.suggestion;
     if (e.serieSuggeree >= SUGGERE_APRES) {
-      if (p.hidden || p.dataset.id !== String(t1.id)) {
-        p.dataset.id = String(t1.id);
-        p.querySelector('img').src = t1.image || '';
-        p.querySelector('b').textContent = t1.name;
-        p.querySelector('small').textContent = t1.number;
-        p.hidden = false;
-        e.ui.prise.hidden = true;
-        texte('La référence reste illisible. Est-ce bien cette carte ?');
-        signaler('suggestion', { carte: t1.id, numero: t1.number, score: Math.round(s1 * 1000) / 1000, marge: Math.round((s1 - s2) * 1000) / 1000 });
-      }
+      montrerSuggestion(e, t1, 'La référence reste illisible. Est-ce bien cette carte ?', { score: Math.round(s1 * 1000) / 1000, marge: Math.round((s1 - s2) * 1000) / 1000 });
     } else if (!p.hidden && !net) {
       p.hidden = true;
     }
@@ -671,19 +951,30 @@
     if (Date.now() - e.derniereLecture > PAUSE_MS) { mettreEnPause(); return; }
     if (e.plein) { suite(250); return; }
 
-    var vue = signatureCadre(e), cadre = vue.cadre, emp = vue.sig;
+    var vue = empreinte(e), emp = vue.sig, toile;
 
-    // Quatre façons de lire, à tour de rôle : clair sur sombre ou l'inverse, et deux hauteurs de
-    // bande, parce que la carte n'est jamais posée au millimètre dans le cadre.
+    // Quatre façons de lire, à tour de rôle : clair sur sombre ou l'inverse, et deux bandes
+    // (carte : deux hauteurs, elle n'est jamais posée au millimètre ; référence : deux
+    // tailles d'image, le texte est plus ou moins grand selon le zoom).
     e.tour = (e.tour || 0) + 1;
-    var toile = bande(v, cadre, e.toileBande, e.tour % 2 === 1, BANDES[(e.tour >> 1) % 2]);
+    var inverser = e.tour % 2 === 1, variante = (e.tour >> 1) % 2;
+    if (e.cadrage === 'reference') {
+      var f = vue.fenetre;
+      toile = bande(v, { x: f.x - f.w * 0.03, y: f.y - f.h * 0.12, w: f.w * 1.06, h: f.h * 1.24 }, e.toileBande, inverser, HAUTEURS_REFERENCE[variante]);
+    } else {
+      var cadre = vue.cadre, zone = BANDES[variante];
+      toile = bande(v, {
+        x: cadre.x + zone.x0 * cadre.w, y: cadre.y + zone.y0 * cadre.h,
+        w: (zone.x1 - zone.x0) * cadre.w, h: (zone.y1 - zone.y0) * cadre.h
+      }, e.toileBande, inverser, HAUTEUR_BANDE);
+    }
     e.occupe = true;
     var debut = Date.now();
     e.moteur.recognize(toile).then(function (r) {
       if (etat !== e) return;
       e.occupe = false;
       if (e.enPause || jeton !== e.jeton) return;
-      traiter(r.data.text, emp, Date.now() - debut);
+      traiter(r.data.text, emp, Date.now() - debut, (inverser ? 'i' : 'n') + variante);
       suite(40);
     }, function () {
       if (etat !== e) return;
@@ -704,26 +995,45 @@
     return null;
   }
 
-  function traiter(brut, emp, duree) {
+  function traiter(brut, emp, duree, passe) {
     var e = etat;
+    var reference = e.cadrage === 'reference';
     var lu = analyser(brut, e.savoir);
-    var choix = lu.autre ? null : decider(lu, emp, e);
-    var vote = lu.autre ? 'a:' + lu.autre : choix ? (choix.mode === 'texte' ? 't:' : 'c:') + choix.carte.id : null;
+    var choix = lu.autre ? null : reference ? deciderReference(lu) : decider(lu, emp, e);
+    var vote = lu.autre ? 'a:' + lu.autre : !choix ? null : reference ? choix.vote : (choix.mode === 'texte' ? 't:' : 'c:') + choix.carte.id;
     e.votes.push(vote);
-    if (e.votes.length > VOTES) e.votes.shift();
+    while (e.votes.length > (reference ? VOTES_REFERENCE : VOTES)) e.votes.shift();
+    var arrondi = function (x) { return typeof x === 'number' ? Math.round(x * 1000) / 1000 : null; };
     signaler('lecture', {
-      texte: brut, vote: vote, ms: duree, candidats: lu.candidats.map(function (x) { return x.carte.number; }),
-      mode: choix && choix.mode, score: choix && Math.round(choix.s * 1000) / 1000, marge: choix && Math.round(choix.marge * 1000) / 1000
+      texte: brut, vote: vote, ms: duree, cadrage: e.cadrage, passe: passe,
+      candidats: lu.candidats.map(function (x) { return x.carte.number; }), exactes: lu.exactes.map(function (c) { return c.number; }),
+      mode: choix && choix.mode, score: choix && arrondi(choix.s), marge: choix && arrondi(choix.marge)
     });
     if (vote || lu.candidats.length) e.derniereLecture = Date.now();
 
-    var stable = majoritaire(e.votes);
+    if (reference) {
+      // La carte ajoutée est partie quand plus rien n'est lisible depuis 1 s.
+      if (vote || lu.brut || lu.candidats.length) e.videDepuis = 0;
+      else if (!e.videDepuis) e.videDepuis = Date.now();
+      if (e.videDepuis && Date.now() - e.videDepuis >= LIBERER_REFERENCE_MS) {
+        e.votes = [];
+        if (e.bloque) {
+          e.bloque = null; e.reference = null;
+          if (!e.plein) { poser('cherche'); texte('Carte suivante : zoomez sur sa référence.'); }
+        }
+      }
+    }
+
+    var stable = reference ? autreReference(e.votes) : majoritaire(e.votes);
     if (!stable) {
+      if (reference && proposerReference(e)) return;
       if (e.bloque) return;
       if (lu.brut || lu.candidats.length) { poser('lit'); texte('Lecture de la référence…'); }
       else if (Date.now() - e.derniereLecture > AIDE_MS) {
         poser('cherche');
-        texte('Rien de lisible : approchez la carte, évitez les reflets' + (e.ui.lampe.hidden ? '.' : ', ou allumez la lampe.'));
+        texte(reference
+          ? 'Rien de lisible : placez la référence dans le cadre, zoomez ou reculez un peu pour la netteté' + (e.ui.lampe.hidden ? '.' : ', ou allumez la lampe.')
+          : 'Rien de lisible : approchez la carte, évitez les reflets' + (e.ui.lampe.hidden ? '.' : ', ou allumez la lampe.'));
       }
       return;
     }
@@ -757,6 +1067,8 @@
     e.votes = [];
     e.ui.suggestion.hidden = true;
     e.serieSuggeree = 0;
+    e.candidatRef = null;
+    e.videDepuis = 0;
     montrerPrise(carte);
     poser('ajoutee');
     texte(carte.name + ' ajoutée. Retirez-la et montrez la carte suivante.');
@@ -824,10 +1136,16 @@
       ui: ui, champ: champ, savoir: savoir, votes: [], bloque: null, reference: null, ecarts: 0,
       occupe: false, tour: 0, plein: false, enPause: false, connues: {},
       toileBande: document.createElement('canvas'), toileEmpreinte: document.createElement('canvas'),
-      derniereLecture: Date.now()
+      derniereLecture: Date.now(), cadrage: 'reference', zoom: null, candidatRef: null, videDepuis: 0
     };
     var s = savoir.serie;
     ui.serie.textContent = [s.name, s.code, savoir.langue].filter(Boolean).join(' · ');
+    ui.fenetre.querySelector('.indice').textContent = exempleReference(savoir);
+    changerCadrage(etat, lireRetenu(CLE_CADRAGE) || 'reference', false);
+    ui.cadrages.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () { if (etat && etat.cadrage !== b.dataset.cadrage) changerCadrage(etat, b.dataset.cadrage, true); });
+    });
+    brancherPincement(etat);
     champ.classList.add('kb-camera');
     champ.appendChild(ui.hote);
     etat.observateur = new MutationObserver(function () { rattacher(); });
@@ -865,8 +1183,8 @@
       ui.suggestion.hidden = true;
       etat.serieSuggeree = 0;
       if (!c) return;
-      var vue = signatureCadre(etat);
-      ajouter(c, 'c:' + c.id, vue.sig);
+      var vue = empreinte(etat);
+      ajouter(c, (etat.cadrage === 'reference' ? 'r:' : 'c:') + c.id, vue.sig);
       signaler('suggestion-acceptee', { carte: c.id, numero: c.number });
     });
     ui.$('.plein-btn:not(.reessayer):not(.reprendre)').addEventListener('click', function () {
@@ -919,6 +1237,19 @@
     fermer: function () { return fermer(false); },
     actif: function () { return !!etat; },
     // Exposé pour les essais : la même analyse que pendant la lecture.
-    analyser: function (texte) { var s = connaissance(); return analyser(texte, s); }
+    analyser: function (texte) { var s = connaissance(); return analyser(texte, s); },
+    // Ce que la caméra du téléphone offre vraiment (résolution, zoom) : pour les essais à distance.
+    diagnostic: function () {
+      if (!etat) return null;
+      var p = etat.piste, v = etat.ui.video;
+      var lire = function (f) { try { return p && p[f] ? p[f]() : null; } catch (x) { return null; } };
+      return {
+        cadrage: etat.cadrage, video: [v.videoWidth, v.videoHeight],
+        zoom: etat.zoom && { materiel: etat.zoom.materiel, min: etat.zoom.min, max: etat.zoom.max, valeur: etat.zoom.valeur },
+        reglages: lire('getSettings'), capacites: lire('getCapabilities')
+      };
+    },
+    // La dernière image envoyée au moteur de lecture.
+    apercu: function () { return etat && etat.toileBande.width ? etat.toileBande.toDataURL('image/png') : null; }
   };
 })();
