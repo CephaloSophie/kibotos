@@ -1,6 +1,6 @@
 # Kibôtos en ligne — https://kibotos.cephalosophie.com
 
-Mis en ligne le 18 décembre 2026 (2.0.4), mis à jour le 19 décembre (2.0.5),
+Mis en ligne le 18 décembre 2026 (2.0.4), mis à jour le 19 décembre (2.0.5, puis 2.0.6),
 sur le serveur de Cephalo Sophie. **Ce serveur héberge d'autres applications** (kydos, mantis, board…) :
 Kibôtos s'y ajoute sans rien toucher d'autre. Toute intervention garde cette
 règle.
@@ -94,7 +94,7 @@ npm run mobile:serveur -- https://kibotos.cephalosophie.com
 Un serveur choisi dans l'application (« Changer de serveur ») garde la
 priorité. Installer sur un téléphone branché : `adb install -r
 mobile/app/android/app/build/outputs/apk/debug/app-debug.apk`. Le `versionCode`
-suit la version (2.0.5 → 20005) : Android refuse une mise à jour qui le fait
+suit la version (2.0.6 → 20006) : Android refuse une mise à jour qui le fait
 reculer.
 
 Sur `https://kibotos.cephalosophie.com/mobile/`, la caméra marche aussi dans le

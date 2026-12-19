@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.0.5';
+  var VERSION = '2.0.6';
   // Le serveur proposé à l'application installée, tant qu'on n'en a pas choisi
   // un autre. Écrit par « npm run mobile:serveur -- <adresse> ».
   var SERVEUR_PAR_DEFAUT = 'https://kibotos.cephalosophie.com';

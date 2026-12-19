@@ -3,6 +3,55 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.0.6 — 19 décembre 2026
+
+### Inscription libre, classeurs limités
+
+- L'**inscription reste ouverte**. Ce qu'un compte occupe est borné par sa
+  **limite de classeurs** : **3 par défaut**. Un classeur, c'est une série
+  suivie faite une fois ; une série faite trois fois en prend trois.
+- L'**administration** (Comptes → « Classeurs par compte ») règle ce défaut,
+  de 1 à 1 000, et peut donner à un compte précis sa propre limite. Réservé au
+  super administrateur, journalisé.
+- **Seule une hausse est refusée**, avant toute écriture : suivre une série de
+  plus, ou la faire une fois de plus. Une limite abaissée ne retire rien.
+- Une série **importée** ou créée sans classeur libre entre quand même, sans
+  être suivie : aucune carte ne se perd, un avertissement le dit.
+- « Mes séries » affiche « 2 classeurs sur 3 · encore 1 libre » ; les
+  réglages d'une série bornent le nombre de fois.
+
+### Mobile : Mes séries et Mes classeurs
+
+- Deux écrans distincts, dans les sept thèmes : **Mes séries**, un classeur
+  par série marqué ×N, et **Mes classeurs**, un par fois, chacun à sa
+  couverture, avec la limite du compte.
+- L'entrée « Classeur » du menu devient **« Mes classeurs »** : elle mène à
+  l'étagère au lieu de sauter dans le classeur de la série affichée.
+- La **couverture de n'importe quel classeur** se choisit, quelle que soit la
+  série affichée, depuis « Mes classeurs » ou les Réglages. La bascule
+  « Un classeur par fois » des Réglages disparaît : chaque étagère a son écran.
+
+### Mobile : retour d'une carte agrandie
+
+- Le bouton de la fiche d'une carte ramène à **la page d'où on l'a ouverte**
+  — la page du classeur, « Mes cartes »… — et dit laquelle, même après
+  plusieurs « carte suivante ». Il menait toujours à « Mes cartes ».
+- Dans le thème Le grand large, il « redescend » vers le classeur des abysses
+  et « remonte » vers les autres pages.
+
+### Mise en ligne
+
+- `npm run deploy` met en ligne **`main` tel qu'il est sur GitHub** : le
+  commit `origin/main`, extrait et construit dans un dossier temporaire. Le
+  script refuse de partir si le dossier local en diffère.
+- Le commit en ligne est écrit dans `/opt/kibotos/REVISION`, sans être exposé
+  publiquement.
+
+### Données
+
+- Aucune migration : la limite se calcule à partir des séries suivies
+  existantes, et un compte au-dessus garde tout.
+
 ## 2.0.5 — 19 décembre 2026
 
 ### Booster par série
