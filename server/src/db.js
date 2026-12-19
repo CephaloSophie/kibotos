@@ -51,8 +51,9 @@ export const col = {
   movements: () => getDb().collection('movements'),
   inventories: () => getDb().collection('inventories'),
 
-  /* Système : les migrations déjà passées, pour qu'aucune ne repasse. */
+  /* Système : les migrations déjà passées, pour qu'aucune ne repasse ; les réglages généraux. */
   migrations: () => getDb().collection('migrations'),
+  settings: () => getDb().collection('settings'),
 };
 
 /*

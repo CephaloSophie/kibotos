@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown, Info, Layers, Lock, Package, Palette, Pencil } from 'lucide-react';
 import { MAX_LEVELS, count, levelName, levelStats } from '../api.js';
-import { useCollectionMutations } from '../hooks.js';
+import { useBinderLimits, useCollectionMutations } from '../hooks.js';
 import { Button, Field, Input, Modal, Select, cx, useToast } from './ui.jsx';
 import { CoverEditor } from './BinderBook.jsx';
 
@@ -22,6 +22,11 @@ export function SeriesSettings({ open, onClose, series }) {
   const [alias, setAlias] = useState('');
   const [name, setName] = useState('');
   const [runs, setRuns] = useState(1);
+  const limits = useBinderLimits();
+  // Une série suivie prend un classeur par fois : ce qu'elle occupe déjà, plus ce qui reste libre.
+  const maxRuns = series?.tracked && limits.data
+    ? Math.min(MAX_LEVELS, Math.max(1, (series.runs ?? 1) + limits.data.remaining))
+    : MAX_LEVELS;
   const [labels, setLabels] = useState({});
   // Une couverture par classeur ; celle du n° 1 porte aussi la couleur de la série (`theme`).
   const [covers, setCovers] = useState({});
@@ -63,6 +68,14 @@ export function SeriesSettings({ open, onClose, series }) {
     && (booster.size !== (series.booster?.size ?? BOOSTER_MAX) || booster.countRepeats !== !!series.booster?.countRepeats);
 
   const save = async () => {
+    try {
+      await saveNow();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const saveNow = async () => {
     await m.updateSeries.mutateAsync({
       seriesId: series._id,
       alias,
@@ -225,11 +238,17 @@ export function SeriesSettings({ open, onClose, series }) {
         >
           <Select value={String(runs)} onChange={(e) => setRuns(Number(e.target.value))}>
             {Array.from({ length: MAX_LEVELS }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n} fois{n === held ? ' — ce que vous détenez' : ''}
+              <option key={n} value={n} disabled={n > maxRuns && n > (series.runs ?? 1)}>
+                {n} fois{n === held ? ' — ce que vous détenez' : ''}{n > maxRuns && n > (series.runs ?? 1) ? ' — limite de classeurs' : ''}
               </option>
             ))}
           </Select>
+          {limits.data && series.tracked && (
+            <p className="mt-1.5 text-[0.75rem] text-faint">
+              Chaque fois est un classeur de « Mes séries » : {limits.data.used} sur {limits.data.max} occupés.
+              {maxRuns < MAX_LEVELS && ` Cette série peut aller jusqu'à ${maxRuns} fois.`}
+            </p>
+          )}
         </Field>
 
         <div className="flex gap-2.5 rounded-2xl border border-aqua-500/30 bg-aqua-500/[0.07] px-3.5 py-3">

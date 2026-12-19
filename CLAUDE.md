@@ -162,6 +162,7 @@ server/src/
   migrate-prices.js conversion unique des valeurs (prix source → valeur retenue)
   migrate-multiuser.js  rattache les données du prototype à un compte
   migrate-boosters.js   2.0.5 : les séries d'avant gardent 10 cartes par lot, une fois
+  binder-quota.js   limite de classeurs par compte (3 par défaut, réglée dans l'administration)
   routes/           auth, categories, series, cards, collection, favorites,
                     stats, board, inventory, movements, binders, media
   routes/admin/     series, categories, reviews, users, journal (index.js)
@@ -203,7 +204,7 @@ celui qui la fait, quel que soit le nombre de comptes.
 
 | Collection | Contenu |
 |---|---|
-| `users` | comptes : identifiant, nom affiché, rôle, statut, `categoryIds` (collections choisies), `activeCategoryId` |
+| `users` | comptes : identifiant, nom affiché, rôle, statut, `categoryIds` (collections choisies), `activeCategoryId`, `maxBinders` (limite de classeurs propre au compte, `null` = défaut) |
 | `sessions` | empreinte SHA-256 du jeton (jamais le jeton), expiration TTL, client (`web` ou `mobile`), navigateur |
 | `categories` | Pokémon, One Piece… : nom, `slug`, icône, couleur, ordre, statut |
 | `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `booster` (section 18), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
@@ -217,6 +218,7 @@ celui qui la fait, quel que soit le nombre de comptes.
 | `reviews` | envois en validation : cible, auteur, validateur assigné, décision, historique |
 | `auditLogs` | journal de l'administration : auteur signé, action, cible, changements avant → après |
 | `migrations` | les migrations de données déjà passées (`_id` = leur nom), pour qu'aucune ne repasse sur un réglage fait depuis |
+| `settings` | réglages généraux, un document par sujet : `comptes` → `maxBinders` (classeurs par compte, par défaut) |
 
 ## 5. Vocabulaire des compteurs — à respecter partout
 
@@ -632,7 +634,9 @@ Demandé par l'architecte le 17 décembre 2026. Tout est couvert par `npm test`.
   `kibotos_session` HttpOnly SameSite=Lax ; pour la future application mobile,
   `Authorization: Bearer` (connexion avec `client: 'mobile'`).
 - Inscription libre par défaut ; `KIBOTOS_SIGNUP=closed` la réserve au super
-  administrateur. Le premier super administrateur se crée **uniquement** par
+  administrateur. **Elle reste ouverte en ligne** (décision de l'architecte,
+  19 décembre 2026) : ce qu'un compte occupe est borné par sa **limite de
+  classeurs** (plus bas). Le premier super administrateur se crée **uniquement** par
   `npm run setup:admin`.
 - Changer de mot de passe ferme les autres sessions ; un compte désactivé est
   déconnecté sur-le-champ.
@@ -707,6 +711,29 @@ comme un booster qu'on ouvre : `series.booster = { size, countRepeats }`.
   s'arrêtait à 10 cartes différentes ; `migrate-boosters.js` a donné ce
   booster, une seule fois, à chaque série qui existait avant la 2.0.5 (marque
   `boosters-2.0.5` dans `migrations`). Les séries créées depuis ont 50.
+
+### Limite de classeurs par compte
+
+Combien de classeurs un compte tient dans « Mes séries » : **3 par défaut**.
+Un classeur = une série suivie faite une fois ; une série suivie faite trois
+fois en prend trois (section 7). `server/src/binder-quota.js`.
+
+- Le **défaut** se règle dans l'administration (Comptes → « Classeurs par
+  compte »), `settings` `comptes.maxBinders`, de 1 à 1 000 ; un compte
+  précis peut recevoir sa propre limite (`users.maxBinders`, `null` = le
+  défaut). Réservé au super administrateur, journalisé.
+- **Seule une hausse est refusée** (409, avant toute écriture) : suivre une
+  série, ou la faire une fois de plus. Une baisse passe toujours, et une
+  limite abaissée ne retire rien — un compte au-dessus garde tout, il ne peut
+  plus en ajouter.
+- Une série importée (série privée, classeur, collection) ou créée sans
+  classeur libre **entre quand même, sans être suivie** : les cartes ne se
+  perdent jamais, la réponse porte un `warning`.
+- `GET /api/series/binders` → `{ used, max, remaining, custom }` : « Mes
+  séries » l'affiche, les réglages d'une série bornent le nombre de fois, le
+  mobile le montre dans « Mes classeurs ».
+- Deux écritures simultanées peuvent dépasser la limite d'un classeur (pas de
+  transactions, section 18 « Limites connues ») ; la suivante est refusée.
 
 ### Séries privées et visibilité
 
@@ -1024,3 +1051,6 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     24 couvertures (couleurs et matières), titre libre, informations
     affichées (série, code, pourcentage, cartes, ×N, valeur) et mise en page,
     dans le web et les sept thèmes mobiles.
+32. **Inscription libre, classeurs limités** (2.0.6) : l'inscription reste
+    ouverte ; chaque compte tient au plus 3 classeurs par défaut, réglable
+    dans l'administration, pour tous ou compte par compte.

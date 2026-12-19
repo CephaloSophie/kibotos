@@ -17,6 +17,74 @@ const ROLE_HINTS = {
   superadmin: 'Super administrateur : catégories, prix, publication directe et comptes.',
 };
 
+/* Limites proposées pour un compte ; une valeur déjà fixée hors de la liste y est ajoutée. */
+const BINDER_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000];
+
+/**
+ * Combien de classeurs un compte tient dans « Mes séries » (une série faite trois
+ * fois en prend trois). L'inscription est libre ; cette limite borne ce qu'un compte occupe.
+ */
+function BinderDefaults() {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const settings = useQuery({ queryKey: ['admin', 'settings'], queryFn: adminApi.settings.get });
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const current = settings.data?.maxBinders;
+  const shown = value === '' ? (current ?? '') : value;
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await adminApi.settings.update({ maxBinders: Number(shown) });
+      toast.success(`Limite par défaut : ${shown} classeur${Number(shown) > 1 ? 's' : ''} par compte`);
+      setValue('');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="surface mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--line)] px-4 py-3" aria-labelledby="classeurs-defaut">
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 id="classeurs-defaut" className="font-semibold">Classeurs par compte</h2>
+        <p className="text-[0.8rem] text-faint">
+          Combien de classeurs un compte tient dans « Mes séries » : une série suivie faite trois fois en prend trois.
+          Un compte qui dépasse une limite abaissée garde tout ; il ne peut simplement plus en ajouter.
+        </p>
+      </div>
+      <Field label="Par défaut" className="w-36">
+        <Input
+          type="number" min={1} max={settings.data?.limit ?? 1000} inputMode="numeric"
+          value={shown} onChange={(e) => setValue(e.target.value)}
+          aria-label="Classeurs par compte, par défaut"
+        />
+      </Field>
+      <Button variant="primary" disabled={busy || value === '' || Number(value) === current} onClick={save}>Enregistrer</Button>
+    </section>
+  );
+}
+
+function BinderLimit({ u, defaultMax, onChange }) {
+  const steps = [...new Set([...BINDER_STEPS, ...(u.binders?.custom ? [u.binders.max] : [])])].sort((a, b) => a - b);
+  return (
+    <div className="w-44" title={`${u.binders?.used ?? 0} classeur(s) occupé(s) dans « Mes séries »`}>
+      <Select
+        value={u.binders?.custom ? String(u.binders.max) : ''}
+        onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        aria-label={`Limite de classeurs de ${u.displayName}`}
+      >
+        <option value="">{`Défaut (${defaultMax ?? '…'})`}</option>
+        {steps.map((n) => <option key={n} value={n}>{`${n} classeur${n > 1 ? 's' : ''}`}</option>)}
+      </Select>
+    </div>
+  );
+}
+
 /** Comptes : réservé au super administrateur. */
 export default function Users() {
   const { user: me } = useAuth();
@@ -53,6 +121,8 @@ export default function Users() {
         actions={<Button variant="primary" onClick={() => setCreating(true)}><UserPlus className="size-4" /> Créer un compte</Button>}
       />
 
+      <BinderDefaults />
+
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative min-w-[14rem] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-3)]" />
@@ -82,7 +152,9 @@ export default function Users() {
                       {u.status !== 'active' && <Badge tone="rose">désactivé</Badge>}
                     </div>
                     <div className="tabular text-[0.74rem] text-faint">
-                      {count(u.cards)} cartes · {count(u.copies)} exemplaires · inscrit le {dateShort(u.createdAt)}
+                      {count(u.cards)} cartes · {count(u.copies)} exemplaires
+                      {u.binders && ` · ${u.binders.used} classeur${u.binders.used > 1 ? 's' : ''} sur ${u.binders.max}`}
+                      {' · '}inscrit le {dateShort(u.createdAt)}
                       {u.lastLoginAt && ` · dernière connexion ${dateShort(u.lastLoginAt)}`}
                     </div>
                   </div>
@@ -97,6 +169,13 @@ export default function Users() {
                       {(roles.data?.data ?? []).map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
                     </Select>
                   </div>
+                  <BinderLimit
+                    u={u}
+                    defaultMax={data?.meta?.defaultMaxBinders}
+                    onChange={(maxBinders) => update(u, { maxBinders }, maxBinders === null
+                      ? `${u.displayName} : limite de classeurs par défaut`
+                      : `${u.displayName} : ${maxBinders} classeur${maxBinders > 1 ? 's' : ''} au plus`)}
+                  />
                   <label className="flex items-center gap-2 text-[0.8rem]" title={self ? 'Vous ne pouvez pas désactiver votre propre compte' : undefined}>
                     <Switch
                       checked={u.status === 'active'}

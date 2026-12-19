@@ -5,7 +5,7 @@ import {
   Plus, Search, X,
 } from 'lucide-react';
 import { count, levelName, levelStats, levelsAvailable, moneyShort, nickname } from '../api.js';
-import { useCollectionMutations, useQueryState, useSeriesList } from '../hooks.js';
+import { useBinderLimits, useCollectionMutations, useQueryState, useSeriesList } from '../hooks.js';
 import {
   Button, Chip, EmptyState, Field, Input, Modal, Pagination, ProgressBar, Select, Spinner, cx, useToast,
 } from '../components/ui.jsx';
@@ -55,6 +55,7 @@ export default function MySeries() {
           <p className="mt-1 text-[0.86rem] text-muted">
             Les séries que vous collectionnez, et combien de fois vous les faites.
           </p>
+          <BinderCount />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => setCreating(true)}>
@@ -157,7 +158,7 @@ export default function MySeries() {
         </>
       )}
 
-      <NewCustomSeries open={creating} onClose={() => setCreating(false)} onDone={(name) => toast.success(`« ${name} » créée`)} />
+      <NewCustomSeries open={creating} onClose={() => setCreating(false)} onDone={(name, warning) => (warning ? toast.error(`« ${name} » créée, mais pas suivie. ${warning}`) : toast.success(`« ${name} » créée`))} />
     </div>
   );
 }
@@ -342,6 +343,19 @@ function SeriesRow({ series, expand }) {
   );
 }
 
+/** Classeurs occupés face à la limite du compte : une série faite trois fois en prend trois. */
+function BinderCount() {
+  const { data } = useBinderLimits();
+  if (!data) return null;
+  const full = data.used >= data.max;
+  return (
+    <p className={cx('mt-1 text-[0.8rem] tabular', full ? 'text-[var(--text-1)] font-medium' : 'text-faint')}>
+      {data.used} classeur{data.used > 1 ? 's' : ''} sur {data.max}
+      {full ? ' : limite atteinte, une série de plus demande d\'en libérer un ou d\'en obtenir davantage auprès de l\'administration.' : ` · encore ${data.remaining} libre${data.remaining > 1 ? 's' : ''}`}
+    </p>
+  );
+}
+
 /** Création d'une série personnelle, pour les cartes hors catalogue. */
 function NewCustomSeries({ open, onClose, onDone }) {
   const m = useCollectionMutations();
@@ -354,7 +368,7 @@ function NewCustomSeries({ open, onClose, onDone }) {
     setError(null);
     try {
       const created = await m.createCustomSeries.mutateAsync({ name, setNumber: code || undefined, theme });
-      onDone?.(created.name);
+      onDone?.(created.name, created.warning);
       setName('');
       setCode('');
       setTheme('classique');

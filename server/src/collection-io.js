@@ -3,6 +3,7 @@ import { col } from './db.js';
 import { cardSnapshot, normalize } from './lib.js';
 import { categoriesById, visibleSeriesFilter } from './access.js';
 import { USER_SERIES_DEFAULTS, recomputeUserStats } from './user-stats.js';
+import { binderLimitMessage, binderRoom } from './binder-quota.js';
 
 // Réglages par défaut, sans le suivi : il est posé à part par l'import.
 const { tracked: _t, trackedAt: _ta, ...UNTRACKED_DEFAULTS } = USER_SERIES_DEFAULTS;
@@ -505,10 +506,19 @@ export async function importCollectionPayload(payload, { user, mode = 'merge', c
     if (s.category && slugToId.has(s.category)) filter.categoryId = slugToId.get(s.category);
     const series = await col.series().findOne(filter, { projection: { _id: 1, categoryId: 1, name: 1, setNumber: 1, code: 1, language: 1, totalCards: 1, ownerId: 1 } });
     if (!series) continue;
+    // Les cartes sont rentrées ; le suivi ne reprend que dans la limite de classeurs du compte.
+    let tracked = !!s.tracked;
+    if (tracked) {
+      const room = await binderRoom(user, series._id, { tracked: true });
+      if (!room.ok) {
+        tracked = false;
+        warnings.push(`« ${series.name} » n'est pas suivie : ${binderLimitMessage(room)}`);
+      }
+    }
     await col.userSeries().updateOne(
       { userId: user._id, seriesId: series._id },
       {
-        $set: { tracked: !!s.tracked, trackedAt: s.tracked ? now : null, updatedAt: now },
+        $set: { tracked, trackedAt: tracked ? now : null, updatedAt: now },
         $setOnInsert: {
           ...UNTRACKED_DEFAULTS,
           categoryId: series.categoryId ?? null, name: series.name, setNumber: series.setNumber,

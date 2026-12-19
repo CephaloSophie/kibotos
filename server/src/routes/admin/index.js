@@ -8,6 +8,7 @@ import seriesRoutes from './series.js';
 import categoriesRoutes from './categories.js';
 import reviewsRoutes from './reviews.js';
 import usersRoutes from './users.js';
+import settingsRoutes from './settings.js';
 
 /**
  * API de l'espace d'administration, montée sur `/api/admin`.
@@ -89,5 +90,6 @@ router.use('/series', requirePermission('series.draft'), seriesRoutes);
 router.use('/categories', categoriesRoutes);
 router.use('/reviews', reviewsRoutes);
 router.use('/users', requirePermission('user.manage'), usersRoutes);
+router.use('/settings', requirePermission('user.manage'), settingsRoutes);
 
 export default router;

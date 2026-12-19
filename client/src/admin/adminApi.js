@@ -49,6 +49,10 @@ export const adminApi = {
     update: (id, body) => request(`/admin/users/${id}`, { method: 'PATCH', body }),
     password: (id, password) => request(`/admin/users/${id}/password`, { method: 'POST', body: { password } }),
   },
+  settings: {
+    get: () => request('/admin/settings'),
+    update: (body) => request('/admin/settings', { method: 'PATCH', body }),
+  },
 
   audit: {
     list: (params) => request(`/admin/audit${qs(params)}`),
@@ -93,6 +97,7 @@ export const ACTIONS = {
   'user.create': 'a créé le compte',
   'user.update': 'a modifié le compte',
   'user.password': 'a changé le mot de passe de',
+  'settings.update': 'a modifié les réglages',
 };
 
 export const FIELD_LABELS = {
@@ -100,7 +105,7 @@ export const FIELD_LABELS = {
   releaseDate: 'date de sortie', printedTotal: 'total imprimé', booster: 'booster', source: 'source', priceSource: 'source des prix',
   notes: 'notes', index: 'position', number: 'numéro', rarity: 'rareté', illustrator: 'illustrateur',
   basePriceEur: 'prix source', versions: 'versions', image: 'visuel', role: 'rôle', status: 'statut',
-  displayName: 'nom affiché', slug: 'identifiant', description: 'description', icon: 'icône', color: 'couleur', order: 'ordre',
+  displayName: 'nom affiché', maxBinders: 'limite de classeurs', slug: 'identifiant', description: 'description', icon: 'icône', color: 'couleur', order: 'ordre',
 };
 
 /** Lit un fichier image et le rend en `data:…;base64,…`. */

@@ -22,6 +22,8 @@ export function publicUser(user) {
     status: user.status,
     categoryIds: user.categoryIds ?? [],
     activeCategoryId: user.activeCategoryId ?? null,
+    // Limite de classeurs propre au compte ; null : celle par défaut (binder-quota.js).
+    maxBinders: Number.isInteger(user.maxBinders) ? user.maxBinders : null,
     permissions: permissionsOf(user),
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt ?? null,

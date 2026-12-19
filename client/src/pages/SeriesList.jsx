@@ -162,7 +162,7 @@ export default function SeriesList() {
                     <Switch
                       checked={!!s.tracked}
                       onChange={(tracked) => m.trackSeries.mutateAsync({ seriesId: s._id, tracked })
-                        .then(() => toast.success(tracked ? `« ${s.name} » suivie` : `« ${s.name} » retirée du suivi`))}
+                        .then(() => toast.success(tracked ? `« ${s.name} » suivie` : `« ${s.name} » retirée du suivi`), (err) => toast.error(err.message))}
                       label="Suivre cette série"
                     />
                   </div>

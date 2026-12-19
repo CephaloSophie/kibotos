@@ -148,6 +148,12 @@ navigation passe de l'une à l'autre ; *Toutes mes collections* les réunit.
 série importée par un collectionneur n'est visible que de lui, visuels
 compris.
 
+**Inscription libre, classeurs comptés.** Chacun peut créer son compte ; il
+tient au plus **3 classeurs** dans *Mes séries* — une série suivie faite trois
+fois en prend trois. Le super administrateur change ce défaut, ou la limite
+d'un compte, dans l'administration (*Comptes*). Rien n'est retiré à un compte
+qui la dépasse : il ne peut simplement plus en ajouter.
+
 **Un booster par série.** L'administration règle, série par série, combien de
 cartes un lot d'ajout accepte avant validation (1 à 50, 50 sans réglage ;
 Règne Delta : 10) et si une carte saisie deux fois compte deux fois. Le

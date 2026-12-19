@@ -29,6 +29,10 @@ export function useBoosters(ids) {
   return out;
 }
 
+/** Classeurs occupés et limite du compte : { used, max, remaining } (rafraîchi avec « series »). */
+export const useBinderLimits = () =>
+  useQuery({ queryKey: ['series', 'binders'], queryFn: () => api.series.binders(), staleTime: 30_000 });
+
 export const useSeriesCards = (id, params) =>
   useQuery({
     queryKey: ['cards', id, params],

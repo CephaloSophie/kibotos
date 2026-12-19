@@ -11,6 +11,7 @@ import { importSeries } from '../import.js';
 import { importCollectionEntries } from '../collection-io.js';
 import { USER_SERIES_DEFAULTS, refreshUserSeriesStats, seriesMirror } from '../user-stats.js';
 import { invalidateStats } from '../cache.js';
+import { binderLimitMessage, binderRoom } from '../binder-quota.js';
 
 /**
  * Classeurs : une série telle qu'un collectionneur l'a remplie.
@@ -251,6 +252,12 @@ router.post('/import', asyncRoute(async (req, res) => {
   };
   if (st.alias) set.alias = String(st.alias).slice(0, 80);
   if (st.runs) set.runs = clampInt(st.runs, 1, 20, 1);
+  // Les cartes entrent toujours ; le suivi, seulement si les classeurs du compte le permettent.
+  let warning = null;
+  if (set.tracked) {
+    const room = await binderRoom(user, series._id, { tracked: true, runs: set.runs });
+    if (!room.ok) { set.tracked = false; warning = binderLimitMessage(room); }
+  }
   if (st.runLabels && typeof st.runLabels === 'object') {
     set.runLabels = Object.fromEntries(Object.entries(st.runLabels)
       .filter(([k, v]) => /^\d{1,2}$/.test(k) && typeof v === 'string')
@@ -287,6 +294,8 @@ router.post('/import', asyncRoute(async (req, res) => {
     cards: result.added,
     copies: result.copies,
     unknown: [...unknown, ...(result.unknown ?? [])],
+    tracked: set.tracked,
+    ...(warning ? { warning } : {}),
   });
 }));
 

@@ -6,6 +6,7 @@ import { ROLES, ROLE_LABELS, isRole } from '../../auth/roles.js';
 import { hashPassword, passwordProblem } from '../../auth/passwords.js';
 import { forgetUser, revokeUserSessions } from '../../auth/sessions.js';
 import { createUser, publicUser } from '../../users.js';
+import { bindersUsedBy, defaultBinderQuota, parseBinderQuota } from '../../binder-quota.js';
 
 /**
  * Comptes : réservé au super administrateur. On ne se retire jamais à soi-même
@@ -42,14 +43,21 @@ router.get('/', asyncRoute(async (req, res) => {
     ]).toArray()
     : [];
   const sizeBy = new Map(sizes.map((s) => [String(s._id), s]));
+  // Classeurs occupés dans « Mes séries », face à la limite de chacun.
+  const [usedBy, byDefault] = await Promise.all([bindersUsedBy(ids), defaultBinderQuota()]);
 
   res.json({
     data: users.map((u) => ({
       ...publicUser(u),
       cards: sizeBy.get(String(u._id))?.cards ?? 0,
       copies: sizeBy.get(String(u._id))?.copies ?? 0,
+      binders: {
+        used: usedBy.get(String(u._id)) ?? 0,
+        max: Number.isInteger(u.maxBinders) ? u.maxBinders : byDefault,
+        custom: Number.isInteger(u.maxBinders),
+      },
     })),
-    meta: pageMeta(page, total),
+    meta: { ...pageMeta(page, total), defaultMaxBinders: byDefault },
   });
 }));
 
@@ -91,6 +99,9 @@ router.patch('/:id', asyncRoute(async (req, res) => {
   if (req.body.displayName !== undefined) {
     next.displayName = String(req.body.displayName ?? '').trim().slice(0, 60) || user.username;
   }
+  // Limite de classeurs du compte ; null le rend à la limite par défaut. Rien n'est retiré
+  // à un compte qui la dépasse déjà : il ne peut simplement plus en ajouter.
+  if (req.body.maxBinders !== undefined) next.maxBinders = parseBinderQuota(req.body.maxBinders, { allowNull: true });
 
   const losesSuperadmin = user.role === 'superadmin' && user.status === 'active'
     && ((next.role && next.role !== 'superadmin') || next.status === 'disabled');
@@ -98,7 +109,7 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     throw new HttpError(400, 'Il doit rester au moins un super administrateur actif');
   }
 
-  const changes = diff(user, { ...user, ...next }, ['role', 'status', 'displayName']);
+  const changes = diff(user, { ...user, ...next }, ['role', 'status', 'displayName', 'maxBinders']);
   if (!changes.length) return res.json(publicUser(user));
 
   await col.users().updateOne({ _id }, { $set: { ...next, updatedAt: new Date() } });

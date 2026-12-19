@@ -82,6 +82,8 @@ export const api = {
   series: {
     list: (params) => request(`/series${qs(params)}`),
     tracked: () => request('/series/tracked'),
+    /** Classeurs occupés dans « Mes séries » et limite du compte. */
+    binders: () => request('/series/binders'),
     get: (id) => request(`/series/${id}`),
     cards: (id, params) => request(`/series/${id}/cards${qs(params)}`),
 

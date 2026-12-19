@@ -22,6 +22,7 @@ import {
   USER_SERIES_DEFAULTS, refreshSeriesCatalog, refreshUserSeriesStats, seriesMirror,
 } from '../user-stats.js';
 import { actorOf } from '../audit.js';
+import { assertBinderRoom, binderLimitMessage, binderLimits, binderRoom } from '../binder-quota.js';
 import { cardIdentifier } from '../identifiers.js';
 import { invalidateStats } from '../cache.js';
 import { signedImage } from '../media-links.js';
@@ -269,6 +270,11 @@ router.get('/cards/search', asyncRoute(async (req, res) => {
   });
 }));
 
+/** Classeurs occupés dans « Mes séries » et limite du compte (binder-quota.js). */
+router.get('/binders', asyncRoute(async (req, res) => {
+  res.json(await binderLimits(req.user));
+}));
+
 /** Séries suivies, pour les sélecteurs — léger et non paginé (borné à 500). */
 router.get('/tracked', asyncRoute(async (req, res) => {
   const { userId, categoryId } = req.scope;
@@ -344,9 +350,11 @@ router.post(
       actor: req.user,
       status: 'published',
     });
-    await setUserState(req.user._id, result.series, { tracked: true, trackedAt: new Date() });
+    // Importée, elle est suivie si un classeur reste libre ; sinon elle attend dans le catalogue.
+    const room = await binderRoom(req.user, result.series._id, { tracked: true });
+    if (room.ok) await setUserState(req.user._id, result.series, { tracked: true, trackedAt: new Date() });
     await refreshUserSeriesStats(req.user._id, result.seriesId);
-    res.status(201).json({ ...result, private: true });
+    res.status(201).json({ ...result, private: true, tracked: room.ok, ...(room.ok ? {} : { warning: binderLimitMessage(room) }) });
   }),
 );
 
@@ -487,6 +495,10 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     }
     set.runs = runs;
   }
+  // Suivre une série, ou la faire une fois de plus, prend un classeur : avant toute écriture.
+  if (set.tracked !== undefined || set.runs !== undefined) {
+    await assertBinderRoom(req.user, series._id, { tracked: set.tracked, runs: set.runs });
+  }
 
   if (req.body.runLabels !== undefined) {
     const raw = req.body.runLabels;
@@ -601,14 +613,18 @@ router.post('/custom', asyncRoute(async (req, res) => {
     publishedBy: signature,
   };
 
+  const theme = req.body?.theme !== undefined ? parseTheme(req.body.theme) : null;
+  // Une série personnelle sert d'abord à ranger une carte : sans classeur libre,
+  // elle est créée quand même, mais pas suivie.
+  const room = await binderRoom(req.user, _id, { tracked: true });
   await col.series().insertOne(doc);
   const state = await setUserState(ownerId, doc, {
-    tracked: true,
-    trackedAt: now,
-    theme: req.body?.theme !== undefined ? parseTheme(req.body.theme) : null,
+    tracked: room.ok,
+    trackedAt: room.ok ? now : null,
+    theme,
   });
   await refreshUserSeriesStats(ownerId, _id);
-  res.status(201).json(mergeUserState(doc, state, ownerId));
+  res.status(201).json({ ...mergeUserState(doc, state, ownerId), ...(room.ok ? {} : { warning: binderLimitMessage(room) }) });
 }));
 
 /**

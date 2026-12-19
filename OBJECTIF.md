@@ -184,6 +184,15 @@ ouverts, et désormais exposés à Internet :
   n'importe qui peut créer un compte et importer une série de 400 Mo sur un
   serveur partagé avec d'autres applications. `KIBOTOS_SIGNUP=closed` dans
   `/opt/kibotos/.env` la réserve au super administrateur ;
+
+  **Réponse de l'architecte (19 décembre)** : l'inscription **reste
+  ouverte**, avec une limite de **3 classeurs par compte**, réglable dans
+  l'administration. C'est fait (2.0.6). **Reste ouvert** : cette limite borne
+  « Mes séries », pas l'espace disque. Contre-exemple : un compte peut encore
+  importer jusqu'à 200 séries privées (`KIBOTOS_MAX_PRIVATE_SERIES`), de
+  400 Mo chacune, sans en suivre aucune — de quoi remplir le disque que
+  partagent kydos, mantis et les autres. Recommandation : un plafond de
+  séries privées (ou d'espace) par compte, réglé comme les classeurs ;
 - mot de passe oublié, suppression de son compte, montée en charge, visuels
   publics : inchangés ;
 - **sauvegardes** : aucune n'est planifiée sur le serveur, seulement celle du
@@ -259,5 +268,6 @@ plus. C'est le coût ×7 de l'issue 1, payé cette fois par une fonction absente
 | 2026-12-17 | L'**application mobile** reprend les **sept maquettes** comme thèmes, choisis et changés dans ses Réglages ; Capacitor pour Android, et lançable dans un navigateur ; aucune administration | demande de l'architecte ; le coût de sept thèmes reste ouvert (Q8) |
 | 2026-12-18 | Le mobile ne propose **que l'espace collectionneur** : ni écran ni lien vers l'administration, et le serveur la refuse à `/api/v1` et à toute session mobile, super administrateur compris | demande de l'architecte |
 | 2026-12-18 | Kibôtos est **en ligne** sur `kibotos.cephalosophie.com`, sur le serveur de Cephalo Sophie, à côté de ses autres applications, avec la base locale recopiée ; l'APK vise ce serveur ; une **version** unique (2.0.4) s'affiche partout | demande de l'architecte ; lève la recommandation de Q7 (« rester sur 127.0.0.1 »), dont les autres points restent ouverts |
+| 2026-12-19 | L'**inscription reste libre** en ligne ; chaque compte tient au plus **3 classeurs** dans « Mes séries » par défaut, réglable dans l'administration (défaut, et compte par compte) | réponse de l'architecte à Q7 |
 | 2026-12-19 | **Booster par série** : l'administration règle le nombre de cartes d'un lot (1 à 50, 50 par défaut, Règne Delta 10) et si une carte répétée compte ; une série faite N fois = **N classeurs**, une carte n'en garnit jamais deux (priorité automatique, sans reprise) ; 24 couvertures, titre, informations et mise en page choisis par le collectionneur ; sur mobile, la mise en page reste celle du thème ; version **2.0.5** | demande de l'architecte ; réponses aux trois questions (lot 1–50, exemplaires automatiques, couvertures complètes) |
 | 2026-12-18 | **Lecteur de cartes par caméra** dans l'écran Ajouter du mobile ; chaque carte reçoit un identifiant `DLR-fr-007/103` (comme imprimé, pour toutes les séries) ; Tesseract.js d'abord, ML Kit seulement si les essais réels le demandent ; ajout automatique avec « Annuler » ; cartes à la suite, une seule traitée à l'écran ; pas de caméra en HTTP sur téléphone | demande et réponses de l'architecte (Q1 à Q8 de `mobile/LECTEUR.md`) |
