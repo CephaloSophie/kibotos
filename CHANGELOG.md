@@ -3,6 +3,39 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.3.0 — 20 décembre 2026
+
+### Scanner les cartes sans effort : rafale, ML Kit, confirmation en grand
+
+Version mineure : un nouveau lecteur de cartes, une bibliothèque native dans
+l'APK ; ni l'API ni les données ne changent.
+
+- **Un viseur plein écran, un seul cadre** : celui de la carte. Le cadrage
+  Référence et le zoom sont retirés (`mobile/LECTEUR.md`, section 17).
+- **Une rafale** de 6 images en 0,9 s dès qu'une carte entre dans le cadre,
+  même de travers, après la mise au point sur le bas de la carte ; pendant
+  l'analyse, un trait balaie la carte, et l'on peut relâcher. Illisible :
+  nouvel essai, seul.
+- **Ajoutée tout de suite, montrée en grand** : bulle verte « +1 » (« +2 » si
+  la carte est déjà prise ; une bulle chasse l'autre), la carte en grand avec
+  **Confirmer** et **Annuler** ; puis la suivante. En bas, les cartes prises
+  (×n ; un toucher en retire une) et Valider. Le retour d'Android vaut
+  Confirmer.
+- **Des couleurs et des gestes**, pas des phrases : coins blancs qui
+  respirent (visez), accent et jauge (ne bougez plus), vert (reconnue),
+  orange et coins qui s'écartent (plus loin), orange et cadre qui dit non
+  (illisible), bleu (autre série), une petite carte qui sort (carte suivante).
+- **Dans l'APK : CameraX et ML Kit** (`KbCameraPlugin.java`). La caméra
+  native est sous la page rendue transparente ; ML Kit Text Recognition v2,
+  embarqué, lit toute la carte sur le téléphone. La décision croise le **nom**
+  et le **numéro** ; un numéro que le nom contredit n'est jamais retenu.
+  Les images ne quittent pas le téléphone ; Google reçoit des mesures d'usage
+  de ML Kit. APK de débogage : 47,5 Mo, limitée à trois architectures.
+- **Dans un navigateur** : le même viseur, Tesseract.js en repli, sur trois
+  bandes au lieu de deux (une carte plus petite que le cadre se lit encore).
+- Une carte d'une **autre de vos séries** est reconnue à son code, même si
+  son nombre de cartes diffère.
+
 ## 2.2.0 — 20 décembre 2026
 
 ### Menus allégés, classeur réglable sur la carte, catégories d'éditeurs

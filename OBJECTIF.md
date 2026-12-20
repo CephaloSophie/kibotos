@@ -107,6 +107,10 @@ sa série doit saisir ses cartes une par une — il partira avant la dixième.
 lire une par une) ; contributions des utilisateurs ; import de fichiers.
 **À trancher avant d'écrire la première ligne du produit.**
 
+**Fait nouveau (20 décembre 2026)** : Kibôtos sera publié et payant (voir
+Décisions). Les visuels et les catalogues récupérés deviennent les deux
+premiers sujets **bloquants** de `docs/juridique.md` (sujets 1 et 2).
+
 ### Q3. Sur l'appareil, ou en ligne ?
 
 **Pourquoi ça compte.** Cela décide toute l'architecture. Le prototype demande
@@ -130,6 +134,12 @@ et le travail fait ne vaut que si la réponse est « en ligne ».
 stockage des images, licences de catalogue éventuelles — même sans aucun
 utilisateur payant. Gratuit, payant, abonnement, version gratuite limitée : la
 réponse décide de Q3.
+
+**Fait nouveau (20 décembre 2026)** : l'architecte veut, un jour, des
+**abonnements et des services payants** (voir Décisions). Reste ouvert : ce
+qui est gratuit et ce qui est payant, à quel prix. Avant le premier euro :
+CGV, rétractation, résiliation « en trois clics », facturation de Google
+Play (`docs/juridique.md`, sujets 7 et 9).
 
 ### Q5. Votre expérience suffit-elle ?
 
@@ -194,7 +204,8 @@ ouverts, et désormais exposés à Internet :
   partagent kydos, mantis et les autres. Recommandation : un plafond de
   séries privées (ou d'espace) par compte, réglé comme les classeurs ;
 - mot de passe oublié, suppression de son compte, montée en charge, visuels
-  publics : inchangés ;
+  publics : inchangés. La suppression de son compte est en outre **exigée
+  par Google Play** (`docs/juridique.md`, sujet 6) ;
 - **sauvegardes** : aucune n'est planifiée sur le serveur, seulement celle du
   démarrage ;
 - l'authentification de **MongoDB n'est pas activée** sur ce serveur : elle
@@ -276,3 +287,6 @@ plus. C'est le coût ×7 de l'issue 1, payé cette fois par une fonction absente
 | 2026-12-20 | **Menus allégés** (2.2.0) : doublons et favoris sont des **filtres** de « Mes cartes » ; échanger, donner, vendre ou déclarer perdue se fait **sur la fiche d'une carte** ; l'historique s'ouvre depuis « Mes cartes » et « Mon compte » (web) ou les Réglages (mobile), jamais du menu principal ; ni inventaire ni import sur le mobile. Les pages web de ces fonctions restent, sans entrée de menu | demande de l'architecte (« doublon, favoris sont des filtres… historique n'est pas un menu principal ») ; ses réponses : « sur la carte », « accessibles depuis le filtre » |
 | 2026-12-20 | Chaque **catégorie a son éditeur** (The Pokémon Company, Konami, Panini, Topps…), géré dans l'administration ; **Yu-Gi-Oh!, Panini et Topps** sont créées, publiées et vides ; Pokémon n'est qu'une catégorie parmi d'autres | demande de l'architecte ; ses réponses : « éditeur par catégorie », « créer les catégories » |
 | 2026-12-20 | Le **classeur se règle depuis lui-même** dans les sept thèmes (couverture, titre, format 2 × 2 à 4 × 4, pochettes vides opaques ou transparentes), et l'accueil du mobile a son **classeur préféré** (un par collection) | demande de l'architecte |
+| 2026-12-20 | **Lecteur de cartes 2.3.0** : un seul cadre, une rafale de 6 images dès qu'une carte y entre, la carte ajoutée aussitôt (« +1 ») et montrée en grand avec Confirmer et Annuler, des consignes par couleurs et gestes ; **ML Kit sur le téléphone** (Q10 de `docs/identification-des-cartes.md` tranchée : le téléphone) ; Q9 de `mobile/LECTEUR.md` sans objet | demande de l'architecte ; le choix de ML Kit lui a été délégué (« choisir un autre OCR »), puis confirmé à l'essai : « expérience impeccable » |
+| 2026-12-20 | Kibôtos sera **publié au grand public**, avec un jour des **abonnements et des services payants** : ce n'est plus un outil personnel. Ce qui peut l'empêcher est suivi dans **`docs/juridique.md`**, un sujet par titre, barré une fois résolu, jamais effacé | réponse de l'architecte : « ce n'est plus pour mon usage personnel depuis un moment, je voulais la publier » |
+| 2026-12-20 | Les **mesures d'usage que ML Kit envoie à Google** (jamais les images) sont **déclarées à Google Play et aux utilisateurs** ; un utilisateur qui **refuse** n'a pas la lecture par la caméra et garde la **saisie du numéro au clavier** | réponse de l'architecte : sa seule inquiétude est une limite d'usage ou un empêchement à publier ; aucune n'a été trouvée (`docs/juridique.md`, sujet 4, où restent les points à confirmer) |

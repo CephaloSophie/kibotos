@@ -39,6 +39,13 @@ dans **`OBJECTIF.md`**, avec ses questions ouvertes et ses décisions. Ce qui
 relève du produit (autres jeux, comptes, hébergement) s'y discute avant d'être
 codé ici.
 
+Kibôtos sera **publié au grand public**, avec un jour des abonnements payants
+(décision du 20 décembre 2026). Tout ce qui est **juridique** (droits des
+visuels, RGPD, Google Play, paiements, licences) vit dans
+**`docs/juridique.md`** : un sujet par titre, numéroté ; un sujet résolu a
+son titre **barré** et une ligne qui dit comment, mais **n'est jamais
+effacé**. Toute fonction qui touche à ces sujets y est reportée.
+
 - **Comptes, rôles et administration depuis le 17 décembre 2026** (section 18).
   L'architecte a levé l'ancienne règle « pas d'authentification, pas de
   multi-utilisateur ». Celle-ci demeure : **pas de complexité inutile**.
@@ -187,8 +194,11 @@ client/src/
   version.js        la version, posée au build depuis le package.json racine
 scripts/            launch, scrape, seed, backup, setup-admin, version, deploy
 deploy/             la mise en ligne : PM2 du serveur, site Nginx, README.md
+docs/               études : identification-des-cartes.md (caméra, OCR téléphone ou serveur) ;
+                    juridique.md (ce qu'il faut assurer avant de publier)
 mobile/             Kibôtos sur téléphone (mobile/README.md)
-  app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor)
+  app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor,
+                    et KbCameraPlugin.java : la caméra native et ML Kit du lecteur de cartes)
   LECTEUR.md        le lecteur de cartes par caméra (section 19)
   designs/          les sept maquettes d'origine : electrique, plante, mer, sable, feu, craft, arcade
 ```
@@ -953,34 +963,84 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   écriture du catalogue), rattrapé au démarrage par `migrateIdentifiers`.
   Index `{ identifier, ownerId }` **non unique** (deux séries privées peuvent
   porter le même code).
-- **Le lecteur** (`www/kb/lecteur.js`, chargé à la demande) transforme le champ
-  `[data-kb-champ]` en viseur ; le moteur est **Tesseract.js**, copié dans
-  `www/vendor/tesseract/` par `tools/vendor.mjs` — ses fichiers pointent par
-  défaut vers un CDN : toujours lui donner les chemins locaux.
-- **Règle d'or : ne jamais ajouter une mauvaise carte.** Le texte propose (le
-  numéro lu et ses voisins à un chiffre près), l'**image confirme**
-  (l'illustration comparée aux visuels du deck) ; 2 décisions sur 3. L'image
-  seule ne fait que **proposer** : l'utilisateur tranche.
-- **Deux cadrages** (2.0.7), choisis sous l'image et retenus
-  (`kb.lecteur.cadrage`) : **Référence**, par défaut, une fenêtre large sur la
-  seule ligne de la référence, après un zoom ; **Carte entière**, la règle
-  ci-dessus. En cadrage Référence l'illustration n'est plus dans l'image : la
-  carte lue y est **toujours proposée**, l'utilisateur l'ajoute d'un toucher
-  (le banc a lu la 147 « 157 » quatorze fois de suite ; `mobile/LECTEUR.md`,
-  section 15). **Zoom** : pincement ou paliers ; celui de la caméra
-  (`zoom` de `getCapabilities`) quand le navigateur l'ouvre, sinon celui de
-  l'image (CSS, aucun pixel de plus), retenu par cadrage
-  (`kb.lecteur.zoom.<cadrage>`). Le WebView d'Android ne l'ouvre pas : la
-  caméra arrière est exigée et demandée en 3 840 × 2 160. Ne pas demander
-  `zoom: true` à l'ouverture : Android prend alors la caméra avant.
-  `KBLecteur.diagnostic()` (résolution, zoom, réglages de la caméra) et
-  `KBLecteur.apercu()` (la dernière image lue par le moteur) servent aux
-  essais à distance sur un vrai téléphone.
+- **Le viseur** (2.3.0, `www/kb/lecteur.js`, chargé à la demande) : plein
+  écran, en Shadow DOM, **un seul cadre**, celui de la carte (le cadrage
+  Référence et le zoom ont été retirés). Dès qu'une carte y entre, une
+  **rafale** de 6 images est prise en 0,9 s ; « Analyse… » et un trait qui
+  balaie la carte ; l'utilisateur peut relâcher. Illisible : il recommence
+  seul. Les consignes sont des **couleurs et des gestes** (vert reconnue,
+  orange à refaire, bleu autre série ; les coins qui s'écartent = « Plus
+  loin »), jamais une phrase à lire en visant.
+- **La carte reconnue entre aussitôt dans le lot** (bulle verte « +1 », « +2 »
+  si déjà prise ; une bulle chasse l'autre) et s'affiche **en grand** :
+  **Confirmer** la garde, **Annuler** la retire, puis la carte suivante. Le
+  retour d'Android vaut Confirmer. En bas, les cartes prises avec ×n (un
+  toucher en retire une) et Valider. La lecture attend que la carte **parte**
+  ou qu'une **autre** la remplace (nom ou numéro lus en veille).
+- **Deux moteurs, le même viseur.** Dans l'APK, **`KbCameraPlugin.java`** :
+  CameraX sous la page rendue transparente (`html.kb-scan-natif`), et
+  **ML Kit Text Recognition v2**, embarqué, qui lit toute la carte (nom
+  compris). La décision (`identifier()`) croise le **nom** (lignes du haut, à
+  une lettre près) et le **numéro** ; un numéro que le nom contredit n'est
+  jamais retenu. Dans un navigateur, le repli : getUserMedia et
+  **Tesseract.js** (copié dans `www/vendor/tesseract/` par `tools/vendor.mjs` —
+  ses fichiers pointent par défaut vers un CDN : toujours lui donner les
+  chemins locaux), sur la bande de la référence, l'image confirmant.
+- **Règle d'or : ne jamais ajouter une mauvaise carte.** Toute carte retenue
+  est **montrée en grand** avant d'être gardée : l'utilisateur la confirme.
+- **ML Kit** : gratuit ; les images ne quittent pas le téléphone, mais Google
+  reçoit des **mesures d'usage** (modèle du téléphone, version, latence,
+  erreurs), sans option pour les couper. **Décision de l'architecte** : les
+  déclarer à Google Play et aux utilisateurs ; **qui refuse n'a pas la
+  caméra** et garde la saisie au clavier. L'écran de consentement reste à
+  écrire (`docs/juridique.md`, sujet 4). Son moteur pèse 11 Mo
+  par architecture : `abiFilters` limite l'APK à `arm64-v8a`, `armeabi-v7a`,
+  `x86_64` (47,5 Mo en débogage).
+- `KBLecteur.diagnostic()` (moteur, résolution, dernières durées),
+  `KBLecteur.identifier(lectures)` (la décision sur des lignes simulées),
+  `KBLecteur.repondre(oui)` et `KBLecteur.apercu()` servent aux essais à
+  distance ; chaque étape émet un événement `kb-lecteur` (`prise`,
+  `lecture`, `rafale`, `ajout`, `confirme`, `annule`…).
 - Chaque thème branche son lot par `KB.lecteur.brancher({ ajouter, retirer,
   valider })` et s'habille par les variables `--lecteur-*`.
 - La caméra exige une page sécurisée : APK, `127.0.0.1` ou le site en ligne
   (HTTPS), pas un téléphone en `http://192.168.x.x` (décision Q7). Android :
   permission `CAMERA`, relayée par Capacitor.
+
+### Reconnaître les cartes à la caméra
+
+Repris par l'architecte le 20 décembre 2026 (branche `kibotos-006`) : corriger
+le lecteur web, le mesurer sur son téléphone, puis trancher Q10. Mesures dans
+**`mobile/LECTEUR.md`**, section 16.
+
+- **Pourquoi rien n'était lu sur le téléphone** : pour la caméra arrière, le
+  WebView ouvrait « camera 2 », **sans mise au point** (`focusMode`
+  `['manual']` seulement) ; la référence restait floue à toute distance. Le
+  lecteur choisit maintenant une caméra arrière qui fait la mise au point, la
+  principale d'abord (`cameraQuiFaitLePoint`, retenue dans
+  `kb.lecteur.camera`). Sur elle, 5 cartes lues justes en 2 minutes, aucune
+  fausse.
+- **Pourquoi c'était lent** : la veille recopiait l'image 4K toutes les
+  150 ms et saturait le téléphone (7 s par lecture). Elle se cale sur son coût
+  (`veille()`) : ≈ 1 s par lecture.
+- **Le téléphone chauffe** : 48 °C et alerte thermique après 40 minutes de
+  caméra 4K et de lecture continue. Argument pour le moteur natif (Q10).
+- **Piste de l'architecte, étudiée et mesurée** dans
+  **`docs/identification-des-cartes.md`** : reconnaître la carte à une
+  **fiche** par carte (mots lus, nom, illustrateur, empreinte d'image) : 97 %
+  trouvées sans hésiter, 0 erreur, sur 299 photos simulées. Le nom seul
+  n'identifie que 49 % des cartes (31 Pikachu dans 30C).
+- **OCR sur le serveur** : possible, Tesseract 0,4 s et 150 Mo par carte
+  (mesuré) ; PaddleOCR (≈ 2 Go) ne tient pas sur le serveur.
+- **Q10 tranchée** (2.3.0) : **sur le téléphone**, CameraX et ML Kit dans
+  l'APK — choix de Claude sur la délégation de l'architecte (« choisir un
+  autre OCR »), qu'il peut renverser ; le serveur n'a pas d'OCR. **Q9 sans
+  objet** : le cadrage Référence n'existe plus. `mobile/LECTEUR.md`,
+  section 17.
+- **Mesuré sur le téléphone** (2.3.0, 20 décembre 2026) : 26 cartes au moins
+  reconnues justes en ≈ 15 minutes, aucune annulée, la 126/103 secrète
+  comprise ; ≈ 2 s de la carte posée à la fiche ; 45 °C, état thermique 2.
+  Pas encore : une série entière, les six autres thèmes sur le téléphone.
 
 ### Pièges connus
 
@@ -1010,11 +1070,12 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   propres à chaque thème mobile (le haut éclairci de La forge, par exemple).
 - Inventaire, import et sauvegardes restent dans la version complète ; les
   Réglages le disent.
-- Le lecteur de cartes a été essayé **une fois** sur le téléphone de
-  l'architecte (19 décembre 2026) : en cadrage carte entière, la référence
-  restait illisible. Le cadrage Référence et le zoom (2.0.7) n'ont été
-  mesurés que sur un banc d'essai à fausse caméra (`mobile/LECTEUR.md`,
-  sections 14 et 15).
+- Le lecteur de cartes a été mesuré **deux fois** sur le téléphone de
+  l'architecte, avec Tesseract : illisible le 19 décembre 2026 (caméra sans
+  mise au point, veille trop lourde), 5 cartes lues justes en 2 minutes le
+  20, après correction ; jamais sur une série entière (`mobile/LECTEUR.md`,
+  section 16). Le viseur 2.3.0 (rafale, ML Kit) l'a été une fois, dans le
+  seul thème Arcade : 26 cartes au moins, toutes justes (section 17).
 - Pas d'iOS (Xcode ne tourne pas sous Linux).
 - Chaque nouvel écran s'écrit **sept fois** (`OBJECTIF.md`, Q8).
 
@@ -1043,7 +1104,7 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.2.0 au
+**Une seule source : `version` du `package.json` racine** (2.3.0 au
 20 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
@@ -1053,7 +1114,7 @@ arrière : **`deploy/README.md`**.
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.
 - Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
-  Kibôtos »), l'administration (« Administration · 2.2.0 »), le mobile (entrée,
+  Kibôtos »), l'administration (« Administration · 2.3.0 »), le mobile (entrée,
   Réglages, avec celle du serveur) ; `/api/health` la donne.
 - **Quel chiffre monter** : le correctif (2.0.7 → 2.0.8) pour une correction ;
   la mineure (2.0.7 → 2.1.0) quand une fonction nouvelle apparaît (sons et
@@ -1205,6 +1266,11 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     restait illisible dans le viseur cadré sur la carte entière ; le viseur
     doit pouvoir zoomer sur la seule référence, sans s'ouvrir aux dimensions
     de la carte.
+38. **Reconnaître la carte autrement** (19 décembre 2026) : la référence
+    reste trop petite ; étudier la reconnaissance par le nom, les PV, les
+    mots et l'image comparés à une fiche par carte, et l'OCR sur le serveur
+    par un service indépendant et rapide ; le tout expliqué, avec schémas,
+    latence et ressources, dans `docs/identification-des-cartes.md`.
 39. **Finir le mobile** (2.1.0) : la version monte selon l'ampleur du
     changement ; dans les Réglages, vibrer ou non et le volume des sons,
     propres à chaque thème, pour une page tournée et une carte ajoutée ;
@@ -1221,3 +1287,15 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     l'historique n'est pas au menu principal ; Pokémon n'est qu'une
     catégorie parmi d'autres (Konami, Panini, Topps…), gérées dans
     l'administration avec leur éditeur. Le back, le mobile et le web.
+41. **Améliorer la reconnaissance à la caméra** (20 décembre 2026, branche
+    `kibotos-006`) : corriger le lecteur web, puis le mesurer avec de vraies
+    cartes sur le téléphone de l'architecte, avant de choisir entre le
+    téléphone et le serveur (Q10).
+42. **Scanner sans effort** (2.3.0, 20 décembre 2026) : ne plus rester des
+    secondes concentré sur la référence ; une rafale de 6 images dès qu'une
+    carte est dans le cadre, même mal placée, « Analyse… » avec un trait qui
+    balaie, nouvel essai seul si c'est illisible ; un seul cadre, celui de
+    la carte ; ajout aussitôt avec « +1 » (ou « +2 ») en vert ; consignes
+    par couleurs et gestes ; la carte affichée en grand avec Confirmer et
+    Annuler, sans défiler ; des bibliothèques plus puissantes permises si
+    leur licence le permet ; un usage fluide, rapide, impressionnant.
