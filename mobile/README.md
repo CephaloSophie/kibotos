@@ -14,12 +14,16 @@ Deux choses vivent ici :
 ### Ce qu'elle contient
 
 L'espace collectionneur, **sans administration** : tableau de bord, étagère
-des séries, classeur, cartes et filtres, fiche d'une carte, ajout par lots,
-favoris. Les **Réglages** (dans le menu de chaque thème) changent le thème,
-les sons et vibrations, la série affichée, les séries suivies, les classeurs,
-la collection, et déconnectent.
-Inventaire, échanges, historique et import restent dans la version complète,
-sur ordinateur : leurs entrées le disent, **sans lien** vers elle.
+des séries, classeur, cartes et filtres (doublons, favoris…), fiche d'une
+carte — d'où l'on échange, donne, vend ou déclare perdue —, ajout par lots,
+historique des ajouts et des sorties, annulables. Les **Réglages** (dans le
+menu de chaque thème) changent le thème, les sons et vibrations, la série
+affichée, les séries suivies, les classeurs, la collection, ouvrent
+l'historique, et déconnectent.
+Inventaire, import et sauvegardes restent dans la version complète, sur
+ordinateur ; les Réglages le disent, **sans lien** vers elle. Depuis la 2.2.0,
+le menu de chaque thème ne porte plus que ses écrans, le catalogue et les
+Réglages : ce qui est un filtre ou une action sur une carte n'y est plus.
 
 **Aucune administration, d'aucune façon** — même pour un super
 administrateur. L'application n'a ni écran ni lien qui y mène, et le serveur
@@ -28,7 +32,14 @@ par le téléphone reçoit 404 sur `/api/admin`. L'administration se fait sur
 ordinateur, à `/admin`.
 
 Les écrans portent sur **la série affichée** ; on en change depuis l'étagère
-ou les Réglages. Le classeur est en 3 × 3.
+ou les Réglages. L'accueil dit le classeur affiché et en change d'un toucher ;
+une étoile en fait celui sur lequel l'application s'ouvre.
+
+**Ce classeur** : l'icône palette de l'en-tête du classeur, dans chaque
+thème, en règle la couverture, le format des pochettes (3 × 3, 4 × 3, 3 × 4,
+4 × 4, 2 × 3, 2 × 2) et les pochettes vides, opaques ou **transparentes** —
+on voit alors au travers le dos ou la carte des pages suivantes, comme sur le
+web.
 
 **Mes séries et Mes classeurs.** Une série faite deux fois, ce sont deux
 classeurs : deux écrans, dans chaque thème. **Mes séries** (`#/series`)
@@ -141,7 +152,7 @@ connexion, en choisit un autre, qui garde ensuite la priorité :
 | cet ordinateur, vu d'un téléphone du même réseau | `http://192.168.x.x:4000` | `HOST=0.0.0.0` |
 
 La version de l'application (`VERSION` de `kb.js`, `versionName` et
-`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.1.0`
+`versionCode` d'Android) suit celle de Kibôtos : `npm run version:set -- 2.2.0`
 à la racine. Les Réglages affichent celle de l'application et celle du serveur.
 
 Android 17 demande aussi l'autorisation de joindre les **appareils du réseau
@@ -191,12 +202,16 @@ pour redire l'état réel.
 **Modifier un thème** : son `app.js` et son `styles.css` dans
 `app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
 `data-kb` (`reglages`, `catalogue`, `serie:<id>`, `classeur:<id>:<n>`,
-`couverture:<id>:<n>`, `couvertures`, `retour`, `indispo:<nom>`, `camera`)
+`couverture:<id>:<n>`, `couvertures`, `reglages-classeur`, `choisir-classeur`,
+`ceder:<index>`, `historique`, `retour`, `camera`)
 ou par `KB.aller(…)` quand le menu doit d'abord se refermer. Le lien de
 retour d'une fiche de carte porte `data-kb="retour"` et le libellé de
 `KB.retourFiche()` : le noyau ramène à la page d'où la carte a été ouverte
 (la page du classeur, « Mes cartes »…), par l'historique, sans empiler
-d'entrée.
+d'entrée. Les boutons carte précédente et suivante de la fiche portent
+`data-kb-carte="precedente|suivante"` : le noyau les active aussi d'un
+balayage du doigt. Les pochettes vides d'un classeur portent
+`data-kb-poche="<index>"` : le noyau y pose ce qu'on voit au travers.
 
 **Brancher le lecteur dans un thème** : l'enveloppe du champ porte
 `data-kb-champ`, le bouton `data-kb="camera"`, et l'écran d'ajout appelle
