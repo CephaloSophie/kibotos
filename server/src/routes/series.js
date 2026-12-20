@@ -430,6 +430,9 @@ router.get('/:id/deck', asyncRoute(async (req, res) => {
       tracked: merged.tracked,
       custom: merged.custom,
       binder: merged.binder,
+      accueil: merged.accueil,
+      // Le dos que montre une pochette transparente (section 9), si la série en fournit un.
+      dos: (() => { const d = seriesBackImage(series); return d ? signedImage(d.slice(1), series) : null; })(),
       total: series.totalCards ?? cards.length,
       owned: stats.ownedDistinct ?? 0,
       ownedQty: stats.ownedQty ?? 0,
@@ -519,6 +522,20 @@ router.patch('/:id', asyncRoute(async (req, res) => {
   }
 
   if (req.body.binder !== undefined) set.binder = normalizeBinder(req.body.binder);
+  // Le classeur qu'on retrouve à l'accueil du mobile : un seul par collection (catégorie),
+  // à son niveau (le classeur 2 d'une série faite deux fois). null le retire.
+  if (req.body.accueil !== undefined) {
+    if (req.body.accueil === null || req.body.accueil === false) set.accueil = null;
+    else {
+      const level = Number.parseInt(req.body.accueil, 10);
+      if (!Number.isInteger(level) || level < 1 || level > MAX_LEVELS) {
+        throw new HttpError(400, `Le classeur d'accueil doit être un entier entre 1 et ${MAX_LEVELS}`);
+      }
+      const before = await userStateOf(userId, series._id);
+      if (!(set.tracked ?? before?.tracked)) throw new HttpError(400, 'Suivez d\'abord la série : seul un classeur de « Mes séries » peut être celui de l\'accueil');
+      set.accueil = level;
+    }
+  }
   if (req.body.theme !== undefined) set.theme = parseTheme(req.body.theme);
   if (req.body.covers !== undefined) {
     const covers = parseCovers(req.body.covers);
@@ -543,6 +560,14 @@ router.patch('/:id', asyncRoute(async (req, res) => {
   }
 
   const state = await setUserState(userId, series, set);
+  if (set.accueil) {
+    await col.userSeries().updateMany(
+      { userId, categoryId: series.categoryId ?? null, seriesId: { $ne: series._id }, accueil: { $gte: 1 } },
+      { $set: { accueil: null, updatedAt: new Date() } },
+    );
+  }
+  // Une série qu'on ne suit plus ne peut pas rester à l'accueil.
+  if (set.tracked === false && state.accueil) await col.userSeries().updateOne({ _id: state._id }, { $set: { accueil: null } });
   if (!state.stats) await refreshUserSeriesStats(userId, series._id);
   invalidateStats(userId);
   const fresh = await userStateOf(userId, series._id);

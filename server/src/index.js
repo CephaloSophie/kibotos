@@ -7,6 +7,7 @@ const { createApp } = await import('./app.js');
 const { migratePrices } = await import('./migrate-prices.js');
 const { migrateIdentifiers } = await import('./identifiers.js');
 const { migrateBoosters } = await import('./migrate-boosters.js');
+const { migrateCategories } = await import('./migrate-categories.js');
 const { ensureDefaultCategory, legacyDataReport } = await import('./migrate-multiuser.js');
 
 const PORT = Number(process.env.PORT) || 4000;
@@ -42,6 +43,10 @@ try {
   // Booster par série (2.0.5) : les séries d'avant gardent leurs 10 cartes par lot. Une fois.
   const boosters = await migrateBoosters();
   if (boosters.series) console.log(`✔ Booster de 10 cartes gardé : ${boosters.series} série(s) d'avant la 2.0.5`);
+
+  // Catégories (2.2.0) : l'éditeur de Pokémon, et Yu-Gi-Oh!, Panini, Topps ouvertes. Une fois.
+  const categories = await migrateCategories();
+  if (categories.creees) console.log(`✔ Catégories ouvertes : ${categories.creees} (Yu-Gi-Oh!, Panini, Topps)`);
 
   // Données du prototype sans propriétaire : on prévient, sans rien toucher.
   const legacy = await legacyDataReport();
