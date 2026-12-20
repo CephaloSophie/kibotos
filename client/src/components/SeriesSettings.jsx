@@ -32,6 +32,7 @@ export function SeriesSettings({ open, onClose, series }) {
   const [covers, setCovers] = useState({});
   const [coverLevel, setCoverLevel] = useState(1);
   const [booster, setBooster] = useState({ size: BOOSTER_MAX, countRepeats: false });
+  const [accueil, setAccueil] = useState(0);
 
   useEffect(() => {
     if (!open || !series) return;
@@ -45,6 +46,7 @@ export function SeriesSettings({ open, onClose, series }) {
     setCovers(c);
     setCoverLevel(1);
     setBooster({ size: series.booster?.size ?? BOOSTER_MAX, countRepeats: !!series.booster?.countRepeats });
+    setAccueil(series.accueil ?? 0);
   }, [open, series]);
 
   if (!series) return null;
@@ -75,6 +77,10 @@ export function SeriesSettings({ open, onClose, series }) {
     }
   };
 
+  // Un classeur d'accueil au-delà du nombre de fois retombe sur le dernier.
+  const accueilFinal = accueil ? Math.min(accueil, runs) : 0;
+  const accueilChanged = series.tracked && accueilFinal !== (series.accueil ?? 0);
+
   const saveNow = async () => {
     await m.updateSeries.mutateAsync({
       seriesId: series._id,
@@ -84,6 +90,7 @@ export function SeriesSettings({ open, onClose, series }) {
       theme: firstTheme,
       covers: { ...covers, 1: firstCover },
       ...(boosterChanged ? { booster } : {}),
+      ...(accueilChanged ? { accueil: accueilFinal || null } : {}),
       ...(series.custom && name.trim() && name.trim() !== series.name ? { name: name.trim() } : {}),
     });
     toast.success('Réglages enregistrés');
@@ -250,6 +257,22 @@ export function SeriesSettings({ open, onClose, series }) {
             </p>
           )}
         </Field>
+
+        {series.tracked && (
+          <Field
+            label="Classeur de l'accueil, sur le téléphone"
+            hint="L'application mobile s'ouvre sur lui, et il s'y change aussi d'une étoile. Un seul par collection : le choisir ici le retire d'une autre série."
+          >
+            <Select value={String(accueil)} onChange={(e) => setAccueil(Number(e.target.value))}>
+              <option value="0">Aucun — la dernière série ouverte</option>
+              {rows.map((n) => (
+                <option key={n} value={n}>
+                  {labels[n] || (runs > 1 ? `Classeur ${n}` : 'Ce classeur')}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
 
         <div className="flex gap-2.5 rounded-2xl border border-aqua-500/30 bg-aqua-500/[0.07] px-3.5 py-3">
           <Info className="mt-0.5 size-4 shrink-0 text-aqua" />

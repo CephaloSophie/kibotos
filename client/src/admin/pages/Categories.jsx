@@ -62,7 +62,9 @@ export default function Categories() {
                     <h2 className="font-display text-[1.05rem] font-semibold">{c.name}</h2>
                     <StatusBadge status={c.status} />
                   </div>
-                  <p className="text-[0.76rem] text-faint">{c.slug}</p>
+                  <p className="text-[0.76rem] text-faint">
+                    {c.publisher ? <><span className="text-muted">{c.publisher}</span> · </> : null}{c.slug}
+                  </p>
                   {c.description && <p className="mt-1 text-[0.82rem] text-muted">{c.description}</p>}
                 </div>
               </div>
@@ -131,6 +133,7 @@ function CategoryModal({ category, onClose, onSaved, manage }) {
     setForm({
       name: category.name ?? '',
       slug: category.slug ?? '',
+      publisher: category.publisher ?? '',
       icon: category.icon ?? '',
       color: category.color ?? '#7c8aa5',
       description: category.description ?? '',
@@ -176,6 +179,9 @@ function CategoryModal({ category, onClose, onSaved, manage }) {
           <Input id="cat-slug" value={form.slug ?? ''} onChange={set('slug')} placeholder="one-piece" />
         </Field>
         <Field label="Ordre" id="cat-order"><Input id="cat-order" type="number" min="0" value={form.order ?? 100} onChange={set('order')} /></Field>
+        <Field label="Éditeur" id="cat-publisher" hint="Qui imprime ces cartes : The Pokémon Company, Konami, Panini, Topps…" className="sm:col-span-3">
+          <Input id="cat-publisher" value={form.publisher ?? ''} onChange={set('publisher')} maxLength={60} placeholder="The Pokémon Company" />
+        </Field>
         <Field label="Description" id="cat-desc" className="sm:col-span-3"><Textarea id="cat-desc" value={form.description ?? ''} onChange={set('description')} /></Field>
       </div>
     </Modal>

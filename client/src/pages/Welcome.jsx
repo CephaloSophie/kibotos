@@ -73,8 +73,9 @@ export function CategoryChooser({ onDone, submitLabel = 'Commencer', compact = f
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.95rem] font-semibold">{c.name}</span>
+                {c.publisher && <span className="block text-[0.74rem] text-[var(--text-2)]">{c.publisher}</span>}
                 <span className="mt-0.5 block text-[0.76rem] text-muted">
-                  {c.series} série{c.series > 1 ? 's' : ''} au catalogue
+                  {c.series ? `${c.series} série${c.series > 1 ? 's' : ''} au catalogue` : 'Bientôt des séries au catalogue'}
                   {c.copies ? ` · ${c.copies} exemplaire${c.copies > 1 ? 's' : ''} à vous` : ''}
                 </span>
                 {c.description && !compact && (

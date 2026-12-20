@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Laptop, LogOut, Shield, Smartphone, UserRound } from 'lucide-react';
+import { ArrowLeftRight, History, KeyRound, Laptop, LogOut, Shield, Smartphone, UserRound } from 'lucide-react';
 import { api, dateLong } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { CategoryChooser } from './Welcome.jsx';
@@ -106,6 +107,17 @@ export default function Account() {
 
       <Section icon={Shield} title="Mes collections" subtitle="Les catégories que vous suivez ; ajoutez-en à tout moment">
         <CategoryChooser compact submitLabel="Enregistrer" onDone={() => toast.success('Collections enregistrées')} />
+      </Section>
+
+      <Section icon={History} title="Historique" subtitle="Vos ajouts et ce qui est sorti de la collection, annulables">
+        <div className="flex flex-wrap gap-2">
+          <Button as={Link} to="/historique" variant="secondary">
+            <History className="size-4" /> Lots d'ajout
+          </Button>
+          <Button as={Link} to="/echanges" variant="secondary">
+            <ArrowLeftRight className="size-4" /> Échanges, dons, ventes, pertes
+          </Button>
+        </div>
       </Section>
 
       <Section icon={KeyRound} title="Mot de passe" subtitle="Les autres appareils seront déconnectés">

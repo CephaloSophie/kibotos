@@ -105,7 +105,10 @@ export function CategorySwitcher({ variant = 'full' }) {
                 )}
               >
                 <CategoryMark category={o.category} size="sm" />
-                <span className="min-w-0 flex-1 truncate font-medium">{o.category?.name ?? 'Toutes mes collections'}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{o.category?.name ?? 'Toutes mes collections'}</span>
+                  {o.category?.publisher && <span className="block truncate text-[0.72rem] text-muted">{o.category.publisher}</span>}
+                </span>
                 {active && <Check className="size-4" />}
               </button>
             );
