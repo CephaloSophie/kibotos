@@ -786,6 +786,11 @@ concentré sur la référence est trop pénible. Il demande :
   C'est ce que la recommandation de Q2 réservait au cas où les essais réels
   l'exigeraient : ils l'ont exigé (section 16).
 
+  **Décision de l'architecte (20 décembre 2026)** : ces mesures sont
+  déclarées à Google Play et aux utilisateurs. **Qui refuse n'a pas la
+  lecture par la caméra** et garde la saisie au clavier. L'écran de
+  consentement reste à écrire (`docs/juridique.md`, sujet 4).
+
 ### Comment ça marche
 
 ```

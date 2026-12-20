@@ -39,6 +39,13 @@ dans **`OBJECTIF.md`**, avec ses questions ouvertes et ses décisions. Ce qui
 relève du produit (autres jeux, comptes, hébergement) s'y discute avant d'être
 codé ici.
 
+Kibôtos sera **publié au grand public**, avec un jour des abonnements payants
+(décision du 20 décembre 2026). Tout ce qui est **juridique** (droits des
+visuels, RGPD, Google Play, paiements, licences) vit dans
+**`docs/juridique.md`** : un sujet par titre, numéroté ; un sujet résolu a
+son titre **barré** et une ligne qui dit comment, mais **n'est jamais
+effacé**. Toute fonction qui touche à ces sujets y est reportée.
+
 - **Comptes, rôles et administration depuis le 17 décembre 2026** (section 18).
   L'architecte a levé l'ancienne règle « pas d'authentification, pas de
   multi-utilisateur ». Celle-ci demeure : **pas de complexité inutile**.
@@ -187,7 +194,8 @@ client/src/
   version.js        la version, posée au build depuis le package.json racine
 scripts/            launch, scrape, seed, backup, setup-admin, version, deploy
 deploy/             la mise en ligne : PM2 du serveur, site Nginx, README.md
-docs/               études : identification-des-cartes.md (caméra, OCR téléphone ou serveur)
+docs/               études : identification-des-cartes.md (caméra, OCR téléphone ou serveur) ;
+                    juridique.md (ce qu'il faut assurer avant de publier)
 mobile/             Kibôtos sur téléphone (mobile/README.md)
   app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor,
                     et KbCameraPlugin.java : la caméra native et ML Kit du lecteur de cartes)
@@ -982,8 +990,10 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   est **montrée en grand** avant d'être gardée : l'utilisateur la confirme.
 - **ML Kit** : gratuit ; les images ne quittent pas le téléphone, mais Google
   reçoit des **mesures d'usage** (modèle du téléphone, version, latence,
-  erreurs), sans option pour les couper : à dire aux utilisateurs et à
-  déclarer dans la fiche *Data safety* de Google Play. Son moteur pèse 11 Mo
+  erreurs), sans option pour les couper. **Décision de l'architecte** : les
+  déclarer à Google Play et aux utilisateurs ; **qui refuse n'a pas la
+  caméra** et garde la saisie au clavier. L'écran de consentement reste à
+  écrire (`docs/juridique.md`, sujet 4). Son moteur pèse 11 Mo
   par architecture : `abiFilters` limite l'APK à `arm64-v8a`, `armeabi-v7a`,
   `x86_64` (47,5 Mo en débogage).
 - `KBLecteur.diagnostic()` (moteur, résolution, dernières durées),

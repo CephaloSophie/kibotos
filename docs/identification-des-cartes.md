@@ -312,6 +312,10 @@ hors ligne, APK seulement, du code Android natif), ou sur le serveur (un seul
 code, navigateur compris, ≈ 1 s et du réseau) ? *Recommandation : le
 téléphone pour l'APK ; le serveur seulement si le navigateur doit scanner.*
 
+**Tranchée le 20 décembre 2026 : le téléphone.** CameraX et ML Kit dans
+l'APK (2.3.0), Tesseract en repli dans le navigateur, aucun OCR sur le
+serveur (`mobile/LECTEUR.md`, section 17 ; `OBJECTIF.md`, Décisions).
+
 ### Sources
 
 - Google, ML Kit Text Recognition v2 : <https://developers.google.com/ml-kit/vision/text-recognition/v2>
