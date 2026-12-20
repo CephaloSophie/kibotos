@@ -1094,7 +1094,7 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.2.0 au
+**Une seule source : `version` du `package.json` racine** (2.3.0 au
 20 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
@@ -1104,7 +1104,7 @@ arrière : **`deploy/README.md`**.
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.
 - Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
-  Kibôtos »), l'administration (« Administration · 2.2.0 »), le mobile (entrée,
+  Kibôtos »), l'administration (« Administration · 2.3.0 »), le mobile (entrée,
   Réglages, avec celle du serveur) ; `/api/health` la donne.
 - **Quel chiffre monter** : le correctif (2.0.7 → 2.0.8) pour une correction ;
   la mineure (2.0.7 → 2.1.0) quand une fonction nouvelle apparaît (sons et
