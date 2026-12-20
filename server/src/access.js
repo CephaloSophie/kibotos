@@ -77,6 +77,7 @@ export function mergeUserState(series, state, userId) {
     runs: s.runs ?? 1,
     runLabels: s.runLabels ?? {},
     binder: s.binder ?? null,
+    accueil: s.accueil ?? null,
     theme: s.theme ?? null,
     covers: s.covers ?? {},
     // Le booster effectif ({ size, countRepeats, custom }) : les écrans n'ont pas à connaître le défaut.
@@ -111,7 +112,7 @@ export async function categoriesById() {
     categoriesCache = {
       at: Date.now(),
       list: await col.categories().find({}, {
-        projection: { name: 1, slug: 1, icon: 1, color: 1, status: 1, order: 1 },
+        projection: { name: 1, slug: 1, publisher: 1, icon: 1, color: 1, status: 1, order: 1 },
       }).toArray(),
     };
   }

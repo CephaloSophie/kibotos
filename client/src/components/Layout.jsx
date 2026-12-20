@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  ArrowLeftRight, Boxes, ClipboardCheck, Copy, Download, Ellipsis, History, Layers,
-  LayoutDashboard, ListChecks, LogOut, Moon, Palette, Plus, Shield, Star, Sun, Sparkles, UserRound, X,
+  Boxes, ClipboardCheck, Download, Ellipsis, Layers,
+  LayoutDashboard, ListChecks, LogOut, Moon, Palette, Plus, Shield, Sun, Sparkles, UserRound, X,
 } from 'lucide-react';
 import { count, moneyShort } from '../api.js';
 import { useStats, useTheme } from '../hooks.js';
@@ -15,12 +15,14 @@ import { useAuth } from '../auth.jsx';
 import { CategorySwitcher } from './CategorySwitcher.jsx';
 import { VERSION } from '../version.js';
 
-/**
- * Navigation, rangée par groupes.
+/*
+ * Navigation, rangée par groupes, les mêmes partout — barre latérale comme
+ * téléphone : ce qu'on possède, et le catalogue avec les outils.
  *
- * Trois familles, et on s'y tient partout — barre latérale comme téléphone :
- * ce qu'on possède, ce qui bouge, et le catalogue avec les outils. Sans ces
- * intertitres, onze entrées à la file ne se lisent plus.
+ * Doublons et favoris sont des filtres de « Mes cartes » ; on cède une carte
+ * depuis sa fiche, et l'historique s'ouvre depuis « Mes cartes » et « Mon
+ * compte ». Leurs pages restent, rattachées à « Mes cartes » (`also`) : elles
+ * n'encombrent plus la navigation principale (2.2.0).
  */
 const NAV_GROUPS = [
   {
@@ -28,17 +30,11 @@ const NAV_GROUPS = [
     items: [
       { to: '/', label: 'Tableau de bord', short: 'Accueil', icon: LayoutDashboard, hint: 'Vos chiffres d\'un coup d\'œil' },
       { to: '/mes-series', label: 'Mes séries', short: 'Séries', icon: Layers, hint: 'Celles que vous faites' },
-      { to: '/collection', label: 'Mes cartes', short: 'Cartes', icon: Sparkles, hint: 'Toutes séries confondues' },
-      { to: '/doublons', label: 'Doublons', short: 'Doublons', icon: Copy, hint: 'Ce que vous avez en plusieurs fois' },
-      { to: '/favoris', label: 'Favoris', short: 'Favoris', icon: Star, hint: 'Vos listes' },
-    ],
-  },
-  {
-    title: 'Suivre et échanger',
-    items: [
+      {
+        to: '/collection', label: 'Mes cartes', short: 'Cartes', icon: Sparkles, hint: 'Doublons, favoris, historique',
+        also: ['/doublons', '/favoris', '/historique', '/echanges'],
+      },
       { to: '/inventaire', label: 'Inventaire', short: 'Inventaire', icon: ClipboardCheck, hint: 'Confronter aux vraies cartes' },
-      { to: '/echanges', label: 'Échanges', short: 'Échanges', icon: ArrowLeftRight, hint: 'Céder, donner, vendre' },
-      { to: '/historique', label: 'Historique', short: 'Historique', icon: History, hint: 'Vos derniers ajouts' },
     ],
   },
   {
@@ -62,6 +58,24 @@ const MOBILE_TABS = ['/', '/mes-series', '/collection', '/series'].map(byPath);
 const MOBILE_REST = NAV_GROUPS
   .map((g) => ({ ...g, items: g.items.filter((n) => !MOBILE_TABS.includes(n)) }))
   .filter((g) => g.items.length);
+
+const sous = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);
+
+/** Lien de rubrique : allumé sur sa page et sur les pages qui lui sont rattachées (`also`). */
+function RubriqueLink({ to, also, className, children, ...rest }) {
+  const { pathname } = useLocation();
+  const actif = to === '/' ? pathname === '/' : [to, ...(also ?? [])].some((p) => sous(pathname, p));
+  return (
+    <Link
+      to={to}
+      aria-current={actif ? 'page' : undefined}
+      className={typeof className === 'function' ? className({ isActive: actif }) : className}
+      {...rest}
+    >
+      {children}
+    </Link>
+  );
+}
 
 /**
  * Coquille de l'application. La navigation suit le modèle d'affichage, selon
@@ -243,11 +257,11 @@ function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
             <p className="px-3 pb-1 text-[0.66rem] font-semibold uppercase tracking-wider text-faint">
               {group.title}
             </p>
-            {group.items.map(({ to, label, icon: Icon }) => (
-              <NavLink
+            {group.items.map(({ to, also, label, icon: Icon }) => (
+              <RubriqueLink
                 key={to}
                 to={to}
-                end={to === '/'}
+                also={also}
                 className={({ isActive }) => cx(
                   'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.88rem] font-medium transition-colors duration-200',
                   isActive
@@ -257,7 +271,7 @@ function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
               >
                 <Icon className="size-[1.1rem] shrink-0" />
                 <span className="truncate">{label}</span>
-              </NavLink>
+              </RubriqueLink>
             ))}
           </div>
         ))}
@@ -331,11 +345,11 @@ function Rail({ theme, toggleTheme, onAdd, onAppearance }) {
       {NAV_GROUPS.map((group) => (
         <Fragment key={group.title}>
           <span className="tpl-rail-divider" role="separator" aria-label={group.title} />
-          {group.items.map(({ to, label, short, icon: Icon }) => (
-            <NavLink key={to} to={to} end={to === '/'} className="tpl-rail-item" title={label}>
+          {group.items.map(({ to, also, label, short, icon: Icon }) => (
+            <RubriqueLink key={to} to={to} also={also} className="tpl-rail-item" title={label}>
               <span className="tpl-rail-pill"><Icon className="size-5" /></span>
               <span className="w-full truncate px-0.5">{short}</span>
-            </NavLink>
+            </RubriqueLink>
           ))}
         </Fragment>
       ))}
@@ -373,7 +387,7 @@ function PhoneHeader({ theme, toggleTheme, stats }) {
 
 /*
  * Téléphone : quatre onglets, le bouton d'ajout au milieu, et tout le reste
- * dans une feuille groupée — une barre à onze entrées ne se lit pas.
+ * dans une feuille groupée.
  */
 function TabBar({ onAdd, more, onMore }) {
   const location = useLocation();
@@ -382,8 +396,8 @@ function TabBar({ onAdd, more, onMore }) {
   return (
     <nav className="tpl-tabbar" aria-label="Navigation principale">
       <div className="tpl-tabbar-row">
-        {MOBILE_TABS.slice(0, 2).map(({ to, short, icon: Icon }) => (
-          <MobileTab key={to} to={to} label={short} Icon={Icon} />
+        {MOBILE_TABS.slice(0, 2).map(({ to, also, short, icon: Icon }) => (
+          <MobileTab key={to} to={to} also={also} label={short} Icon={Icon} />
         ))}
 
         <div className="relative">
@@ -397,8 +411,8 @@ function TabBar({ onAdd, more, onMore }) {
           </button>
         </div>
 
-        {MOBILE_TABS.slice(2, 4).map(({ to, short, icon: Icon }) => (
-          <MobileTab key={to} to={to} label={short} Icon={Icon} />
+        {MOBILE_TABS.slice(2, 4).map(({ to, also, short, icon: Icon }) => (
+          <MobileTab key={to} to={to} also={also} label={short} Icon={Icon} />
         ))}
 
         <button
@@ -417,13 +431,13 @@ function TabBar({ onAdd, more, onMore }) {
   );
 }
 
-function MobileTab({ to, label, Icon }) {
+function MobileTab({ to, also, label, Icon }) {
   return (
-    <NavLink to={to} end={to === '/'} className="tpl-tab">
+    <RubriqueLink to={to} also={also} className="tpl-tab">
       {/* La pastille dit l'onglet courant sans compter sur la seule couleur. */}
       <span className="tpl-tab-pill"><Icon className="size-5" /></span>
       <span className="max-w-full truncate px-0.5">{label}</span>
-    </NavLink>
+    </RubriqueLink>
   );
 }
 

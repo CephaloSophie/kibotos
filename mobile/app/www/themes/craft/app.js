@@ -176,6 +176,15 @@
   }
 
   /* ---------- Accueil ---------- */
+  /** Le classeur que montre l'accueil, et le moyen d'en changer (noyau : data-kb="choisir-classeur"). */
+  function choixClasseur() {
+    var ici = K.mesClasseurs.find(function (x) { return x.courant; }) || K.mesClasseurs[0];
+    return '<button class="classeur-affiche carte-papier" type="button" data-kb="choisir-classeur" aria-haspopup="dialog">' +
+      '<span class="ca-dos" aria-hidden="true" style="background:' + ici.fond + ';color:' + ici.couverture.ink + '">' + esc(SERIE.code) + '</span>' +
+      '<span class="ca-txt"><small class="main">classeur affiché' + (SERIE.accueil === K.niveau ? ' · celui de l’accueil' : '') + '</small><b>' + esc(K.niveauTitre) + '</b></span>' +
+      '<span class="ca-go">Changer' + ico('suiv') + '</span></button>';
+  }
+
   VUES.accueil = {
     html: function () {
       var t = totaux();
@@ -204,6 +213,7 @@
           '<p class="date-tape">' + JOURS[d.getDay()] + ' ' + dateFr(TODAY) + '<br>' + d.getFullYear() + '</p>' +
         '</header>' +
         '<p class="main accroche">Mon carnet de collection — ' + esc(SERIE.name) + '</p>' +
+        choixClasseur() +
 
         '<section class="bloc carte-papier canevas" aria-labelledby="tCanevas">' +
           '<span class="washi washi--ciel"></span><span class="washi washi--corail"></span>' +
@@ -303,9 +313,10 @@
         '<header class="tete tete--classeur">' +
           '<div><h1 class="titre">' + esc(SERIE.name) + '</h1>' +
           '<p class="sous"><span class="etiq">' + esc(SERIE.code) + ' · série ' + esc(SERIE.setNumber || SERIE.code) + '</span><span class="main">classeur ' + ROWS + ' × ' + COLS + '</span></p></div>' +
-          '<button class="btn btn-reglages" type="button" data-action="reglages" aria-label="Réglages du classeur">' + ico('reglages') + '<span>Réglages</span></button>' +
+          '<span class="tete-actions"><button class="btn btn-reglages carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ico('palette') + '</button>' +
+          '<button class="btn btn-reglages" type="button" data-action="reglages" aria-label="Les pages du classeur">' + ico('reglages') + '<span>Pages</span></button></span>' +
         '</header>' +
-        '<div class="album-cadre"><div class="album" id="album">' +
+        '<div class="album-cadre" style="--ratio:' + (COLS * 63 / (ROWS * 88)).toFixed(3) + '"><div class="album" id="album">' +
           '<div class="feuille feuille--sous" id="fSous" aria-hidden="true"></div>' +
           '<div class="ombre-pli" id="ombrePli"></div>' +
           '<div class="feuille feuille--dessus" id="fDessus">' + this.page(state.page) + '</div>' +
@@ -331,7 +342,7 @@
             '<span class="poch-img"><img src="' + src(c) + '" alt="" draggable="false"><i class="coins"></i></span>' +
             (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') + '</a>');
         } else {
-          cells.push('<a class="poch poch--vide" href="#/carte/' + c.index + '" aria-label="Pochette vide : n° ' + c.index + ', ' + esc(c.name) + '" draggable="false">' +
+          cells.push('<a class="poch poch--vide" href="#/carte/' + c.index + '" data-kb-poche="' + c.index + '" aria-label="Pochette vide : n° ' + c.index + ', ' + esc(c.name) + '" draggable="false">' +
             '<span class="num">n° ' + c.index + '</span>' + (state.noms ? '<span class="nom">' + esc(c.name) + '</span>' : '') + '</a>');
         }
       }
@@ -645,6 +656,7 @@
         '<div class="barre-outils"><button class="btn btn-filtres" type="button" data-action="filtres" aria-expanded="false">' + ico('etiquette') + 'Trier · filtrer</button>' +
           '<div class="colles" id="colles" aria-label="Autocollants appliqués">' + collesHTML() + '</div></div>' +
         '<p class="compte" id="compte" aria-live="polite"></p>' +
+        '<button class="btn lien-histo" type="button" data-kb="historique" aria-haspopup="dialog">' + ico('historique') + '<span>Historique <small>ajouts, échanges, ventes</small></span></button>' +
         '<div class="grille" id="grille"></div>';
     },
     apres: function () { majGrille(); }
@@ -679,8 +691,8 @@
       var arrivee = c.firstAt ? (c.firstAt === c.lastAt ? dateFr(c.firstAt, true) : dateFr(c.firstAt) + ' → ' + dateFr(c.lastAt, true)) : '—';
       return '' +
         '<div class="fiche-barre"><a class="lien-retour" href="' + KB.retourFiche().hash + '" data-kb="retour">' + ico('retour') + esc(KB.retourFiche().libelle) + '</a>' +
-          '<div class="fiche-nav"><a class="btn" href="#/carte/' + prev + '" aria-label="Carte précédente, n° ' + prev + '">' + ico('prec') + '</a>' +
-          '<a class="btn" href="#/carte/' + next + '" aria-label="Carte suivante, n° ' + next + '">' + ico('suiv') + '</a></div></div>' +
+          '<div class="fiche-nav"><a class="btn" href="#/carte/' + prev + '" data-kb-carte="precedente" aria-label="Carte précédente, n° ' + prev + '">' + ico('prec') + '</a>' +
+          '<a class="btn" href="#/carte/' + next + '" data-kb-carte="suivante" aria-label="Carte suivante, n° ' + next + '">' + ico('suiv') + '</a></div></div>' +
         '<div class="fiche-scene">' +
           '<button class="fiche-carte' + (c.qty ? '' : ' manquante') + '" type="button" data-action="loupe" aria-label="Voir ' + esc(c.name) + ' en grand">' +
             '<span class="washi washi--sauge"></span><span class="washi washi--moutarde"></span>' +
@@ -693,6 +705,7 @@
           '<button class="btn btn--encre" type="button" data-action="plus1">' + ico('plus') + 'Ajouter un exemplaire</button>' +
           '<button class="btn btn-coeur" type="button" data-action="favori" aria-pressed="' + coeur + '">' + ico('coeur') + 'Favori</button>' +
         '</div>' +
+        ((c.qtyTotale || c.qty) ? '<div class="fiche-actions"><button class="btn ceder" type="button" data-kb="ceder:' + c.index + '" aria-haspopup="dialog">' + ico('echanges') + 'Échanger, donner, vendre…</button></div>' : '') +
         '<section class="herbier" aria-label="Fiche de la carte">' +
           '<div class="herbier-tete"><h1>' + esc(c.name) + '</h1><p class="herbier-num">N° ' + c.number + '</p><span class="rarete">' + esc(c.rarity) + '</span></div>' +
           '<dl>' +
@@ -712,10 +725,9 @@
   };
 
   /* ---------- Sommaire ---------- */
+  // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
   var SECONDAIRES = [
-    ['Ma collection', [['doublons', 'Doublons', 'doublons'], ['favoris', 'Favoris', 'coeur']]],
-    ['Suivre et échanger', [['inventaire', 'Inventaire', 'inventaire'], ['echanges', 'Échanges', 'echanges'], ['historique', 'Historique', 'historique']]],
-    ['Catalogue et outils', [['catalogue', 'Catalogue des séries', 'catalogue'], ['import', 'Importer / sauvegarder', 'boite'], ['reglages', 'Réglages', 'reglages']]]
+    ['Catalogue et outils', [['catalogue', 'Catalogue des séries', 'catalogue'], ['reglages', 'Réglages', 'reglages']]]
   ];
   var Sommaire = {
     ouvert: false,
@@ -980,12 +992,8 @@
     billet((i >= 0 ? 'Retirée de « ' : 'Épinglée dans « ') + f.name + ' ».');
   }
   function secondaire(cle) {
-    if (cle === 'doublons') { state.vue = 'double'; state.fav = null; state.q = ''; location.hash = '#/cartes'; return; }
-    if (cle === 'favoris') { state.vue = 'toutes'; state.fav = FAV1 ? FAV1.id : null; state.q = ''; location.hash = '#/cartes'; return; }
     if (cle === 'reglages') return KB.reglages();
-    if (cle === 'catalogue') return KB.reglages('catalogue');
-    var noms = { inventaire: 'Inventaire', echanges: 'Échanges', historique: 'Historique', import: 'Importer / sauvegarder' };
-    KB.indisponible(noms[cle]);
+    KB.reglages('catalogue');
   }
   $('#voile').addEventListener('click', function () { if (voileFermer) voileFermer(); });
   $('#loupeVue').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.hidden = true; });

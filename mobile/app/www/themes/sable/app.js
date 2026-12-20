@@ -63,21 +63,19 @@
     lot: [], lotValide: null, retour: '#/accueil'
   };
 
-  // ————— Les douze heures du cadran : douze destinations —————
+  /* ————— Les heures du cadran : une destination chacune —————
+     Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique
+     vivent sur la fiche et dans « Mes cartes ». Le cadran se partage entre ce qui reste. */
   var HEURES = [
     { id: 'accueil', court: 'Accueil', nom: 'Accueil', desc: 'Le tableau de bord : la course du soleil sur la collection.', ic: 'foyer', href: '#/accueil' },
     { id: 'series', court: 'Séries', nom: 'Mes séries', desc: 'Le mur des stèles : un classeur par série.', ic: 'steles', href: '#/series' },
     { id: 'classeurs', court: 'Classeurs', nom: 'Mes classeurs', desc: 'Une stèle par classeur : une série faite deux fois en dresse deux.', ic: 'tablette', href: '#/classeurs' },
     { id: 'cartes', court: 'Cartes', nom: 'Mes cartes', desc: 'La grille, la recherche et les strates de filtres.', ic: 'cartes', href: '#/cartes' },
-    { id: 'doublons', court: 'Doublons', nom: 'Doublons', desc: 'Les cartes détenues plus d’une fois.', ic: 'jumeaux', href: '#/cartes?voir=double' },
-    { id: 'favoris', court: 'Favoris', nom: 'Favoris', desc: FAV1 ? 'Vos listes : ' + K.favorites.map(function (l) { return l.name; }).slice(0, 3).join(', ') + '.' : 'Aucune liste pour l’instant.', ic: 'coeur', href: FAV1 ? '#/cartes?liste=' + FAV1.id : '#/cartes' },
-    { id: 'inventaire', court: 'Inventaire', nom: 'Inventaire', desc: 'Confronter l’application aux vraies cartes.', ic: 'tailles', kb: 'indispo:Inventaire' },
-    { id: 'echanges', court: 'Échanges', nom: 'Échanges', desc: 'Céder, donner, vendre, déclarer perdue.', ic: 'echanges', kb: 'indispo:Échanges' },
-    { id: 'historique', court: 'Historique', nom: 'Historique', desc: 'Les lots et les mouvements, dans le temps.', ic: 'sablier', kb: 'indispo:Historique' },
     { id: 'catalogue', court: 'Catalogue', nom: 'Catalogue des séries', desc: 'Toutes les séries qui existent : en suivre une autre.', ic: 'carriere', kb: 'catalogue' },
-    { id: 'importer', court: 'Importer', nom: 'Importer / sauvegarder', desc: 'Faire entrer une série, garder une copie.', ic: 'jarre', kb: 'indispo:Importer / sauvegarder' },
     { id: 'reglages', court: 'Réglages', nom: 'Réglages', desc: 'Le thème, la série affichée, le compte.', ic: 'rose', kb: 'reglages' }
   ];
+
+  var N_H = HEURES.length, PAS = 360 / N_H;
 
   // ————— Pigments : les couleurs de classeur, broyées comme des terres du désert —————
   var PIGMENTS = {
@@ -112,7 +110,7 @@
       '<path id="sceau-arc" d="M0 -30a30 30 0 1 1 0 60a30 30 0 1 1 0-60"/></defs>' +
       '<path d="M' + pts.join('L') + 'Z" fill="url(#argile)"/>' +
       '<circle r="38.5" fill="none" stroke="#FBE6C8" stroke-width="1.6" stroke-dasharray="1.2 2.6" stroke-linecap="round"/>' +
-      '<text style="font-family:Syne,sans-serif;font-weight:800;font-size:8.4px;letter-spacing:1.4px" fill="#FBE6C8"><textPath href="#sceau-arc" textLength="186" lengthAdjust="spacing">COMPLÈTE · PLEIN SOLEIL ·</textPath></text>' +
+      '<text style="font-family:Syne,sans-serif;font-weight:800;font-size:11px;letter-spacing:1.4px" fill="#FBE6C8"><textPath href="#sceau-arc" textLength="186" lengthAdjust="spacing">COMPLÈTE · PLEIN SOLEIL ·</textPath></text>' +
       '<circle r="8.5" fill="#FBE6C8"/><path d="' + rayons + '" stroke="#FBE6C8" stroke-width="2.4" stroke-linecap="round"/>' +
       '</symbol>';
     var sp = document.querySelector('svg.sprite');
@@ -202,6 +200,15 @@
   }
 
   // ————— I · Accueil —————
+  /** Le classeur que montre l'accueil, et le moyen d'en changer (noyau : data-kb="choisir-classeur"). */
+  function choixClasseur() {
+    var ici = K.mesClasseurs.find(function (x) { return x.courant; }) || K.mesClasseurs[0];
+    return '<button class="classeur-affiche" type="button" data-kb="choisir-classeur" aria-haspopup="dialog">' +
+      '<span class="ca-dos" aria-hidden="true" style="background:' + ici.fond + ';color:' + ici.couverture.ink + '">' + esc(SERIE.code) + '</span>' +
+      '<span class="ca-txt"><small>Classeur affiché' + (SERIE.accueil === K.niveau ? ' · celui de l’accueil' : '') + '</small><b>' + esc(K.niveauTitre) + '</b></span>' +
+      '<span class="ca-go">Changer' + ic('suiv') + '</span></button>';
+  }
+
   function vueAccueil() {
     var b = bilan();
     var poss = cartes.filter(function (c) { return c.qty > 0; });
@@ -220,6 +227,7 @@
       '<p class="marque-date">' + esc(d) + '</p></div>' +
       '<svg class="inscription" viewBox="0 0 112 14" role="img" aria-label="ΚΙΒΩΤΟΣ"><use href="#inscription"/></svg></header>' +
       '<h1 class="vh">Accueil</h1>' +
+      choixClasseur() +
       course(b) +
       '<dl class="compteurs" aria-label="Les compteurs">' +
       cpt(ent.format(b.qty), 'exemplaires', 'doublons compris') +
@@ -240,7 +248,7 @@
       cols.map(function (x) { return '<div class="rep-col"><span class="rep-val">' + x.n + '</span><span class="rep-barre" style="height:' + Math.max(3, x.n / max * 138).toFixed(1) + 'px"></span></div>'; }).join('') +
       '</div><div class="rep-x' + dense + '"' + grille + ' aria-hidden="true">' + cols.map(function (x) { return '<span>×' + (x.min === x.max || x.max === Infinity ? x.court : x.min + '<br>–' + x.max) + '</span>'; }).join('') + '</div>' +
       '<p class="rep-note">' + pluriel(b.singles, 'carte', 'cartes') + ' en un seul exemplaire, ' + pluriel(b.dupCards, 'carte', 'cartes') + ' en double ou plus.</p>' +
-      '<aside class="mode-emploi">' + ic('gnomon') + '<p><b>Le cadran, en bas.</b> Tournez-le du pouce : l’heure qui passe sous l’ombre du style est l’écran où vous allez. Douze heures, douze destinations. Le soleil, au moyeu, ajoute des cartes.</p></aside>' +
+      '<aside class="mode-emploi">' + ic('gnomon') + '<p><b>Le cadran, en bas.</b> Tournez-le du pouce : l’heure qui passe sous l’ombre du style est l’écran où vous allez. Une heure, une destination. Le soleil, au moyeu, ajoute des cartes.</p></aside>' +
       '</section>';
     scene.innerHTML = h;
   }
@@ -318,10 +326,11 @@
       '<header class="tete-classeur"><div>' +
       '<p class="heure-k"><span class="num">III</span>Classeur</p>' +
       '<h1 class="titre">' + esc(SERIE.name) + '</h1><ol class="folio-points" id="points" aria-hidden="true"></ol></div>' +
-      '<button class="rond" type="button" data-action="revers" aria-expanded="false" aria-label="Réglages : retourner la tablette">' + ic('revers') + '</button></header>' +
-      '<div class="scene-tablette"><div class="tablette" id="tablette">' +
+      '<span class="tete-actions"><button class="rond" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic('palette') + '</button>' +
+      '<button class="rond rond--texte" type="button" data-action="revers" aria-expanded="false" aria-label="Les pages : retourner la tablette">' + ic('revers') + '<span aria-hidden="true">Pages</span></button></span></header>' +
+      '<div class="scene-tablette"><div class="tablette" id="tablette" style="--ratio:' + (SERIE.binder.cols * 63 / (SERIE.binder.rows * 88)).toFixed(3) + '">' +
       '<div class="face face-avant" id="avant"><div class="linteau"><p class="folio-txt" id="folio" aria-live="polite"></p><span id="plage"></span><span class="sceau-place" id="sceau-place"></span></div>' +
-      '<div class="niches" id="niches">' + htmlNiches(page) + '</div></div>' +
+      '<div class="niches" id="niches" style="--cols:' + SERIE.binder.cols + '" data-cols="' + SERIE.binder.cols + '">' + htmlNiches(page) + '</div></div>' +
       '<div class="face face-revers" id="revers-face" aria-hidden="true"></div>' +
       '</div></div>' +
       '<div class="socle" id="socle" aria-live="polite"></div>' +
@@ -344,7 +353,7 @@
         h += '<a class="niche" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + '">' +
           '<img src="' + src(c) + '" alt="" width="63" height="88" draggable="false">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + '</a>';
       } else {
-        h += '<a class="niche niche-vide" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', manquante">' +
+        h += '<a class="niche niche-vide" href="#/carte/' + c.index + '" data-i="' + c.index + '" data-kb-poche="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', manquante">' +
           '<span class="creux"><span class="grave">' + n3(c) + '</span><span class="creux-nom">' + esc(c.name) + '</span></span></a>';
       }
     }
@@ -527,8 +536,9 @@
       '<div class="fouille"><label class="champ">' + ic('loupe') + '<span class="vh">Rechercher une carte</span>' +
       '<input type="search" id="q" inputmode="search" autocomplete="off" placeholder="Nom ou numéro" value="' + esc(f.q) + '">' +
       '<button type="button" class="champ-vider" data-action="vider-q" aria-label="Effacer la recherche"' + (f.q ? '' : ' hidden') + '>' + ic('fermer') + '</button></label>' +
-      '<button type="button" class="btn-strates" data-action="strates" aria-expanded="false" aria-controls="strates" aria-label="Filtres et tri : ouvrir les strates">' + ic('strates') + '<span class="pastille" id="pastille" hidden></span></button></div>' +
+      '<button type="button" class="btn-strates" data-action="strates" aria-expanded="false" aria-controls="strates" aria-label="Filtres et tri : ouvrir les strates">' + ic('strates') + '<span class="btn-strates__t" aria-hidden="true">Filtres</span><span class="pastille" id="pastille" hidden></span></button></div>' +
       '<div class="resume"><p><b id="compte"></b> <span id="resume"></span></p><button type="button" data-action="reinit" id="reinit" hidden>Tout effacer</button></div>' +
+      '<button type="button" class="lien-histo" data-kb="historique" aria-haspopup="dialog">' + ic('sablier') + 'Historique : ajouts, échanges, ventes</button>' +
       '<div class="grille" id="grille"></div></section>';
     scene.innerHTML = h;
     couche.innerHTML = '<section class="strates" id="strates" aria-label="Filtres : les strates" aria-hidden="true"></section>';
@@ -643,8 +653,8 @@
     var h = '<section class="vue vue-carte">' +
       '<div class="barre-fiche"><a class="retour" href="' + KB.retourFiche().hash + '" data-kb="retour">' + ic('retour') + esc(KB.retourFiche().libelle) + '</a>' +
       '<div class="fleches">' +
-      (prec ? '<a class="rond" href="#/carte/' + prec.index + '" aria-label="Carte précédente : ' + n3(prec) + '">' + ic('prec') + '</a>' : '') +
-      (suiv ? '<a class="rond" href="#/carte/' + suiv.index + '" aria-label="Carte suivante : ' + n3(suiv) + '">' + ic('suiv') + '</a>' : '') +
+      (prec ? '<a class="rond" href="#/carte/' + prec.index + '" data-kb-carte="precedente" aria-label="Carte précédente : ' + n3(prec) + '">' + ic('prec') + '</a>' : '') +
+      (suiv ? '<a class="rond" href="#/carte/' + suiv.index + '" data-kb-carte="suivante" aria-label="Carte suivante : ' + n3(suiv) + '">' + ic('suiv') + '</a>' : '') +
       '</div></div>' +
       '<div class="scene-carte"><div class="carte-debout' + (c.qty ? '' : ' manque') + '"><span class="ombre-longue" aria-hidden="true"></span>' +
       '<img src="' + src(c) + '" alt="' + esc(c.name) + ', carte ' + c.number + '" width="630" height="880">' +
@@ -652,6 +662,7 @@
       '<p class="fiche-num">' + esc(c.number) + '</p><h1 class="fiche-nom">' + esc(c.name) + '</h1><p class="fiche-rarete">' + esc(c.rarity) + '</p>' +
       '<div class="fiche-actions"><button type="button" class="pierre pierre-soleil" data-action="ajouter-ex">' + ic('plus') + 'Ajouter un exemplaire</button>' +
       '<button type="button" class="pierre" data-action="favori" aria-pressed="' + dansCoeur + '">' + ic('coeur') + 'Favori</button></div>' +
+      ((c.qtyTotale || c.qty) ? '<div class="fiche-actions"><button type="button" class="pierre ceder" data-kb="ceder:' + c.index + '" aria-haspopup="dialog">' + ic('echanges') + 'Échanger, donner, vendre…</button></div>' : '') +
       '<dl class="registre">' +
       ligneReg('Exemplaires', tailles + '<span>' + c.qty + '</span>') +
       ligneReg('Valeur', eur.format(c.price)) +
@@ -659,7 +670,7 @@
       ligneReg('Illustrateur', esc(c.illustrator), true) +
       ligneReg('Première arrivée', dateCourte(c.firstAt)) +
       ligneReg('Dernière arrivée', dateCourte(c.lastAt)) +
-      ligneReg('Page du classeur', '<a href="#/classeur/' + Math.ceil(c.index / PAR_PAGE) + '">page ' + Math.ceil(c.index / PAR_PAGE) + '</a>') +
+      ligneReg('Page du classeur', '<a class="lien-page" href="#/classeur/' + Math.ceil(c.index / PAR_PAGE) + '">page ' + Math.ceil(c.index / PAR_PAGE) + '</a>') +
       '</dl>' +
       '<div class="bloc-titre" style="margin-top:28px"><h2>Favoris</h2><p>listes de cette carte</p></div>' +
       '<div class="listes">' + K.favorites.map(function (l) {
@@ -803,10 +814,10 @@
       var a = t * 5 * Math.PI / 180;
       s += '<line x1="' + (Math.cos(a) * 93.5).toFixed(2) + '" y1="' + (-Math.sin(a) * 93.5).toFixed(2) + '" x2="' + (Math.cos(a) * 98).toFixed(2) + '" y2="' + (-Math.sin(a) * 98).toFixed(2) + '" stroke="#B39470" stroke-width="1" vector-effect="non-scaling-stroke"/>';
     }
-    for (var i = 0; i < 12; i++) {
-      var b = (90 - 30 * i - 15) * Math.PI / 180, c = (90 - 30 * i) * Math.PI / 180;
+    for (var i = 0; i < N_H; i++) {
+      var b = (90 - PAS * i - PAS / 2) * Math.PI / 180, c = (90 - PAS * i) * Math.PI / 180;
       s += '<line x1="' + (Math.cos(b) * 24).toFixed(2) + '" y1="' + (-Math.sin(b) * 24).toFixed(2) + '" x2="' + (Math.cos(b) * 91).toFixed(2) + '" y2="' + (-Math.sin(b) * 91).toFixed(2) + '" stroke="#CDB38C" stroke-width="1" vector-effect="non-scaling-stroke"/>';
-      s += '<g class="cad-detail" transform="translate(' + (Math.cos(c) * 47).toFixed(2) + ' ' + (-Math.sin(c) * 47).toFixed(2) + ') rotate(' + (30 * i) + ')"><text text-anchor="middle" dominant-baseline="central" font-family="Instrument Serif, serif" font-size="8.5" fill="#7A5F48">' + ROMAINS[i] + '</text></g>';
+      s += '<g class="cad-detail" transform="translate(' + (Math.cos(c) * 47).toFixed(2) + ' ' + (-Math.sin(c) * 47).toFixed(2) + ') rotate(' + (PAS * i) + ')"><text text-anchor="middle" dominant-baseline="central" font-family="Instrument Serif, serif" font-size="8.5" fill="#7A5F48">' + ROMAINS[i] + '</text></g>';
     }
     s += '</g>' +
       '<circle r="91.5" fill="none" stroke="#B39470" stroke-width="1.2" vector-effect="non-scaling-stroke" pointer-events="none"/>' +
@@ -822,7 +833,7 @@
     var Ro = Math.min(vw / 2 - 10, 205, (vh - 300) * .6);
     return { R: 84 + (Ro - 84) * e, cy: 30 + 16 * e, sun: 58 + 16 * e };
   }
-  function heureMidi() { return mod(Math.round(cad.rot / 30), 12); }
+  function heureMidi() { return mod(Math.round(cad.rot / PAS), N_H); }
   function placer() {
     var g = geo();
     elCadran.style.setProperty('--R', g.R.toFixed(2));
@@ -834,7 +845,7 @@
     $$('.cad-detail', elSvg).forEach(function (x) { x.style.opacity = det; });
     var rl = .78 * g.R, midi = heureMidi(), nomOp = clamp((cad.p - .55) / .4, 0, 1);
     $$('.heure', elHeures).forEach(function (el, i) {
-      var th = (90 - 30 * i + cad.rot) * Math.PI / 180, sn = Math.sin(th);
+      var th = (90 - PAS * i + cad.rot) * Math.PI / 180, sn = Math.sin(th);
       var x = g.R + rl * Math.cos(th), y = g.R - rl * sn;
       var op = clamp((sn - .14) / .24, 0, 1);
       el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
@@ -852,7 +863,7 @@
     var h = HEURES[heureMidi()];
     $('#lecture-num').textContent = ROMAINS[heureMidi()];
     $('#lecture-nom').textContent = h.nom;
-    $('#lecture-desc').textContent = h.desc + (h.kb && h.kb.indexOf('indispo:') === 0 ? ' (dans la version complète)' : '');
+    $('#lecture-desc').textContent = h.desc;
   }
   function animerP(cible, duree, fin) {
     cancelAnimationFrame(cad.raf);
@@ -878,9 +889,9 @@
   }
   function rotVers(i) {
     // le chemin le plus court pour amener l'heure i sous l'ombre
-    var k = Math.round(cad.rot / 30), d = mod(i - k, 12);
-    if (d > 6) d -= 12;
-    return (k + d) * 30;
+    var k = Math.round(cad.rot / PAS), d = mod(i - k, N_H);
+    if (d > N_H / 2) d -= N_H;
+    return (k + d) * PAS;
   }
   function allerHeureCadran(i) {
     cad.heure = i;
@@ -920,13 +931,10 @@
       if (h.kb) {
         fermerCadran(true);
         if (h.kb === 'reglages') KB.reglages();
-        else if (h.kb === 'catalogue') KB.reglages('catalogue');
-        else KB.indisponible(h.nom);
+        else KB.reglages('catalogue');
         return;
       }
       fermerCadran(true);
-      if (h.id === 'doublons') etat.f.voir = 'double';
-      if (h.id === 'favoris') etat.f.liste = FAV1 ? FAV1.id : '';
       if (h.id === 'cartes') { etat.f.voir = 'toutes'; etat.f.liste = ''; }
       var cible = h.href;
       if (location.hash === cible) route(); else location.hash = cible;
@@ -968,11 +976,11 @@
       else if (d.cible) choisirHeure(+d.cible.dataset.h);
       return;
     }
-    var k = Math.round(cad.rot / 30);
-    animerRot(k * 30, 200, function () { choisirHeure(mod(k, 12)); });
+    var k = Math.round(cad.rot / PAS);
+    animerRot(k * PAS, 200, function () { choisirHeure(mod(k, N_H)); });
   }
   elPlateau.addEventListener('pointerup', finDrag);
-  elPlateau.addEventListener('pointercancel', function (e) { if (cad.drag && cad.drag.id === e.pointerId) { cad.drag = null; animerRot(Math.round(cad.rot / 30) * 30, 200); } });
+  elPlateau.addEventListener('pointercancel', function (e) { if (cad.drag && cad.drag.id === e.pointerId) { cad.drag = null; animerRot(Math.round(cad.rot / PAS) * PAS, 200); } });
   elPlateau.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -1118,7 +1126,7 @@
     var champ = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName);
     if (cad.ouvert) {
       if (e.key === 'Escape') { fermerCadran(); elPlateau.focus(); }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); animerRot(Math.round(cad.rot / 30) * 30 + (e.key === 'ArrowRight' ? 30 : -30), 260); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); animerRot(Math.round(cad.rot / PAS) * PAS + (e.key === 'ArrowRight' ? PAS : -PAS), 260); }
       return;
     }
     if (e.key === 'Escape') {

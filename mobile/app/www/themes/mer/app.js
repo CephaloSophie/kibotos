@@ -101,11 +101,11 @@
 
   var MOT = 'Kib<span class="o">o<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1.4 7.6C3.6 7.6 4.6 2.1 8.2 1.6c2.4-.3 3.9 1.4 3.3 3.1-.5 1.3-2.2 1.4-2.6.4"/></svg></span>tos';
 
-  function tete(nom, droite) {
+  function tete(nom, droite, sansSonde) {
     var p = LIEUX[nom].prof;
     return '<header class="tete"><a class="marque" href="#/accueil" aria-label="Kibôtos, remonter à l’accueil">' + MOT + '</a>' +
       '<div class="tete__droite">' + (droite || '') +
-      '<span class="sonde">' + ico('i-sonde') + '<span class="vh">Profondeur : </span><span class="sonde__m" data-prof="' + p + '">' + fmtProf(p) + '</span></span>' +
+      (sansSonde ? '' : '<span class="sonde">' + ico('i-sonde') + '<span class="vh">Profondeur : </span><span class="sonde__m" data-prof="' + p + '">' + fmtProf(p) + '</span></span>') +
       '</div></header>';
   }
 
@@ -203,10 +203,8 @@
     { nom: 'cartes', label: 'Mes cartes', ico: 'i-cartes', href: function () { return '#/cartes'; } },
     { nom: 'classeurs', label: 'Mes classeurs', ico: 'i-hublot', href: function () { return '#/classeurs'; } }
   ];
-  var LARGE = [
-    ['Doublons', 'i-doublons'], ['Favoris', 'i-favori'], ['Inventaire', 'i-inventaire'], ['Échanges', 'i-echanges'],
-    ['Historique', 'i-historique'], ['Catalogue des séries', 'i-catalogue'], ['Importer / sauve­garder', 'i-bouteille'], ['Réglages', 'i-gouvernail']
-  ];
+  // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
+  var LARGE = [['Catalogue des séries', 'i-catalogue'], ['Réglages', 'i-gouvernail']];
   var nav = $('#maree'), haute = $('#maree-haute'), basse = $('#maree-basse'), poignee = $('#poignee');
   var mareeOuverte = false, mareeTimer;
 
@@ -235,7 +233,7 @@
       if (cur && !tag) a.insertAdjacentHTML('beforeend', '<span class="fond__ici">vous êtes ici</span>');
       if (!cur && tag) tag.remove();
     });
-    $('#poignee-ici').textContent = 'Ici : ' + lieuTexte(nom);
+    $('#poignee-ici').textContent = 'Menu · ici : ' + lieuTexte(nom);
   }
 
   function ouvrirMaree(ouvrir, opts) {
@@ -408,7 +406,12 @@
         '<span class="tresor__k">' + k + '</span><span class="tresor__n">' + esc(c.name) + '</span><span class="tresor__v">' + v + '</span></a>';
     }
 
+    var ici = K.mesClasseurs.find(function (x) { return x.courant; }) || K.mesClasseurs[0];
     el.innerHTML = tete('accueil') +
+      '<button type="button" class="classeur-affiche" data-kb="choisir-classeur" aria-haspopup="dialog">' +
+        '<span class="ca-dos" aria-hidden="true" style="background:' + ici.fond + ';color:' + ici.couverture.ink + '">' + esc(serieReelle.code) + '</span>' +
+        '<span class="ca-txt"><small>Classeur affiché' + (serieReelle.accueil === K.niveau ? ' · celui de l’accueil' : '') + '</small><b>' + esc(K.niveauTitre) + '</b></span>' +
+        '<span class="ca-go">Changer' + ico('i-suiv') + '</span></button>' +
       '<div class="hero">' +
         '<div class="hero__txt">' +
           '<h1 class="kicker">Tableau de bord</h1>' +
@@ -542,22 +545,23 @@
         h += '<a class="poche" href="#/carte/' + i + '" aria-label="' + esc(c.name) + ', n° ' + pad3(i) + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + '">' +
           '<img src="' + src(c) + '" alt="" decoding="async" draggable="false">' + (c.qty > 1 ? '<span class="poche__qte">×' + c.qty + '</span>' : '') + '</a>';
       } else {
-        h += '<a class="poche poche--sable" href="#/carte/' + i + '" aria-label="Pochette vide : n° ' + pad3(i) + ', ' + esc(c.name) + ', manquante">' +
+        h += '<a class="poche poche--sable" href="#/carte/' + i + '" data-kb-poche="' + i + '" aria-label="Pochette vide : n° ' + pad3(i) + ', ' + esc(c.name) + ', manquante">' +
           '<span class="no">' + pad3(i) + '</span><span class="nm">' + esc(c.name) + '</span></a>';
       }
     }
-    return '<div class="poches">' + h + '</div>';
+    return '<div class="poches" data-cols="' + COLS + '">' + h + '</div>';
   }
 
   function ecranClasseur(el, r, calque) {
     var page = clamp(r.param || 1, 1, NB_PAGES);
     etat.page = page;
     var tour = null;
-    el.innerHTML = tete('classeur', '<button type="button" class="bouton-rond" data-act="reglages" aria-label="Réglages du classeur" aria-haspopup="dialog">' + ico('i-gouvernail') + '</button>') +
+    el.innerHTML = tete('classeur', '<button type="button" class="bouton-rond" data-kb="reglages-classeur" aria-label="Ce classeur : couverture, format, pochettes vides" aria-haspopup="dialog">' + ico('i-palette') + '</button>' +
+      '<button type="button" class="bouton-rond bouton-rond--texte" data-act="reglages" aria-label="Les pages du classeur" aria-haspopup="dialog">' + ico('i-gouvernail') + '<span>Pages</span></button>', true) +
       '<div class="classeur-tete"><div class="titre"><p class="kicker">Les abysses · ' + fmtProf(200) + '</p><h1>' + esc(serieReelle.name) + '</h1>' +
       '<p class="sous">Classeur · ' + serieReelle.code + ' · ' + ROWS + ' × ' + COLS + ' pochettes</p></div></div>' +
       '<div class="hublot-zone">' +
-        '<div class="hublot" id="hublot">' +
+        '<div class="hublot" id="hublot" style="--cols:' + COLS + ';--rows:' + ROWS + '">' +
           '<div class="vitre" id="vitre" aria-live="polite">' +
             '<div class="vitre__caustiques" aria-hidden="true"></div><div class="vitre__caustiques vitre__caustiques--2" aria-hidden="true"></div>' +
             '<div class="vitre__reflet" aria-hidden="true"></div>' + htmlPoches(page) +
@@ -574,7 +578,7 @@
     calque.innerHTML = '<div class="feuille-voile" data-act="fermer-reglages"></div>' +
       '<section class="feuille" id="reglages" role="dialog" aria-modal="true" aria-labelledby="reg-t" inert>' +
         '<div class="feuille__poignee" aria-hidden="true"></div>' +
-        '<div class="feuille__tete"><h2 id="reg-t">Réglages du classeur</h2><button type="button" class="bouton-rond" data-act="fermer-reglages" aria-label="Fermer les réglages">' + ico('i-fermer') + '</button></div>' +
+        '<div class="feuille__tete"><h2 id="reg-t">Les pages du classeur</h2><button type="button" class="bouton-rond" data-act="fermer-reglages" aria-label="Fermer les réglages">' + ico('i-fermer') + '</button></div>' +
         '<label class="interrupteur"><span class="interrupteur__txt"><strong>Marquer les pages complètes</strong><small>Une coquille et sa perle sur chaque page pleine</small></span>' +
           '<input type="checkbox" id="marquer"' + (etat.marquer ? ' checked' : '') + '><span class="interrupteur__coque" aria-hidden="true"></span></label>' +
         '<div class="carte-pages__tete"><h3>Carte des pages</h3></div>' +
@@ -826,9 +830,10 @@
         '<label class="recherche__champ">' + ico('i-loupe') + '<span class="vh">Chercher une carte</span>' +
           '<input type="search" id="q" placeholder="Nom ou numéro" autocomplete="off" enterkeyhint="search" value="' + esc(etat.q) + '">' +
           '<button type="button" class="recherche__vider" data-act="vider" aria-label="Effacer la recherche"' + (etat.q ? '' : ' hidden') + '>' + ico('i-fermer') + '</button></label>' +
-        '<button type="button" class="sonar-btn" data-act="sonar" aria-label="Ouvrir le sonar : filtres et tri" aria-haspopup="dialog" aria-controls="sonar">' + ico('i-sonar') + '<span class="compte" hidden></span></button>' +
+        '<button type="button" class="sonar-btn" data-act="sonar" aria-label="Ouvrir le sonar : filtres et tri" aria-haspopup="dialog" aria-controls="sonar">' + ico('i-sonar') + '<span class="sonar-btn__t" aria-hidden="true">Filtres</span><span class="compte" hidden></span></button>' +
       '</div>' +
       '<p class="resume" id="resume" aria-live="polite"></p>' +
+      '<button type="button" class="lien-histo" data-kb="historique" aria-haspopup="dialog">' + ico('i-historique') + 'Historique : ajouts, échanges, ventes</button>' +
       '<div class="grille" id="grille"></div>';
 
     calque.innerHTML = '<section class="sonar" id="sonar" role="dialog" aria-label="Sonar : filtres et tri" inert>' +
@@ -942,10 +947,10 @@
       el.innerHTML = '<div class="fiche-tete"><a class="remonter" href="' + rt.hash + '" data-kb="retour">' + ico(plus ? 'i-plonger' : 'i-retour') + (plus ? 'Redescendre ' : 'Remonter ') + rt.vers + '</a>' +
         '<span class="sonde">' + ico('i-sonde') + '<span class="vh">Profondeur : </span><span class="sonde__m" data-prof="40">' + fmtProf(40) + '</span></span></div>' +
         '<div class="scene">' +
-          '<a class="scene__nav scene__nav--p" href="#/carte/' + prec + '" aria-label="Carte précédente, n° ' + pad3(prec) + '">' + ico('i-prec') + '</a>' +
+          '<a class="scene__nav scene__nav--p" href="#/carte/' + prec + '" data-kb-carte="precedente" aria-label="Carte précédente, n° ' + pad3(prec) + '">' + ico('i-prec') + '</a>' +
           '<div class="specimen' + (manque ? ' specimen--manque' : '') + '"><img src="' + src(c) + '" alt="Carte ' + esc(c.name) + ', n° ' + c.number + '" decoding="async">' +
             '<div class="specimen__lumiere" aria-hidden="true"></div>' + (manque ? '<div class="specimen__manque"><span>manquante</span></div>' : '') + '</div>' +
-          '<a class="scene__nav scene__nav--s" href="#/carte/' + suiv + '" aria-label="Carte suivante, n° ' + pad3(suiv) + '">' + ico('i-suiv') + '</a>' +
+          '<a class="scene__nav scene__nav--s" href="#/carte/' + suiv + '" data-kb-carte="suivante" aria-label="Carte suivante, n° ' + pad3(suiv) + '">' + ico('i-suiv') + '</a>' +
         '</div>' +
         '<article class="cartel" aria-labelledby="nom-carte">' +
           '<p class="cartel__no num">N° ' + c.number + ' <span class="rarete">' + esc(c.rarity) + '</span></p>' +
@@ -963,7 +968,8 @@
         '<div class="actions">' +
           '<button type="button" class="bouton-plein" data-act="ajouter">' + ico('i-plus') + 'Ajouter un exemplaire</button>' +
           '<button type="button" class="bouton-ligne" data-act="favori" aria-pressed="' + fav + '">' + ico(fav ? 'i-favori-plein' : 'i-favori') + 'Favori</button>' +
-        '</div>';
+        '</div>' +
+        ((c.qtyTotale || c.qty) ? '<div class="actions"><button type="button" class="bouton-ligne ceder" data-kb="ceder:' + c.index + '" aria-haspopup="dialog">' + ico('i-echanges') + 'Échanger, donner, vendre…</button></div>' : '');
     }
     rendre();
     el.addEventListener('click', function (e) {
@@ -985,13 +991,7 @@
         bulle(k >= 0 ? 'Retirée de « ' + f.name + ' ».' : 'Ajoutée à « ' + f.name + ' ».');
       }
     });
-    var g = null, scene = $('.scene', el);
-    el.addEventListener('pointerdown', function (e) { if (e.target.closest('.specimen')) g = { x: e.clientX, y: e.clientY }; });
-    el.addEventListener('pointerup', function (e) {
-      if (!g) return; var dx = e.clientX - g.x, dy = e.clientY - g.y; g = null;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) location.hash = '#/carte/' + (dx < 0 ? suiv : prec);
-    });
-    void scene;
+    // Le balayage d'une carte à l'autre vient du noyau (data-kb-carte), sur toute la fiche.
     return {
       maj: function (r2) { return r2.param === c.index; },
       sens: function (r2) { return r2.param === suiv ? 1 : r2.param === prec ? -1 : 1; },
@@ -1319,18 +1319,10 @@
       else { mareeOuverte = false; nav.classList.remove('haute'); haute.inert = true; poignee.setAttribute('aria-expanded', 'false'); mareeTimer = setTimeout(function () { if (!mareeOuverte) haute.hidden = true; }, 720); }
     }
   });
-  /* Les entrées du grand large : ce que l'application mobile sait faire, sinon la version complète. */
+  /* Les entrées du grand large : le catalogue et les Réglages, tenus par le noyau. */
   function grandLarge(nom) {
     if (nom === 'Réglages') return KB.reglages();
     if (nom === 'Catalogue des séries') return KB.reglages('catalogue');
-    if (nom === 'Doublons' || nom === 'Favoris') {
-      etat.filtre = nom === 'Doublons' ? 'double' : 'toutes';
-      etat.banc = nom === 'Favoris' && K.favorites.length ? K.favorites[0].id : null;
-      etat.q = '';
-      location.hash = '#/cartes';
-      return;
-    }
-    KB.indisponible(nom.replace(/­/g, ''));
   }
 
   window.addEventListener('hashchange', rendre);

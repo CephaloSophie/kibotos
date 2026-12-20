@@ -3,6 +3,75 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.2.0 — 20 décembre 2026
+
+### Menus allégés, classeur réglable sur la carte, catégories d'éditeurs
+
+Version mineure : des fonctions nouvelles, deux champs de plus en base
+(`categories.publisher`, `userSeries.accueil`) et une migration qui ajoute des
+catégories ; rien d'existant ne change de sens.
+
+- **Menus allégés**, dans les sept thèmes et sur le web. Doublons et favoris
+  sont des **filtres** de « Mes cartes », plus des entrées de menu. Échanger,
+  donner, vendre ou déclarer perdue se fait **depuis la fiche d'une carte**.
+  L'historique s'ouvre depuis « Mes cartes », et depuis les Réglages (mobile)
+  ou « Mon compte » (web). Sur le web, ces pages restent, rattachées à « Mes
+  cartes » qui reste allumée quand on y est.
+- **Mobile sans inventaire ni import** : les entrées « bientôt disponible »
+  ont disparu ; les Réglages disent que l'inventaire, l'import et les
+  sauvegardes sont dans la version complète.
+- **Céder une carte sur le mobile** (« Échanger, donner, vendre… » sur la
+  fiche) : type, quantité, carte reçue en échange (recherche), prix d'une
+  vente (0,10 € par défaut), avec qui, où, commentaire ; un récapitulatif à
+  confirmer, puis l'écriture. **Historique** sur le mobile : les lots
+  d'ajout et les sorties, chacun annulable en deux touchers.
+- **Le classeur se règle depuis lui-même**, dans les sept thèmes : une icône
+  palette sur le classeur ouvre « Ce classeur » — couverture et titre,
+  **format** des pochettes (3 × 3, 4 × 3, 3 × 4, 4 × 4, 2 × 3, 2 × 2),
+  pochettes vides **opaques ou transparentes**. Le format est celui du
+  serveur (`userSeries.binder`), plus un 3 × 3 imposé au mobile.
+- **Pochettes transparentes sur le mobile** : on voit au travers d'une
+  pochette vide la carte de l'autre face (son dos) ou des pages suivantes,
+  effacée et floue selon la profondeur — la règle du web (section 9 de
+  `CLAUDE.md`), portée dans le noyau. Le dos d'une série (`dos.webp`) est
+  fourni par le deck.
+- **Classeur de l'accueil** : l'accueil de chaque thème dit le classeur
+  affiché et en change d'un toucher (« Choisir le classeur ») ; une étoile
+  en fait celui sur lequel l'application s'ouvre. Un seul par collection et
+  par compte (`userSeries.accueil`, `PATCH /series/:id { accueil }`), réglable
+  aussi dans les réglages d'une série sur le web.
+- **Balayer d'une carte à l'autre** : sur la fiche d'une carte, un geste du
+  doigt vers la gauche ou la droite passe à la suivante ou à la précédente,
+  dans les sept thèmes, en plus des boutons.
+- **Craft** : « Ajouter », dans le coin de la page, était coupé.
+- **Lisibles par tous**, après un passage de chaque écran des sept thèmes
+  (accueil, séries, classeurs, classeur, cartes, fiche, ajout, menu) et des
+  feuilles communes, mesuré à chaque fois — débordement, texte coupé ou
+  caché sous les commandes, cibles au doigt, contraste, tailles :
+  - plus aucun texte sous 11 px ; ce qui faisait 10,5 à 11 px passe à 12 ;
+  - des mots simples à la place du jargon du thème là où il portait un
+    chiffre ou une action : « 0 chargé à 100 % » devient « aucun complet »,
+    « pochettes éteintes » « pochettes vides », « Codes de triche » « Filtres
+    et tri », « Select stage » « Choisir un écran », « Stage clear » « Page
+    complète », « Chaleur » « Filtres », « Spécimen récolté » « Numéro ou nom
+    de la carte »… ;
+  - les boutons qui n'étaient qu'une icône disent ce qu'ils ouvrent :
+    « Pages » (Mer, Sable), « Filtres » (Mer, Sable), « Menu » sous la
+    poignée de Mer ; les menus parlent à la synthèse vocale en clair
+    (« Ouvrir le menu » plutôt que « Disjoncteur du menu… ») ;
+  - la feuille « Couverture du classeur » débordait de l'écran d'un
+    téléphone : le champ du titre l'élargissait ;
+  - Plante : la dernière rangée de « Mes cartes » passait sous la barre
+    « Filtres et tri » ; Craft : l'icône de l'historique était un disque
+    noir, « Le lot » se coupait mal, le menu laissait un grand vide ; quelques
+    contrastes juste sous 4,5:1 (Feu, Craft, Arcade) sont remontés.
+- **Catégories d'éditeurs** : chaque catégorie a son **éditeur** (The
+  Pokémon Company, Konami, Panini, Topps…), saisi dans l'administration,
+  journalisé, affiché au choix des collections. La migration
+  `categories-2.2.0`, une seule fois, donne son éditeur à Pokémon et crée
+  **Yu-Gi-Oh!** (Konami), **Panini** et **Topps**, publiées, sans séries pour
+  l'instant ; une catégorie supprimée ensuite ne revient pas.
+
 ## 2.1.0 — 20 décembre 2026
 
 ### Mobile : sons, vibrations, retour au classeur, beaucoup de cartes

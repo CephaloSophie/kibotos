@@ -12,7 +12,7 @@ const router = express.Router();
 router.get('/', asyncRoute(async (req, res) => {
   const [categories, counts, mine] = await Promise.all([
     col.categories().find({ status: 'published' }, {
-      projection: { name: 1, slug: 1, icon: 1, color: 1, description: 1, order: 1 },
+      projection: { name: 1, slug: 1, publisher: 1, icon: 1, color: 1, description: 1, order: 1 },
     }).sort({ order: 1, name: 1 }).toArray(),
     col.series().aggregate([
       { $match: { ownerId: null, status: 'published' } },

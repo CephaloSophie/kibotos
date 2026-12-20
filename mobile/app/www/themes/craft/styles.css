@@ -213,7 +213,7 @@ img { display: block; max-width: 100%; }
   mix-blend-mode: multiply;
   pointer-events: none;
 }
-.tampon small { font-size: 11px; letter-spacing: .14em; margin-top: 2px; }
+.tampon small { font-size: 12px; letter-spacing: .14em; margin-top: 2px; }
 .tampon.frappe { animation: frappe .5s var(--ease-papier) both; }
 @keyframes frappe {
   0% { opacity: 0; transform: rotate(-12deg) scale(1.7); }
@@ -277,12 +277,14 @@ img { display: block; max-width: 100%; }
 .pa-poche {
   position: absolute; right: 0; bottom: 0; width: 100px; height: calc(100px + var(--bas));
   background: var(--grain-kraft), linear-gradient(135deg, #a97c49, #8f6a40);
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  /* La diagonale tombe 100 px sous le haut, puis la bande de la barre du système : sinon,
+     plus cette barre est haute, plus le mot « Ajouter » est rogné. */
+  clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--bas)));
   filter: drop-shadow(-2px -2px 3px rgba(40, 24, 8, .4));
 }
 .pa-poche::before {
   /* Couture sur la diagonale de la pochette. */
-  content: ''; position: absolute; right: 0; bottom: 0; width: 100%; height: 100%;
+  content: ''; position: absolute; right: 0; top: 0; width: 100%; height: 100px;
   background: linear-gradient(135deg, transparent calc(50% + 5px), rgba(246, 239, 224, .9) calc(50% + 5px), rgba(246, 239, 224, .9) calc(50% + 6.5px), transparent calc(50% + 6.5px));
   -webkit-mask: repeating-linear-gradient(45deg, #000 0 6px, transparent 6px 11px);
   mask: repeating-linear-gradient(45deg, #000 0 6px, transparent 6px 11px);
@@ -821,7 +823,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 }
 .interrupteur .ico { width: 20px; height: 20px; --ip: var(--encre-2); }
 .interrupteur[aria-checked="true"] { background: var(--moutarde); }
-.som-groupes { flex: 1; display: grid; align-content: start; gap: 7px; margin: 4px 0 12px; }
+.som-groupes { flex: 1; display: grid; align-content: end; gap: 7px; margin: 4px 0 12px; }
 .som-groupe h2 { margin: 0 0 5px; font: 700 19px/1 var(--f-main); color: var(--encre); }
 .som-liens { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .som-lien {
@@ -995,7 +997,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 [data-main="gauche"] .onglet-txt { transform: none; }
 [data-main="gauche"] .onglet.tire { transform: translateX(10px); }
 [data-main="gauche"] .pochette-angle { right: auto; left: 0; clip-path: polygon(0 0, 0 100%, 100% 100%, 100% 62%, 56% 0); }
-[data-main="gauche"] .pa-poche { right: auto; left: 0; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+[data-main="gauche"] .pa-poche { right: auto; left: 0; clip-path: polygon(0 0, 0 100%, 100% 100%, 100% calc(100% - var(--bas))); }
 [data-main="gauche"] .pa-poche::before { transform: scaleX(-1); }
 [data-main="gauche"] .pa-plus { right: auto; left: 16px; }
 [data-main="gauche"] .pa-txt { right: auto; left: 8px; }
@@ -1037,3 +1039,26 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
   .btn-reglages span { display: none; }
   .btn-reglages { width: 48px; padding: 0; }
 }
+
+/* ---------- 2.2.0 : classeur affiché, céder, historique ---------- */
+.tete-actions { flex: none; display: flex; gap: 8px; }
+.btn-reglages.carre { width: 48px; padding: 0; justify-content: center; }
+.btn-reglages.carre .ico { width: 24px; height: 24px; }
+.album-cadre { max-width: max(220px, calc((100dvh - 330px) * var(--ratio, .716) + 30px)); margin: 0 auto; }
+.classeur-affiche {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 4px 0 22px; padding: 8px 14px 8px 8px;
+  border: 0; color: var(--encre); text-align: left; font: inherit;
+}
+.ca-dos { flex: none; display: grid; place-items: center; width: 42px; height: 46px; border-radius: 3px; font-weight: 800; font-size: 12px; letter-spacing: .04em; box-shadow: inset 4px 0 0 rgba(0, 0, 0, .2); }
+.ca-txt { flex: 1; min-width: 0; }
+.ca-txt small { display: block; font-size: 17px; line-height: 1.1; }
+.ca-txt b { display: block; margin-top: 2px; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ca-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; color: var(--tampon); }
+.ca-go .ico { width: 18px; height: 18px; --ip: var(--tampon); }
+.btn.ceder { flex: 1; }
+.lien-histo { width: 100%; justify-content: flex-start; margin: 0 0 14px; }
+
+/* « Le lot » et son compte sur deux lignes : « différentes » ne tombe plus seul à la ligne. */
+#lotTitre .typo { display: block; margin-top: 2px; }
+.lien-histo small { margin-left: 4px; font: 400 14px/1.2 var(--f-texte); color: #4a3a2c; }
+.lot-vide .typo { color: var(--encre); }

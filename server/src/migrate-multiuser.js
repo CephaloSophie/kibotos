@@ -21,6 +21,7 @@ import { recomputeUserStats, refreshSeriesCatalog } from './user-stats.js';
 export const DEFAULT_CATEGORY = {
   slug: 'pokemon',
   name: 'Pokémon',
+  publisher: 'The Pokémon Company',
   icon: '⚡',
   color: '#f5b301',
   description: 'Le jeu de cartes à collectionner Pokémon',

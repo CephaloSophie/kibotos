@@ -42,6 +42,8 @@ function readFields(body, current = {}) {
     if (!next.slug) throw new HttpError(400, 'Identifiant de catégorie invalide');
   }
   if (body.description !== undefined) next.description = String(body.description ?? '').trim().slice(0, 300) || null;
+  // Qui édite ces cartes : The Pokémon Company, Konami, Panini, Topps…
+  if (body.publisher !== undefined) next.publisher = String(body.publisher ?? '').trim().slice(0, 60) || null;
   if (body.icon !== undefined) next.icon = String(body.icon ?? '').trim().slice(0, 8) || null;
   if (body.color !== undefined) {
     if (body.color && !COLOR_RX.test(body.color)) throw new HttpError(400, 'Couleur attendue au format #rrggbb');
@@ -94,7 +96,7 @@ router.post('/', asyncRoute(async (req, res) => {
   const signature = actorOf(req.user);
   const direct = can(req.user, 'category.manage') && req.body?.publish !== false;
   const doc = {
-    description: null, icon: null, color: null, order: 100,
+    description: null, publisher: null, icon: null, color: null, order: 100,
     ...fields,
     status: direct ? 'published' : 'draft',
     createdAt: now,
@@ -123,7 +125,7 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     && await col.categories().findOne({ slug: next.slug, _id: { $ne: category._id } }, { projection: { _id: 1 } })) {
     throw new HttpError(409, `Une catégorie « ${next.slug} » existe déjà`);
   }
-  const changes = diff(category, { ...category, ...next }, ['name', 'slug', 'description', 'icon', 'color', 'order']);
+  const changes = diff(category, { ...category, ...next }, ['name', 'slug', 'publisher', 'description', 'icon', 'color', 'order']);
   if (!changes.length) return res.json({ ...category, rights: rightsOn(req.user, category) });
 
   await col.categories().updateOne({ _id: category._id }, {

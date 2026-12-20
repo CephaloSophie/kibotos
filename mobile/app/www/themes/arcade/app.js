@@ -88,6 +88,11 @@
      '#' = trait (couleur courante) · '+' = ombre (40 %) · '*' = accent (--ic2)
      ================================================================ */
   var PIX = {
+    palette: [
+      '................', '.....######.....', '...##......##...', '..#..**..++..#..',
+      '.#...**..++...#.', '.#.............#', '#..++..........#', '#..++.....###..#',
+      '#.........#.#..#', '#.........###..#', '#..**..........#', '.#.**.........#.',
+      '..#.........##..', '...##....###....', '.....####.......', '................'],
     camera: [
       '................', '.....#####......', '....#+++++#.....', '.##############.',
       '.#............#.', '.#....####..*.#.', '.#...#****#...#.', '.#..#**++**#..#.',
@@ -418,7 +423,12 @@
       bars += '<li class="bar"><span class="b-k">×' + x.court + '</span><span class="b-track"><span class="b-fill" style="--n:' + Math.max(1, cases) + ';width:' + Math.min(100, cases * unite / maxN * 100) + '%"></span></span><b class="b-v">' + x.n + '</b></li>';
     });
 
+    var ici = K.mesClasseurs.find(function (x) { return x.courant; }) || K.mesClasseurs[0];
     return '' +
+      '<button class="classeur-affiche" type="button" data-kb="choisir-classeur" aria-haspopup="dialog">' +
+        '<span class="ca-dos" aria-hidden="true" style="background:' + ici.fond + ';color:' + ici.couverture.ink + '">' + esc(SERIE.code) + '</span>' +
+        '<span class="ca-txt"><small>Classeur affiché' + (SERIE.accueil === K.niveau ? ' · celui de l’accueil' : '') + '</small><b>' + esc(K.niveauTitre) + '</b></span>' +
+        '<span class="ca-go">Changer' + ic('droite') + '</span></button>' +
       '<section class="hero" aria-labelledby="hero-t">' +
         '<p class="hud"><span class="chip-1p">1P</span><span class="hud-s">' + esc(SERIE.name) + '</span><span class="hud-c">' + esc(SERIE.code) + ' · ' + esc(SERIE.setNumber || SERIE.code) + '</span></p>' +
         '<h1 id="hero-t" class="hi-lbl">Cartes différentes</h1>' +
@@ -535,7 +545,8 @@
       '<div class="binder">' +
         '<header class="b-head">' +
           '<div class="b-title"><p class="stage" id="stageNo"></p><p class="b-serie">' + SERIE.code + ' · ' + esc(SERIE.name) + '</p></div>' +
-          '<button class="svc" type="button" data-act="reglages" aria-label="Réglages du classeur (mode service)">' + ic('dip') + '<span>Service</span></button>' +
+          '<span class="b-actions"><button class="svc carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic('palette') + '</button>' +
+          '<button class="svc" type="button" data-act="reglages" aria-label="Les pages du classeur (mode service)">' + ic('dip') + '<span>Pages</span></button></span>' +
         '</header>' +
         '<div class="b-stage" id="bStage"><div class="pockets" id="pockets" style="--rows:' + ROWS + ';--cols:' + COLS + '"></div></div>' +
         '<footer class="b-foot">' +
@@ -557,7 +568,7 @@
           '<img src="' + src(c) + '" alt="" width="63" height="88">' +
           (c.qty > 1 ? '<span class="qty">×' + c.qty + '</span>' : '') + '</a>';
       } else {
-        out += '<a class="pk miss" href="#/carte/' + c.index + '" aria-label="Pochette vide : n° ' + c.index + ', ' + esc(c.name) + ' (manquante)">' +
+        out += '<a class="pk miss" href="#/carte/' + c.index + '" data-kb-poche="' + c.index + '" aria-label="Pochette vide : n° ' + c.index + ', ' + esc(c.name) + ' (manquante)">' +
           ic('question', 'pk-q') + '<span class="pk-no">' + pad(c.index) + '</span></a>';
       }
     }
@@ -573,9 +584,9 @@
     var old = $('.plaque', $('#bStage'));
     if (old) old.remove();
     if (clear) {
-      pk.insertAdjacentHTML('beforeend', '<p class="plaque' + (celebrate ? ' play' : '') + '">' + ic('etoile', 'pl-st') + '<span>Stage clear</span>' + ic('etoile', 'pl-st') + '</p>');
+      pk.insertAdjacentHTML('beforeend', '<p class="plaque' + (celebrate ? ' play' : '') + '">' + ic('etoile', 'pl-st') + '<span>Page complète</span>' + ic('etoile', 'pl-st') + '</p>');
     }
-    $('#stageNo').innerHTML = 'Stage ' + pad(n, 2);
+    $('#stageNo').innerHTML = 'Page ' + pad(n, 2);
     $('#pgLbl').innerHTML = nums('Page ' + n + ' sur ' + PAGES) + '<span class="pg-st">' + (info.owned + '/' + info.slots) + '</span>';
     var dots = '';
     for (var p = 1; p <= PAGES; p++) {
@@ -674,7 +685,7 @@
           '<button class="x" type="button" data-act="close-sheet" aria-label="Fermer les réglages">' + ic('croix') + '</button></header>' +
         '<div class="sh-body">' +
           '<div class="dip-row">' +
-            '<div class="dip-txt"><p class="dip-lbl" id="dip-l">Marquer les pages complètes</p><p class="dip-sub">Liseré doré et plaque « Stage clear ».</p></div>' +
+            '<div class="dip-txt"><p class="dip-lbl" id="dip-l">Marquer les pages complètes</p><p class="dip-sub">Liseré doré et plaque « Page complète ».</p></div>' +
             '<button class="dip" type="button" role="switch" aria-labelledby="dip-l" aria-checked="' + state.mark + '" data-act="toggle-mark">' +
               '<span class="dip-slot"><span class="dip-knob"></span></span><span class="dip-state"></span></button>' +
           '</div>' +
@@ -761,10 +772,11 @@
         '<input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Nom ou numéro (' + esc(K.exemple) + ')" aria-label="Rechercher une carte par nom ou numéro" value="' + esc(state.filters.q) + '">' +
         '<span class="caret" aria-hidden="true"></span></label>' +
       '<div class="cheatbar">' +
-        '<button class="cheat-btn" type="button" data-act="cheats" aria-controls="cheats" aria-expanded="false">' + ic('manette') + '<span>Codes de triche</span><b class="cheat-n" id="cheatN">0</b></button>' +
+        '<button class="cheat-btn" type="button" data-act="cheats" aria-controls="cheats" aria-expanded="false">' + ic('manette') + '<span>Filtres et tri</span><b class="cheat-n" id="cheatN">0</b></button>' +
         '<p class="cheat-sum" id="cheatSum"></p>' +
       '</div>' +
       '<section class="cheats" id="cheats" aria-label="Codes de triche : filtres et tri" hidden></section>' +
+      '<button class="lien-histo" type="button" data-kb="historique" aria-haspopup="dialog">' + ic('sablier') + '<span>Historique : ajouts, échanges, ventes</span></button>' +
       '<ul class="grid" id="grid"></ul>';
   };
 
@@ -842,9 +854,9 @@
     var isFav = favNames.length > 0;
     return '' +
       '<nav class="f-nav" aria-label="Cartes voisines">' +
-        (prev ? '<a class="f-step" data-replace href="#/carte/' + prev.index + '" aria-label="Carte précédente : n° ' + prev.index + '">' + ic('gauche') + '<span>' + pad(prev.index) + '</span></a>' : '<span class="f-step off"></span>') +
+        (prev ? '<a class="f-step" data-replace data-kb-carte="precedente" href="#/carte/' + prev.index + '" aria-label="Carte précédente : n° ' + prev.index + '">' + ic('gauche') + '<span>' + pad(prev.index) + '</span></a>' : '<span class="f-step off"></span>') +
         '<p class="f-pos"><span class="f-k">Profil</span><span>' + nums('Carte ' + c.index + ' sur ' + CARDS.length) + '</span></p>' +
-        (next ? '<a class="f-step" data-replace href="#/carte/' + next.index + '" aria-label="Carte suivante : n° ' + next.index + '"><span>' + pad(next.index) + '</span>' + ic('droite') + '</a>' : '<span class="f-step off"></span>') +
+        (next ? '<a class="f-step" data-replace data-kb-carte="suivante" href="#/carte/' + next.index + '" aria-label="Carte suivante : n° ' + next.index + '"><span>' + pad(next.index) + '</span>' + ic('droite') + '</a>' : '<span class="f-step off"></span>') +
       '</nav>' +
       '<h1 class="f-name">' + esc(c.name) + '</h1>' +
       '<div class="f-top">' +
@@ -861,6 +873,7 @@
         '<button type="button" class="btn btn-yel" data-act="add-copy">' + ic('plus') + '<span>Ajouter un exemplaire</span></button>' +
         '<button type="button" class="btn btn-fav' + (isFav ? ' on' : '') + '" data-act="fav-toggle" aria-pressed="' + isFav + '">' + ic('coeur') + '<span>Favori</span></button>' +
       '</div>' +
+      ((c.qtyTotale || c.qty) ? '<div class="f-actions f-actions--seul"><button type="button" class="btn ceder" data-kb="ceder:' + c.index + '" aria-haspopup="dialog">' + ic('echange') + '<span>Échanger, donner, vendre…</span></button></div>' : '') +
       '<dl class="f-more">' +
         '<div><dt>Illustration</dt><dd>' + esc(c.illustrator) + '</dd></div>' +
         '<div><dt>Première arrivée</dt><dd>' + nums(dateFr(c.firstAt)) + '</dd></div>' +
@@ -1065,14 +1078,9 @@
     { id: 'classeurs', icon: 'classeur', label: 'Mes classeurs', meta: function () { return K.mesClasseurs.length + (K.mesClasseurs.length > 1 ? ' classeurs' : ' classeur'); }, go: function () { return '#/classeurs'; } },
     { id: 'cartes', icon: 'cartes', label: 'Mes cartes', meta: function (t) { return t.catalogue + ' cartes'; }, go: function () { return '#/cartes'; } },
   ];
+  // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
   var MENU_BONUS = [
-    { id: 'doublons', icon: 'doublons', label: 'Doublons', go: '#/cartes?vue=double' },
-    { id: 'favoris', icon: 'coeur', label: 'Favoris', go: '#/cartes?fav=' + (FAVS[0] ? FAVS[0].id : '') },
-    { id: 'inventaire', icon: 'presse', label: 'Inventaire', kb: 'indispo:Inventaire' },
-    { id: 'echanges', icon: 'echange', label: 'Échanges', kb: 'indispo:Échanges' },
-    { id: 'historique', icon: 'sablier', label: 'Historique', kb: 'indispo:Historique' },
     { id: 'catalogue', icon: 'livre', label: 'Catalogue des séries', kb: 'catalogue' },
-    { id: 'import', icon: 'disquette', label: 'Importer / sauvegarder', kb: 'indispo:Importer / sauvegarder' },
     { id: 'reglages', icon: 'dip', label: 'Réglages', kb: 'reglages' },
   ];
   function openMenu() {
@@ -1080,14 +1088,14 @@
     var here = cur.name === 'carte' ? 'cartes' : cur.name === 'classeur' ? 'classeurs' : cur.name;
     var html = '' +
       '<section class="menu" role="dialog" aria-modal="true" aria-labelledby="menu-t">' +
-        '<header class="m-head"><h2 class="m-title" id="menu-t">Select stage</h2>' +
+        '<header class="m-head"><h2 class="m-title" id="menu-t">Choisir un écran</h2>' +
           '<p class="m-help">Touchez un écran — ou la croix pour choisir, puis <b class="kA">A</b></p></header>' +
-        '<div class="m-sec"><h3 class="m-k">Bonus stages</h3><div class="m-bonus">' +
+        '<div class="m-sec"><h3 class="m-k">Catalogue et réglages</h3><div class="m-bonus">' +
           MENU_BONUS.map(function (b) {
             return '<button type="button" class="tile sm" data-tile="' + b.id + '"' + (b.go ? ' data-go="' + b.go + '"' : ' data-k="' + esc(b.kb) + '"') + '>' + ic(b.icon, 't-ic') + '<span class="t-l">' + b.label + '</span></button>';
           }).join('') +
         '</div></div>' +
-        '<div class="m-sec"><h3 class="m-k">Stages</h3><div class="m-main">' +
+        '<div class="m-sec"><h3 class="m-k">Vos écrans</h3><div class="m-main">' +
           MENU_MAIN.map(function (m, i) {
             return '<button type="button" class="tile lg' + (m.id === here ? ' here' : '') + '" data-tile="' + m.id + '" data-go="' + m.go() + '">' +
               ic(m.icon, 't-ic') + '<span class="t-tx"><span class="t-l">' + m.label + '</span><span class="t-m">' + m.meta(t) + '</span></span>' +
@@ -1150,7 +1158,7 @@
     $('#lblDpad').textContent = menu ? 'Curseur' : DPAD_LABEL[cur.name];
     $('#lblA').textContent = menu ? 'OK' : 'Menu';
     $('#lblB').textContent = menu || cur.q.reglages || cur.q.filtres ? 'Fermer' : 'Retour';
-    $('#btnA').setAttribute('aria-label', menu ? 'A — entrer dans l’écran choisi' : 'A — ouvrir le menu Select stage');
+    $('#btnA').setAttribute('aria-label', menu ? 'A — entrer dans l’écran choisi' : 'A — ouvrir le menu');
     $('#btnB').setAttribute('aria-label', menu ? 'B — fermer le menu' : 'B — retour');
     $('#btnA').setAttribute('aria-expanded', String(menu));
     document.body.classList.toggle('menu-open', menu);

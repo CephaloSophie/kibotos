@@ -135,25 +135,30 @@
 
     return `${topbar()}
     <section class="screen accueil">
-      ${head('Q1', 'Tableau de bord', `Armoire ${S.code} · ${esc(S.name)}`)}
+      ${head('Q1', 'Tableau de bord', `Série ${S.code} · ${esc(S.name)}`)}
+      <button class="bin-switch" type="button" data-kb="choisir-classeur" aria-haspopup="dialog">
+        <span class="bs-code" aria-hidden="true" style="background:${(K.mesClasseurs.find((x) => x.courant) || { fond: 'none' }).fond};color:${THEMES[(K.mesClasseurs.find((x) => x.courant) || S).theme].ink}">${S.code}</span>
+        <span class="bs-t"><small>Classeur affiché${S.accueil === K.niveau ? ' · accueil' : ''}</small><b>${esc(K.niveauTitre)}</b></span>
+        <span class="bs-go">${icon('i-switch')}Changer</span>
+      </button>
       <div class="hero">
-        <div class="hero-top"><span class="tagline">cartes différentes</span><span class="mono" style="font-size:11px;color:var(--tx3)">${t.catalogue} au catalogue</span></div>
+        <div class="hero-top"><span class="tagline">cartes différentes</span><span class="mono" style="font-size:12px;color:var(--tx3)">${t.catalogue} au catalogue</span></div>
         <div class="hero-num">
           <span><span class="big">${t.distinct}</span><span class="of">/ ${t.catalogue}</span></span>
           <span class="hero-pct"><b>${t.pct} %</b><span>progression</span></span>
         </div>
         <div class="charge" role="img" aria-label="Progression : ${t.pct} %, ${t.distinct} cartes différentes sur ${t.catalogue}">${seg}</div>
-        <div class="hero-foot"><span>Charge de la série</span><a href="#/cartes" data-preset="missing">${t.missing} manquantes →</a></div>
+        <div class="hero-foot"><span>Progression de la série</span><a href="#/cartes" data-preset="missing">${t.missing} manquantes →</a></div>
       </div>
 
-      <h2 class="sec-h">Compteurs <small>rail DIN · 5 modules</small></h2>
+      <h2 class="sec-h">Compteurs <small>ce que vous détenez</small></h2>
       <div class="mods">
         ${mod('exemplaires', int(t.qty), 'doublons compris', 'owned')}
-        ${mod('cartes en double', int(t.dupCards), 'détenues 2 fois ou +', 'dup')}
+        ${mod('cartes en double', int(t.dupCards), 'au moins 2 fois', 'dup')}
         ${mod('exemplaires en trop', int(t.extra), 'au-delà du premier', 'dup', 'warn')}
-        ${mod('manquantes', int(t.missing), 'pochettes éteintes', 'missing', 'warn')}
+        ${mod('manquantes', int(t.missing), 'pochettes vides', 'missing', 'warn')}
         <a class="mod wide" href="#/cartes" data-preset="value" aria-label="valeur : ${eur(t.value)}">
-          <span class="mod-l"><span class="mod-label">valeur</span><span class="mod-note">cote retenue, exemplaires compris</span></span>
+          <span class="mod-l"><span class="mod-label">valeur</span><span class="mod-note">exemplaires compris</span></span>
           ${lcd(nf2.format(t.value), '€')}
         </a>
       </div>
@@ -213,7 +218,7 @@
         <span class="cover">
           <span class="bw-l">${lbl}<span class="b-fill"></span><span class="b-gauge" aria-hidden="true">${g}</span>
             <span class="b-stats">${cartes}<span>${int(s.ownedQty)} ex.</span>${valeur}</span></span>
-          <span class="bw-r"><span class="mono" style="font-size:10.5px;font-weight:700;letter-spacing:.08em">CHARGE</span><span class="bw-pct">${v.pourcentage ? pct + ' %' : ''}</span>
+          <span class="bw-r"><span class="mono" style="font-size:12px;font-weight:700;letter-spacing:.08em">COMPLÉTÉ</span><span class="bw-pct">${v.pourcentage ? pct + ' %' : ''}</span>
             <span class="bw-open">Ouvrir ${icon('i-next')}</span></span>
         </span></a>`;
     }
@@ -236,7 +241,7 @@
     const full = list.filter((s) => s.owned >= s.total).length;
     return `${topbar()}
     <section class="screen">
-      ${head(classeurs ? 'Q3' : 'Q2', classeurs ? 'Mes classeurs' : 'Mes séries', `${list.length} ${plural(list.length, 'classeur', 'classeurs')} sur le rail · ${full} chargé à 100 %`)}
+      ${head(classeurs ? 'Q3' : 'Q2', classeurs ? 'Mes classeurs' : 'Mes séries', `${list.length} ${plural(list.length, 'classeur', 'classeurs')} · ${full ? full + ' ' + plural(full, 'complet', 'complets') : 'aucun complet'}`)}
       <div class="shelf">${rows}</div>
       ${classeurs
         ? `<p class="shelf-note">${KB.texteClasseurs() ? `${esc(KB.texteClasseurs())}. ` : ''}Une série faite deux fois tient dans deux classeurs : <a href="#/classeurs" data-kb="couvertures">choisir leurs couvertures</a>.</p>`
@@ -250,7 +255,7 @@
     if (c.qty > 0) {
       return `<a class="cell on" href="#/carte/${c.index}" draggable="false" aria-label="${esc(c.name)}, n° ${c.number}, ${c.qty} ${plural(c.qty, 'exemplaire', 'exemplaires')}"><img src="${src(c)}" alt="" width="444" height="620" draggable="false" loading="${load}" decoding="async">${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}</a>`;
     }
-    return `<a class="cell off" href="#/carte/${c.index}" draggable="false" aria-label="${esc(c.name)}, n° ${c.number}, manquante"><span class="led"></span><span class="num">${pad(c.index)}</span><span class="nm">${esc(c.name)}</span></a>`;
+    return `<a class="cell off" href="#/carte/${c.index}" data-kb-poche="${c.index}" draggable="false" aria-label="${esc(c.name)}, n° ${c.number}, manquante"><span class="led"></span><span class="num">${pad(c.index)}</span><span class="nm">${esc(c.name)}</span></a>`;
   }
   function layerHTML(p) {
     const list = pageCards(p);
@@ -276,17 +281,23 @@
     for (let x = 1; x < COLS; x++) for (let y = 1; y < ROWS; y++) vias += `<span class="via" style="--x:${x};--y:${y}"></span>`;
     let bars = '';
     for (let i = 0; i < 5; i++) bars += '<b></b>';
-    return `<section class="screen bscreen" style="--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink}">
+    const pistes = [];
+    for (let y = 1; y < ROWS; y++) pistes.push(`linear-gradient(var(--trace), var(--trace)) 0 calc(var(--o) + var(--ch) * ${y} + var(--gap) * ${y - 0.5} - 1px) / 100% 2px no-repeat`);
+    for (let x = 1; x < COLS; x++) pistes.push(`linear-gradient(var(--trace), var(--trace)) calc(var(--o) + var(--cw) * ${x} + var(--gap) * ${x - 0.5} - 1px) 0 / 2px 100% no-repeat`);
+    return `<section class="screen bscreen" style="--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink};--cols:${COLS};--rows:${ROWS}">
       <header class="bhead">
         <div class="bh-id"><span class="bh-code" aria-hidden="true">${S.code}</span>
           <div class="bh-t"><b>${esc(S.name)}</b><span>Q3 · classeur ${ROWS} × ${COLS}</span></div></div>
-        <button class="btn-set" type="button" data-act="settings" aria-haspopup="dialog">${icon('i-sliders')}Réglages</button>
+        <span class="bh-actions">
+          <button class="btn-set carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">${icon('i-palette')}</button>
+          <button class="btn-set" type="button" data-act="settings" aria-haspopup="dialog">${icon('i-sliders')}Pages</button>
+        </span>
       </header>
       <div class="pstrip" id="pstrip" aria-hidden="true">${stripHTML()}</div>
       <div class="pcb" id="pcb" role="group" aria-label="Page du classeur">
-        <span class="lattice" aria-hidden="true"></span>${vias}
+        <span class="lattice" aria-hidden="true" style="background:${pistes.join(',') || 'none'}"></span>${vias}
         <span class="hole a"></span><span class="hole b"></span><span class="hole c"></span><span class="hole d"></span>
-        <span class="ch-plate" aria-hidden="true"><i>${bars}</i>Chargée à 100 %</span>
+        <span class="ch-plate" aria-hidden="true"><i>${bars}</i>Page complète</span>
         <div class="layer">${layerHTML(page)}</div>
       </div>
       <nav class="pager" aria-label="Pages du classeur">
@@ -425,7 +436,7 @@
         <span><b>Marquer les pages complètes</b><small>Toutes les pochettes garnies : la page s’allume, « chargée à 100 % ».</small></span>
         <span class="rocker" aria-hidden="true"><i></i></span>
       </button>
-      <div class="pm-h"><h3>Carte des pages</h3><span class="mono" style="font-size:11px;color:var(--tx3)">un toucher y mène</span></div>
+      <div class="pm-h"><h3>Carte des pages</h3><span class="mono" style="font-size:12px;color:var(--tx3)">un toucher y mène</span></div>
       <p class="pm-sum"><span style="--k:var(--arc)">${n.complete} ${plural(n.complete, 'complète', 'complètes')}</span> · <span style="--k:var(--volt)">${n.partial} ${plural(n.partial, 'incomplète', 'incomplètes')}</span> · <span style="--k:#3A4450">${n.empty} ${plural(n.empty, 'vide', 'vides')}</span></p>
       <div class="pmap">${infos.map(pm).join('')}</div>
       <button class="btn-wide" type="button" data-act="next-missing"${nm ? '' : ' disabled'}>${icon('i-skip')}<span>Aller à la prochaine manquante</span><small>${nm ? 'p. ' + pad(nm, 2) : '—'}</small></button>`;
@@ -489,7 +500,7 @@
     return `<div class="cmd-in">
       <div class="hazard" aria-hidden="true"></div>
       <div class="cmd-sec">
-        <h3 class="cmd-h">État <b>disjoncteurs · un seul enclenché</b></h3>
+        <h3 class="cmd-h">État <b>un seul à la fois</b></h3>
         <div class="brk-row" role="radiogroup" aria-label="État des cartes">
           ${STATES.map(([k, l]) => `<button class="mbrk" type="button" role="radio" aria-checked="${f.state === k}" data-act="f-state" data-v="${k}">
             <span class="mbrk-slot" aria-hidden="true"><span class="mbrk-lever"></span></span><span class="mbrk-l">${l}</span><span class="mbrk-n">${stateCount(k)}</span></button>`).join('')}
@@ -531,7 +542,7 @@
       ? `<span class="cell on"><img src="${src(c)}" alt="" width="444" height="620" loading="lazy" decoding="async"></span>`
       : `<span class="cell off"><span class="led"></span><span class="num">${pad(c.index)}</span><span class="nm">${esc(c.name)}</span></span>`;
     return `<a class="tile" href="#/carte/${c.index}" aria-label="${esc(c.name)}, n° ${c.number}, ${c.qty > 0 ? c.qty + ' ' + plural(c.qty, 'exemplaire', 'exemplaires') : 'manquante'}">${inner}
-      <span class="tile-f" aria-hidden="true"><span>${pad(c.index)}</span>${state.f.sort === 'value' ? `<span class="eur">${eur(c.price)}</span>` : c.qty > 0 ? `<b>×${c.qty}</b>` : '<span class="zero">éteinte</span>'}</span></a>`;
+      <span class="tile-f" aria-hidden="true"><span>${pad(c.index)}</span>${state.f.sort === 'value' ? `<span class="eur">${eur(c.price)}</span>` : c.qty > 0 ? `<b>×${c.qty}</b>` : '<span class="zero">manque</span>'}</span></a>`;
   }
   function renderGrid() {
     const g = $('#grid');
@@ -578,6 +589,7 @@
         </div>
         <div class="cmd" id="cmd"><div class="cmd-clip">${cmdHTML()}</div></div>
         <p class="result" id="result" aria-live="polite"></p>
+        <button class="histo" type="button" data-kb="historique" aria-haspopup="dialog">${icon('i-clock')}Historique : ajouts, échanges, ventes</button>
       </div>
       <div class="grid" id="grid"></div>
     </section>`;
@@ -614,7 +626,7 @@
     const nP = Math.min(10, Math.max(7, c.qty));
     for (let k = 0; k < nP; k++) pips += `<i class="${k < c.qty ? 'on' : ''}"></i>`;
     const nav = (x, dir) => (x
-      ? `<a href="#/carte/${x.index}" aria-label="Carte ${dir} : ${esc(x.name)}, n° ${x.number}">${icon(dir === 'précédente' ? 'i-prev' : 'i-next')}</a>`
+      ? `<a href="#/carte/${x.index}" data-kb-carte="${dir === 'précédente' ? 'precedente' : 'suivante'}" aria-label="Carte ${dir} : ${esc(x.name)}, n° ${x.number}">${icon(dir === 'précédente' ? 'i-prev' : 'i-next')}</a>`
       : `<span aria-hidden="true">${icon(dir === 'précédente' ? 'i-prev' : 'i-next')}</span>`);
     return `<section class="screen fiche">
       <header class="subhead">
@@ -634,8 +646,9 @@
         <button class="btn-volt" type="button" data-act="add-one" data-i="${c.index}">${icon('i-plus')}Ajouter un exemplaire</button>
         <button class="btn-fav" type="button" data-act="fav" data-i="${c.index}" aria-pressed="${isFav}">${icon(isFav ? 'i-flag-on' : 'i-flag')}Favori</button>
       </div>
+      ${(c.qtyTotale || c.qty) ? `<div class="actions"><button class="btn-fav btn-cede" type="button" data-kb="ceder:${c.index}" aria-haspopup="dialog">${icon('i-trade')}Échanger, donner, vendre…</button></div>` : ''}
       <article class="nameplate">
-        <div class="np-top"><span>Plaque signalétique</span><span>${S.code} · ${pad(c.index)}</span></div>
+        <div class="np-top"><span>Fiche de la carte</span><span>${S.code} · ${pad(c.index)}</span></div>
         <h1 class="np-name">${esc(c.name)}</h1>
         <dl class="np-grid">
           <dt>Numéro</dt><dd>${c.number}</dd>
@@ -708,7 +721,7 @@
           <circle cx="138" cy="33" r="3.2" fill="#C9803F"/><rect x="143" y="9" width="10" height="6" fill="#0A0E12" stroke="#C9803F" stroke-width="1.5"/>
           ${terms}
         </svg>
-        <p>Saisissez <kbd>${esc(K.exemple)}</kbd>, <kbd>${esc(K.exempleIndex)}</kbd> ou un nom, puis Entrée\u00a0: la carte se branche en tête du bornier.</p>
+        <p>Saisissez <kbd>${esc(K.exemple)}</kbd>, <kbd>${esc(K.exempleIndex)}</kbd> ou un nom, puis Entrée\u00a0: la carte entre en tête du lot.</p>
         <p>${max} ${KB.booster.unite(max)} au plus par lot. Une carte saisie deux fois monte à ×2 et remonte en tête.</p>
       </div>`;
     } else {
@@ -722,14 +735,14 @@
             <output aria-label="${l.n} ${plural(l.n, 'exemplaire', 'exemplaires')}">${l.n}</output>
             <button class="add" type="button" data-act="lot-inc" data-i="${c.index}" aria-label="Un exemplaire de plus : ${esc(c.name)}">${icon('i-plus')}</button>
           </span></li>`;
-      }).join('')}</ol>${KB.booster.plein(L, 'n') ? `<p class="lot-full">${icon('i-warn')}Bornier plein : ${max} ${KB.booster.unite(max)}. Validez le lot pour en ouvrir un autre.</p>` : ''}`;
+      }).join('')}</ol>${KB.booster.plein(L, 'n') ? `<p class="lot-full">${icon('i-warn')}Lot plein : ${max} ${KB.booster.unite(max)}. Validez le lot pour en ouvrir un autre.</p>` : ''}`;
     }
-    return `<div class="cap"><h2>Bornier du lot</h2><span class="cap-strip" role="img" aria-label="${charge} ${KB.booster.unite(charge)} sur ${max}">${strip}</span></div>${body}`;
+    return `<div class="cap"><h2>Le lot à valider</h2><span class="cap-strip" role="img" aria-label="${charge} ${KB.booster.unite(charge)} sur ${max}">${strip}</span></div>${body}`;
   }
   // Raccourcis au pouce : les cartes arrivées en dernier, à rebrancher d'un toucher.
   function quickHTML() {
     const recent = cards.filter((c) => c.qty > 0).sort((a, b) => (b.seq - a.seq) || b.lastAt.localeCompare(a.lastAt) || (b.index - a.index)).slice(0, 8);
-    return `<div class="quick"><h2 class="cmd-h">Rebrancher <b>dernières arrivées · un toucher = +1</b></h2>
+    return `<div class="quick"><h2 class="cmd-h">Dernières arrivées <b>un toucher = +1</b></h2>
       <div class="quick-row">${recent.map((c) => `<button class="qk" type="button" data-act="lot-inc" data-i="${c.index}" aria-label="Ajouter au lot : ${esc(c.name)}, n° ${c.number}">
         <img src="${src(c)}" alt="" width="444" height="620" loading="lazy"><span>${pad(c.index)}</span></button>`).join('')}</div></div>`;
   }
@@ -745,10 +758,10 @@
     $('#lotcount').innerHTML = `Lot <b>${KB.booster.charge(L, 'n')}</b>/${KB.booster.max()}`;
     const v = $('#validate');
     v.disabled = !L.length;
-    v.innerHTML = `${icon('i-add')}<span>Valider le lot</span><small>${L.length ? `+${copies} ${plural(copies, 'exemplaire', 'exemplaires')} · ${L.length} ${plural(L.length, 'carte', 'cartes')}` : 'bornier vide'}</small>`;
+    v.innerHTML = `${icon('i-add')}<span>Valider le lot</span><small>${L.length ? `+${copies} ${plural(copies, 'exemplaire', 'exemplaires')} · ${L.length} ${plural(L.length, 'carte', 'cartes')}` : 'lot vide'}</small>`;
     const input = $('#add-in');
     if (input) {
-      input.placeholder = plein ? `Bornier plein (${KB.booster.max()} ${KB.booster.unite(KB.booster.max())})` : K.exemple + ', ' + K.exempleIndex + ' ou un nom';
+      input.placeholder = plein ? `Lot plein (${KB.booster.max()} ${KB.booster.unite(KB.booster.max())})` : K.exemple + ', ' + K.exempleIndex + ' ou un nom';
     }
     state.flash = null;
   }
@@ -768,7 +781,7 @@
     KB.effet('ajout');
     renderLot();
     const a = $('#ajout-live');
-    if (a) a.textContent = `${c.name} branchée en tête du lot.`;
+    if (a) a.textContent = `${c.name} ajoutée en tête du lot.`;
     return true;
   }
   function validateLot() {
@@ -798,7 +811,7 @@
       </header>
       <div class="ctx"><span style="--b-from:${th.from};--b-to:${th.to}"><i class="sw"></i>Série ${S.code} · ${esc(S.name)}</span><span>Date · ${TODAY.split('-').reverse().join('/')}</span></div>
       <div class="entry">
-        <label class="entry-l" for="add-in"><span>Saisie</span><span>Entrée = brancher</span></label>
+        <label class="entry-l" for="add-in"><span>Numéro ou nom</span><span>Entrée = ajouter</span></label>
         <div class="entry-f" data-kb-champ><span class="prompt" aria-hidden="true">›</span>
           <input id="add-in" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter"
             placeholder="${esc(K.exemple)}, ${esc(K.exempleIndex)} ou un nom" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">
@@ -874,14 +887,8 @@
       <span class="nd-row">${icon(m.ic)}<b>${m.label}</b></span>
       <span class="nd-meta">${m.meta}</span></a>`).join('');
     const sec = [
-      { label: 'Doublons', ic: 'i-dup', meta: `${t.dupCards} cartes`, preset: 'dup' },
-      { label: 'Favoris', ic: 'i-flag', meta: `${favCount()} cartes`, preset: 'fav' },
-      { label: 'Inventaire', ic: 'i-inv', kb: 'indispo:Inventaire', meta: 'version complète' },
-      { label: 'Échanges', ic: 'i-trade', kb: 'indispo:Échanges', meta: 'version complète' },
-      { label: 'Historique', ic: 'i-clock', kb: 'indispo:Historique', meta: 'version complète' },
       { label: 'Catalogue des séries', ic: 'i-layers', kb: 'catalogue', meta: 'suivre une série' },
-      { label: 'Importer / sauvegarder', ic: 'i-io', kb: 'indispo:Importer / sauvegarder', meta: 'version complète' },
-      { label: 'Réglages', ic: 'i-switch', kb: 'reglages', meta: 'thème, compte' },
+      { label: 'Réglages', ic: 'i-sliders', kb: 'reglages', meta: 'thème, compte' },
     ];
     $('#bn-grid').innerHTML = sec.map((s) => (s.preset
       ? `<a class="term-btn" href="#/cartes" data-preset="${s.preset}">${icon(s.ic)}<span>${s.label}<small>${s.meta}</small></span></a>`
@@ -973,7 +980,7 @@
     document.body.classList.add('menu-open', 'locked');
     breaker.classList.add('on');
     breaker.setAttribute('aria-expanded', 'true');
-    breaker.setAttribute('aria-label', 'Disjoncteur du menu : abaisser pour couper');
+    breaker.setAttribute('aria-label', 'Fermer le menu');
     $menu.classList.remove('closing', 'live');
     $menu.classList.add('open');
     $menu.setAttribute('aria-hidden', 'false');
@@ -997,7 +1004,7 @@
     if (!sheetOpen) document.body.classList.remove('locked');
     breaker.classList.remove('on');
     breaker.setAttribute('aria-expanded', 'false');
-    breaker.setAttribute('aria-label', 'Disjoncteur du menu : relever pour mettre sous tension');
+    breaker.setAttribute('aria-label', 'Ouvrir le menu');
     $menu.classList.remove('open', 'live', 'flash');
     $menu.classList.add('closing');
     $menu.setAttribute('aria-hidden', 'true');
@@ -1173,7 +1180,7 @@
         const p = nextMissingPage(state.page);
         closeSheet();
         if (p) goPage(p, p > state.page ? 1 : -1);
-        else toast('Aucune pochette éteinte : tout le classeur est chargé.');
+        else toast('Aucune pochette vide : le classeur est complet.');
         break;
       }
       case 'f-state': state.f.state = el.dataset.v; syncCmd(); break;

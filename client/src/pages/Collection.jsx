@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Copy, Scan, Sparkles, SquareStack, Star, Tag as TagIcon, Wallet } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowLeftRight, Copy, History, Scan, Sparkles, SquareStack, Star, Tag as TagIcon, Wallet,
+} from 'lucide-react';
 import { count, money } from '../api.js';
 import {
   useCollectionCards, useCollectionMutations, useCollectionSummary, useFavorites,
@@ -55,6 +58,20 @@ export default function Collection() {
           <Scan className="size-4" /> Vérifier une carte
         </Button>
       </header>
+
+      {/* Ces pages ont quitté la navigation principale (2.2.0) : on y entre d'ici. */}
+      <nav className="flex flex-wrap gap-2" aria-label="Aller plus loin">
+        {[
+          { to: '/doublons', icon: Copy, label: 'Doublons par série' },
+          { to: '/favoris', icon: Star, label: 'Listes de favoris' },
+          { to: '/echanges', icon: ArrowLeftRight, label: 'Échanges et sorties' },
+          { to: '/historique', icon: History, label: 'Historique des ajouts' },
+        ].map(({ to, icon: Icon, label }) => (
+          <Button key={to} as={Link} to={to} variant="ghost" size="sm">
+            <Icon className="size-4" /> {label}
+          </Button>
+        ))}
+      </nav>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat

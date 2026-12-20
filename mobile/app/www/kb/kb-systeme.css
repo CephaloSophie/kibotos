@@ -257,3 +257,60 @@ button, input, a { font: inherit; color: inherit; }
 }
 .son-volume input { width: 100%; min-height: 32px; accent-color: var(--or); }
 .son-volume output { text-align: right; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+
+/* — Ce classeur : format, pochettes vides, accueil (2.2.0) — */
+.serie--fixe { cursor: default; }
+.serie--colonne { flex-wrap: wrap; }
+.serie--colonne .serie__texte { flex: 1 1 60%; }
+.serie--annulee { opacity: .6; }
+.serie--annulee .serie__nom { text-decoration: line-through; }
+.serie--double { padding: 0; gap: 0; }
+.serie__ouvrir {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 10px;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 14px;
+}
+.serie__texte { min-width: 0; }
+.etoile-seule {
+  flex: none; display: grid; place-items: center; width: 52px; min-height: 56px; background: none; border: 0;
+  border-left: 1px solid var(--filet); color: var(--texte-2); cursor: pointer; border-radius: 0 14px 14px 0;
+}
+.etoile-seule svg, .etoile__ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.etoile-seule[aria-pressed="true"], .etoile[aria-pressed="true"] .etoile__ico { color: var(--or); }
+.etoile-seule[aria-pressed="true"] svg, .etoile[aria-pressed="true"] .etoile__ico svg { fill: currentColor; }
+.etoile__ico { flex: none; display: grid; place-items: center; width: 24px; color: var(--texte-2); }
+
+.choix-liste { display: grid; gap: 8px; }
+.choix-ligne {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 12px; border-radius: 14px;
+  background: var(--fond-2); border: 1px solid var(--filet); color: var(--texte); font: inherit; text-align: left; cursor: pointer;
+}
+.choix-ligne[aria-checked="true"], .choix-ligne.etoile[aria-pressed="true"] { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.choix-ligne__rond { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bord); }
+.choix-ligne[aria-checked="true"] .choix-ligne__rond { border-color: var(--or); background: radial-gradient(circle, var(--or) 0 45%, transparent 50%); }
+
+.formats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.format {
+  display: grid; justify-items: center; gap: 4px; min-height: 108px; padding: 10px 6px; border-radius: 14px;
+  background: var(--fond-2); border: 1px solid var(--filet); color: var(--texte); font: inherit; cursor: pointer;
+}
+.format[aria-checked="true"] { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.format__grille { display: grid; gap: 2px; width: 40px; height: 48px; }
+.format__grille i { border-radius: 2px; background: var(--fond-3); border: 1px solid var(--bord); }
+.format[aria-checked="true"] .format__grille i { background: color-mix(in srgb, var(--or) 35%, var(--fond-3)); border-color: var(--or); }
+.format__nom { font-weight: 700; font-size: 15px; }
+.format__aide { font-size: 12px; color: var(--texte-2); text-align: center; }
+
+/* — Céder une carte, historique — */
+.mini-carte { flex: none; width: 44px; aspect-ratio: 63 / 88; border-radius: 4px; object-fit: cover; }
+.champs-libres { display: grid; gap: 10px; }
+.recap p { margin: 0; }
+.recap p + p { margin-top: 4px; }
+.bouton--confirmer { background: var(--rouge); color: #1a0705; border-color: var(--rouge); }
+.puce__editeur { display: block; font-size: 11px; font-weight: 500; opacity: .85; }
+.puce:has(.puce__editeur) { border-radius: 14px; line-height: 1.2; }
+.pastille--ligne { display: inline-block; margin-left: 8px; vertical-align: 2px; font-size: 11.5px; padding: 1px 8px; }
+/* Le champ du titre a une largeur propre (≈ 20 caractères) : sans ceci, il élargissait toute la feuille des couvertures au-delà de l'écran. */
+.classeurs, .couv-editeur, .couv-zone { grid-template-columns: minmax(0, 1fr); }
+.couv-champs input { width: 100%; min-width: 0; }
+.nuance__nom { font-size: 11.5px; line-height: 1.15; white-space: normal; text-align: center; hyphens: auto; overflow-wrap: anywhere; }
+.couv-apercu__titre { overflow-wrap: break-word; hyphens: auto; }

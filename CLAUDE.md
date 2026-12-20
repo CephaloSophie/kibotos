@@ -206,9 +206,9 @@ celui qui la fait, quel que soit le nombre de comptes.
 |---|---|
 | `users` | comptes : identifiant, nom affiché, rôle, statut, `categoryIds` (collections choisies), `activeCategoryId`, `maxBinders` (limite de classeurs propre au compte, `null` = défaut) |
 | `sessions` | empreinte SHA-256 du jeton (jamais le jeton), expiration TTL, client (`web` ou `mobile`), navigateur |
-| `categories` | Pokémon, One Piece… : nom, `slug`, icône, couleur, ordre, statut |
+| `categories` | Pokémon, One Piece… : nom, `slug`, `publisher` (éditeur), icône, couleur, ordre, statut |
 | `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `booster` (section 18), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
-| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `covers` (couverture de chaque classeur, section 7), `stats` |
+| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `covers` (couverture de chaque classeur, section 7), `accueil` (classeur de l'accueil du mobile), `stats` |
 | `cards` | le catalogue, une ligne par carte, avec `categoryId`, `ownerId`, `published` |
 | `items` | **ce qu'un compte possède** : `quantity`, `copies[]` (une entrée datée par exemplaire), `tags`, `favoriteIds`, et un instantané `card` pour que les tris globaux soient servis par un index |
 | `batches` | lots d'ajout, annulables |
@@ -537,14 +537,26 @@ collection. Règles : `quantity` entier 1–999, `acquiredAt` dates valides,
 
 ## 14. Navigation
 
-Onze entrées à la file ne se lisent plus : la navigation est rangée en **trois
-groupes**, les mêmes partout (`NAV_GROUPS` dans `components/Layout.jsx`).
+La navigation est rangée en **deux groupes**, les mêmes partout (`NAV_GROUPS`
+dans `components/Layout.jsx`).
 
 | Groupe | Entrées |
 |---|---|
-| Ma collection | Tableau de bord, Mes séries, Mes cartes, Doublons, Favoris |
-| Suivre et échanger | Inventaire, Échanges, Historique |
+| Ma collection | Tableau de bord, Mes séries, Mes cartes, Inventaire |
 | Catalogue et outils | Catalogue des séries, Importer / sauvegarder, Fonctionnalités |
+
+**Menus allégés (2.2.0, décision de l'architecte)** : ce qui n'est pas une
+destination n'est pas une entrée de menu.
+
+- **Doublons et Favoris** sont des **filtres** de « Mes cartes ».
+- **Échanger, donner, vendre, déclarer perdue** : depuis la **fiche d'une
+  carte** (« Céder cette carte »).
+- **Historique** (lots d'ajout, échanges et sorties) : depuis « Mes cartes »
+  et « Mon compte ».
+- Les pages `/doublons`, `/favoris`, `/echanges`, `/historique` restent,
+  rattachées à « Mes cartes » (`also` dans `NAV_GROUPS`, `RubriqueLink`) : elle
+  reste allumée quand on y est. « Mes cartes » y mène par une rangée de liens.
+- Même règle dans les sept thèmes mobiles (section 19).
 
 La forme de la navigation dépend de l'appareil et du modèle d'affichage
 (section 17) : **barre latérale** sur ordinateur, **rail** (icône et nom
@@ -658,6 +670,23 @@ siennes (`users.categoryIds`), en ajoute à tout moment depuis « Mon compte »,
 et passe de l'une à l'autre par le sélecteur ; « Toutes mes collections » les
 réunit. Seul le super administrateur les crée et les publie ; les autres rôles
 d'administration en **proposent**, qu'un super administrateur valide.
+
+Chaque catégorie a son **éditeur** (`publisher`, 60 caractères) : The Pokémon
+Company, Konami, Panini, Topps… Saisi dans l'administration, journalisé,
+affiché au choix des collections (web et Réglages du mobile). La migration
+**`categories-2.2.0`** (`migrate-categories.js`, au démarrage, une fois) donne
+son éditeur à Pokémon et crée **Yu-Gi-Oh!** (Konami), **Panini** et **Topps**,
+publiées, sans séries : une catégorie supprimée ensuite ne revient pas.
+
+### Classeur de l'accueil
+
+`userSeries.accueil` = le niveau (1 à 20) du classeur sur lequel le mobile
+s'ouvre, ou `null`. **Un seul par compte et par collection** : le poser sur
+une série le retire des autres de la même catégorie (`PATCH /series/:id
+{ accueil }`). Refusé (400) sur une série non suivie ; retiré quand la série
+cesse d'être suivie. Le mobile l'applique à chaque lancement (une fois par
+session, `sessionStorage kb.lance.*`) ; le web le règle dans les réglages de
+la série. `categories-accueil.test.js`.
 
 ### Rôles
 
@@ -801,8 +830,27 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   et écrivent par `window.KB` (`ajouterLot`, `ajouterExemplaire`, `favori`).
   L'écran répond tout de suite ; si le serveur refuse, un message le dit et la
   page se recharge pour redire l'état réel.
-- Les menus délèguent au noyau par `data-kb="reglages|catalogue|serie:<id>|indispo:<nom>"`,
+- Les menus délèguent au noyau par `data-kb="reglages|catalogue|serie:<id>|classeur:<id>:<n>|couvertures|couverture:<id>:<n>|reglages-classeur|choisir-classeur|ceder:<index>|historique|retour|camera"`,
   ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
+- **Menus allégés (2.2.0)** : chaque thème n'offre plus que ses écrans
+  (accueil, Mes séries, Mes classeurs, Mes cartes, ajout), le catalogue et
+  les Réglages. Doublons et favoris sont des filtres de « Mes cartes » ;
+  **céder** une carte se fait sur sa fiche (`data-kb="ceder:<index>"`,
+  feuille « Céder cette carte » : type, quantité, carte reçue, prix,
+  personne, lieu, note, récapitulatif à confirmer) ; **l'historique**
+  (`data-kb="historique"` : lots et sorties, annulables) s'ouvre depuis
+  « Mes cartes » et les Réglages. Ni inventaire ni import sur le mobile, et
+  plus aucune entrée « bientôt disponible ».
+- **Lisibilité (2.2.0)** : aucun texte sous 11 px dans un thème, 12 px pour
+  les libellés ; le jargon d'un thème habille les titres, jamais un chiffre ni
+  une action (« pochettes vides », pas « pochettes éteintes ») ; un bouton qui
+  n'est qu'une icône porte aussi son nom quand il ouvre autre chose qu'un
+  geste évident (« Pages », « Filtres »). Chaque écran se mesure : débordement,
+  texte coupé ou caché sous les commandes fixes, cibles de 40 px au moins,
+  contraste 4,5:1.
+- **Balayer** d'une carte à l'autre sur la fiche : le noyau suit le geste
+  (franchement horizontal) et active `[data-kb-carte="precedente|suivante"]`,
+  que chaque thème pose sur ses boutons.
 - **Retour d'une fiche de carte** : le lien porte `data-kb="retour"` et le
   libellé de `KB.retourFiche()` (« Classeur », « Mes cartes »…). Le noyau
   numérote chaque entrée de l'historique (`kbId` dans `history.state`, la
@@ -862,6 +910,21 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   pas seulement l'affichée ; `data-kb="couvertures"` ouvre la liste de tous
   les classeurs dans les Réglages (`#kb-classeurs`). La **mise en page** n'y
   est pas proposée : chaque thème garde sa forme de classeur.
+- **« Ce classeur »** (2.2.0) : l'icône **palette** de l'en-tête du classeur,
+  dans les sept thèmes (`data-kb="reglages-classeur"`), ouvre la couverture,
+  le **format** des pochettes et les **pochettes vides**, enregistrés sur le
+  serveur (`userSeries.binder`). Formats proposés (`KB.formatsClasseur`) :
+  3 × 3, 4 × 3, 3 × 4, 4 × 4, 2 × 3, 2 × 2 ; le noyau borne rangées et
+  colonnes à 4 (`formatClasseur`) : au-delà, une carte ne se lit plus sur un
+  téléphone. Le web garde son propre format, choisi dans le navigateur.
+- **Pochettes transparentes** : chaque thème marque ses pochettes vides
+  `data-kb-poche="<index>"` ; un `MutationObserver` du noyau y pose
+  `.kb-fantome` — le dos ou le recto vu au travers, la règle de
+  `seeThroughPosition` (section 9), effacé et flou selon la profondeur. Le
+  dos vient du deck (`series.dos`) ou d'un SVG du noyau.
+- **Classeur de l'accueil** : l'accueil de chaque thème dit le classeur
+  affiché et en change (`data-kb="choisir-classeur"`, feuille « Choisir le
+  classeur ») ; l'étoile en fait celui de l'accueil (section 18).
 - **Booster** : tout ajout au lot passe par `KB.booster` (`accepte`,
   `charge`, `plein`, `refus`), au clavier, aux boutons + et à la caméra.
 
@@ -939,14 +1002,14 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
 ### Limites voulues
 
 - **Seulement l'espace collectionneur** : aucun écran d'administration, et
-  **aucun lien** vers la version web — elle mène à l'administration. Les
-  entrées absentes (inventaire…) le disent, sans lien.
-- Les écrans portent sur **la série affichée** ; le classeur est en 3 × 3.
+  **aucun lien** vers la version web — elle mène à l'administration.
+- Les écrans portent sur **la série affichée** ; le classeur va de 2 × 2 à 4 × 4.
 - Au classeur n ≥ 2, les quantités affichées sont celles du niveau : une
   carte détenue 4 fois s'y lit ×3.
 - Le contraste des couvertures est mesuré sur le web, pas sous les effets
   propres à chaque thème mobile (le haut éclairci de La forge, par exemple).
-- Inventaire, échanges, historique et import restent dans la version complète.
+- Inventaire, import et sauvegardes restent dans la version complète ; les
+  Réglages le disent.
 - Le lecteur de cartes a été essayé **une fois** sur le téléphone de
   l'architecte (19 décembre 2026) : en cadrage carte entière, la référence
   restait illisible. Le cadrage Référence et le zoom (2.0.7) n'ont été
@@ -980,7 +1043,7 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.1.0 au
+**Une seule source : `version` du `package.json` racine** (2.2.0 au
 20 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
@@ -990,7 +1053,7 @@ arrière : **`deploy/README.md`**.
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.
 - Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
-  Kibôtos »), l'administration (« Administration · 2.1.0 »), le mobile (entrée,
+  Kibôtos »), l'administration (« Administration · 2.2.0 »), le mobile (entrée,
   Réglages, avec celle du serveur) ; `/api/health` la donne.
 - **Quel chiffre monter** : le correctif (2.0.7 → 2.0.8) pour une correction ;
   la mineure (2.0.7 → 2.1.0) quand une fonction nouvelle apparaît (sons et
@@ -1005,7 +1068,7 @@ Elles passent **au démarrage du serveur** (`server/src/index.js`), en local
 comme en ligne : `npm run deploy`, qui relance `kibotos`, les applique donc
 d'elle-même, après la sauvegarde automatique du démarrage. Chacune est
 idempotente : reconnaissable à ses données (prix, identifiants) ou marquée
-dans la collection `migrations` (boosters).
+dans la collection `migrations` (boosters, `categories-2.2.0`).
 
 ## 16. Historique des besoins exprimés
 
@@ -1148,3 +1211,13 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     une carte ouverte depuis un classeur ramène à sa page du classeur, pas à
     la liste des cartes ; l'accueil tient avec beaucoup de cartes ; « Mes
     classeurs » plus lisible.
+40. **Menus allégés, classeur réglable, éditeurs** (2.2.0) : ni import ni
+    inventaire sur le mobile ; balayer d'une carte à l'autre ; « Ajouter »
+    entier dans Craft ; choisir facilement le classeur de l'accueil et le
+    préféré ; depuis une icône sur le classeur, dans tous les thèmes, sa
+    couleur, son nom, son format (4 × 3, 3 × 4, 2 × 2…) et ses pochettes
+    vides opaques ou transparentes ; des menus moins chargés — doublons et
+    favoris sont des filtres, échanger ou céder se fait sur la carte,
+    l'historique n'est pas au menu principal ; Pokémon n'est qu'une
+    catégorie parmi d'autres (Konami, Panini, Topps…), gérées dans
+    l'administration avec leur éditeur. Le back, le mobile et le web.

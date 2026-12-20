@@ -148,14 +148,9 @@
     { cle: 'classeurs', href: '#/classeurs', txt: 'Mes classeurs', ico: 'i-classeur', cote: 'g', noeud: 2 },
     { cle: 'cartes', href: '#/cartes', txt: 'Mes cartes', ico: 'i-cartes', cote: 'd', noeud: 2 }
   ];
+  // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
   var RACINES = [
-    { cle: 'doublons', txt: 'Doublons', ico: 'i-doublons' },
-    { cle: 'favoris', txt: 'Favoris', ico: 'i-favori' },
-    { cle: 'inventaire', txt: 'Inventaire', ico: 'i-inventaire' },
-    { cle: 'echanges', txt: 'Échanges', ico: 'i-echanges' },
-    { cle: 'historique', txt: 'Historique', ico: 'i-historique' },
     { cle: 'catalogue', txt: 'Catalogue des séries', ico: 'i-catalogue' },
-    { cle: 'importer', txt: 'Importer / sauvegarder', ico: 'i-importer' },
     { cle: 'reglages', txt: 'Réglages', ico: 'i-reglages' }
   ];
   // hauteurs au-dessus du sol (px) : 1re paire de feuilles, 2e paire, cœur de la fleur
@@ -182,7 +177,7 @@
     '  </div>' +
     '  <div class="racines" id="racines">' +
     '    <svg class="racines-svg" id="racines-svg" aria-hidden="true"></svg>' +
-    '    <p class="racines-titre">Les racines</p><p class="racines-titre d">tout le reste</p>' +
+    '    <p class="racines-titre">Dans les racines</p>' +
     '    <ul class="racines-liste">' + RACINES.map(function (r, i) {
       return '<li><button class="racine" type="button" data-racine="' + r.cle + '" style="--i:' + i + '">' + ico(r.ico, 'petit') + '<span>' + r.txt + '</span></button></li>';
     }).join('') + '</ul>' +
@@ -371,11 +366,8 @@
     if (!b) return;
     var cle = b.dataset.racine;
     fermerTige();
-    if (cle === 'doublons') { etat.filtre = 'double'; etat.fav = 'toutes'; etat.q = ''; naviguer('#/cartes'); noter('<b>Doublons</b> : les cartes détenues plus d’une fois.'); }
-    else if (cle === 'favoris') { etat.filtre = 'toutes'; etat.fav = FAV1 || 'toutes'; etat.q = ''; naviguer('#/cartes'); noter(FAV1 ? '<b>Favoris</b> : la liste « ' + esc(FAV1_NOM) + ' ».' : 'Aucune liste de favoris pour l’instant.'); }
-    else if (cle === 'catalogue') KB.reglages('catalogue');
-    else if (cle === 'reglages') KB.reglages();
-    else KB.indisponible(b.textContent.trim());
+    if (cle === 'catalogue') KB.reglages('catalogue');
+    else KB.reglages();
   });
 
   window.addEventListener('resize', function () { if (tige.classList.contains('visible')) disposerTige(); });
@@ -485,6 +477,15 @@
     return '<div class="ligne ' + (cls || '') + '"><dt>' + lbl + '</dt><span class="pointilles" aria-hidden="true"></span><dd>' + val + '</dd></div>';
   }
 
+  /** Le classeur que montre l'accueil, et le moyen d'en changer (noyau : data-kb="choisir-classeur"). */
+  function choixClasseur() {
+    var ici = K.mesClasseurs.find(function (x) { return x.courant; }) || K.mesClasseurs[0];
+    return '<button class="classeur-affiche" type="button" data-kb="choisir-classeur" aria-haspopup="dialog">' +
+      '<span class="ca-dos" aria-hidden="true" style="background:' + ici.fond + ';color:' + ici.couverture.ink + '">' + esc(serie.code) + '</span>' +
+      '<span class="ca-txt"><small>Classeur affiché' + (serie.accueil === K.niveau ? ' · celui de l’accueil' : '') + '</small><b>' + esc(K.niveauTitre) + '</b></span>' +
+      '<span class="ca-go">Changer' + ico('i-suiv') + '</span></button>';
+  }
+
   VUES.accueil = function () {
     var t = totaux();
     var possedees = cartes.filter(function (c) { return c.qty > 0; });
@@ -506,6 +507,7 @@
       '  <div>' + motSymbole() + '<p class="surtitre" style="margin:8px 0 0">Herbier de collection</p></div>' +
       '  <p class="tete-date"><b>' + dateFr(AUJOURDHUI, true) + '</b>' + esc(serie.name) + ' · ' + serie.code + '</p>' +
       '</header>' +
+      choixClasseur() +
       '<section class="semis-bloc" aria-label="Progression">' +
       '  <div class="progres">' +
       '    <p class="progres-pct" aria-label="Progression : ' + Math.round(t.pct) + ' %">' + Math.round(t.pct) + '<small> %</small></p>' +
@@ -583,7 +585,7 @@
         '<img src="' + src(c) + '" alt="" width="444" height="620" draggable="false">' + BANDES +
         (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + '</a>';
     }
-    return '<a class="poche vide" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="n° ' + p3(c.index) + ', ' + esc(c.name) + ' : manquante">' + contour(c.index) +
+    return '<a class="poche vide" href="#/carte/' + c.index + '" data-i="' + c.index + '" data-kb-poche="' + c.index + '" aria-label="n° ' + p3(c.index) + ', ' + esc(c.name) + ' : manquante">' + contour(c.index) +
       '<span class="vide-num">' + p3(c.index) + '</span><span class="vide-etiq"><small>à récolter</small><span>' + esc(c.name) + '</span></span></a>';
   }
 
@@ -597,7 +599,7 @@
     }
     var premier = cs[0].index, dernier = cs[cs.length - 1].index;
     return '<article class="planche courante' + (marque ? ' liseree' : '') + '" data-page="' + p + '" aria-label="Page ' + p + ' sur ' + NB_PAGES + ' : ' + st.owned + ' cartes sur ' + st.slots + (complete ? ', page complète' : '') + '">' +
-      '<div class="poches">' + html + '</div>' +
+      '<div class="poches" style="--cols:' + serie.binder.cols + '" data-cols="' + serie.binder.cols + '">' + html + '</div>' +
       '<footer class="planche-pied">' + (marque ? cachet(p) : '') +
       '<p class="etiq-herbier"><b>Herbier Kibôtos</b><i>' + esc(serie.name) + '</i> · p.\u00a0' + p + '<br>n° ' + p3(premier) + '–' + p3(dernier) + ' · ' +
       (complete ? '<span class="ok">complète</span>' : st.owned + ' sur ' + st.slots) + '</p></footer>' +
@@ -613,8 +615,9 @@
     var p = etat.page;
     return '' +
       '<header class="cl-tete"><div><p class="surtitre">Herbier · ' + serie.code + ' · ' + serie.total + ' cartes</p><h1 class="titre">' + esc(serie.name) + '</h1></div>' +
-      '<button class="btn-reglages" type="button" data-act="reglages" aria-haspopup="dialog">' + ico('i-reglages') + '<span>Réglages</span></button></header>' +
-      '<div class="pile" id="pile" data-reste="' + Math.min(2, NB_PAGES - p) + '">' + planche(p) + '</div>' +
+      '<span class="cl-actions"><button class="btn-reglages carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ico('i-palette') + '</button>' +
+      '<button class="btn-reglages" type="button" data-act="reglages" aria-haspopup="dialog">' + ico('i-reglages') + '<span>Pages</span></button></span></header>' +
+      '<div class="pile" id="pile" style="--ratio:' + (serie.binder.cols * 63 / (serie.binder.rows * 88)).toFixed(3) + '" data-reste="' + Math.min(2, NB_PAGES - p) + '">' + planche(p) + '</div>' +
       '<nav class="cl-nav" aria-label="Tourner les pages">' +
       '<button class="cl-fleche" type="button" id="prec" data-act="tourner" data-sens="-1" aria-label="Page précédente">' + ico('i-prec') + '</button>' +
       '<button class="cl-page" type="button" data-act="reglages" aria-haspopup="dialog" id="cl-page"></button>' +
@@ -801,7 +804,7 @@
     }
     var html = '<div class="volet-fond" data-act="fermer-volet"></div>' +
       '<section class="volet" role="dialog" aria-modal="true" aria-labelledby="reg-titre">' +
-      '<header class="volet-tete"><div><h2 id="reg-titre">Réglages du classeur</h2><p>' + esc(serie.name) + ' · ' + serie.binder.rows + ' × ' + serie.binder.cols + ' pochettes</p></div>' +
+      '<header class="volet-tete"><div><h2 id="reg-titre">Les pages du classeur</h2><p>' + esc(serie.name) + ' · ' + serie.binder.rows + ' × ' + serie.binder.cols + ' pochettes</p></div>' +
       '<button class="btn-rond" type="button" data-act="fermer-volet" aria-label="Fermer les réglages">' + ico('i-fermer') + '</button></header>' +
       '<section><button type="button" class="coche" role="checkbox" aria-checked="' + etat.marquer + '" data-act="marquer"><span class="coche-boite">' + ico('i-coche') + '</span>' +
       '<span><b>Marquer les pages complètes</b><small>Une fleur pressée, en cachet, sur chaque planche garnie.</small></span></button></section>' +
@@ -896,6 +899,7 @@
       '<button type="button" class="effacer" data-act="effacer" aria-label="Effacer la recherche"' + (etat.q ? '' : ' hidden') + '>' + ico('i-fermer') + '</button>' +
       '</div>' +
       '<p class="resume" id="resume" aria-live="polite"></p>' +
+      '<button class="lien-histo" type="button" data-kb="historique" aria-haspopup="dialog">' + ico('i-historique') + 'Historique : ajouts, échanges, ventes</button>' +
       '<div class="grille" id="grille"></div>';
   };
 
@@ -989,8 +993,8 @@
       '<nav class="fiche-nav" aria-label="Parcourir les fiches">' +
       '<a class="retour" href="' + KB.retourFiche().hash + '" data-kb="retour">' + ico('i-prec') + esc(KB.retourFiche().libelle) + '</a>' +
       '<div class="duo">' +
-      (prev ? '<a class="btn-rond" href="#/carte/' + prev.index + '" aria-label="Fiche précédente : n° ' + p3(prev.index) + '">' + ico('i-prec') + '</a>' : '') +
-      (next ? '<a class="btn-rond" href="#/carte/' + next.index + '" aria-label="Fiche suivante : n° ' + p3(next.index) + '">' + ico('i-suiv') + '</a>' : '') +
+      (prev ? '<a class="btn-rond" href="#/carte/' + prev.index + '" data-kb-carte="precedente" aria-label="Fiche précédente : n° ' + p3(prev.index) + '">' + ico('i-prec') + '</a>' : '') +
+      (next ? '<a class="btn-rond" href="#/carte/' + next.index + '" data-kb-carte="suivante" aria-label="Fiche suivante : n° ' + p3(next.index) + '">' + ico('i-suiv') + '</a>' : '') +
       '</div></nav>' +
       '<div class="fiche-scene' + (c.qty ? '' : ' absente') + '"><span class="monture"><img src="' + src(c) + '" alt="' + esc(c.name) + ', carte n° ' + c.number + '" width="444" height="620">' + BANDES + '</span>' +
       (c.qty > 1 ? '<span class="qte" aria-hidden="true">×' + c.qty + '</span>' : '') +
@@ -1001,6 +1005,7 @@
       '<button type="button" class="btn fleuri" data-act="un-de-plus" data-i="' + c.index + '">' + ico('i-plus') + 'Ajouter un exemplaire</button>' +
       '<button type="button" class="btn" data-act="favori" data-i="' + c.index + '" aria-pressed="' + estFav + '">' + ico('i-favori') + 'Favori</button>' +
       '</div>' +
+      ((c.qtyTotale || c.qty) ? '<div class="fiche-actions"><button type="button" class="btn ceder" data-kb="ceder:' + c.index + '" aria-haspopup="dialog">' + ico('i-echanges') + 'Échanger, donner, vendre…</button></div>' : '') +
       '<section class="etiq-specimen" aria-labelledby="t-etiq"><h2 id="t-etiq">Herbier Kibôtos · étiquette</h2><dl>' +
       ligne('Nom', '<span class="serif-i">' + esc(c.name) + '</span>') +
       ligne('Numéro', c.number) +
@@ -1023,13 +1028,13 @@
       '<header class="ajout-tete"><div><p class="surtitre">Ajouter des cartes</p><h1 class="titre">Carnet de <em>récolte</em></h1>' +
       '<p>Tapez « ' + esc(K.exemple) + ' », « ' + esc(K.exempleIndex) + ' » ou un nom. ' + MAX_LOT + ' ' + KB.booster.unite(MAX_LOT) + ' au plus par lot.</p></div>' +
       '<a class="btn-rond" href="' + etat.precedente + '" aria-label="Fermer le carnet">' + ico('i-fermer') + '</a></header>' +
-      '<div class="saisie"><label for="champ-ajout">Spécimen récolté</label>' +
+      '<div class="saisie"><label for="champ-ajout">Numéro ou nom de la carte</label>' +
       '<div class="recherche" style="margin-top:0" data-kb-champ>' + ico('i-loupe') +
       '<input id="champ-ajout" class="champ" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(K.exemple + ', ' + K.exempleIndex) + ' ou un nom" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">' +
       '<button type="button" class="loupe-camera" data-kb="camera" aria-label="Lire une carte avec la caméra">' + ico('i-camera') + '</button></div>' +
       '<ul class="suggestions" id="sugg" role="listbox" aria-label="Suggestions" hidden></ul></div>' +
       '<p class="alerte" id="alerte" role="alert" hidden></p>' +
-      '<section class="frequentes"><h3>Récoltes fréquentes</h3><div>' +
+      '<section class="frequentes"><h3>Souvent ajoutées · un toucher = +1</h3><div>' +
       freq.map(function (c) { return '<button type="button" class="pastille" data-act="ajouter" data-i="' + c.index + '"><img src="' + src(c) + '" alt="" width="444" height="620"><b>' + p3(c.index) + '</b>' + esc(c.name) + '</button>'; }).join('') +
       '</div></section>' +
       '<div class="lot-info"><span><b>Le lot</b></span><span id="lot-n"></span></div>' +
