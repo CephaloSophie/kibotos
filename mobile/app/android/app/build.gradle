@@ -6,6 +6,8 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+def cameraxVersion = rootProject.ext.cameraxVersion
+def mlkitTextVersion = rootProject.ext.mlkitTextVersion
 
 android {
     namespace = "com.cephalosophie.kibotos"
@@ -16,6 +18,11 @@ android {
         versionCode 20200
         versionName "2.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // ML Kit embarque son moteur de lecture par architecture (≈ 11 Mo chacune) : les
+        // téléphones (ARM) et l'émulateur 64 bits suffisent ; x86 32 bits n'existe plus guère.
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -36,6 +43,12 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Le lecteur de cartes (KbCameraPlugin) : la caméra, et la lecture du texte sur le téléphone,
+    // modèle livré dans l'APK (aucun téléchargement à l'usage).
+    implementation "androidx.camera:camera-camera2:$cameraxVersion"
+    implementation "androidx.camera:camera-lifecycle:$cameraxVersion"
+    implementation "androidx.camera:camera-view:$cameraxVersion"
+    implementation "com.google.mlkit:text-recognition:$mlkitTextVersion"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

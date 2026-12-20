@@ -639,4 +639,296 @@ couleur, le nom de l'illustrateur —, comparé au même endroit du visuel de
 chaque carte candidate. C'est faisable, mais les seuils ne se régleront que
 sur de vraies cartes. *Recommandation : garder le toucher jusqu'aux essais
 sur le téléphone, puis décider avec les mesures.*
+**Sans objet depuis la 2.3.0** : le cadrage Référence a été retiré
+(section 17).
 
+
+## 16. Essai sur le vrai téléphone (20 décembre 2026)
+
+Sujet repris par l'architecte dans la branche `kibotos-006` : corriger le
+lecteur web, puis le mesurer sur son téléphone (Samsung SM-S731B, Android 16,
+WebView 159) avec de vraies cartes de Règne Delta, avant de trancher Q10.
+L'APK d'essai a été pilotée à distance par le débogage du WebView : chaque
+lecture, sa durée, sa netteté et, toutes les 2 s, l'image du cadre en pleine
+résolution. Validation du lot neutralisée : **rien n'a été écrit**.
+
+### Ce qui rendait la référence floue : la mauvaise caméra
+
+Pour `facingMode: 'environment'` en 3 840 × 2 160, le WebView ouvrait
+« **camera 2, facing back** », une caméra arrière **sans mise au point**
+(`focusMode: ['manual']` seulement). La référence y restait floue à toute
+distance, lampe allumée ou non :
+
+| Caméra | Lectures | Netteté médiane | Lectures exactes |
+|---|---|---|---|
+| camera 2 (sans mise au point) | 194 | 33 | **0** |
+| camera 2, lampe allumée | 94 | 31 | **0** |
+| **camera 0** (principale, `continuous`, dès 10 cm) | 107 | 67 | 5 cartes différentes |
+
+Le lecteur cherche donc désormais une caméra arrière qui fait la mise au point
+(`cameraQuiFaitLePoint`), la principale d'abord, et retient son choix
+(`kb.lecteur.camera`). Ce n'était pas, comme supposé le 19 décembre, la carte
+tenue trop près : à cette distance-là, la caméra principale est nette.
+
+### Ce qui rendait la lecture lente : la veille
+
+La veille recopie une part de l'image 4K pour voir si la carte a changé :
+200 à 800 ms sur ce téléphone, quand elle revenait toutes les 150 ms. Elle
+saturait le fil principal : **7 s par lecture** en Carte entière (les 6 s du
+19 décembre). Elle se cale maintenant sur son propre coût (au plus un
+cinquième du temps), et ne tourne plus en cadrage Référence, où elle ne
+servait à rien : 1,1 s par lecture en Carte entière, 0,45 s en Référence,
+plus 0,5 à 0,8 s pour recopier la bande de l'image 4K.
+
+### Les autres corrections
+
+- **Zoom conseillé** : calculé d'après la résolution de la caméra pour que la
+  ligne de la référence remplisse la fenêtre à 16 pixels de caméra par
+  millimètre (la carte vers 15 cm) ; c'est le palier marqué « conseillé ».
+  La référence se lisait dès 14 px/mm. Les zooms retenus avant
+  (`kb.lecteur.zoom.*`) sont ignorés.
+- **Netteté mesurée** à chaque lecture (99ᵉ centile du gradient de la bande) ;
+  trois lectures floues de suite sans rien de lu : « Image floue : éloignez
+  un peu le téléphone de la carte, et tenez-le immobile. »
+- **Carte entière : le texte propose aussi.** Le numéro lu exactement deux
+  fois sans que l'image confirme (045 et 115, holographiques, lus 7 et 5 fois)
+  n'aboutissait à rien. La carte est maintenant **proposée** ; un toucher
+  l'ajoute. L'ajout seul reste réservé au texte confirmé par l'image (règle
+  d'or).
+- `KBLecteur.lire(image, zone, hauteurs)` relit une image fixe comme le
+  viseur : les images de la séance se rejouent hors du téléphone.
+
+### Mesures, caméra principale
+
+| Cadrage | Durée | Cartes lues justes | Ajoutées | Fausses |
+|---|---|---|---|---|
+| Référence (zoom ×4 conseillé) | 2 min | 022, 045, 074, 089, 115 (5 proposées) | 4 touchées | **0** |
+| Carte entière (×1 et ×3) | 2 min | 022, 045, 115 | 022 seule (texte + image) | **0** |
+
+La **126/103** (secrète, holographique), montrée de loin au zoom ×1, n'a pas
+été lue.
+
+**Non-régression sur le banc** (sections 14 et 15, fausse caméra, mêmes
+présentations) : Carte entière, 139 cartes ajoutées justes sur 142 (138 le
+19 décembre), 82 propositions toutes justes, délai médian 1,4 s (1,9 s) ;
+Référence, 29 sur 41 (29), une proposition fausse écartée (157 pour 147, comme
+avant). **Aucun faux ajout.**
+
+### La chaleur
+
+Après 40 minutes de caméra 4K et de lecture continue, le téléphone était à
+48 °C, en **alerte thermique 4 sur 6** (`dumpsys thermalservice`), sa
+batterie baissait sur le câble, et les lectures retombaient à 8 s. Séance
+arrêtée. Un usage réel dure quelques minutes, et le viseur se met en pause
+sans carte ; mais la 4K recopiée depuis la page coûte cher, ce qu'un moteur
+natif (CameraX + ML Kit, Q10) éviterait.
+
+### Pas vérifié
+
+- **10 à 15 cartes** n'ont pas été passées : l'essai s'est arrêté sur la
+  chaleur. Taux de lecture sur une série entière, cartes secrètes : inconnus.
+- La proposition par le texte en Carte entière n'a pas pu être vue sur le
+  téléphone, déjà trop chaud ; sur le banc, elle ne propose rien de faux.
+- Les autres téléphones : le choix de la caméra suit les noms que donne
+  Android (« camera 0, facing back »).
+
+## 17. Le viseur plein écran, la rafale et ML Kit (2.3.0, 20 décembre 2026)
+
+### La demande
+
+L'architecte, après la séance de la section 16 : rester plusieurs secondes
+concentré sur la référence est trop pénible. Il demande :
+
+- une **rafale** d'environ 6 images en une seconde, déclenchée **dès qu'une
+  carte est dans le cadre**, même mal placée ; pendant l'analyse, un trait qui
+  balaie l'écran, et l'utilisateur peut se reposer ;
+- si la référence est illisible, l'application **recommence seule** ;
+- **plus de cadrage Référence** : un seul cadre, celui de la carte ;
+- la carte reconnue **ajoutée aussitôt**, avec une notification verte
+  « +1 », ou « +2 » si elle est déjà prise dans la session ; une nouvelle
+  notification remplace l'ancienne ;
+- les consignes (« illisible », « éloignez le téléphone ») par des
+  **couleurs et des gestes**, pas par des phrases : on ne lit pas en visant ;
+- ne jamais avoir à défiler pour voir la dernière carte ajoutée ;
+- la carte reconnue **affichée en grand**, belle dans chaque thème, avec
+  **Confirmer** et **Annuler** ; dès la réponse, la carte reste ou sort du
+  lot, et la capture suivante reprend ;
+- des bibliothèques plus puissantes sont permises (un autre OCR), à condition
+  que leur licence ne pose pas de problème ; un usage fluide, rapide et
+  impressionnant.
+
+### Les choix
+
+- **Q10 tranchée : sur le téléphone**, dans l'APK. C'est le choix de Claude,
+  sur la délégation de cette demande (« choisir un autre OCR ») ;
+  l'architecte peut le renverser. La caméra est **CameraX**, native, sous la
+  page rendue transparente : la mise au point, la lampe et la résolution sont
+  celles d'Android, sans passer par la caméra du WebView (section 16). Le
+  texte est lu par **ML Kit Text Recognition v2** (latin), **embarqué** dans
+  l'APK. Il lit toute la carte, nom compris : 0,25 à 0,4 s par image sur le
+  téléphone de l'essai, 0,66 s une fois chaud (mesures plus bas).
+- **Q9 sans objet** : le cadrage Référence n'existe plus.
+- **Le navigateur garde Tesseract.js** (repli) : le même viseur, la même
+  confirmation, mais la lecture de la bande de la référence, à la suite, au
+  lieu d'une rafale.
+- **ML Kit, ce qu'il faut savoir** (pages de Google lues le 20 décembre 2026 :
+  conditions de ML Kit, déclaration des données Android) :
+  - gratuit ; les conditions de Google APIs s'appliquent, et l'on ne doit pas
+    décompiler les modèles ;
+  - **les images ne quittent pas le téléphone** : ML Kit « does not send that
+    data and the resultant outputs to Google servers » ;
+  - en revanche, il envoie à Google des **mesures d'usage** : modèle et
+    système du téléphone, application et version, latence, erreurs,
+    identifiant d'installation. Aucune option ne les coupe. Kibôtos doit le
+    dire à ses utilisateurs et le déclarer dans la fiche *Data safety* de
+    Google Play, le jour où l'APK y sera publiée.
+
+  C'est ce que la recommandation de Q2 réservait au cas où les essais réels
+  l'exigeraient : ils l'ont exigé (section 16).
+
+### Comment ça marche
+
+```
+   page (HTML, le thème)                       Android (KbCameraPlugin.java)
+   ─────────────────────                       ─────────────────────────────
+   ouvrir({cadre})            ───────────────▶ CameraX : aperçu sous la page,
+                                               analyse 16:9 jusqu'à la 4K
+                              ◀─── veille ──── ≤ 5 fois/s, cadre ½ définition,
+   ≥ 3 lignes de texte,                        ML Kit : lignes + netteté
+   deux fois de suite
+   rafale({n: 6, duree: 900}) ───────────────▶ mise au point sur le bas de la
+                                               carte (≤ 0,6 s), puis 6 copies
+                              ◀─── prise ───── du cadre en pleine définition
+   « Analyse… » (on peut                       (≈ 1,5 s en tout)
+   relâcher)                  ◀─── lecture ─── ML Kit, de la plus nette à la
+   identifier() à chaque                       moins nette ; une par image
+   image : sûre → stop()
+                              ◀─── fin ─────── 
+   carte → lot (+1) → grande
+   fiche : Confirmer / Annuler
+   puis veille : la carte doit
+   partir, ou être remplacée
+```
+
+Le cadre est donné en fractions de la page ; le plugin le reporte dans
+l'image du capteur, rotation et recadrage de l'aperçu compris (`zoneBrute`).
+Une carte posée à côté du cadre n'est pas lue.
+
+### La décision (`identifier`)
+
+ML Kit rend chaque ligne avec sa place. Le **nom** se cherche dans les lignes
+du **haut** de la carte, écrites en gros (« Évolution de Pichu », plus petit,
+ne compte pas), à une lettre près (deux au-delà de 9 lettres). Le **numéro**
+passe par l'analyse de toujours (`analyser`).
+
+| Lu sur la rafale | Décision |
+|---|---|
+| le numéro exact **et** le nom de la même carte | sûre, la rafale s'arrête |
+| le numéro exact deux fois, aucun nom lu | sûre |
+| le code d'une autre de vos séries, deux fois | « Autre série », rien n'est ajouté |
+| *en fin de rafale* : le nom, et un numéro à un chiffre près | cette carte |
+| *en fin de rafale* : le numéro exact une seule fois, aucun nom | cette carte |
+| *en fin de rafale* : un seul nom de la série, lu deux fois ou sans numéro | cette carte |
+| un numéro que le nom contredit | **rien** (147 lu « 157 », section 15) |
+
+Chaque carte retenue est **montrée en grand avant d'être gardée** :
+l'utilisateur confirme toujours d'un toucher. La règle d'or (section 4)
+change donc de forme : ce n'est plus l'image qui confirme le texte, c'est
+l'utilisateur, la carte sous les yeux.
+
+### Ce que dit l'écran
+
+Une couleur, un geste, un ou deux mots. Les couleurs sont les mêmes dans les
+sept thèmes, pour se lire d'un coup d'œil ; tout le reste (accent, fond,
+police, rayons, bouton Valider) vient du thème (`--lecteur-*`).
+
+| État | Cadre | Geste | Mots |
+|---|---|---|---|
+| rien dans le cadre | blanc | les coins respirent | Visez une carte |
+| carte vue, mise au point | accent du thème | les coins se resserrent, la jauge se remplit | Ne bougez plus |
+| images prises | accent | un trait balaie la carte | Analyse… |
+| reconnue | **vert** | le cadre s'allume, vibration courte | Reconnue |
+| floue | **orange** | les coins s'écartent | Plus loin |
+| illisible | **orange** | le cadre fait « non », double vibration | Illisible, on réessaie |
+| autre série | **bleu** | — | Autre série, et la bulle dit laquelle |
+| carte prise, encore là | blanc | une petite carte sort par la droite | Carte suivante |
+
+- **La bulle** (« +1 Démétéros », « +2 », « −1 … retirée ») : en haut,
+  verte, une seule à la fois.
+- **La grande fiche** : le visuel de la carte, son badge « +n », son nom, son
+  numéro et sa rareté, **Annuler** et **Confirmer** (vert foncé, texte blanc).
+  Le retour d'Android vaut Confirmer : rien n'est perdu par un geste réflexe.
+- **Le plateau** en bas : les cartes prises depuis l'ouverture, la plus
+  récente à gauche, avec ×n ; un toucher rouvre la carte pour en retirer une.
+  À droite, le nombre de prises et **Valider**.
+- **Lot plein** : la carte attend, en grand ; « Valider le lot » le valide
+  puis l'y ajoute.
+- Après une carte, la lecture attend qu'elle **parte** (deux veilles sans
+  carte) ou qu'une **autre** la remplace (nom ou numéro différents lus en
+  veille, ou moins de 30 % de mots communs) : la même carte n'est jamais
+  ajoutée deux fois parce qu'elle est restée devant l'objectif.
+
+### Mesuré sur l'ordinateur
+
+Base de test, fausse caméra, validation du lot neutralisée.
+
+| Essai | Résultat |
+|---|---|
+| Décision sur 12 cas simulés de ML Kit (nom et numéro, numéro mal lu, nom contraire, autre série…) | 12 sur 12 |
+| Déroulé natif avec un faux plugin : veille, rafale, +1, Confirmer, carte qui part, +2, Annuler, carte remplacée sans sortir du cadre, illisible puis nouvel essai, floue, autre série, retour d'Android | tout juste, aucune erreur |
+| Repli du navigateur, sept thèmes : ouvrir, reconnaître, Annuler ou Confirmer, attendre la suivante, fermer | 7 sur 7, reconnue en 1,0 à 1,6 s, aucune erreur |
+| Repli du navigateur, 12 cartes à la suite, cadre à la nouvelle taille | 9 sur 12, **aucun faux ajout**, aucun doublon ; délai médian 1,5 s ; trois cartes sombres manquées (137, 099, 112) |
+
+### Mesuré sur le téléphone (20 décembre 2026, 23 h 30)
+
+L'architecte a passé ses cartes de Règne Delta sous l'APK 2.3.0, thème
+Arcade, pendant une quinzaine de minutes (deux séances, une mise à jour entre
+les deux). Validation du lot neutralisée : **rien n'a été écrit**.
+
+| Mesure | Résultat |
+|---|---|
+| Cartes reconnues | **26 au moins**, toutes confirmées par l'architecte, aucune annulée |
+| Cartes différentes | 022, 045, 074, 089, 115, et la **126/103, secrète holographique**, que Tesseract n'avait jamais lue (section 16) |
+| Rafales sans décision | ≈ 6 sur ≈ 32, suivies d'un nouvel essai seul |
+| Décision la plus fréquente | nom **et** numéro, dès la 1ʳᵉ ou la 2ᵉ image lue ; aussi numéro seul (deux fois), nom et numéro voisin, nom seul |
+| Prise (mise au point + 6 images) | 1,1 à 1,7 s |
+| Lecture ML Kit d'une image (cadre en pleine définition) | 0,25 à 0,4 s ; 0,66 s téléphone chaud |
+| De la carte posée à la fiche affichée | ≈ 2 s |
+| Température | 40,8 → 45,3 °C en ≈ 15 min, état thermique 2 sur 6 (Tesseract : 48 °C et état 4 en 40 min) |
+
+Deux corrections après la première séance, réinstallées aussitôt :
+
+- dans Arcade, la police en pixels écrivait « Confirmer » « OonArmer » (la
+  ligature « fi » et le gras simulé) : le viseur coupe ligatures et gras
+  simulé (`font-variant-ligatures`, `font-synthesis`) ;
+- la veille mettait 0,3 à 0,4 s par image : elle ne lit plus qu'un pixel sur
+  trois.
+
+Le téléphone était posé au-dessus de plusieurs cartes étalées : le cadre en
+prenait parfois le bas d'une voisine (deux numéros exacts lus) ; le nom a
+départagé chaque fois.
+
+### L'APK
+
+- 47,5 Mo en débogage (59 Mo avant de limiter les architectures) : le moteur
+  de ML Kit pèse 11 Mo par architecture, livrée pour `arm64-v8a`,
+  `armeabi-v7a` et `x86_64` (`abiFilters`). Tesseract (11 Mo) reste dans
+  `www/vendor/`, pour le navigateur.
+- CameraX 1.7.0, ML Kit `text-recognition` 16.0.1 (`variables.gradle`).
+- Le plugin est enregistré dans `MainActivity` (`registerPlugin`).
+
+### Pas vérifié
+
+- Sur le téléphone, **un seul thème** (Arcade) : la page transparente des six
+  autres n'a été vue que sur l'ordinateur.
+- Ni « Plus loin » (netteté sous 30) ni « Autre série » n'ont été vus sur le
+  téléphone ; le seuil de netteté n'est pas réglé sur de vraies images.
+- Une série entière, et un usage de plus de 15 minutes (chaleur).
+- Que chaque carte confirmée était la bonne : l'architecte les a toutes
+  confirmées, sans annulation ; le journal ne voit pas les cartes elles-mêmes.
+- L'APK de publication (`minifyEnabled`) : seule l'APK de débogage a tourné.
+- Le repli du navigateur lit mal les cartes sombres quand la carte n'occupe
+  pas tout le cadre.
+- Les autres téléphones : CameraX choisit lui-même la caméra arrière
+  principale (`DEFAULT_BACK_CAMERA`) ; sur un téléphone sans mise au point
+  automatique, rien n'a été essayé.
