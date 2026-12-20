@@ -184,14 +184,14 @@
       var repetee = possedees.slice().sort(function (a, b) { return b.qty - a.qty || a.index - b.index; })[0];
       var derniere = possedees.slice().sort(function (a, b) { return (b.lastAt || '').localeCompare(a.lastAt || '') || b.seq - a.seq || b.index - a.index; })[0];
       var d = new Date(TODAY + 'T12:00:00');
-      var max = 0, histo = {};
-      possedees.forEach(function (c) { histo[c.qty] = (histo[c.qty] || 0) + 1; if (c.qty > max) max = c.qty; });
-      var hmax = Math.max.apply(null, Object.keys(histo).map(function (k) { return histo[k]; }));
+      // Groupé par tranches au-delà de 8 exemplaires (KB.repartition) : une ligne par quantité
+      // faisait 285 lignes pour une carte détenue 285 fois.
+      var tranches = KB.repartition(possedees);
+      var hmax = Math.max.apply(null, [1].concat(tranches.map(function (x) { return x.n; })));
       var barres = '';
-      for (var q = 1; q <= max; q++) {
-        var v = histo[q] || 0;
-        barres += '<li class="barre"><span class="barre-lab">' + q + ' ex.</span><span class="barre-piste"><span class="barre-tissu" style="--v:' + (v / hmax * 78).toFixed(1) + '%"></span><span class="barre-val">' + v + '</span></span></li>';
-      }
+      tranches.forEach(function (x) {
+        barres += '<li class="barre"><span class="barre-lab">' + x.court + ' ex.</span><span class="barre-piste"><span class="barre-tissu" style="--v:' + (x.n / hmax * 78).toFixed(1) + '%"></span><span class="barre-val">' + x.n + '</span></span></li>';
+      });
       function polaroid(c, titre, val, r, wr, washi) {
         return '<a class="polaroid" href="#/carte/' + c.index + '" style="--r:' + r + 'deg;--wr:' + wr + 'deg" aria-label="' + esc(titre + ' : ' + c.name + ', ' + val) + '">' +
           '<span class="washi washi--' + washi + '"></span>' +
@@ -238,7 +238,7 @@
           '<span class="washi washi--lilas"></span>' +
           '<h2 class="titre-section" id="tGraph" style="font-size:19px">Combien d’exemplaires par carte</h2>' +
           '<ul class="barres">' + barres + '</ul>' +
-          '<p class="graph-note">nombre de cartes détenues 1 fois, 2 fois… — total ' + t.distinct + ' cartes différentes.</p>' +
+          '<p class="graph-note">nombre de cartes détenues 1 fois, 2 fois…, groupées au-delà de 8 — total ' + t.distinct + ' cartes différentes.</p>' +
         '</section>';
     }
   };
@@ -370,6 +370,7 @@
       if (cible === state.page) return;
       var E = this.els(), avant = state.page, self = this;
       this.validerPage(cible);
+      KB.effet('page');
       if (!E) return;
       if (reduit()) { E.dessus.innerHTML = this.page(cible); this.frapper(); return; }
       this.mesurer();
@@ -661,14 +662,15 @@
 
   /* ---------- Fiche carte ---------- */
   function batons(n) {
-    var out = '', g = Math.ceil(n / 5);
+    // Quatre paquets de cinq au plus : au-delà, le chiffre écrit à côté dit le compte.
+    var out = '', g = Math.min(4, Math.ceil(n / 5));
     for (var i = 0; i < g; i++) {
       var k = Math.min(5, n - i * 5), d = '';
       for (var j = 0; j < Math.min(k, 4); j++) d += 'M' + (4 + j * 5) + ' 3l' + ((hasard(i * 7 + j) - 0.5) * 1.4).toFixed(1) + ' 13';
       if (k === 5) d += 'M1 13 22 5';
       out += '<svg viewBox="0 0 26 18" aria-hidden="true"><path class="f" d="' + d + '"/></svg>';
     }
-    return '<span class="batons">' + out + '</span>';
+    return '<span class="batons">' + out + (n > 20 ? '<small class="batons-plus">…</small>' : '') + '</span>';
   }
   VUES.carte = {
     html: function (r) {
@@ -848,6 +850,7 @@
       if (i >= 0) { var x = l.splice(i, 1)[0]; x.n = Math.min(99, x.n + 1); l.unshift(x); }
       else l.unshift({ index: index, n: 1 });
       state.derniere = index; state.anime = index;
+      KB.effet('ajout');
       var champ = $('#champAjout'); champ.value = '';
       this.majSugg(); this.majLot();
       if (!KB.lecteur.actif()) champ.focus({ preventScroll: true });

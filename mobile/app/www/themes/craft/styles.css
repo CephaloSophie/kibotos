@@ -367,9 +367,10 @@ img { display: block; max-width: 100%; }
 .ticket .etiq { background: rgba(255, 250, 240, .75); font-size: 12.5px; padding: 2px 6px; }
 .ticket b { display: block; margin: 0 0 6px; font-size: 38px; line-height: 1; }
 .ticket .main { display: block; margin-top: 4px; font-size: 19px; line-height: 1; color: var(--encre); }
-.ticket--large { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ticket--large { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 .ticket--large b { font-size: 40px; margin: 0 0 6px; }
-.ticket--large .main { text-align: right; max-width: 48%; }
+/* Une valeur à cinq chiffres prend la ligne : la phrase passe dessous plutôt que d'être coupée. */
+.ticket--large .main { text-align: right; flex: 1 1 9em; min-width: 0; }
 a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .ticket-fleche { position: absolute; right: 8px; top: 9px; width: 16px; height: 16px; --ip: var(--encre); opacity: .65; }
 .mots-fins { margin: 12px 2px 0; font: 400 13px/1.45 var(--f-machine); color: var(--encre-2); }
@@ -385,16 +386,18 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
   transform: rotate(var(--r, 0deg));
 }
 .polaroid .washi { width: 46px; height: 17px; left: 50%; top: -9px; margin-left: -23px; transform: rotate(var(--wr, -4deg)); }
-.polaroid-img { position: relative; aspect-ratio: 63 / 88; background: var(--papier2); }
+.polaroid-img { position: relative; display: block; aspect-ratio: 63 / 88; background: var(--papier2); }
 .polaroid-img img { width: 100%; height: 100%; object-fit: contain; }
 .polaroid .main { display: block; margin: 7px 0 0; font-size: 18px; color: var(--encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.polaroid-val { display: block; font-weight: 800; font-size: 15px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.polaroid-val { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 800; font-size: 15px; line-height: 1.1; overflow: hidden; overflow-wrap: anywhere; }
 .polaroid .pastille { right: 2px; top: 2px; transform: scale(.88); }
 
 .graph { padding: 16px 14px 14px; }
 .graph .washi { right: 18px; top: -10px; transform: rotate(3deg); }
 .barres { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
-.barre { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
+/* « 100+ ex. », « 10–19 ex. » : la colonne prend la largeur du plus long. */
+.barres { grid-template-columns: max-content minmax(0, 1fr); column-gap: 8px; }
+.barre { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
 .barre-lab { font: 400 14px/1 var(--f-machine); color: var(--encre); white-space: nowrap; }
 .barre-piste { position: relative; display: flex; align-items: center; gap: 8px; min-height: 26px;
   background: linear-gradient(90deg, rgba(130, 119, 103, .55) 50%, transparent 50%) 0 50% / 6px 1px repeat-x; }
@@ -522,7 +525,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .classeur-pied { display: grid; gap: 10px; margin: 18px 0 0; }
 .classeur-pied .main { margin: 0; color: var(--encre-2); font-size: 19px; }
 .classeur-pied .btn { justify-self: start; max-width: calc(100% - 46px); font-size: 15.5px; }
-.classeur-pied .btn small { font: 600 18px/1 var(--f-main); }
+.classeur-pied .btn small { font: 600 18px/1 var(--f-main); white-space: nowrap; }
 .points-pages i { width: 7px; height: 3px; border-radius: 2px; background: rgba(87, 75, 63, .35); }
 .points-pages i.c { background: var(--fil); }
 .points-pages i.ici { width: 16px; background: var(--encre); }
@@ -766,6 +769,8 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .herbier dd small { font-weight: 400; color: var(--encre-2); font-size: 13.5px; }
 .batons { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 6px; }
 .batons svg { width: 26px; height: 18px; --ip: var(--crayon-fonce); }
+.batons { flex-wrap: wrap; max-width: 100%; }
+.batons-plus { align-self: flex-end; font-size: 14px; color: var(--crayon-fonce); }
 .listes { display: flex; flex-wrap: wrap; gap: 6px; }
 .liste {
   display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 4px 10px 4px 7px; border: 0; border-radius: 20px;
@@ -888,6 +893,8 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 /* Le viseur de la caméra (kb/lecteur.js) : bristol et moutarde, à la machine à écrire. */
 .saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond: var(--bristol); --lecteur-encre: var(--encre); --lecteur-rayon: 3px; --lecteur-police: var(--f-texte); --lecteur-bouton: var(--encre); --lecteur-bouton-encre: var(--bristol); --lecteur-mot: " · dans la pochette"; }
 .saisie .ico { --ip: var(--encre); --it: var(--bristol); }
+/* Le bouton de la caméra est encre sur bristol : sa règle doit l'emporter sur celle du champ. */
+.saisie .saisie-camera .ico { --ip: var(--bristol); --it: var(--encre); }
 .saisie input { flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; font-size: 18px; font-weight: 600; outline: none; }
 .saisie input::placeholder { font: 600 21px/1 var(--f-main); color: var(--crayon-fonce); opacity: 1; }
 .saisie-aide { margin: 6px 2px 0; font: 600 18px/1.1 var(--f-main); color: var(--encre); }

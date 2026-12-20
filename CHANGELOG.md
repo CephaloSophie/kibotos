@@ -3,6 +3,43 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.1.0 — 20 décembre 2026
+
+### Mobile : sons, vibrations, retour au classeur, beaucoup de cartes
+
+Version mineure : des fonctions nouvelles (sons et vibrations), aucune donnée
+ni route du serveur ne change.
+
+- **Sons et vibrations**, dans les Réglages : un volume (0 % = silence),
+  quand jouer (page du classeur tournée, changement d'écran, carte ajoutée,
+  lot validé), vibrer ou non, et un bouton pour les écouter. **Chaque thème a
+  sa voix** — décharge électrique, bruissement de papier, bulle, sable qui
+  glisse, crépitement et enclume, papier et tampon, bips 8 bits —, synthétisée
+  par le téléphone : aucun fichier de son, rien à télécharger. Un booster
+  plein a son son de refus.
+- **Retour au classeur** : une carte ouverte depuis un classeur ramenait,
+  après une cinquantaine d'écrans, à « Mes cartes » ou « Mes classeurs ». En
+  cause, Chrome et le WebView d'Android ne comptent pas plus de 50 entrées
+  d'historique. Le retour lit désormais l'historique du navigateur lui-même
+  (Navigation API) : la fiche ramène à la page du classeur où l'on a touché
+  la carte, même après « carte suivante ».
+- **Accueil avec beaucoup de cartes** : la répartition « par nombre
+  d'exemplaires » faisait une ligne par quantité, jusqu'à 285 (l'accueil de
+  Craft mesurait 11 000 px). Au-delà de 8 exemplaires, elle groupe par
+  tranches, les mêmes dans tous les thèmes : 1, 2, 3, 4, 5–9, 10–19, 20–49,
+  50–99, 100–199, 200+ (`KB.repartition`). Feu garde ses sept niveaux, sur
+  lesquels reposent ses filtres.
+- **Grandes valeurs** : « 59 830,79 € » perdait son premier chiffre
+  (Électrique) ou débordait (Sable) ; la phrase « la série complète
+  vaudrait… » était coupée (Craft).
+- **Fiche d'une carte détenue 180 fois** : les marques d'exemplaires sont
+  plafonnées (diodes, bâtons…), le nombre écrit dit le reste ; la fiche
+  élargissait la page et décalait les écrans suivants.
+- **Mes classeurs** : deux classeurs d'une même série portaient le même
+  titre ; chacun dit maintenant « Classeur 1 sur 2 », « Classeur 2 sur 2 ».
+- Craft : l'icône de la caméra était invisible, et les légendes des pièces
+  remarquables passaient sous le bloc suivant.
+
 ## 2.0.7 — 19 décembre 2026
 
 ### Mobile : zoomer sur la référence

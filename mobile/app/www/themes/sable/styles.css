@@ -145,6 +145,8 @@ ol, ul { padding: 0; list-style: none; }
 .cpt dt { order: 2; font-size: 14px; font-weight: 600; margin-top: 6px; line-height: 1.2; }
 .cpt .glose { order: 3; font-family: var(--f-serif); font-style: italic; font-size: 16px; color: var(--encre-2); line-height: 1.15; margin-top: 2px; }
 .cpt-fort dd { color: var(--terre); }
+/* Une valeur à cinq chiffres (« 59 830,79 € ») doit tenir dans sa demi-colonne. */
+.cpt-long dd { font-size: clamp(20px, 6vw, 27px); }
 
 .pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .piece { text-decoration: none; display: flex; flex-direction: column; min-width: 0; }
@@ -155,7 +157,7 @@ ol, ul { padding: 0; list-style: none; }
 .piece-nom { font-size: 14px; font-weight: 700; line-height: 1.15; margin-top: 4px; overflow-wrap: anywhere; }
 .piece-val { font-family: var(--f-serif); font-style: italic; font-size: 17px; color: var(--encre-2); margin-top: 1px; }
 
-.rep { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 190px; padding-top: 6px; border-bottom: 1.5px solid var(--encre); }
+.rep { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); gap: 8px; align-items: end; height: 190px; padding-top: 6px; border-bottom: 1.5px solid var(--encre); }
 .rep-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
 .rep-val { font-size: 15px; font-weight: 700; margin-bottom: 6px; font-variant-numeric: lining-nums tabular-nums; }
 .rep-barre { width: 100%; max-width: 40px; border-radius: 999px 999px 2px 2px / 16px 16px 2px 2px; background: var(--indigo);
@@ -164,7 +166,11 @@ ol, ul { padding: 0; list-style: none; }
 .rep-col:nth-child(4) .rep-barre { animation-delay: .15s; } .rep-col:nth-child(5) .rep-barre { animation-delay: .2s; }
 .rep-col:nth-child(6) .rep-barre { animation-delay: .25s; } .rep-col:nth-child(7) .rep-barre { animation-delay: .3s; }
 @keyframes monte { from { transform: scaleY(0); } }
-.rep-x { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 8px; text-align: center; font-family: var(--f-serif); font-size: 18px; color: var(--encre-2); }
+.rep-x { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); gap: 8px; margin-top: 8px; text-align: center; font-family: var(--f-serif); font-size: 18px; color: var(--encre-2); }
+.rep--dense { gap: 4px; }
+.rep--dense .rep-val { font-size: 13px; }
+.rep-x.rep--dense { font-size: 13px; line-height: 1.1; }
+.rep-x span { white-space: nowrap; }
 .rep-note { font-family: var(--f-serif); font-style: italic; font-size: 17px; color: var(--encre-2); margin-top: 12px; }
 
 /* ————— Mes séries : le mur des stèles ————— */

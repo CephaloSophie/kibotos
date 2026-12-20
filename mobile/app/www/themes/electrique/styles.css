@@ -351,8 +351,9 @@ img { -webkit-user-drag: none; user-select: none; max-width: 100%; height: auto;
 .mod-note::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--arc); box-shadow: 0 0 6px var(--arc-glow); }
 .mod.warn .mod-note::before { background: var(--volt); box-shadow: 0 0 6px rgba(255, 214, 10, .6); }
 .mod.wide { grid-column: 1 / -1; flex-direction: row; align-items: stretch; gap: 10px; }
-.mod.wide .mod-l { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; flex: none; width: 46%; }
-.mod.wide .lcd { flex: 1; display: flex; align-items: center; justify-content: flex-end; font-size: 32px; }
+.mod.wide .mod-l { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; flex: none; width: 40%; }
+/* « 59 830,79 € » doit tenir : la taille suit la largeur de l'écran. */
+.mod.wide .lcd { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; font-size: min(32px, 7vw); }
 
 .picks { margin: 0 16px; border-radius: 10px; border: 1px solid #2C3540; background: var(--g1); overflow: hidden; }
 .pick {
@@ -378,6 +379,9 @@ img { -webkit-user-drag: none; user-select: none; max-width: 100%; height: auto;
 .bar b { font: 700 13px/1 var(--mono); color: var(--tx); margin-bottom: 5px; }
 .bar i { display: block; width: 100%; height: var(--h); min-height: 2px; border-radius: 2px 2px 0 0; background: linear-gradient(var(--volt-hi), var(--volt)); transform-origin: bottom; animation: rise .6s var(--sweep) both; }
 .bars-x { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 6px; text-align: center; font: 600 11.5px/1 var(--mono); color: var(--tx2); }
+.bars-x span { line-height: 1.15; white-space: nowrap; }
+.bars[data-dense], .bars-x[data-dense] { gap: 3px; }
+.bars-x[data-dense] { font-size: 10px; letter-spacing: -.02em; }
 .scope figcaption { margin-top: 10px; font: 500 11px/1.35 var(--mono); color: var(--tx3); }
 
 /* ---------- mes séries ---------- */

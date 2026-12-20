@@ -491,10 +491,9 @@
     var chere = possedees.slice().sort(function (a, b) { return b.price - a.price || a.index - b.index; })[0];
     var repetee = possedees.slice().sort(function (a, b) { return b.qty - a.qty || a.index - b.index; })[0];
     var derniere = possedees.slice().sort(function (a, b) { return (b.lastAt || '').localeCompare(a.lastAt || '') || b.seq - a.seq || b.index - a.index; })[0];
-    var histo = {};
-    possedees.forEach(function (c) { histo[c.qty] = (histo[c.qty] || 0) + 1; });
-    var qs = Object.keys(histo).map(Number).sort(function (a, b) { return a - b; });
-    var max = Math.max.apply(null, [1].concat(qs.map(function (q) { return histo[q]; })));
+    // Groupé par tranches au-delà de 8 exemplaires (KB.repartition) : une ligne par quantité ne tient plus.
+    var qs = KB.repartition(possedees);
+    var max = Math.max.apply(null, [1].concat(qs.map(function (q) { return q.n; })));
     var pm = prochaineManquante(0);
 
     function piece(c, lbl, val) {
@@ -534,11 +533,11 @@
       '<div class="rubrique"><h2>Par nombre d’exemplaires</h2><small>en cartes</small></div>' +
       '<figure class="graphe">' +
       qs.map(function (q, i) {
-        var v = histo[q];
-        return '<div class="barre" style="--i:' + i + '"><span class="barre-lbl">' + q + ' <small>' + (q > 1 ? 'exemplaires' : 'exemplaire') + '</small></span>' +
+        var v = q.n;
+        return '<div class="barre" style="--i:' + i + '"><span class="barre-lbl">' + q.court + ' <small>' + (q.max > 1 ? 'exemplaires' : 'exemplaire') + '</small></span>' +
           '<span class="barre-pied"><span class="barre-tige" style="width:calc((100% - 34px) * ' + (v / max).toFixed(4) + ');--i:' + i + '"></span><span class="barre-val">' + v + '</span></span></div>';
       }).join('') +
-      '<figcaption>Cartes détenues 1 fois, 2 fois… jusqu’à 7 fois. Une seule teinte : la longueur dit tout.</figcaption></figure>' +
+      '<figcaption>Cartes détenues 1 fois, 2 fois… groupées au-delà de 8. Une seule teinte : la longueur dit tout.</figcaption></figure>' +
       (pm ? '<a class="raccourci" href="#/classeur/' + pm.page + '">' + ico('i-manquante', 'grand') + '<div><b>Prochaine à récolter</b><small>n° ' + p3(pm.carte.index) + ' · ' + esc(pm.carte.name) + ' — page ' + pm.page + '</small></div>' + ico('i-suiv') + '</a>' : '');
   };
 
@@ -675,6 +674,7 @@
   function jouer(t, depart) {
     etat.page = t.cible;
     history.replaceState(null, '', '#/classeur/' + t.cible);
+    KB.effet('page');
     etat.precedente = '#/classeur/' + t.cible;
     majNav();
     function fin() {
@@ -1071,6 +1071,7 @@
     var l = k >= 0 ? etat.lot.splice(k, 1)[0] : { index: index, n: 0 };
     l.n++;
     etat.lot.unshift(l);
+    KB.effet('ajout');
     majLot(true);
     return true;
   }

@@ -420,6 +420,7 @@
     finishTurn();
     const old = frame.querySelector('.sheet');
     S.page = p;
+    KB.effet('page');
     const tmp = document.createElement('div');
     tmp.innerHTML = sheetHTML(p);
     const neu = tmp.firstElementChild;
@@ -809,6 +810,7 @@
       S.lot.unshift({ i, n: 1 });
     }
     S.hot = i;
+    KB.effet('ajout');
     renderLot();
     const input = $('#aj-q');
     if (input) { input.value = ''; renderSugg(); }

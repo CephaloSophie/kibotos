@@ -314,6 +314,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 .sondes .fil { stroke: #0B5A7E; stroke-width: 2; }
 .sondes .barre { fill: #0B5A7E; }
 .sondes .etiq { font: 700 13px var(--sans); fill: #245166; text-anchor: middle; }
+.sondes .etiq--tranche { font-size: 10.5px; }
 .sondes .val { font: 400 19px var(--serif); fill: #062B40; text-anchor: middle; }
 .sondes__legende { font-size: 13px; color: var(--ink-2); padding: 4px 8px 6px; }
 
