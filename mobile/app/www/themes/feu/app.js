@@ -182,6 +182,15 @@
     </svg>`;
   }
 
+  /** Le classeur que montre l'accueil, et le moyen d'en changer (noyau : data-kb="choisir-classeur"). */
+  function choixClasseur() {
+    const ici = K.mesClasseurs.find((x) => x.courant) || K.mesClasseurs[0];
+    return `<button type="button" class="classeur-affiche btn-iron ch" data-kb="choisir-classeur" aria-haspopup="dialog">
+        <span class="ca-dos" aria-hidden="true" style="background:${ici.fond};color:${ici.couverture.ink}">${esc(SERIE.code)}</span>
+        <span class="ca-txt"><small>Classeur affiché${SERIE.accueil === K.niveau ? ' · celui de l’accueil' : ''}</small><b>${esc(K.niveauTitre)}</b></span>
+        <span class="ca-go">Changer${icon('i-suiv')}</span></button>`;
+  }
+
   function viewAccueil() {
     const t = totals();
     const owned = cards.filter((c) => c.qty > 0);
@@ -202,6 +211,7 @@
         <h1 class="wordmark">Kibôtos</h1>
         <p class="mast-sub"><span>Forge de collection</span><span>${jour(TODAY)} ${AN}</span></p>
       </header>
+      ${choixClasseur()}
 
       <section class="creuset" aria-labelledby="cr-t">
         <h2 id="cr-t" class="kicker">Le creuset · ${esc(SERIE.name)}</h2>
@@ -210,7 +220,7 @@
           <div class="creuset-read">
             <p class="creuset-pct"><span class="hot-num">${Math.round(t.pct)}</span><span class="creuset-unit">%</span></p>
             <p class="creuset-frac"><b>${t.distinct} / ${t.catalogue}</b> cartes différentes</p>
-            <p class="creuset-note">Encore ${t.missing} empreintes froides à couler.</p>
+            <p class="creuset-note">Il manque encore ${plural(t.missing, 'carte', 'cartes')} à la série.</p>
           </div>
         </div>
       </section>
@@ -293,7 +303,7 @@
       if (c.qty > 0) {
         slots.push(`<a class="pocket is-owned" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}${c.qty > 1 ? `, ${c.qty} exemplaires` : ''}">${pic(c, { cls: 'pocket-img' })}${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}</a>`);
       } else {
-        slots.push(`<a class="pocket is-missing" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}, manquante">${EMBER}<span class="pocket-num">${pad(c.index)}</span><span class="pocket-name">${esc(c.name)}</span></a>`);
+        slots.push(`<a class="pocket is-missing" href="#/carte/${c.index}" data-kb-poche="${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}, manquante">${EMBER}<span class="pocket-num">${pad(c.index)}</span><span class="pocket-name">${esc(c.name)}</span></a>`);
       }
     }
     const done = info.status === 'complete' && S.mark;
@@ -302,7 +312,7 @@
         <span class="sheet-no">Page ${pad(p, 2)}</span>
         ${done ? `<span class="brand" role="img" aria-label="Page complète">${icon('i-marteau')}<span>Complète</span></span>` : `<span class="sheet-count">${info.owned} / ${info.slots} garnies</span>`}
       </div>
-      <div class="pockets">${slots.join('')}</div>
+      <div class="pockets" style="--cols:${SERIE.binder.cols}" data-cols="${SERIE.binder.cols}">${slots.join('')}</div>
     </div>`;
   }
 
@@ -346,10 +356,13 @@
     return `<section class="screen classeur">
       <header class="cl-head">
         <div class="cl-title">
-          <p class="kicker">Classeur · ${esc(SERIE.code)} · 3 × 3</p>
+          <p class="kicker">Classeur · ${esc(SERIE.code)} · ${SERIE.binder.rows} × ${SERIE.binder.cols}</p>
           <h1 class="title title--cl">${esc(SERIE.name)}</h1>
         </div>
-        <button type="button" class="icon-btn ch" data-act="reglages" aria-label="Réglages du classeur" aria-expanded="${S.reglages}" aria-controls="reglages">${icon('i-reglages')}</button>
+        <span class="cl-actions">
+          <button type="button" class="icon-btn ch" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">${icon('i-palette')}</button>
+          <button type="button" class="icon-btn ch" data-act="reglages" aria-label="Les pages du classeur" aria-expanded="${S.reglages}" aria-controls="reglages">${icon('i-reglages')}</button>
+        </span>
       </header>
 
       <div class="cl-body">
@@ -572,10 +585,11 @@
       <div class="tools">
         <label class="search ch">${icon('i-chercher')}<span class="vh">Chercher une carte par nom ou numéro</span>
           <input id="q" type="search" placeholder="Nom ou numéro" value="${esc(S.f.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
-        <button type="button" class="thermo-btn ch" data-act="filtres" aria-expanded="${S.drawer}" aria-controls="pyro">${icon('i-thermo')}<span>Chaleur</span></button>
+        <button type="button" class="thermo-btn ch" data-act="filtres" aria-expanded="${S.drawer}" aria-controls="pyro">${icon('i-thermo')}<span>Filtres</span></button>
       </div>
       <div class="rail" id="rail" role="radiogroup" aria-label="Quelles cartes montrer">${railHTML()}</div>
       <p class="result" id="result" aria-live="polite"></p>
+      <button type="button" class="lien-histo btn-iron ch" data-kb="historique" aria-haspopup="dialog">${icon('i-historique')}<span>Historique <small>ajouts, échanges, ventes</small></span></button>
       <div class="grid" id="grid"></div>
 
       <aside class="pyro${S.drawer ? ' is-open' : ''}" id="pyro" aria-label="Pyromètre : filtres et tri"${S.drawer ? '' : ' hidden'}>
@@ -668,12 +682,12 @@
         <span class="fiche-no">${esc(c.number)}</span>
       </header>
       <div class="enclume">
-        <a class="fiche-nav ch" href="#/carte/${prev}" aria-label="Carte précédente, n° ${prev}">${icon('i-prec')}</a>
+        <a class="fiche-nav ch" href="#/carte/${prev}" data-kb-carte="precedente" aria-label="Carte précédente, n° ${prev}">${icon('i-prec')}</a>
         <figure class="fiche-fig${own ? '' : ' is-missing'}">
           ${pic(c, { alt: `${c.name}, carte n° ${c.number}` })}
           ${own ? (c.qty > 1 ? `<span class="qty qty--big">×${c.qty}</span>` : '') : '<figcaption class="fiche-cold">Manquante</figcaption>'}
         </figure>
-        <a class="fiche-nav ch" href="#/carte/${next}" aria-label="Carte suivante, n° ${next}">${icon('i-suiv')}</a>
+        <a class="fiche-nav ch" href="#/carte/${next}" data-kb-carte="suivante" aria-label="Carte suivante, n° ${next}">${icon('i-suiv')}</a>
         <svg class="anvil" viewBox="0 0 320 64" aria-hidden="true" focusable="false">
           <defs><linearGradient id="anv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5e4e"/><stop offset=".2" stop-color="#4a382e"/><stop offset="1" stop-color="#1d1512"/></linearGradient></defs>
           <path d="M18 8h210l74 8-64 12h-26l-16 16 22 18H104l22-18-16-16H50L18 18z" fill="url(#anv)" stroke="#8a6c5b" stroke-width="1.2"/>
@@ -685,6 +699,7 @@
         <button type="button" class="btn-molten ch" data-act="add-one" data-i="${c.index}">${icon('i-marteau')}<span>Ajouter un exemplaire</span></button>
         <button type="button" class="btn-iron ch${isFav ? ' is-on' : ''}" data-act="fav" data-i="${c.index}" aria-pressed="${isFav}">${icon('i-favori')}<span>Favori</span></button>
       </div>
+      ${(c.qtyTotale || c.qty) ? `<div class="fiche-actions"><button type="button" class="btn-iron ch ceder" data-kb="ceder:${c.index}" aria-haspopup="dialog">${icon('i-echanges')}<span>Échanger, donner, vendre…</span></button></div>` : ''}
       <dl class="fiche-facts">
         <div><dt>Numéro</dt><dd class="dd-num">${esc(c.number)}</dd></div>
         <div><dt>Rareté</dt><dd>${esc(c.rarity)}</dd></div>
@@ -855,21 +870,16 @@
   /* ---------- la forge : le menu ---------- */
   // De bas en haut, depuis le foyer : la plus vive (ajouter) au milieu de l'éventail.
   const FLAMES = [
-    { id: 'atelier', label: 'Atelier', sub: '8 outils', icon: 'i-enclume', w: 0.85, kind: 'froide' },
+    { id: 'atelier', label: 'Atelier', sub: 'catalogue, réglages', icon: 'i-enclume', w: 0.85, kind: 'froide' },
     { id: 'accueil', label: 'Accueil', icon: 'i-foyer', href: () => '#/accueil' },
     { id: 'series', label: 'Mes séries', icon: 'i-series', href: () => '#/series' },
     { id: 'ajout', label: 'Ajouter des cartes', icon: 'i-marteau', href: () => '#/ajout', w: 1.45, kind: 'vive' },
     { id: 'classeurs', label: 'Mes classeurs', icon: 'i-classeur', href: () => '#/classeurs' },
     { id: 'cartes', label: 'Mes cartes', icon: 'i-cartes', href: () => '#/cartes' },
   ];
+  // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
   const TOOLS = [
-    { id: 'doublons', label: 'Doublons', icon: 'i-doublons', note: () => `${totals().dupCards}` },
-    { id: 'favoris', label: 'Favoris', icon: 'i-favori', note: () => (FAVS[0] ? `${cards.filter((c) => c.favorites.includes(FAVS[0].id)).length}` : '0') },
-    { id: 'inventaire', label: 'Inventaire', icon: 'i-inventaire' },
-    { id: 'echanges', label: 'Échanges', icon: 'i-echanges' },
-    { id: 'historique', label: 'Historique', icon: 'i-historique' },
     { id: 'catalogue', label: 'Catalogue des séries', icon: 'i-catalogue' },
-    { id: 'importer', label: 'Importer / sauvegarder', icon: 'i-importer' },
     { id: 'reglages', label: 'Réglages', icon: 'i-reglages' },
   ];
   const HERE = { accueil: 'accueil', series: 'series', classeurs: 'classeurs', classeur: 'classeurs', cartes: 'cartes', carte: 'cartes', ajout: 'ajout' };
@@ -1005,20 +1015,9 @@
   }
 
   function activateTool(id) {
-    const t = TOOLS.find((x) => x.id === id);
-    if (id === 'doublons' || id === 'favoris') {
-      applyPreset(id === 'doublons' ? 'double' : 'toutes');
-      S.f.fav = id === 'favoris' && FAVS[0] ? FAVS[0].id : '';
-      S.f.q = '';
-      closeForge();
-      go('#/cartes');
-      toast(id === 'doublons' ? 'Les doublons : les cartes détenues plus d’une fois.' : (FAVS[0] ? `La liste « ${FAVS[0].name} ».` : 'Aucune liste de favoris pour l’instant.'));
-      return;
-    }
     closeForge();
     if (id === 'reglages') KB.reglages();
-    else if (id === 'catalogue') KB.reglages('catalogue');
-    else KB.indisponible(t.label);
+    else KB.reglages('catalogue');
   }
 
   function toggleHand() {

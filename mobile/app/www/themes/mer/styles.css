@@ -252,7 +252,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 .echelle { width: 86px; height: 236px; overflow: visible; }
 .echelle .planche { fill: #FBFDFC; stroke: #062B40; stroke-width: 1.2; }
 .echelle .marque-e { fill: #062B40; }
-.echelle .chiffre { font: 600 9px var(--sans); fill: #062B40; }
+.echelle .chiffre { font: 600 11px var(--sans); fill: #062B40; }
 .echelle .eau-fond { fill: rgba(11, 90, 126, .30); }
 .echelle .eau-crete { fill: none; stroke: #F3FBF9; stroke-width: 2; stroke-linecap: round; }
 .echelle .eau-crete2 { fill: rgba(42, 166, 180, .35); }
@@ -314,7 +314,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 .sondes .fil { stroke: #0B5A7E; stroke-width: 2; }
 .sondes .barre { fill: #0B5A7E; }
 .sondes .etiq { font: 700 13px var(--sans); fill: #245166; text-anchor: middle; }
-.sondes .etiq--tranche { font-size: 10.5px; }
+.sondes .etiq--tranche { font-size: 12px; }
 .sondes .val { font: 400 19px var(--serif); fill: #062B40; text-anchor: middle; }
 .sondes__legende { font-size: 13px; color: var(--ink-2); padding: 4px 8px 6px; }
 
@@ -347,7 +347,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 }
 @keyframes algue { 0%, 100% { rotate: -1.1deg; } 50% { rotate: 1.1deg; } }
 .dos[aria-pressed="true"] { translate: 0 -14px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 0 0 3px var(--ecume), 0 0 0 5px rgba(4, 32, 61, .5), 0 24px 30px -14px rgba(0, 10, 25, .9); }
-.dos__code { font-size: 11px; font-weight: 700; letter-spacing: .08em; padding: 3px 0 0; }
+.dos__code { font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 3px 0 0; }
 .dos__runs {
   margin-top: 6px; min-width: 26px; height: 22px; padding: 0 5px; border-radius: 11px; display: grid; place-items: center;
   font-size: 11.5px; font-weight: 700; background: var(--acc); color: var(--to);
@@ -422,7 +422,8 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 .classeur-tete .titre h1 { font-size: 30px; }
 .hublot-zone { display: flex; flex-direction: column; align-items: center; padding: 30px 12px 0; }
 .hublot {
-  --cw: min(calc((100vw - 78px) / 3), calc((100dvh - 318px - var(--menu-h) - var(--safe-b) - var(--safe-t)) / 3 * .7159));
+  --cols: 3; --rows: 3;
+  --cw: min(calc((100vw - 66px - (var(--cols) - 1) * 6px) / var(--cols)), calc((100dvh - 318px - var(--menu-h) - var(--safe-b) - var(--safe-t)) / var(--rows) * .7159));
   position: relative; padding: 13px; border-radius: 30px;
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 240, 200, .5), transparent 40%),
@@ -466,7 +467,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 }
 .vitre__caustiques--2 { background-size: 300px 300px; opacity: .12; animation: derive2 44s linear infinite; }
 .poches {
-  position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, var(--cw)); gap: 6px;
+  position: relative; z-index: 1; display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); gap: 6px;
 }
 .poches--neuve { position: absolute; left: 8px; top: 8px; z-index: 2; }
 .poche {
@@ -501,7 +502,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 @keyframes derive-sable { to { background-position: 140px 70px; } }
 .poche--sable .no { position: relative; font-family: var(--serif); font-size: calc(var(--cw) * .3); line-height: 1; text-shadow: 0 1px 0 rgba(255, 248, 230, .7), 0 -1px 0 rgba(74, 58, 30, .35); }
 .poche--sable .nm { position: relative; margin-top: 4px; font-size: 11.5px; font-weight: 600; line-height: 1.2; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.poche--sable .ma { position: relative; margin-top: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+.poche--sable .ma { position: relative; margin-top: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
 .poche--hors { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .03) 0 6px, rgba(255, 255, 255, 0) 6px 12px), rgba(0, 0, 0, .25); }
 .poche--sable.luit { animation: luit 1.6s ease-in-out 2; }
 @keyframes luit { 50% { box-shadow: inset 0 0 0 3px var(--corail), 0 0 18px var(--corail); } }
@@ -629,7 +630,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 .tuile--manque .tuile__img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 50, 79, .35), rgba(2, 11, 28, .75)); }
 .tuile__manque { position: absolute; z-index: 1; left: 0; right: 0; bottom: 8px; display: flex; flex-direction: column; align-items: center; color: #EAF6F8; }
 .tuile__manque b { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1; }
-.tuile__manque span { margin-top: 4px; padding: 2px 8px; border-radius: 10px; background: var(--sable); color: var(--sable-encre); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.tuile__manque span { margin-top: 4px; padding: 2px 8px; border-radius: 10px; background: var(--sable); color: var(--sable-encre); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .tuile__no { display: flex; justify-content: space-between; gap: 4px; margin-top: 7px; font-size: 12px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .tuile__nom { display: block; font-size: 13px; font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 .grille__vide { grid-column: 1 / -1; padding: 40px 12px; text-align: center; color: var(--ink-2); }
@@ -787,7 +788,7 @@ body[data-zone="abysses"] .mer__vie span:nth-child(4n) { background: var(--biolu
 .ligne__t { flex: 1; min-width: 0; }
 .ligne__t b { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ligne__t small { display: block; font-size: 12.5px; color: #245166; }
-.ligne__t .tete-tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 9px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #062B40; color: #F3FBF9; }
+.ligne__t .tete-tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 9px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #062B40; color: #F3FBF9; }
 .pas { display: flex; align-items: center; gap: 2px; flex: none; }
 .pas button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #2C6E86; color: #062B40; background: #fff; }
 .pas button .ico { width: 20px; height: 20px; stroke-width: 2.2; }
@@ -954,3 +955,30 @@ body.sans-maree .bulle-info { bottom: calc(var(--safe-b) + 100px); }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
   .mer__vie, .plongee, .vague-page { display: none !important; }
 }
+
+/* ───────── 2.2.0 : classeur affiché, céder, historique ───────── */
+.poches[data-cols="4"] .poche--sable .nm { font-size: 11.5px; }
+.classeur-affiche {
+  display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); min-height: 60px; margin: 6px 16px 0; padding: 7px 14px 7px 7px;
+  border-radius: 18px; border: 1px solid var(--panel-line); background: var(--panel); color: var(--ink); text-align: left;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.ca-dos { flex: none; display: grid; place-items: center; width: 42px; height: 46px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: .04em; box-shadow: inset 4px 0 0 rgba(0, 0, 0, .22); }
+.ca-txt { flex: 1; min-width: 0; }
+.ca-txt small { display: block; font-size: 12px; color: var(--ink-2); }
+.ca-txt b { display: block; margin-top: 2px; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ca-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.ca-go .ico { width: 18px; height: 18px; }
+.bouton-ligne.ceder { flex: 1; }
+.lien-histo {
+  display: flex; align-items: center; gap: 8px; width: calc(100% - 32px); min-height: 44px; margin: 0 16px 12px; padding: 0 14px;
+  border-radius: 14px; border: 1px dashed var(--ctl); background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; text-align: left;
+}
+.lien-histo .ico { width: 20px; height: 20px; }
+.actions:has(.ceder) { grid-template-columns: 1fr; }
+
+/* Le bouton des pages du classeur dit ce qu'il ouvre : une roue seule ne se comprend pas. */
+.bouton-rond--texte { width: auto; padding: 0 16px 0 12px; border-radius: 24px; display: inline-flex; align-items: center; gap: 7px; font: 600 15px/1 var(--sans); }
+.bouton-rond--texte .ico { width: 22px; height: 22px; }
+/* Le sonar garde sa forme ronde ; son nom s'écrit dessous, pour qui ne reconnaît pas l'icône. */
+.sonar-btn__t { position: absolute; left: 50%; bottom: -19px; transform: translateX(-50%); font: 600 12px/1 var(--sans); color: var(--ink); white-space: nowrap; pointer-events: none; }
