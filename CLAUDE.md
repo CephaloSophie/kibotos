@@ -688,6 +688,18 @@ affiché au choix des collections (web et Réglages du mobile). La migration
 son éditeur à Pokémon et crée **Yu-Gi-Oh!** (Konami), **Panini** et **Topps**,
 publiées, sans séries : une catégorie supprimée ensuite ne revient pas.
 
+**Données de test (21 décembre 2026)** : huit catégories en local et en
+ligne. Dragon Ball et One Piece (Bandai), Magic: The Gathering (Wizards of
+the Coast) et Disney Lorcana (Ravensburger) ont été créées par l'API, pas
+par une migration. Chaque jeu a ses deux séries les plus récentes, avec
+leurs visuels ; Yu-Gi-Oh! a reçu les siennes, et Panini et Topps restent
+vides. Le compte `ameur` a neuf classeurs simulés de plus, et sa limite de
+classeurs est passée à 15. Noms de séries et raretés sont ceux de la source,
+sans traduction (décision de l'architecte : les cartes s'affichent à
+l'identique). Sources, profils et moyen d'annuler :
+`backups/simulation-categories/README.md` (local seulement). Ce que chaque
+source interdit : `docs/juridique.md`.
+
 ### Classeur de l'accueil
 
 `userSeries.accueil` = le niveau (1 à 20) du classeur sur lequel le mobile
@@ -1299,3 +1311,12 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     par couleurs et gestes ; la carte affichée en grand avec Confirmer et
     Annuler, sans défiler ; des bibliothèques plus puissantes permises si
     leur licence le permet ; un usage fluide, rapide, impressionnant.
+
+43. **Huit catégories et des classeurs de test** (21 décembre 2026) : au
+    moins quatre catégories de plus (Dragon Ball, football…), huit au plus ;
+    pour chacune, de deux à six de ses séries les plus récentes, prises à
+    la source d'origine ou à une source fiable ; au compte de l'architecte,
+    au moins cinq classeurs de catégories différentes, deux séries au plus
+    par catégorie, chacun avec des cartes obtenues différentes. Données de
+    test pour deux personnes ; le souci juridique expliqué dans
+    `docs/juridique.md` : ce qui est interdit, et comment le résoudre.
