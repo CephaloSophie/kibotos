@@ -30,9 +30,9 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 
 | # | Sujet | Bloque une publication payante ? | Statut |
 |---|---|---|---|
-| 1 | Visuels et textes des cartes | **oui** | à vérifier — avocat |
-| 2 | Catalogues récupérés (PokéCardex, TCGdex, Cardmarket) | **oui** | à vérifier — avocat |
-| 3 | Marques : Pokémon, Yu-Gi-Oh!, Panini, Topps… et Kibôtos | oui (Kibôtos) | à vérifier |
+| 1 | Visuels et textes des cartes | **oui** | usage décidé (21 décembre) ; accord des éditeurs à vérifier — avocat |
+| 2 | Catalogues récupérés (PokéCardex, TCGdex, Cardmarket, Bandai, Scryfall, YGOPRODeck, Lorcast) | **oui** | usage décidé (21 décembre) ; accord des éditeurs à vérifier — avocat |
+| 3 | Marques : Pokémon, Yu-Gi-Oh!, One Piece, Dragon Ball, Magic, Lorcana, Panini, Topps… et Kibôtos | oui (Kibôtos) | à vérifier |
 | 4 | ML Kit : mesures d'usage envoyées à Google | non, si déclaré | décidé, à faire |
 | 5 | Données personnelles (RGPD), mineurs compris | **oui** | à faire |
 | 6 | Supprimer son compte (Google Play, RGPD) | **oui** (Google Play) | à faire |
@@ -45,6 +45,130 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 
 ---
 
+## Les visuels et les catalogues, expliqués simplement
+
+*Écrit le 21 décembre 2026, à la demande de l'architecte, quand les séries de
+test de huit catégories ont été ajoutées.*
+
+**Le souci, en deux phrases.** Une carte à collectionner est une œuvre : son
+illustration, son texte et sa mise en page appartiennent à son éditeur
+(The Pokémon Company, Bandai, Wizards of the Coast, Konami, Ravensburger et
+Disney…). Copier ces visuels sur le serveur de Kibôtos et les **montrer à
+d'autres personnes**, c'est les reproduire et les diffuser. Sans l'accord de
+l'éditeur, c'est de la **contrefaçon**. Pour les listes de cartes (noms,
+numéros, raretés, prix), copier en bloc la base d'un site peut en plus
+violer son **droit de producteur de base de données** (sujet 2).
+
+**Pourquoi le test est différent.** Aujourd'hui, ces séries servent à
+**deux personnes, pour tester**, sans rien vendre (décision de l'architecte,
+21 décembre 2026). Le risque est **faible en pratique** : un éditeur
+poursuit une application publique ou payante, rarement un prototype que
+personne ne voit. Mais faible ne veut pas dire nul : **rien de tout cela
+n'est une autorisation**.
+
+**L'inscription ouverte n'y change rien** (décision de l'architecte,
+21 décembre 2026). Tous les comptes du serveur sont ceux de l'architecte et
+de son testeur ; une autre personne qui s'inscrit est forcément un testeur.
+Les cartes de ces comptes sont des données de test, inventées.
+
+**Ce que dit chaque source**, lue le 21 décembre 2026 :
+
+| Jeu (séries de test) | Source | Ce qu'elle permet | Ce qu'elle interdit |
+|---|---|---|---|
+| Pokémon (Règne Delta, 30ᵉ Anniversaire) | PokéCardex, TCGdex | TCGdex : son code et ses données sous licence MIT | les visuels et textes restent à The Pokémon Company ; PokéCardex exclut les robots d'Anthropic |
+| One Piece (OP-18, OP-17) | site officiel de Bandai | rien | « All images, text and data on this website may not be reproduced without permission » |
+| Dragon Ball (FB12, FB11) | site officiel de Bandai | rien | « Unauthorized use, reproduction or reprinting of any images, text, or data on this website is prohibited » |
+| Magic (Star Trek, Reality Fracture) | Scryfall, sous la *Fan Content Policy* de Wizards | données et visuels gratuits pour créer un logiciel autour de Magic, avec la mention « non approuvé par Wizards » | **le rendre payant** : « You may not "paywall" access to Scryfall data » ; exiger un abonnement ; **modifier les visuels** : les recadrer, les flouter, les ternir, les déformer ou y ajouter un logo ; republier les données telles quelles, sans rien y ajouter |
+| Yu-Gi-Oh! (Magnificent Maestros, Glorious Victors) | YGOPRODeck | télécharger les données et les visuels, puis les garder chez soi (« download and store all data ») | aller chercher les visuels chez eux à chaque affichage ; dépasser 20 requêtes par seconde. Ne dit rien d'un usage commercial ; les visuels restent à Konami |
+| Disney Lorcana (Hyperia City, Attack of the Vine!) | Lorcast, sous le *Community Code* de Ravensburger | ce que permet le *Community Code* (non lu : le fichier n'a pas pu être ouvert) | le site officiel interdit de reproduire ou de diffuser son contenu ; Lorcast n'a pas le droit de faire payer l'accès à ces données |
+
+**Ce qui est interdit à Kibôtos**, tant qu'aucun accord n'est signé :
+
+1. **Publier** l'application (magasin d'applications, inscription ouverte au
+   public) avec les visuels et les listes de One Piece, Dragon Ball et
+   Pokémon. Leurs éditeurs n'en ont rien autorisé.
+2. **Faire payer** quoi que ce soit qui donne accès aux cartes Magic : la
+   *Fan Content Policy* de Wizards et Scryfall l'interdisent. Dans un
+   Kibôtos payant, Magic devrait rester gratuit.
+3. **Modifier les visuels Magic** : le classeur transparent floute les
+   cartes vues au travers, et les cartes manquantes sont ternies. Pour
+   Magic, il faudrait montrer ces cartes sans les altérer, ou ne pas les
+   montrer du tout.
+4. Se servir des **logos** des jeux, ou laisser croire que Kibôtos est une
+   application officielle.
+
+**Ce qui reste possible aujourd'hui** : le test à deux, gratuit et non
+public. Il reste toléré tant qu'il ne s'ouvre pas au public.
+
+**Comment le résoudre avant de publier**, du plus simple au plus solide :
+
+1. **Mentions** : dans l'application, pour chaque jeu, « Kibôtos n'est ni
+   affilié à <éditeur> ni approuvé par lui ; les visuels et les textes des
+   cartes appartiennent à <éditeur> » (exigé par Wizards, utile partout).
+2. **Magic gratuit** : le garder hors de tout abonnement, et montrer ses
+   visuels sans flou ni effet.
+3. **Sans visuel de l'éditeur** : à la place, la photo que l'utilisateur
+   prend de sa propre carte (le lecteur la prend déjà), avec le nom et le
+   numéro. Aucune image de l'éditeur n'est alors copiée.
+4. **Des accords** : demander à chaque éditeur (Bandai, The Pokémon
+   Company, Konami, Ravensburger) ses conditions pour une application de
+   collection, ou passer par une source sous licence commerciale.
+5. **Un avocat** en propriété intellectuelle, avant la première mise en
+   vente (sujets 1 et 2).
+
+**Décision de l'architecte (21 décembre 2026)** : les séries de test
+servent à deux personnes, en test, sans être exposées au grand public. Ce
+qui est interdit ci-dessus doit être résolu, ou ces séries retirées, avant
+toute publication.
+
+**Comment Kibôtos utilisera les cartes des éditeurs** (réponse de
+l'architecte, 21 décembre 2026) :
+
+- Les données et les visuels servent **seulement de référence** : aider
+  l'utilisateur à **identifier** la carte qu'il scanne, et montrer chaque
+  série **telle que l'éditeur la présente**.
+- **Rien n'est vendu** : aucune information de carte n'est donnée contre
+  un paiement, ni réservée à certains utilisateurs comme une faveur ou un
+  avantage. Cela vaut pour Magic comme pour les autres jeux.
+- **Rien n'est changé** : pas de retouche, de modification ni de
+  traduction, aucune information cachée, rien d'ajouté ni de retiré. Les
+  visuels et les textes s'affichent à l'identique.
+
+**Ce que cette réponse règle** :
+
+- **Magic, accès payant** : réglé. Les cartes restent accessibles à tous,
+  sans abonnement. C'est la règle de Scryfall et de Wizards.
+- **Magic, retouche des visuels** : réglé sur le principe, mais
+  **l'application ne le respecte pas encore**. Dans le web, une carte
+  manquante est passée en gris et pâlie (`.missing-visual` dans
+  `client/src/index.css`). Une carte vue au travers d'une pochette
+  transparente est floutée, pâlie et ternie, dans le web (`DEPTH_BLUR`,
+  `DEPTH_FADE` et `saturate`, dans `Binder.jsx`) comme dans le mobile
+  (`.kb-fantome` dans `kb.js`). Les thèmes mobiles ont aussi leurs filtres
+  sur les cartes. Pour suivre la règle, il faut montrer ces cartes sans
+  filtre (un cache posé à côté de la carte, pas sur l'image), ou ne pas les
+  montrer. **À faire, sur décision de l'architecte.**
+- **Les données de test** : depuis le 21 décembre, les raretés et les noms
+  des séries sont ceux de la source, sans traduction (`C`, `SR`, `SEC`,
+  `Mythic`, `Super Rare`…, et le nom officiel du produit : « BOOSTER PACK
+  -THE DOMINANCE OF GOD- [OP-18] »). Trois écarts restent, faute de mieux :
+  - les cartes parallèles portent `P1` ou `P2` après leur numéro
+    (`OP18-001 P1`), comme dans l'adresse du site officiel. Sans cela,
+    Kibôtos ne distingue pas deux cartes au même numéro ;
+  - un nom Lorcana réunit le nom et la version sur une ligne (« Fru Fru –
+    VIP Guest »), que la carte imprime sur deux lignes ;
+  - l'interface de Kibôtos, ses menus et ses compteurs restent en français
+    autour des cartes.
+
+**Ce qu'elle ne règle pas** : l'**autorisation** de reproduire. Afficher
+une carte à l'identique, c'est encore la reproduire. Copier une photo de
+presse sur son site sans y toucher reste une contrefaçon, même sans la
+modifier. Or Bandai écrit que ses images, textes et données « may not be
+reproduced without permission ». Respecter la carte à la lettre est
+nécessaire, mais ne suffit pas : pour One Piece, Dragon Ball et Pokémon, il
+faudra la **permission** de l'éditeur, ou l'avis d'un avocat, avant de
+publier (sujets 1 et 2). Pour le test d'aujourd'hui, rien ne change.
+
 ## 1. Visuels et textes des cartes
 
 **Statut : à vérifier — avocat. Bloquant.**
@@ -53,7 +177,11 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 Démétéros : « ©2026 Pokémon/Nintendo/Creatures/GAME FREAK »). Kibôtos
 **stocke et sert** les visuels des cartes (`public/images/`), et les montre
 en grand (classeur, fiche, confirmation du lecteur). Ces visuels viennent de
-PokéCardex (Règne Delta) et de TCGdex (30ᵉ Anniversaire).
+PokéCardex (Règne Delta) et de TCGdex (30ᵉ Anniversaire). Depuis le
+21 décembre 2026, s'y ajoutent ceux de dix séries de test : One Piece et
+Dragon Ball (sites officiels de Bandai), Magic (Scryfall), Yu-Gi-Oh!
+(YGOPRODeck) et Lorcana (Lorcast). Ce que chaque source permet est détaillé
+plus haut, dans « Les visuels et les catalogues, expliqués simplement ».
 
 - TCGdex publie son code et ses données sous licence MIT, mais ses propres
   conditions disent que les informations et les images des cartes relèvent
@@ -82,14 +210,22 @@ PokéCardex (Règne Delta) et de TCGdex (30ᵉ Anniversaire).
 
 **Lié à** : `OBJECTIF.md`, Q2 (d'où viendront les catalogues ?).
 
-**Sources** : [TCGdex, conditions](https://ko.tcgdex.net/terms-and-conditions),
+**Sources** : [Scryfall, documentation de l'API (« Use of Scryfall Data and Images »)](https://scryfall.com/docs/api),
+[Wizards of the Coast, Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy),
+[YGOPRODeck, guide de l'API](https://ygoprodeck.com/api-guide/),
+[Lorcast, documentation de l'API](https://lorcast.com/docs/api),
+[Ravensburger, Community Code (non lu)](https://cdn.ravensburger.com/lorcana/community-code-en),
+[Disney Lorcana, mentions légales](https://disneylorcana.com/en/legal-notice/),
+[ONE PIECE CARD GAME, site officiel](https://en.onepiece-cardgame.com/),
+[Dragon Ball Super Card Game Fusion World, site officiel](https://www.dbs-cardgame.com/fw/en/),
+[TCGdex, conditions](https://ko.tcgdex.net/terms-and-conditions),
 [TCGdex, FAQ](https://tcgdex.dev/faq),
 [dépôt des cartes TCGdex (MIT)](https://www.github.com/tcgdex/cards-database),
 fiches d'applications de collection sur l'App Store (par exemple
 [TCG Companion](https://apps.apple.com/us/app/id1536768130),
 [DittoDex](https://apps.apple.com/us/app/-/id1578380789)).
 
-## 2. Catalogues récupérés (PokéCardex, TCGdex, Cardmarket)
+## 2. Catalogues récupérés (PokéCardex, TCGdex, Cardmarket, Bandai, Scryfall, YGOPRODeck, Lorcast)
 
 **Statut : à vérifier — avocat. Bloquant.**
 
@@ -98,7 +234,11 @@ automatiquement** :
 
 - Règne Delta : depuis PokéCardex (`scripts/scrape.mjs`), prix compris
   (`priceSource: 'Cardmarket (via PokéCardex)'`) ;
-- 30ᵉ Anniversaire : depuis TCGdex, avec les prix de Cardmarket.
+- 30ᵉ Anniversaire : depuis TCGdex, avec les prix de Cardmarket ;
+- les dix séries de test du 21 décembre 2026 : listes officielles de Bandai
+  (One Piece, Dragon Ball, sans prix), Scryfall (Magic, prix Cardmarket),
+  YGOPRODeck (Yu-Gi-Oh!, prix Cardmarket) et Lorcast (Lorcana, prix
+  TCGplayer convertis en euros).
 
 En Europe, une base de données dont la constitution a demandé un
 investissement substantiel est protégée en elle-même (droit *sui generis*,
@@ -119,7 +259,7 @@ autorisation est interdit, même si chaque donnée isolée est libre. Le
 
 **Lié à** : `OBJECTIF.md`, Q2.
 
-## 3. Marques : Pokémon, Yu-Gi-Oh!, Panini, Topps… et Kibôtos
+## 3. Marques : Pokémon, Yu-Gi-Oh!, One Piece, Dragon Ball, Magic, Lorcana, Panini, Topps… et Kibôtos
 
 **Statut : à vérifier.**
 
@@ -127,7 +267,8 @@ autorisation est interdit, même si chaque donnée isolée est libre. Le
   des marques. Les citer pour **désigner** les cartes qu'on collectionne est
   en général admis, à condition de ne pas laisser croire à un partenariat :
   pas de logo, et une mention « Kibôtos n'est ni affilié à ni approuvé par
-  The Pokémon Company, Nintendo, Konami, Panini ou Topps » dans les
+  The Pokémon Company, Nintendo, Konami, Bandai, Wizards of the Coast,
+  Ravensburger, Disney, Panini ou Topps » dans les
   mentions légales et la fiche du magasin.
 - **Le nom Kibôtos** : jamais recherché comme marque. Il faut consulter
   l'INPI et l'EUIPO (classes 9 et 42), puis le déposer et réserver les noms
@@ -312,6 +453,11 @@ signalement ; relire les articles 11, 12, 16 et 17 du règlement (UE)
   facturation si elle passe par Google Play. Les montants sont à vérifier
   au moment du lancement.
 - **Sur le web** : un prestataire de paiement (Stripe ou autre).
+- **Ce qui peut être payant** : pas l'accès aux cartes Magic. Scryfall et
+  la *Fan Content Policy* de Wizards interdisent de le faire payer (voir
+  « Les visuels et les catalogues, expliqués simplement »). Un abonnement
+  devra porter sur des services (statistiques, classeurs en plus…) qui ne
+  ferment pas l'accès aux cartes de ce jeu.
 - **Droit de la consommation** :
   - informations avant la vente, et prix toutes taxes comprises ;
   - **droit de rétractation de 14 jours**. Pour un service numérique fourni
