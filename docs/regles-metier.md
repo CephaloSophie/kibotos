@@ -1,0 +1,250 @@
+# Règles métier
+
+Les règles fixées par l'architecte, **avec l'endroit du code qui les tient**
+et le test qui les vérifie. Leur énoncé de référence est dans `CLAUDE.md`
+(sections indiquées) : ce document dit comment elles sont programmées.
+Une règle ne se change que sur décision de l'architecte.
+
+## Compteurs (CLAUDE.md § 5 et § 8)
+
+| Mesure | Ce qu'elle compte | Une carte détenue 3 fois compte |
+|---|---|---|
+| `ownedQty` | exemplaires au total | 3 |
+| `ownedDistinct` | cartes différentes | 1 |
+| `singles` | cartes en un seul exemplaire | 0 |
+| `duplicatedCards` | cartes détenues plus d'une fois | 1 |
+| `duplicatedCopies` | **leurs exemplaires, tous comptés** | 3 |
+| `extraCopies` | exemplaires au-delà du premier | 2 |
+| `missing` | catalogue − cartes différentes | |
+
+```
+ownedQty      = singles + duplicatedCopies
+ownedDistinct = singles + duplicatedCards
+extraCopies   = ownedQty − ownedDistinct
+```
+
+- **Calcul** : `buildStats()` (`lib.js`), à partir d'un histogramme des
+  quantités ; stocké dans `userSeries.stats` par
+  `refreshUserSeriesStats()` (`user-stats.js`) après chaque écriture.
+- **Le piège** : « exemplaires en double » (`duplicatedCopies`) compte
+  *tous* les exemplaires des cartes en double, pas seulement les
+  supplémentaires. C'est voulu. Pour « ce dont on peut se séparer »,
+  afficher `extraCopies`.
+- **Tests** : aucun test automatique ne vérifie les égalités ci-dessus dans le
+  dépôt (voir [tests.md](tests.md#ce-qui-nest-pas-couvert)). `mobile.test.js`
+  vérifie `ownedQty` sur un deck.
+
+## Niveaux : une série faite plusieurs fois (§ 6)
+
+- `userSeries.runs` : 1 à 20 (`MAX_LEVELS`).
+- Le **niveau N** = les cartes détenues **au moins N fois**. Le 1ᵉʳ
+  exemplaire garnit le classeur 1, le 2ᵉ le classeur 2… **Rien n'est
+  affecté ni stocké par exemplaire** : tout se déduit de `quantity`.
+- **Serveur** : `buildLevels()` (`lib.js`) produit `levels[]` ;
+  `levelFields(level)` (`query.js`) calcule, dans une agrégation,
+  `levelQty = max(0, quantity − (N − 1))` ; `parseLevel()` borne le niveau
+  demandé.
+- **Mobile** : le deck est présenté au niveau n par le noyau
+  (`qty = max(0, quantité − (n − 1))`, la vraie quantité dans `qtyTotale`).
+- **Invariant** : `Σ levels[].owned = ownedQty`, vérifié par `mobile.test.js`
+  (« rend une série d'un seul tenant »).
+
+## Valeur d'une carte (§ 10)
+
+```
+priceEur (valeur retenue) = basePriceEur (prix source) × 1,6, arrondi au centime
+```
+
+- **Code** : `PRICE_MARKUP` et `marketPrice()` dans `lib.js`, recopiés dans
+  `client/src/api.js` pour l'affichage d'une saisie.
+- **Tout** calcule sur `priceEur` : carte, série, niveau, lot, doublons,
+  inventaire, tableaux de bord. `basePriceEur` ne s'affiche que sur la
+  fiche d'une carte.
+- L'**import** applique la formule (`import.js`) ; l'**export d'une série
+  rend le prix source** (sinon chaque aller-retour multiplierait la valeur) ;
+  une carte saisie à la main est majorée comme les autres.
+- `migrate-prices.js` a converti les anciennes données une fois ; il se
+  reconnaît à l'absence de `basePriceEur`.
+
+## Exemplaires : ajouter, retirer
+
+- **Seules primitives** : `addCopies()` et `removeCopies()`
+  (`collection-write.js`). Aucune route n'écrit `items.quantity`
+  directement : `quantity` est **toujours** `copies.length` (`recompute()`).
+- **On retire les plus récents d'abord** : le premier exemplaire obtenu
+  garnit le classeur, on cède les doubles.
+- Un exemplaire garde sa provenance : `batchId`, `lineId` (lot),
+  `movementId` (échange). Annuler un lot ou un mouvement retire exactement
+  ces exemplaires.
+- Une ligne sans exemplaire est supprimée par `persist()`.
+
+## Lots et booster (§ 18 « Booster »)
+
+- Un **lot** (`POST /collection/batches`) compte **200 lignes au plus**
+  (`MAX_LINES`, `routes/collection.js`).
+- Chaque série a son **booster** : `series.booster = { size, countRepeats }`.
+  `boosterOf()` rend le booster effectif (`null` → 50, répétitions non
+  comptées) ; `parseBooster()` valide une saisie (1 à 50).
+- **Poids d'un lot pour une série** : `boosterLoad(lines, countRepeats)` =
+  ses cartes différentes, ou tous ses exemplaires si `countRepeats`.
+- `checkBoosters()` (`routes/collection.js`) refuse le lot **en entier,
+  avant toute écriture**, si une série dépasse son booster, série par série
+  dans un lot mêlé. Une correction de ligne n'est refusée que si elle
+  **alourdit** un lot déjà trop lourd : un booster abaissé après coup ne
+  bloque pas les anciens lots.
+- Côté client, la fenêtre d'ajout s'arrête d'elle-même (`useBoosters()`
+  sur le web, `KB.booster` sur le mobile), mais **le serveur fait foi**.
+- Les séries d'avant la 2.0.5 ont 10 cartes différentes
+  (`migrate-boosters.js`).
+- **Vérifié par** `booster.test.js`, `migrate-boosters.test.js`.
+
+## Limite de classeurs (§ 18)
+
+- **Un classeur = une série suivie faite une fois** : classeurs occupés =
+  `Σ runs` des séries suivies (`bindersUsed()`, `binder-quota.js`).
+- Limite : `users.maxBinders` si posé, sinon le défaut
+  (`settings` `comptes.maxBinders`, 3 au départ, 1 à 1 000).
+- `assertBinderRoom()` répond **409 avant toute écriture** si un
+  changement **augmente** les classeurs au-delà de la limite (suivre une
+  série, monter `runs`). Une baisse passe toujours ; abaisser la limite ne
+  retire rien.
+- Une série **importée** sans classeur libre entre quand même, **sans être
+  suivie**, avec un `warning` : les cartes ne se perdent jamais.
+- Deux écritures simultanées peuvent dépasser d'un classeur (pas de
+  transactions).
+- **Vérifié par** `binder-quota.test.js`.
+
+## Visibilité (§ 18 « Séries privées »)
+
+- Une série est **visible** si elle est publiée au catalogue
+  (`ownerId: null, status: 'published'`), ou si elle appartient au compte
+  (`visibleSeriesFilter()`, `access.js`).
+- Invisible → **404**, jamais 403 : on ne confirme pas qu'elle existe.
+- Un brouillon du catalogue n'est visible que dans l'administration.
+- Les visuels d'une série privée sont dans `storage/<compte>/<série>/`,
+  servis par `/media` au seul propriétaire (ou par lien signé).
+- **Vérifié par** `api.test.js` (« séries privées et isolement ») et
+  `mobile.test.js`.
+
+## Couvertures des classeurs (§ 7)
+
+- Classeur 1 : `userSeries.theme` ; classeur n ≥ 2 :
+  `userSeries.covers[n] = { theme, title, show[], layout }`.
+- Le serveur ne connaît que les **clés** (`BINDER_THEMES`, `COVER_LAYOUTS`,
+  `COVER_FIELDS` dans `lib.js`) et refuse toute autre valeur
+  (`parseCovers()`). Les couleurs sont dans `client/src/binderThemes.js` et,
+  pour le mobile, dans un bloc **généré** de `kb.js`
+  (`node mobile/app/tools/couvertures.mjs`).
+- `null` = couleur automatique, déduite de l'identifiant de la série
+  (`autoThemeKey()`), tirée des douze couleurs d'origine. Classeur n ≥ 2
+  sans choix : la couleur de la série décalée de (n − 1) × 5 crans.
+- **Vérifié par** `binder-themes.test.js` : les trois listes de clés
+  concordent, et chaque couverture passe les seuils de contraste.
+
+## Classeur et pochettes (§ 9)
+
+- `GET /series/:id/binder` : `rows` × `cols` (1 à 6), `spread` 1 ou 2.
+- **Double page** (`sheetFor()`) : la page 1 seule à droite, le carton de
+  couverture à sa gauche ; puis 2-3, 4-5… ; si la dernière page tombe à
+  gauche, le dos du classeur ferme la double page.
+- L'ordre est **toujours** celui des numéros (`index`) : un classeur ne se
+  trie pas.
+- `pageMap` et `pageStats` (`complete`, `partial`, `empty`) sont calculés à
+  chaque réponse.
+
+### Pochettes transparentes
+
+Une pochette a deux faces : la page P et la page P+1 sont les deux côtés de
+la même feuille, colonnes inversées. `seeThroughPosition()`
+(`routes/series.js`) cherche ce qu'on voit au travers d'une pochette vide :
+
+- page **impaire** : on regarde vers les pages suivantes ; **paire** : vers
+  les précédentes ;
+- à chaque feuille traversée, les colonnes s'inversent une fois sur deux, et
+  la face change : profondeur **impaire** = le **dos** de la carte,
+  **paire** = son **recto** ;
+- on s'arrête à la première pochette garnie ; rien jusqu'au bord : noir.
+
+La réponse porte `slots[].ghosts[]` (`{ card, depth, face }`). Le web
+efface et floute selon la profondeur (`DEPTH_FADE`, `DEPTH_BLUR`,
+`Binder.jsx`) ; le mobile applique la même règle dans le noyau
+(`KB.fantome`). Exemples chiffrés : `CLAUDE.md` § 9. **Aucun test automatique du dépôt ne
+les vérifie** : `CLAUDE.md` le dit, mais ces tests ne sont pas dans
+`server/test/` (voir [tests.md](tests.md#ce-qui-nest-pas-couvert)).
+
+## Mouvements (§ 12)
+
+- `KINDS` (`routes/movements.js`) : `trade` (seul à faire **entrer** une
+  carte, `needsIn`), `gift`, `sale` (`DEFAULT_SALE_PRICE` = 0,10 €),
+  `loss`.
+- On **retire d'abord** ; si la collection ne suit pas, rien n'est ajouté.
+- **Annuler** (`DELETE /movements/:id`) remet exactement l'état d'avant :
+  la carte cédée revient, la carte reçue repart.
+- Le client confirme avant d'écrire (`MovementModal.jsx` ; feuille
+  « Céder cette carte » sur le mobile).
+
+## Inventaire (§ 11)
+
+Pour une série faite `R` fois :
+
+| Mesure | Définition |
+|---|---|
+| en classeur | `Σ min(quantité, R)` = `Σ levels[n].owned` pour n ≤ R |
+| supplémentaires | `Σ max(0, quantité − R)` |
+
+- Les deux s'additionnent à `ownedQty`.
+- **Pointage** : `POST /inventory/sessions` fige ce que l'application croit
+  détenir (`scope` : `binder`, `extras`, `all` ; 2 000 lignes au plus),
+  l'utilisateur compte, puis clôture : `apply: true` fait sortir chaque
+  manque comme un mouvement `loss` (annulable) ; sinon les écarts restent
+  ouverts et remontent dans `GET /inventory/issues`.
+
+## Import de collection (§ 13)
+
+- Un fichier doit se déclarer `"format": "pokedex-collection/1"`
+  (`COLLECTION_FORMAT`, `collection-io.js`) ; sinon il est **refusé en
+  entier, avant toute écriture**, avec le détail des erreurs. C'est ce qui
+  empêche un export de série d'écraser la collection.
+- `validateCollectionPayload()` : `quantity` entier 1–999, dates valides,
+  `tags` et `favorites` en tableaux de chaînes, `ref` obligatoire (ou
+  `number` + `setNumber`).
+- Une référence saisie à la main passe par `parseCardRef()` (`lib.js`) :
+  « 51/103 », « 103-51 », « DLR 51 », « 51 » ou un nom.
+
+## Circuit de validation (§ 18)
+
+`draft` → envoi → `pending` → `published` ou `rejected`.
+
+| Qui modifie | Statut |
+|---|---|
+| super administrateur | toujours |
+| validateur assigné (avec `series.review`) | `pending` |
+| auteur, ou `drafts.editAny` | `draft`, `rejected` |
+| personne d'autre | `published` (sauf super administrateur) |
+
+- Un envoi est **assigné à une personne précise**, de rang strictement
+  supérieur à l'auteur, au moins administrateur (super administrateur pour
+  une catégorie) : `canReview()`, `eligibleReviewers()`.
+- **Personne ne valide son propre envoi**, même un super administrateur.
+- Un refus exige un commentaire. Approuver publie la série **et ses
+  cartes** (`cards.published = true`).
+- Une série sans carte ne s'envoie ni ne se publie.
+- Chaque étape écrit au journal (`audit()`) et dans `reviews.history`.
+- **Code** : `workflow.js`. **Vérifié par** `api.test.js` (« circuit de
+  validation d'une série », « rôles », « catégories »).
+
+## Classeur de l'accueil (§ 18)
+
+`userSeries.accueil` = le niveau du classeur sur lequel le mobile s'ouvre.
+**Un seul par compte et par catégorie** : le poser sur une série le retire
+des autres. Refusé (400) sur une série non suivie ; retiré quand la série
+cesse d'être suivie. **Vérifié par** `categories-accueil.test.js`.
+
+## Identifiant de carte (§ 19)
+
+`cards.identifier` = `<CODE>-<langue>-<numéro imprimé>`, par exemple
+`DLR-fr-007/103` (`cardIdentifier()`, `identifiers.js`). Recalculé pour
+toute la série à chaque écriture du catalogue (`refreshSeriesCatalog`).
+L'index n'est **pas unique** : deux séries privées peuvent porter le même
+code. `GET /cards/identify` cherche d'abord dans les séries du compte.
+**Vérifié par** `identifiers.test.js`.

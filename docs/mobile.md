@@ -1,0 +1,231 @@
+# L'application mobile
+
+L'espace collectionneur sur téléphone, **sans administration**, en **sept
+thèmes** très différents, au choix dans les Réglages. Elle s'ouvre dans un
+navigateur (`/mobile/`, servie par Kibôtos) et se compile en **APK
+Android** par Capacitor 9.
+
+Ce document décrit le code. Pour l'usage, l'installation et Android pas à
+pas : `mobile/README.md`. Pour le lecteur de cartes par caméra :
+`mobile/LECTEUR.md`. Pour les choix de design : `mobile/designs/BRIEF.md`.
+
+## Principe
+
+- **Pas d'étape de build.** `mobile/app/www/` est servi tel quel : des
+  scripts classiques (pas de modules, pas de JSX), du CSS, des polices
+  copiées. Ce qu'on modifie est ce qui tourne.
+- **Un noyau, sept thèmes.** Le noyau `www/kb/kb.js` fait tout ce que les
+  thèmes partagent. Chaque thème `www/themes/<id>/` est une application
+  complète, issue d'une maquette de `mobile/designs/`, qui **lit**
+  `window.KIBOTOS` et **écrit** par `window.KB`.
+- **Le serveur fait foi.** Un thème répond tout de suite à l'écran ; si le
+  serveur refuse, le noyau affiche son message et recharge la page pour
+  redire l'état réel (`echec()` dans `kb.js`).
+
+## Fichiers
+
+```
+mobile/app/
+  capacitor.config.json   appId com.cephalosophie.kibotos, webDir www, androidScheme http
+  package.json            Capacitor (core, android, app), Tesseract.js ; scripts sync, android, open, run
+  www/
+    index.html            page d'entrée : charge kb/kb.js puis kb/entree.js
+    kb/
+      kb.js               le noyau (≈ 2 070 lignes)
+      entree.js           serveur (APK), connexion, inscription, choix des collections et du thème
+      lecteur.js          le lecteur de cartes, chargé à la demande (≈ 1 650 lignes)
+      kb-systeme.css      styles des écrans du noyau (dans un Shadow DOM)
+      icone.svg, sans-visuel.svg, fonts/
+    themes/<id>/
+      index.html          la coquille du thème ; charge ../../kb/kb.js avec data-theme="<id>"
+      app.js              le thème (1 060 à 1 440 lignes)
+      styles.css, favicon.svg, fonts/
+    vendor/tesseract/     moteur de lecture du navigateur, copié par tools/vendor.mjs
+  android/                projet Android généré par Capacitor, avec :
+    app/src/main/java/com/cephalosophie/kibotos/
+      MainActivity.java   enregistre le plugin, demande ACCESS_LOCAL_NETWORK
+      KbCameraPlugin.java CameraX + ML Kit : ouvrir, fermer, regler, lampe, rafale, stop
+  tools/
+    couvertures.mjs       recopie les 24 couvertures de client/src/binderThemes.js dans kb.js
+    icones.mjs            icône et écran de démarrage Android, tirés de www/kb/icone.svg
+    serveur.mjs           écrit SERVEUR_PAR_DEFAUT dans kb.js (npm run mobile:serveur)
+    vendor.mjs            copie Tesseract.js dans www/vendor/ (chemins locaux, pas de CDN)
+```
+
+## Les sept thèmes
+
+| `id` | Nom | Particularité |
+|---|---|---|
+| `electrique` | Haute tension | |
+| `plante` | L'herbier | |
+| `mer` | Le grand large | thème par défaut (`THEME_PAR_DEFAUT`) ; le fond change avec la profondeur |
+| `sable` | Les dunes | |
+| `feu` | La forge | garde ses sept niveaux d'exemplaires (×7+), qui portent ses filtres |
+| `craft` | L'atelier papier | |
+| `arcade` | La borne | revient d'une fiche par son bouton B |
+
+La liste (`THEMES`, avec `fond`, `encre`, `accent`, `matiere`) est en tête
+de `kb.js`. Chaque thème a ses écrans en ancres : `#/accueil`, `#/series`
+(Mes séries), `#/classeurs` (Mes classeurs), `#/cartes` (Mes cartes), et
+selon le thème `#/classeur`, `#/carte`, `#/ajout`.
+
+## Démarrage d'une page
+
+1. **Entrée** (`www/index.html`) : `kb.js` puis `entree.js`. Dans l'APK,
+   choisir le serveur s'il n'y en a pas ; se connecter ou s'inscrire ; au
+   premier lancement, choisir ses collections et son thème. Puis
+   redirection vers `themes/<id>/index.html#/accueil`.
+2. **Thème** (`themes/<id>/index.html`) : `kb.js` est chargé avec
+   `data-theme="<id>"` et appelle `demarrerTheme(id)` :
+   - voile de chargement aux couleurs du thème ;
+   - `GET /auth/me` (401 → retour à l'entrée ; aucune collection → entrée) ;
+   - `chargerDonnees()` : `GET /series/tracked`, `/favorites`,
+     `/series/binders`, puis le **deck** de la série affichée
+     (`GET /series/:id/deck`) ;
+   - pose `window.KIBOTOS`, **puis** charge `app.js` du thème ;
+   - aucune série suivie : écran « sans série » du noyau.
+3. Changer de **thème** ou de **série** recharge la page.
+
+## Ce que le noyau donne au thème — `window.KIBOTOS`
+
+Construit par `chargerDonnees()`. Le thème n'appelle jamais l'API pour lire.
+
+| Champ | Contenu |
+|---|---|
+| `cards[]` | les cartes de la série affichée : `id`, `index`, `number`, `identifier`, `name`, `rarity`, `illustrator`, `price`, `image` (adresse complète), `qty` (**au niveau affiché**), `qtyTotale`, `favorites[]`, `firstAt`, `lastAt` |
+| `series[]` | les séries suivies, **l'affichée en premier** : `id`, `code`, `setNumber`, `name`, `alias`, `theme`, `covers`, `runLabels`, `runs`, `booster`, `total`, `owned`, `ownedQty`, `valueEur`, `binder` (format borné à 4 × 4), `accueil`, `levels`, `dos`, `language`, `printedTotal` |
+| `currentSeriesId`, `niveau`, `niveauTitre` | la série et le classeur affichés |
+| `totals` | compteurs de la série au niveau affiché |
+| `mesSeries`, `mesClasseurs` | les deux étagères (`construireClasseurs`) : une entrée par série (×N) ou par fois, avec `couverture`, `matiere`, `titre`, `sous`, `serieNom`, `fois`, `voir`, `kb` |
+| `limiteClasseurs` | `{ used, max, remaining, custom }` |
+| `lot` | `{ max, compteRepetitions }` : le booster de la série |
+| `favorites[]` | `{ id, name, color, count }` |
+| `user` | `{ name, username }` |
+| `binderThemes` | les 24 couvertures |
+| `today`, `generatedAt`, `exemple`, `exempleIndex`, `exempleNom` | dates ; un exemple de saisie tiré de la série |
+
+**Niveau n** : chaque carte y vaut `max(0, quantité − (n − 1))`, comme
+`levelFields()` côté serveur. Les écrans du thème le montrent sans le
+savoir.
+
+## Ce que le noyau offre au thème — `window.KB`
+
+| Groupe | Fonctions |
+|---|---|
+| Écrire | `ajouterLot([{ index \| card, qty }])` → `POST /collection/batches` ; `ajouterExemplaire(ref, ±1)` → `…/increment` ; `favori(ref, listeId, mettre)` ; `peutFavori(ref)` |
+| Booster | `KB.booster.max()`, `repetitions()`, `charge(lignes, cle)`, `plein(lignes, cle)`, `accepte(lignes, cle, nouvelle)`, `unite()`, `refus()` ; `cle` nomme le champ de quantité des lignes du thème |
+| Naviguer | `aller(code)` (les codes `data-kb`), `ouvrirSerie(id)`, `ouvrirClasseur(id, n)`, `retourFiche()` (libellé du retour), `reglages(onglet?)`, `historique()`, `ceder(index)` |
+| Classeurs | `habiller(id, n)` (couverture), `reglagesClasseur()`, `choisirClasseur()`, `couverture(...)`, `libelleClasseur(...)`, `texteClasseurs()`, `formatsClasseur`, `fantome(index)`, `htmlFantome(index)` |
+| Affichage | `toast(texte, ton)`, `effet('page' \| 'ajout' \| 'lot' \| 'refus')` (son et vibration du thème), `repartition(cartes)` (groupes d'exemplaires au-delà de 8), `eur()`, `nb()`, `esc()`, `el(html)` |
+| Feuilles du noyau | `ouvrirFeuille`, `fermerFeuille`, `couche`, `blocThemes`, `indisponible` |
+| Lecteur | `KB.lecteur.brancher({ ajouter, retirer, valider })`, `KB.lecteur.ouvrir()`, `fermer()`, `actif()` |
+| Session et serveur | `version`, `natif`, `serveur()`, `definirServeur()`, `requete(chemin, options)`, `connecter`, `inscrire`, `moi`, `deconnecter`, `mettreAJourCompte`, `themes`, `themeCourant`, `changerTheme`, `urlTheme(id, ancre)` |
+
+### Les codes `data-kb`
+
+Un élément du thème portant `data-kb="<code>"` est intercepté par le noyau
+**avant** les gestionnaires du thème (écouteur en phase de capture).
+
+| Code | Effet |
+|---|---|
+| `reglages`, `catalogue` | Réglages, catalogue des séries |
+| `serie:<id>` | afficher une autre série |
+| `classeur:<id>:<n>` | ouvrir le classeur n d'une série |
+| `couvertures`, `couverture:<id>:<n>` | toutes les couvertures ; celle d'un classeur |
+| `reglages-classeur` | « Ce classeur » : couverture, format, pochettes vides |
+| `choisir-classeur` | changer le classeur de l'accueil |
+| `ceder:<index>` | échanger, donner, vendre, déclarer perdue |
+| `historique` | lots et mouvements, annulables |
+| `retour` | revenir d'une fiche à la page d'où on l'a ouverte |
+| `camera` | ouvrir le lecteur de cartes |
+| `indispo:<nom>` | message « pas sur le mobile » |
+
+Autres marques posées par un thème : `data-kb-poche="<index>"` (pochette
+vide : le noyau y pose la carte vue en transparence, `.kb-fantome`),
+`data-kb-carte="precedente|suivante"` (balayer d'une fiche à l'autre),
+`data-kb-champ` (champ de saisie que le lecteur remplace).
+
+## Écrans du noyau
+
+Entrée, Réglages, couvertures, « Ce classeur », céder, historique, messages
+et le lecteur vivent dans un **Shadow DOM** (`#kb-systeme`, styles de
+`kb-systeme.css`) : aucun style de thème ne les atteint, et ils n'en
+altèrent aucun. Un thème s'en sert sans en connaître le contenu, et
+l'habille seulement par des variables (`--lecteur-*`).
+
+## Mémoire locale
+
+| Clé | Contenu |
+|---|---|
+| `kb.serveur` | serveur choisi dans l'application (APK) ; l'emporte sur `SERVEUR_PAR_DEFAUT` |
+| `kb.jeton` | jeton de session (APK) |
+| `kb.theme` | thème choisi |
+| `kb.serie.<compte>.<catégorie ou tout>` | série affichée (`cleSerie()`) |
+| `kb.niveau.<série>` | classeur affiché de la série |
+| `kb.son.volume`, `kb.son.quand`, `kb.vibration` | sons et vibrations |
+| `kb.lecteur.camera` | caméra retenue par le lecteur web |
+| `sessionStorage kb.lance.*` | classeur d'accueil déjà appliqué dans cette session |
+| `sessionStorage kb.parcours` | chaîne de l'historique, repli de `retourFiche()` |
+
+## Navigateur ou APK
+
+| | Navigateur (`/mobile/`) | APK |
+|---|---|---|
+| Origine | celle du serveur | `http://localhost` (`androidScheme: 'http'`) |
+| Serveur | `location.origin` | `kb.serveur`, sinon `SERVEUR_PAR_DEFAUT` (`https://kibotos.cephalosophie.com`) |
+| Session | cookie (`credentials: 'same-origin'`) | `Authorization: Bearer`, `credentials: 'omit'` |
+| API | `/api/v1` | `/api/v1` |
+| Visuels privés | cookie | liens signés `?exp=&sig=` |
+| Lecteur | `getUserMedia` + Tesseract.js | `KbCameraPlugin` : CameraX + ML Kit |
+| Retour | historique du navigateur | bouton d'Android (`@capacitor/app`, `brancherRetour()`) : ferme le lecteur ou la feuille ouverte, quitte depuis l'accueil, sinon `history.back()` |
+
+## Android
+
+- **Construire** : `npm run mobile:install` une fois, puis
+  `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` (`cap sync`
+  puis `./gradlew assembleDebug` ; Java 21 exigé). L'APK de débogage est
+  dans `mobile/app/android/app/build/outputs/apk/debug/`.
+- SDK : minimum 26, cible et compilation 37.
+- `abiFilters` : `arm64-v8a`, `armeabi-v7a`, `x86_64` (ML Kit pèse 11 Mo par
+  architecture).
+- Dépendances natives : CameraX (`camera-camera2`, `camera-lifecycle`,
+  `camera-view`), ML Kit `text-recognition` (embarqué, hors ligne).
+- `MainActivity` demande `ACCESS_LOCAL_NETWORK` au démarrage : sans elle,
+  Android 17 isole le réseau local et le WebView ne joint aucun serveur de
+  la maison.
+- **Version** : `versionName` et `versionCode` (`majeure × 10000 + mineure
+  × 100 + correctif`) sont écrits par `npm run version:set`
+  ([exploitation.md](exploitation.md#version)).
+- **ML Kit** envoie à Google des mesures d'usage, sans option pour les
+  couper : à déclarer (`docs/juridique.md`, sujet 4).
+
+## Pièges connus
+
+- `WebView.canGoBack()` ignore les changements d'ancre : le retour d'Android
+  tente `history.back()` et, sans historique, remonte à l'accueil.
+- Chrome et le WebView ne comptent pas plus de **50** entrées d'historique :
+  `retourFiche()` lit d'abord `navigation.entries()` (Navigation API), la
+  chaîne `kb.parcours` n'est qu'un repli.
+- Un élément plus large que l'écran élargit la page et la garde dézoomée
+  aux écrans suivants : plafonner ce qui peut grandir (marques
+  d'exemplaires).
+- Tesseract.js pointe par défaut vers un CDN : toujours lui donner les
+  chemins de `www/vendor/` (règle 4).
+- Les barres du système suivent la couleur **peinte en haut de l'écran**,
+  pas une couleur par thème.
+- La caméra exige une page sécurisée : APK, `127.0.0.1` ou HTTPS ; pas un
+  téléphone en `http://192.168.x.x`.
+
+## Règles de lisibilité (2.2.0)
+
+Aucun texte sous 11 px (12 px pour les libellés) ; le jargon d'un thème
+habille les titres, jamais un chiffre ni une action ; un bouton qui n'est
+qu'une icône porte aussi son nom s'il ouvre autre chose qu'un geste
+évident ; cibles de 40 px au moins ; contraste 4,5:1. Pendant une action
+rapide (le lecteur), des **couleurs et des gestes**, pas des phrases.
+
+## Ajouter un écran ou une fonction
+
+Voir [contribuer.md](contribuer.md#lapplication-mobile). En bref : ce qui
+peut vivre dans le noyau y va (une fois) ; ce qui se voit s'écrit **sept
+fois**, une par thème (`OBJECTIF.md`, Q8).

@@ -816,6 +816,7 @@ scripts/
   version.mjs       la version, écrite partout (npm run version:set)
   deploy.mjs        la mise en ligne de origin/main (npm run deploy)
 deploy/             le serveur en ligne : PM2, Nginx, guide (README.md)
+docs/               documentation technique, pour développeurs et IA (docs/README.md : par où commencer)
 mobile/
   app/              l'application mobile : www/ (noyau, lecteur de cartes, sept thèmes), android/ (Capacitor)
   LECTEUR.md        le lecteur de cartes par caméra : objectif, architecture, mesures
