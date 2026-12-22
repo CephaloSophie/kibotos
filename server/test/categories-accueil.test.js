@@ -22,13 +22,13 @@ before(async () => {
   alice = await app.makeUser('alice');
   bob = await app.makeUser('bob');
   for (const [nom, code] of [['Alpha', 'ALP'], ['Bêta', 'BET']]) {
-    const res = await chef.client.post('/api/admin/series', {
+    const res = await chef.staff.post('/service/series', {
       categoryId: String(app.category._id), name: nom, setNumber: code, language: 'FR',
     });
     assert.equal(res.status, 201, JSON.stringify(res.data));
     app.created.series.push(res.data._id);
-    assert.equal((await chef.client.post(`/api/admin/series/${res.data._id}/cards`, { name: `${nom} 1` })).status, 201);
-    assert.equal((await chef.client.post(`/api/admin/series/${res.data._id}/publish`)).status, 200);
+    assert.equal((await chef.staff.post(`/service/series/${res.data._id}/cards`, { name: `${nom} 1` })).status, 201);
+    assert.equal((await chef.staff.post(`/service/series/${res.data._id}/publish`)).status, 200);
     series.push(res.data._id);
   }
 });
@@ -58,12 +58,12 @@ describe('catégories et éditeurs (2.2.0)', () => {
 
   it('se règle dans l\'administration, et le journal le garde', async () => {
     const panini = await col.categories().findOne({ slug: 'panini' });
-    const res = await chef.client.patch(`/api/admin/categories/${panini._id}`, { publisher: 'Panini S.p.A.' });
+    const res = await chef.staff.patch(`/service/categories/${panini._id}`, { publisher: 'Panini S.p.A.' });
     assert.equal(res.status, 200, JSON.stringify(res.data));
     assert.equal((await col.categories().findOne({ _id: panini._id })).publisher, 'Panini S.p.A.');
     const trace = await col.auditLogs().findOne({ action: 'category.update', 'target.label': 'Panini' });
     assert.deepEqual(trace.changes.find((c) => c.field === 'publisher'), { field: 'publisher', from: 'Panini', to: 'Panini S.p.A.' });
-    const cree = await chef.client.post('/api/admin/categories', { name: 'Lorcana', publisher: 'Ravensburger' });
+    const cree = await chef.staff.post('/service/categories', { name: 'Lorcana', publisher: 'Ravensburger' });
     assert.equal(cree.status, 201, JSON.stringify(cree.data));
     assert.equal((await col.categories().findOne({ slug: 'lorcana' })).publisher, 'Ravensburger');
   });

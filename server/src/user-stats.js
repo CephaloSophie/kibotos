@@ -1,6 +1,6 @@
 import { col } from './db.js';
 import { buildStats, oid } from './lib.js';
-import { invalidateStats } from './cache.js';
+import { invalidateStats, invalidateStatsOf } from './cache.js';
 import { syncSeriesIdentifiers } from './identifiers.js';
 
 /**
@@ -198,7 +198,7 @@ export async function recomputeSeriesForAllUsers(seriesId) {
     };
   });
   await bulk(ops);
-  invalidateStats();
+  invalidateStatsOf(userIds);
   return ops.length;
 }
 
@@ -207,6 +207,12 @@ export async function recomputeSeriesForAllUsers(seriesId) {
  * catalogue), puis les compteurs de chaque collectionneur concerné.
  */
 export async function refreshSeriesCatalog(seriesId) {
+  await refreshSeriesTotals(seriesId);
+  return recomputeSeriesForAllUsers(seriesId);
+}
+
+/** La part qui ne coûte que les cartes de la série : identifiants, nombre de cartes, valeur. */
+export async function refreshSeriesTotals(seriesId) {
   const _id = oid(seriesId, 'série');
   // Appelée après chaque écriture du catalogue : l'identifiant suit le code,
   // la langue et les numéros, quel que soit le chemin de la modification.
@@ -221,7 +227,6 @@ export async function refreshSeriesCatalog(seriesId) {
       catalogValueEur: Math.round((row?.value ?? 0) * 100) / 100,
     },
   });
-  return recomputeSeriesForAllUsers(_id);
 }
 
 /** Tout, pour tout le monde : séries du catalogue puis chaque collectionneur. */

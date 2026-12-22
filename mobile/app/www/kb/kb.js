@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.4.0';
+  var VERSION = '2.5.0';
   // Le serveur proposé à l'application installée, tant qu'on n'en a pas choisi
   // un autre. Écrit par « npm run mobile:serveur -- <adresse> ».
   var SERVEUR_PAR_DEFAUT = 'https://kibotos.cephalosophie.com';
@@ -124,7 +124,7 @@
       cache: 'no-store'
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok) throw erreur(data.error || ('Erreur ' + res.status), res.status);
+        if (!res.ok) throw Object.assign(erreur(data.error || ('Erreur ' + res.status), res.status), { code: data.code });
         return data;
       });
     }, function () {
@@ -625,6 +625,35 @@
     return true;
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && feuilleOuverte) { e.stopPropagation(); fermerFeuille(); } }, true);
+
+  /* ───────── Diamants, VIP, scans (kb/boutique.js) ─────────
+     `economie` : la dernière réponse du serveur. Sans réglage publié par le back-office, ou face
+     à un serveur d'avant la 2.5.0, `enabled` manque et rien ne s'affiche. */
+  var economie = null, boutiqueChargement = null;
+  function boutiqueOuverte() { return !!(economie && economie.enabled); }
+  function connexionDuJour() {
+    requete('/economy/connexion', { methode: 'POST', corps: {} }).then(function (r) {
+      economie = r.state;
+      if (r.granted) toast('+' + fmtNb.format(r.granted) + (r.granted > 1 ? ' diamants' : ' diamant') + ' pour votre connexion du jour');
+    }, function () { /* la collection s'ouvre sans eux */ });
+  }
+  function boutique() {
+    if (!boutiqueChargement) {
+      boutiqueChargement = new Promise(function (ok, ko) {
+        var s = document.createElement('script');
+        s.src = RACINE + 'kb/boutique.js';
+        s.onload = ok;
+        s.onerror = function () { boutiqueChargement = null; ko(erreur('La boutique n’a pas pu se charger', 0)); };
+        document.head.appendChild(s);
+      });
+    }
+    boutiqueChargement.then(function () { window.KBBoutique.ouvrir(); }, function (e) { toast(e.message, 'erreur'); });
+  }
+  /** Identifiant d'une opération : le serveur ne la fait qu'une fois. */
+  function nouvelleOperation() {
+    var o = crypto.getRandomValues(new Uint8Array(16));
+    return [].map.call(o, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
 
   /* ───────── Réglages ───────── */
   function blocThemes(actif) {
@@ -1361,6 +1390,13 @@
     var K = window.KIBOTOS;
     var corps = el('<div class="reglages"></div>');
 
+    if (boutiqueOuverte()) {
+      var sEco = el('<section class="section" id="kb-boutique"><h3>Diamants et boutique</h3><p class="discret">' + fmtNb.format(economie.diamonds) + (economie.diamonds > 1 ? ' diamants' : ' diamant') +
+        (economie.vip.active ? ' · VIP' : '') + '. Classeurs, jours VIP et scans.</p><button type="button" class="bouton bouton--large">Ouvrir la boutique</button></section>');
+      sEco.querySelector('button').addEventListener('click', boutique);
+      corps.appendChild(sEco);
+    }
+
     var sThemes = el('<section class="section" id="kb-themes"><h3>Thème</h3><p class="discret">Sept façons de tenir la même collection. Le changement est immédiat ; vos cartes ne bougent pas.</p></section>');
     sThemes.appendChild(blocThemes(themeActif));
     corps.appendChild(sThemes);
@@ -1436,8 +1472,7 @@
   }
 
   /**
-   * Une entrée du menu qui n'existe que dans la version complète. Pas de lien
-   * vers elle : elle mène aussi à l'administration, absente du mobile.
+   * Une entrée du menu qui n'existe que dans la version complète.
    */
   function indisponible(nom) {
     var corps = el('<div class="reglages"><p>« ' + esc(nom) + ' » n’est pas encore dans l’application mobile. ' +
@@ -1481,7 +1516,7 @@
         window.KIBOTOS = r.kibotos;
         var s = document.createElement('script');
         s.src = 'app.js';
-        s.onload = function () { cacherVoile(); bandeauNiveau(r.kibotos); };
+        s.onload = function () { cacherVoile(); bandeauNiveau(r.kibotos); connexionDuJour(); };
         s.onerror = function () { voileErreur('Le thème n’a pas pu se charger.', function () { location.reload(); }); };
         document.body.appendChild(s);
       }).catch(function (err) {
@@ -1498,7 +1533,8 @@
                 · "couvertures" (Réglages, couvertures des classeurs) · "couverture:<id>:<n>" (un classeur)
                 · "retour" (de la fiche d'une carte à la page d'où on l'a ouverte, KB.retourFiche())
                 · "reglages-classeur" (format, pochettes vides, accueil) · "choisir-classeur" (accueil)
-                · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements).
+                · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements)
+                · "boutique" (diamants, VIP, scans, classeurs).
      Intercepté avant les gestionnaires du thème, qui n'ont rien à en savoir. */
   document.addEventListener('click', function (e) {
     var cible = e.target.closest && e.target.closest('[data-kb]');
@@ -1522,6 +1558,7 @@
     else if (v === 'choisir-classeur') choisirClasseur();
     else if (v.indexOf('ceder:') === 0) ceder(v.slice(6));
     else if (v === 'historique') historique();
+    else if (v === 'boutique') boutique();
     else if (v === 'retour') revenir();
   }
 
@@ -1990,6 +2027,11 @@
     /** Échanger, donner, vendre ou déclarer perdue une carte (data-kb="ceder:<index>"). */
     ceder: function (ref) { ceder(ref); },
     historique: historique,
+    /** Diamants et boutique : l'état du compte tel que le serveur l'a dit, ou null. */
+    boutique: boutique,
+    economie: function () { return economie; },
+    retenirEconomie: function (e) { economie = e; },
+    nouvelleOperation: nouvelleOperation,
     /** Ce qu'une pochette vide laisse voir en classeur transparent : { carte, profondeur, face, page } ou null. */
     fantome: fantome,
     /** Le même, en HTML à poser dans la pochette ; le noyau le fait seul sur [data-kb-poche]. */

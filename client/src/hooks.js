@@ -29,6 +29,23 @@ export function useBoosters(ids) {
   return out;
 }
 
+/** Diamants, VIP, scans et boutique ; `enabled: false` tant que le back-office n'a rien publié. */
+export const useEconomy = () =>
+  useQuery({ queryKey: ['economy'], queryFn: () => api.economy.state(), staleTime: 60_000 });
+
+/** L'application s'ouvre : les diamants du jour. Le serveur ne les donne qu'une fois. */
+export function useDailyDiamonds(onGranted) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    api.economy.connexion().then(({ granted, state }) => {
+      qc.setQueryData(['economy'], state);
+      if (granted) onGranted(granted);
+    }).catch(() => { /* la collection s'ouvre sans eux */ });
+    // Une fois par ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
 /** Classeurs occupés et limite du compte : { used, max, remaining } (rafraîchi avec « series »). */
 export const useBinderLimits = () =>
   useQuery({ queryKey: ['series', 'binders'], queryFn: () => api.series.binders(), staleTime: 30_000 });

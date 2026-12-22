@@ -1,7 +1,8 @@
 import { col } from './db.js';
+import { ObjectId } from 'mongodb';
 import { HttpError, oid } from './lib.js';
 import { actorOf, audit } from './audit.js';
-import { can, canReview, rank } from './auth/roles.js';
+import { can, canReview } from './auth/roles.js';
 import { forgetCategories } from './access.js';
 import { refreshSeriesCatalog } from './user-stats.js';
 
@@ -13,7 +14,9 @@ import { refreshSeriesCatalog } from './user-stats.js';
  *       └──── refusée ◀──────┘   (corrigée, elle peut être renvoyée)
  *
  * - On envoie à **une personne précise**, de rôle strictement supérieur
- *   (`canReview`) : c'est elle qui voit l'envoi dans sa file.
+ *   (`canReview`) : c'est elle qui voit l'envoi dans sa file. L'équipe vit
+ *   dans le back-office : il donne la fiche du validateur, Kibôtos en
+ *   revérifie le rôle.
  * - Personne ne valide son propre envoi.
  * - Un super administrateur peut publier directement, sans validation.
  * - Chaque étape est datée, signée et versée au journal.
@@ -63,14 +66,18 @@ export function assertCanEditSeries(user, series) {
   }
 }
 
-/** Comptes qui peuvent valider un envoi de `submitter`. */
-export async function eligibleReviewers(submitter, type = 'series') {
-  const roles = type === 'category' ? ['superadmin'] : ['admin', 'superadmin'];
-  const users = await col.users().find(
-    { role: { $in: roles }, status: 'active', _id: { $ne: submitter._id } },
-    { projection: { username: 1, displayName: 1, role: 1, status: 1 } },
-  ).sort({ role: -1, displayName: 1 }).limit(200).toArray();
-  return users.filter((u) => canReview(u, submitter.role, type));
+/** La fiche d'un validateur, telle que le back-office la transmet. */
+function readReviewer(raw) {
+  const valid = raw && typeof raw === 'object' && typeof raw._id === 'string' && /^[a-f\d]{24}$/i.test(raw._id)
+    && typeof raw.username === 'string' && raw.username;
+  if (!valid) throw new HttpError(400, 'Choisissez un validateur');
+  return {
+    _id: new ObjectId(raw._id),
+    username: raw.username.slice(0, 60),
+    displayName: String(raw.displayName ?? raw.username).slice(0, 60),
+    role: raw.role,
+    status: raw.status,
+  };
 }
 
 const typeLabel = (type) => (type === 'category' ? 'la catégorie' : 'la série');
@@ -87,8 +94,8 @@ export async function submitForReview(user, type, id, { assignedTo, message } = 
     throw new HttpError(400, 'Une série sans carte ne peut pas être envoyée en validation');
   }
 
-  const reviewer = await col.users().findOne({ _id: oid(assignedTo, 'validateur') });
-  if (!reviewer || !canReview(reviewer, user.role, type) || String(reviewer._id) === String(user._id)) {
+  const reviewer = readReviewer(assignedTo);
+  if (!canReview(reviewer, user.role, type) || String(reviewer._id) === String(user._id)) {
     throw new HttpError(400, type === 'category'
       ? 'Une catégorie se fait valider par un super administrateur'
       : 'Choisissez un validateur de rôle supérieur au vôtre');
@@ -224,8 +231,8 @@ export async function reassignReview(user, reviewId, assignedTo) {
   const assigned = String(review.assignedTo?._id) === String(user._id);
   if (!assigned && user.role !== 'superadmin') throw new HttpError(403, 'Seul le validateur assigné ou un super administrateur peut réassigner');
 
-  const reviewer = await col.users().findOne({ _id: oid(assignedTo, 'validateur') });
-  if (!reviewer || !canReview(reviewer, review.submittedBy?.role, review.type)
+  const reviewer = readReviewer(assignedTo);
+  if (!canReview(reviewer, review.submittedBy?.role, review.type)
     || String(reviewer._id) === String(review.submittedBy?._id)) {
     throw new HttpError(400, 'Ce compte ne peut pas valider cet envoi');
   }
@@ -262,4 +269,3 @@ export async function publishDirectly(user, type, id) {
   await audit(user, `${type}.publish`, { type, id: target._id, label: target.name });
 }
 
-export { rank };

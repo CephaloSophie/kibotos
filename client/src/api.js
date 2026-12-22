@@ -146,6 +146,14 @@ export const api = {
       request(`/favorites/${favoriteId}/cards/${cardId}`, { method: 'POST', body: { remove } }),
   },
 
+  /** Diamants, VIP, scans, boutique : réglés dans le back-office. */
+  economy: {
+    state: () => request('/economy'),
+    connexion: () => request('/economy/connexion', { method: 'POST' }),
+    convert: (body) => request('/economy/binders', { method: 'POST', body }),
+    buy: (body) => request('/economy/purchases', { method: 'POST', body }),
+  },
+
   /** Tableau de bord : global, d'une série, ou d'une liste de favoris. */
   board: (params) => request(`/board${qs(params)}`),
 

@@ -21,6 +21,12 @@ export async function cached(key, fn) {
   return value;
 }
 
+/** Vide le cache de plusieurs collectionneurs, en un seul parcours. */
+export function invalidateStatsOf(userIds) {
+  const ids = new Set([...userIds].map(String));
+  for (const key of store.keys()) if (ids.has(key.slice(2, key.indexOf(':', 2)))) store.delete(key);
+}
+
 /** Vide le cache d'un collectionneur, ou tout le cache sans argument. */
 export function invalidateStats(userId) {
   if (userId === undefined || userId === null) {

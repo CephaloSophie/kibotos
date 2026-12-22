@@ -31,7 +31,7 @@ restructurer. À lire avec `CLAUDE.md` (règles, vocabulaire, décisions).
    `removeCopies()` (`collection-write.js`), puis recalculer les compteurs
    (`refreshUserSeriesStats`).
 7. Une liste paginée répond `{ data, meta: pageMeta(...) }`.
-8. Une écriture de l'administration appelle `audit()`.
+8. Une écriture venue du canal de service appelle `audit()`.
 9. Si un nouvel index est nécessaire : l'ajouter dans `ensureIndexes()`
    (`db.js`), **`userId` en tête** pour une collection d'un collectionneur.
 10. Écrire le test (accès **et** refus) dans `server/test/`, puis
@@ -55,9 +55,9 @@ restructurer. À lire avec `CLAUDE.md` (règles, vocabulaire, décisions).
    (Studio, Atelier) et les deux thèmes (clair, sombre).
 7. Mettre à jour la page **Fonctionnalités** (`pages/Features.jsx`).
 
-## L'administration
+## Le back-office
 
-Voir [administration.md](administration.md#ajouter-une-fonction-à-ladministration).
+Voir [backoffice/contribuer.md](backoffice/contribuer.md).
 
 ## L'application mobile
 
@@ -129,8 +129,7 @@ Dupliquer `client/src/templates/studio/` : procédure complète dans
 
 ## Une catégorie ou une série au catalogue
 
-Ce sont des **données**, pas du code : par l'administration (`/admin`), ou
-par l'API d'administration. Les visuels d'une série viennent d'une source
+Ce sont des **données**, pas du code : par le back-office. Les visuels d'une série viennent d'une source
 dont la licence le permet (`docs/juridique.md`) ; PokéCardex est exclu.
 
 ## Restructurer sans rien casser
@@ -139,7 +138,7 @@ Ce qui casse le plus facilement, et pourquoi :
 
 | Si vous touchez à… | Pensez à… |
 |---|---|
-| la forme d'une réponse d'API | elle sert **trois clients** : web, administration, mobile (`/api/v1`, scripts sans build : aucune erreur à la compilation) ; et le mobile installé sur un téléphone ne se met pas à jour avec le serveur. Ajouter un champ plutôt qu'en renommer un |
+| la forme d'une réponse d'API | elle sert **deux clients** : web, mobile ; le canal de service sert le back-office (`/api/v1`, scripts sans build : aucune erreur à la compilation) ; et le mobile installé sur un téléphone ne se met pas à jour avec le serveur. Ajouter un champ plutôt qu'en renommer un |
 | une carte du catalogue | `items.card` (instantané), `cards.identifier`, les compteurs : passer par `refreshSeriesCatalog()` |
 | `items.copies` | `quantity`, `firstAcquiredAt`, `lastAcquiredAt` se recalculent par `recompute()` ; ne pas les écrire à la main |
 | les compteurs | les égalités de `CLAUDE.md` § 5 ; le vocabulaire est **non négociable** (`duplicatedCopies` ≠ `extraCopies`) |

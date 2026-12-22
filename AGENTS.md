@@ -30,7 +30,7 @@ approuve.
 Sophie. Ce dépôt en est le **prototype** : un gestionnaire de collection de
 cartes — Pokémon d'abord, d'autres jeux rangés par **catégories** —, avec des
 **comptes** : chaque collectionneur ne voit que sa collection. Il tourne en
-local, sur un ordinateur, **en ligne** sur <https://kibotos.cephalosophie.com>
+local, sur un ordinateur, avec son **back-office** (section 22), **en ligne** sur <https://kibotos.cephalosophie.com>
 (section 20), et a son **application mobile** (section 19), dans un
 navigateur ou en APK Android.
 
@@ -41,8 +41,8 @@ codé ici.
 
 La **documentation technique** est dans **`docs/`** : `docs/README.md` dit
 par où commencer (architecture, données, API, règles métier, sécurité, web,
-administration, mobile, vitrine, tests, exploitation, recettes pour faire
-évoluer le code). Elle est relevée dans le code de la 2.4.0 : quand elle
+back-office dans `docs/backoffice/`, mobile, vitrine, tests, exploitation,
+recettes pour faire évoluer le code). Elle est relevée dans le code de la 2.5.0 : quand elle
 diverge du code, le code fait foi, et le document se corrige dans la même
 modification.
 
@@ -68,7 +68,7 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
 ## 2. Règles absolues
 
 1. **Ne jamais supprimer de données de collection** (`items`, `batches`,
-   `favorites`, `userSeries`, `movements`, `inventories`) ni de compte sans accord explicite de l'utilisateur **dans le message
+   `favorites`, `userSeries`, `movements`, `inventories`, `wallets`, `walletOps`) ni de compte sans accord explicite de l'utilisateur **dans le message
    courant**. MongoDB est en mode *standalone* : pas d'oplog, aucune
    récupération possible. Une suppression est définitive.
 2. **Sauvegarder avant toute opération qui écrit** : `npm run backup`.
@@ -105,25 +105,26 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
 | `npm start` | MongoDB si besoin, build du front, serveur sur <http://127.0.0.1:4000> |
 | `npm run dev` | Même chose avec rechargement à chaud |
 | `npm test` | Tests d'API (comptes, rôles, validation, isolement, classeurs, boosters, couvertures, migrations, vitrine) sur une base jetable |
-| `npm run setup:admin -- --username <id>` | Crée ou promeut le super administrateur et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
+| `npm run backoffice` · `backoffice:init` · `backoffice:install` · `backoffice:test` · `backoffice:admin` · `backoffice:backup` | Le back-office sur <http://127.0.0.1:4050> (section 22) |
+| `npm run setup:admin -- --username <id>` | Crée le premier compte de Kibôtos et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
 | `npm run backup` | Une sauvegarde par compte : `backups/collection-<id>-<horodatage>.json` |
 | `npm run backup:full` | Toute la base, en EJSON, dans `backups/raw/` |
 | `npm run backups` | Liste les sauvegardes de la base courante |
 | `npm run restore -- <fichier> --user <id> [--replace]` | Recharge une sauvegarde sur un compte |
-| `npm --prefix client run build` | Build du front seul (application et administration) |
-| `npm run pm2:start` | Kibôtos sous PM2 (`ecosystem.config.cjs`), base réelle, port 4000 |
-| `npm run pm2:test` | La base de test sous PM2, port 4100 |
+| `npm --prefix client run build` | Build du front seul (application et vitrine) |
+| `npm run pm2:start` | **tout le projet** sous PM2 (`ecosystem.config.cjs`), bases réelles : Kibôtos 4000, back-office 4050 |
+| `npm run pm2:test` | Les deux sur les bases de test, 4100 et 4150 |
 | `npm run pm2:restart` · `pm2:status` · `pm2:logs` · `pm2:stop` · `pm2:save` | Relance, état, journaux (`logs/`), arrêt, mémorisation |
 | `npm run mobile:install` | Une fois : Capacitor, dans `mobile/app/` |
 | `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
 | `npm run mobile:serveur -- <adresse>` | le serveur que l'APK joint d'elle-même (sans argument : l'affiche) |
 | `npm run version:set -- 2.1.0` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
-| `npm run deploy` (`-- --essai`) | met en ligne `origin/main` sur kibotos.cephalosophie.com (`deploy/README.md`) |
+| `npm run deploy -- --avec-backoffice` ou `--sans-backoffice` (`-- --essai`) | met en ligne `origin/main` sur kibotos.cephalosophie.com (`deploy/README.md`) |
 
-Quatre adresses, une seule connexion : la **vitrine** sur `/` pour un
+Trois adresses, une seule connexion : la **vitrine** sur `/` pour un
 visiteur sans session (et toujours sur `/decouvrir`, section 21),
-l'application sur `/` une fois connecté, l'administration sur `/admin`,
-l'application mobile sur `/mobile/`.
+l'application sur `/` une fois connecté, l'application
+mobile sur `/mobile/`. Le back-office a la sienne (4050) et ses propres comptes.
 
 PM2 lance `scripts/launch.mjs`, comme `npm start`. Les variables de
 `ecosystem.config.cjs` l'emportent sur `.env` (`process.loadEnvFile` ne
@@ -158,7 +159,7 @@ puis fixer `name: pokemon_pokedex-mongo-data` sur le volume dans
 ```
 server/src/
   index.js          point d'entrée : .env, connexion, sauvegarde auto, écoute
-  app.js            createApp() : en-têtes, /images, /media, /api et /api/v1, /admin,
+  app.js            createApp() : en-têtes, /images, /media, /api et /api/v1,
                     « / » et /decouvrir (vitrine ou application, selon la session)
   config.js         réglages lus dans l'environnement (KIBOTOS_*)
   auth/             mots de passe (scrypt), sessions, rôles, middlewares
@@ -180,17 +181,19 @@ server/src/
   migrate-multiuser.js  rattache les données du prototype à un compte
   migrate-boosters.js   2.0.5 : les séries d'avant gardent 10 cartes par lot, une fois
   binder-quota.js   limite de classeurs par compte (3 par défaut, réglée dans l'administration)
+  service.js        le canal de service : ce que seul le back-office appelle (section 22)
+  economy/          portefeuilles, diamants, scans, boutique, publication reçue
+  stats-queue.js    recalcul différé des compteurs après une retouche du catalogue
   routes/           auth, categories, series, cards, collection, favorites,
-                    stats, board, inventory, movements, binders, media
-  routes/admin/     series, categories, reviews, users, journal (index.js)
+                    stats, board, inventory, movements, binders, economy, media
+  routes/service/   series, categories, reviews, players, economy (index.js)
 server/test/        tests d'API (node --test), base jetable
 client/
   index.html        l'application des collectionneurs
-  admin.html        l'administration, application à part (src/admin/)
   vitrine.html      la vitrine, servie à « / » aux visiteurs (src/vitrine/, section 21)
 client/src/
   auth.jsx          session, compte, collection (catégorie) active
-  pages/            Login, Welcome, Account, Dashboard, SeriesList, MySeries,
+  pages/            Shop (la boutique), Welcome, Account, Dashboard, SeriesList, MySeries,
                     SeriesDetail, Collection, Duplicates, Inventory, Movements,
                     Favorites, Batches, Import, Features
   components/       CardTile, CardGrid, CardDetail, CardZoom, Binder,
@@ -198,8 +201,6 @@ client/src/
                     SeriesSettings, InventorySession, MovementModal,
                     FilterBar, Layout, BinderBook, BinderImport,
                     CategorySwitcher, ui
-  admin/            AdminApp, AdminLayout, adminApi, pages/ (Overview, Reviews,
-                    SeriesAdmin, SeriesEditor, Categories, Users, Audit)
   vitrine/          la vitrine : Vitrine, Livre (le moteur du classeur), pages,
                     Simulateur (les sept thèmes), Entrer (connexion), textes
                     (fr, en), cartes, regne-delta (cartes réduites à des couleurs)
@@ -209,10 +210,10 @@ client/src/
 scripts/            launch, scrape, seed, backup, setup-admin, version, deploy
 deploy/             la mise en ligne : PM2 du serveur, site Nginx, README.md
 docs/               documentation technique (README.md : par où commencer) : architecture,
-                    données, serveur, API, règles métier, sécurité, web, administration,
-                    mobile, vitrine, tests, exploitation, contribuer ; et les études :
+                    données, serveur, API, règles métier, sécurité, web, mobile, vitrine, tests, exploitation, contribuer ; et les études :
                     identification-des-cartes.md (caméra, OCR téléphone ou serveur),
                     juridique.md (ce qu'il faut assurer avant de publier)
+backoffice/         le back-office (section 22) : server/ (TypeScript), front/ (Angular)
 mobile/             Kibôtos sur téléphone (mobile/README.md)
   app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor,
                     et KbCameraPlugin.java : la caméra native et ML Kit du lecteur de cartes)
@@ -243,9 +244,11 @@ celui qui la fait, quel que soit le nombre de comptes.
 | `movements` | échanges, dons, ventes, pertes, avec un instantané des cartes concernées ; **annulables** |
 | `inventories` | pointages physiques : ce que l'application croyait détenir, ce qui a été compté, ce qui a été décidé |
 | `reviews` | envois en validation : cible, auteur, validateur assigné, décision, historique |
-| `auditLogs` | journal de l'administration : auteur signé, action, cible, changements avant → après |
+| `wallets` · `walletOps` | diamants, VIP, scans et classeurs obtenus, un document par compte ; le grand livre, `opId` unique par compte |
+| `scanDays` · `economyDays` | scans d'un compte pour un jour (90 jours) ; totaux du jour |
+| `auditLogs` | journal du catalogue et des joueurs : auteur signé, action, cible, changements avant → après |
 | `migrations` | les migrations de données déjà passées (`_id` = leur nom), pour qu'aucune ne repasse sur un réglage fait depuis |
-| `settings` | réglages généraux, un document par sujet : `comptes` → `maxBinders` (classeurs par compte, par défaut) |
+| `settings` | réglages généraux, un document par sujet : `economie` → la dernière publication du back-office ; `comptes` → `maxBinders`, l'ancien défaut, tant que rien n'est publié |
 
 ## 5. Vocabulaire des compteurs — à respecter partout
 
@@ -291,7 +294,7 @@ Modèle central, à comprendre avant de toucher aux séries.
 
 - Le **nom officiel** (`series.name`) vient de l'import. Il est **toujours
   affiché** et **non modifiable** par le collectionneur — sauf sur sa série
-  privée (`ownerId` = lui). Au catalogue, seule l'administration le corrige.
+  privée (`ownerId` = lui). Au catalogue, seul le back-office le corrige.
 - Le **surnom** (`userSeries.alias`) est libre et s'affiche sous le nom officiel.
 - Chaque **niveau** peut avoir son nom (`userSeries.runLabels[n]`), affiché sur sa
   pastille et dans « Mes séries » déplié.
@@ -589,9 +592,12 @@ La forme de la navigation dépend de l'appareil et du modèle d'affichage
 (section 17) : **barre latérale** sur ordinateur, **rail** (icône et nom
 court, tout à un geste) sur tablette, **onglets** en bas sur téléphone.
 
+**Boutique** (`/boutique`) n'est pas au menu : le losange et le solde de
+diamants, en pied de barre latérale, dans le rail et dans « Plus », y mènent.
+
 Le **sélecteur de collection** (Pokémon, One Piece…, ou « Toutes mes
 collections ») est en tête de la navigation, sous toutes ses formes ; le compte
-et le lien vers l'administration sont en pied de barre latérale et dans la
+et les diamants sont en pied de barre latérale et dans la
 feuille « Plus ».
 
 Sur téléphone : **quatre onglets** (Accueil, Mes séries, Mes cartes, Catalogue)
@@ -660,9 +666,12 @@ Tout ce qui se **voit** — couleurs, polices, rayons, ombres, mouvement — et 
 - Les fenêtres jouent une **animation de sortie** (`usePresence`) : pendant
   ce temps, `Modal` affiche le contenu qu'elle avait ouverte.
 
-## 18. Comptes, catégories et administration
+## 18. Comptes, catégories et rôles
 
 Demandé par l'architecte le 17 décembre 2026. Tout est couvert par `npm test`.
+**Depuis la 2.5.0, « l'administration » dont parle cette section est le
+back-office** (section 22) : ses règles n'ont pas changé, son adresse, ses
+comptes et sa base si.
 
 ### Comptes et sessions
 
@@ -672,11 +681,11 @@ Demandé par l'architecte le 17 décembre 2026. Tout est couvert par `npm test`.
   glissante (`KIBOTOS_SESSION_DAYS`, 30 j). Sur le web, cookie
   `kibotos_session` HttpOnly SameSite=Lax ; pour la future application mobile,
   `Authorization: Bearer` (connexion avec `client: 'mobile'`).
-- Inscription libre par défaut ; `KIBOTOS_SIGNUP=closed` la réserve au super
-  administrateur. **Elle reste ouverte en ligne** (décision de l'architecte,
+- Inscription libre par défaut ; `KIBOTOS_SIGNUP=closed` la réserve au
+  back-office. **Elle reste ouverte en ligne** (décision de l'architecte,
   19 décembre 2026) : ce qu'un compte occupe est borné par sa **limite de
-  classeurs** (plus bas). Le premier super administrateur se crée **uniquement** par
-  `npm run setup:admin`.
+  classeurs** (plus bas). Le premier compte se crée par `npm run setup:admin`, le premier
+  membre de l'équipe par `npm run backoffice:admin`.
 - Changer de mot de passe ferme les autres sessions ; un compte désactivé est
   déconnecté sur-le-champ.
 
@@ -732,12 +741,14 @@ la série. `categories-accueil.test.js`.
 | Rôle | Nom à l'écran | Ce qu'il ajoute |
 |---|---|---|
 | `user` | Collectionneur | sa collection, ses séries privées, ses classeurs |
-| `editor` | Contributeur | l'administration : préparer des séries (saisie ou JSON), proposer une catégorie, les envoyer en validation |
+| `editor` | Contributeur | le back-office : préparer des séries (saisie ou JSON), proposer une catégorie, les envoyer en validation |
 | `admin` | Administrateur | valider les séries des contributeurs, modifier tout brouillon, lire tout le journal |
 | `superadmin` | Super administrateur | catégories, prix des cartes, publication directe, modification d'une série publiée, comptes |
 
 Chaque rôle a les droits de ceux d'en dessous ; les permissions sont écrites
-une fois, dans `server/src/auth/roles.js`.
+dans `server/src/auth/roles.js`, que Kibôtos vérifie à chaque appel de service.
+Le rôle vient du **membre de l'équipe** : celui d'un compte de collectionneur
+n'ouvre plus rien.
 
 ### Circuit de validation
 
@@ -782,13 +793,15 @@ comme un booster qu'on ouvre : `series.booster = { size, countRepeats }`.
 
 ### Limite de classeurs par compte
 
+**La règle complète est en section 22 depuis la 2.5.0** : nombre et capacité,
+réglés dans le back-office. Sans réglage publié, ce qui suit s'applique.
+
 Combien de classeurs un compte tient dans « Mes séries » : **3 par défaut**.
 Un classeur = une série suivie faite une fois ; une série suivie faite trois
 fois en prend trois (section 7). `server/src/binder-quota.js`.
 
-- Le **défaut** se règle dans l'administration (Comptes → « Classeurs par
-  compte »), `settings` `comptes.maxBinders`, de 1 à 1 000 ; un compte
-  précis peut recevoir sa propre limite (`users.maxBinders`, `null` = le
+- Le **défaut** se règle dans le back-office (« Compte gratuit et VIP ») ; un
+  compte précis peut recevoir sa propre limite (`users.maxBinders`, `null` = le
   défaut). Réservé au super administrateur, journalisé.
 - **Seule une hausse est refusée** (409, avant toute écriture) : suivre une
   série, ou la faire une fois de plus. Une baisse passe toujours, et une
@@ -821,10 +834,8 @@ du fichier — le recharger deux fois ne double rien —, `add` ajoute.
 
 ### L'administration, une application à part
 
-`client/admin.html` → `src/admin/`, servie sur `/admin`. Même connexion, autre
-application : ses propres écrans, sa propre navigation. On y entre depuis
-« Mon compte » ou le bouclier en pied de barre latérale, on en sort par « Ma
-collection ». Elle n'est pas prévue pour l'application mobile.
+Jusqu'à la 2.4.0 : `client/admin.html`, servi sur `/admin`. Depuis la 2.5.0 :
+le **back-office**, section 22.
 
 ### API de l'application mobile
 
@@ -832,9 +843,8 @@ Toute l'API des collectionneurs est aussi servie sous **`/api/v1`**, avec un
 jeton `Bearer` : l'application mobile (section 19) s'y branche.
 
 **L'administration n'est jamais ouverte au mobile** (décision de l'architecte,
-18 décembre 2026) : `/api/v1` ne monte pas `/admin`, et une session
-`client: 'mobile'` reçoit **404** sur `/api/admin` (`sansMobile` dans
-`app.js`) — même un super administrateur. Vérifié par `mobile.test.js`.
+18 décembre 2026) : depuis la 2.5.0, aucune route publique n'administre, ni
+sous `/api`, ni sous `/api/v1`. Vérifié par `api.test.js`.
 
 ### Limites connues
 
@@ -1117,7 +1127,9 @@ arrière : **`deploy/README.md`**.
   `/opt/kibotos`, PM2 `kibotos` (Node 24 de nvm) sur `127.0.0.1:4300`, Nginx et
   Let's Encrypt devant, MongoDB du serveur, base et utilisateur `kibotos`.
   Secrets dans `/opt/kibotos/.env`, nulle part ailleurs.
-- **Mettre à jour** : `git push origin main`, puis `npm run deploy`. **Ce qui
+- **Mettre à jour** : `git push origin main`, puis `npm run deploy -- --avec-backoffice`
+  (ou `--sans-backoffice` : le site n'a alors plus d'administration ; le
+  back-office n'est pas encore installé sur le serveur). **Ce qui
   part est `origin/main`** (depuis la 2.0.6), extrait par `git archive` et
   construit dans un dossier temporaire ; le script refuse si ce dossier n'est
   pas exactement `origin/main` (rien de non commité, rien de non poussé). Il
@@ -1133,17 +1145,18 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.4.0 au
-22 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
+**Une seule source : `version` du `package.json` racine** (2.5.0 au
+23 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
-  `client/` et `mobile/app/` (`package.json` et verrous), `VERSION` de
+  `client/`, `backoffice/server/`, `backoffice/front/` et `mobile/app/`
+  (`package.json` et verrous), `VERSION` de
   `mobile/app/www/kb/kb.js`, `versionName` et `versionCode` d'Android
   (`majeure × 10000 + mineure × 100 + correctif` : Android refuse une mise à
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.
 - Elle s'affiche dans le web (barre latérale, connexion, feuille « Tout
-  Kibôtos »), l'administration (« Administration · 2.3.0 »), le mobile (entrée,
+  Kibôtos »), le back-office (pied de menu), le mobile (entrée,
   Réglages, avec celle du serveur) ; `/api/health` la donne.
 - **Quel chiffre monter** : le correctif (2.0.7 → 2.0.8) pour une correction ;
   la mineure (2.0.7 → 2.1.0) quand une fonction nouvelle apparaît (sons et
@@ -1184,7 +1197,6 @@ Une application à part : `client/vitrine.html` → `src/vitrine/`.
   un seul `/` (`suiteSure()`, `Entrer.jsx`) : jamais vers un autre site.
 - `KIBOTOS_CLIENT_DIST` change le dossier du front servi : les tests y posent
   trois pages factices (`server/test/vitrine.test.js`).
-- `pages/Login.jsx` ne sert plus qu'à l'administration (`/admin`).
 
 ### Le classeur
 
@@ -1265,6 +1277,37 @@ Une application à part : `client/vitrine.html` → `src/vitrine/`.
 - Les mentions légales, les CGU et la politique de confidentialité
   n'existent pas encore (`docs/juridique.md`, sujet 7) : leur place est au
   dos du classeur et sur la page 0.
+
+## 22. Back-office, diamants et boutique
+
+Demandé par l'architecte le 22 décembre 2026 (2.5.0). Tout est dans
+**`docs/backoffice/`** ; ici, ce qu'il ne faut pas casser.
+
+- **Une application à part**, `backoffice/` : serveur TypeScript (Express,
+  Mongoose), interface Angular reprise du back-office de Kýdos, base
+  `kibotos_backoffice`, comptes de l'équipe distincts de ceux des joueurs.
+- **Un seul écrivain par donnée.** Aucun des deux n'ouvre la base de l'autre.
+  Le back-office passe par le **canal de service** de Kibôtos
+  (`server/src/service.js`, `127.0.0.1`, port de Kibôtos + 10, clé
+  `KIBOTOS_SERVICE_KEY`), **jamais relayé par Nginx**.
+- **Kibôtos n'appelle jamais le back-office.** Il reçoit ses réglages par
+  **publication** et en garde la dernière : back-office arrêté, les joueurs ne
+  voient rien. Sans publication, tout est comme avant la 2.5.0.
+- **Une opération = une écriture** : débit et livraison dans le même document
+  `wallets`, avec un `opId` qui ne compte qu'une fois (pas de transactions).
+- **Diamants** : une fois par jour (heure de Paris), à l'ouverture de Kibôtos.
+- **Classeurs** : chaque emplacement a une capacité en cartes ; seule une
+  hausse est refusée, rien n'est retiré.
+- **Scans** : limite par jour, comptée quand la carte entre dans le lot,
+  déclarée par le téléphone. **La saisie au clavier reste libre.**
+- **Un module par répertoire**, au serveur comme à l'interface ; un type de
+  fichier par sous-répertoire, une classe par fichier. Les droits sont dans
+  `core/access/`.
+
+**Pas fait** : achat en euros (Play Billing, StoreKit) et affichage des
+annonces dans l'application mobile ; tests de clés avec de vrais comptes Google
+et Apple ; mise en ligne ; double authentification. À trancher :
+`docs/juridique.md`, sujet 13.
 
 ## 16. Historique des besoins exprimés
 
@@ -1464,3 +1507,17 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     administration, application mobile, web, vitrine —, pour qu'une IA ou
     un développeur puisse s'y appuyer pour développer, restructurer ou
     corriger. Point d'entrée : `docs/README.md`.
+
+46. **Back-office, boutique et diamants** (2.5.0, 22 décembre 2026, branche
+    `kibotos-010`) : sortir l'administration de l'application web dans un
+    back-office à part (`backoffice/`), avec sa base, l'interface,
+    l'architecture et le menu de celui de Kýdos ; intégrations (AdMob iPhone
+    et Android, paiements des stores) ; boutique de classeurs, de jours VIP
+    et de scans ; classeurs limités à l'inscription, de différents nombres de
+    cartes ; scans par jour des comptes gratuits ; plans à vendre ; des
+    diamants à chaque connexion, convertibles en classeur, réglés comme les
+    récompenses quotidiennes ; chaque partie dans son module, serveur et
+    interface, une classe par fichier ; TypeScript, `.env`, un fichier PM2
+    pour tout lancer ; documentation regroupée ; un agent architecte qui
+    refuse les mauvaises conceptions ; des milliers de données sans latence.
+    Toute question tranchée par la solution recommandée.

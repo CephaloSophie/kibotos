@@ -351,7 +351,7 @@ function BinderCount() {
   return (
     <p className={cx('mt-1 text-[0.8rem] tabular', full ? 'text-[var(--text-1)] font-medium' : 'text-faint')}>
       {data.used} classeur{data.used > 1 ? 's' : ''} sur {data.max}
-      {full ? ' : limite atteinte, une série de plus demande d\'en libérer un ou d\'en obtenir davantage auprès de l\'administration.' : ` · encore ${data.remaining} libre${data.remaining > 1 ? 's' : ''}`}
+      {full ? ' : limite atteinte, une série de plus demande d\'en libérer un ou d\'en obtenir un autre dans la Boutique.' : ` · encore ${data.remaining} libre${data.remaining > 1 ? 's' : ''}`}
     </p>
   );
 }

@@ -16,7 +16,7 @@ let libre; // aucun réglage : 50
 const cartes = { petite: [], libre: [] };
 
 async function serieDuCatalogue(nom, code, booster, n) {
-  const res = await chef.client.post('/api/admin/series', {
+  const res = await chef.staff.post('/service/series', {
     categoryId: String(app.category._id), name: nom, setNumber: code, language: 'FR', ...(booster !== undefined ? { booster } : {}),
   });
   assert.equal(res.status, 201, JSON.stringify(res.data));
@@ -24,11 +24,11 @@ async function serieDuCatalogue(nom, code, booster, n) {
   app.created.series.push(id);
   const ids = [];
   for (let i = 1; i <= n; i += 1) {
-    const c = await chef.client.post(`/api/admin/series/${id}/cards`, { name: `${nom} ${i}` });
+    const c = await chef.staff.post(`/service/series/${id}/cards`, { name: `${nom} ${i}` });
     assert.equal(c.status, 201);
     ids.push(c.data._id);
   }
-  assert.equal((await chef.client.post(`/api/admin/series/${id}/publish`)).status, 200);
+  assert.equal((await chef.staff.post(`/service/series/${id}/publish`)).status, 200);
   return { id, ids };
 }
 
@@ -82,7 +82,7 @@ describe('booster d\'une série', () => {
   });
 
   it('compte les répétitions quand l\'administration le règle, et le journal le garde', async () => {
-    const res = await chef.client.patch(`/api/admin/series/${petite}`, { booster: { size: 3, countRepeats: true } });
+    const res = await chef.staff.patch(`/service/series/${petite}`, { booster: { size: 3, countRepeats: true } });
     assert.equal(res.status, 200);
     assert.deepEqual(res.data.booster, { size: 3, countRepeats: true });
     const log = await col.auditLogs().find({ action: 'series.update' }).sort({ _id: -1 }).limit(1).next();
@@ -105,7 +105,7 @@ describe('booster d\'une série', () => {
   it('reste corrigeable pour un lot validé avant qu\'on abaisse le booster', async () => {
     const avant = await lot(alice, cartes.libre.slice(0, 3).map((cardId) => ({ cardId, quantity: 1 })));
     assert.equal(avant.status, 201);
-    assert.equal((await chef.client.patch(`/api/admin/series/${libre}`, { booster: { size: 2 } })).status, 200);
+    assert.equal((await chef.staff.patch(`/service/series/${libre}`, { booster: { size: 2 } })).status, 200);
     const line = avant.data.lines[0];
     const res = await alice.client.patch(`/api/collection/batches/${avant.data._id}/lines/${line._id}`, { quantity: 1, note: 'recomptée' });
     assert.equal(res.status, 200, 'la correction n\'alourdit pas le lot');
@@ -113,7 +113,7 @@ describe('booster d\'une série', () => {
 
   it('refuse un réglage hors bornes, et le booster d\'une série du catalogue au collectionneur', async () => {
     for (const booster of [{ size: 0 }, { size: 51 }, { size: 2.5 }, 'dix']) {
-      assert.equal((await chef.client.patch(`/api/admin/series/${petite}`, { booster })).status, 400, JSON.stringify(booster));
+      assert.equal((await chef.staff.patch(`/service/series/${petite}`, { booster })).status, 400, JSON.stringify(booster));
     }
     const res = await alice.client.patch(`/api/series/${petite}`, { booster: { size: 9 } });
     assert.equal(res.status, 400);

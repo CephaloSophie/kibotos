@@ -14,18 +14,22 @@ let bob;
 const series = [];
 
 async function serieDuCatalogue(nom, code) {
-  const res = await chef.client.post('/api/admin/series', {
+  const res = await chef.staff.post('/service/series', {
     categoryId: String(app.category._id), name: nom, setNumber: code, language: 'FR',
   });
   assert.equal(res.status, 201, JSON.stringify(res.data));
   app.created.series.push(res.data._id);
-  assert.equal((await chef.client.post(`/api/admin/series/${res.data._id}/cards`, { name: `${nom} 1` })).status, 201);
-  assert.equal((await chef.client.post(`/api/admin/series/${res.data._id}/publish`)).status, 200);
+  assert.equal((await chef.staff.post(`/service/series/${res.data._id}/cards`, { name: `${nom} 1` })).status, 201);
+  assert.equal((await chef.staff.post(`/service/series/${res.data._id}/publish`)).status, 200);
   return res.data._id;
 }
 
 const suivre = (who, id, body = { tracked: true }) => who.client.patch(`/api/series/${id}`, body);
-const limites = async (who) => (await who.client.get('/api/series/binders')).data;
+const limites = async (who) => {
+  const { slots, ...reste } = (await who.client.get('/api/series/binders')).data;
+  assert.equal(slots.length, reste.max);
+  return reste;
+};
 
 before(async () => {
   app = await startServer();
@@ -66,7 +70,7 @@ describe('limite de classeurs par compte', () => {
   });
 
   it('le super administrateur règle la limite d\'un compte, journalisée', async () => {
-    const fixe = await chef.client.patch(`/api/admin/users/${bob.user._id}`, { maxBinders: 10 });
+    const fixe = await chef.staff.patch(`/service/players/${bob.user._id}`, { maxBinders: 10 });
     assert.equal(fixe.status, 200, JSON.stringify(fixe.data));
     assert.equal(fixe.data.maxBinders, 10);
     assert.deepEqual(await limites(bob), { used: 3, max: 10, remaining: 7, custom: true });
@@ -74,17 +78,17 @@ describe('limite de classeurs par compte', () => {
     const ligne = await col.auditLogs().findOne({ action: 'user.update', 'changes.field': 'maxBinders' });
     assert.deepEqual(ligne.changes.find((c) => c.field === 'maxBinders'), { field: 'maxBinders', from: null, to: 10 });
 
-    const liste = await chef.client.get('/api/admin/users?q=bob');
-    assert.deepEqual(liste.data.data[0].binders, { used: 8, max: 10, custom: true });
-    assert.equal(liste.data.meta.defaultMaxBinders, 3);
+    const liste = await chef.staff.get('/service/players?q=bob');
+    assert.equal(liste.data.data[0].bindersUsed, 8);
+    assert.equal(liste.data.data[0].maxBinders, 10);
 
     for (const mauvais of [0, 1001, 2.5, 'dix']) {
-      assert.equal((await chef.client.patch(`/api/admin/users/${bob.user._id}`, { maxBinders: mauvais })).status, 400, String(mauvais));
+      assert.equal((await chef.staff.patch(`/service/players/${bob.user._id}`, { maxBinders: mauvais })).status, 400, String(mauvais));
     }
   });
 
   it('une limite abaissée ne retire rien : elle bloque seulement les hausses', async () => {
-    assert.equal((await chef.client.patch(`/api/admin/users/${bob.user._id}`, { maxBinders: 1 })).status, 200);
+    assert.equal((await chef.staff.patch(`/service/players/${bob.user._id}`, { maxBinders: 1 })).status, 200);
     assert.deepEqual(await limites(bob), { used: 8, max: 1, remaining: 0, custom: true });
     assert.equal((await col.userSeries().countDocuments({ userId: bob.user._id, tracked: true })), 3);
     assert.equal((await suivre(bob, series[3])).status, 409);
@@ -92,20 +96,17 @@ describe('limite de classeurs par compte', () => {
     assert.equal((await suivre(bob, series[2], { tracked: false })).status, 200);
   });
 
-  it('le défaut se règle dans l\'administration, et null rend un compte au défaut', async () => {
-    assert.equal((await chef.client.patch(`/api/admin/users/${bob.user._id}`, { maxBinders: null })).status, 200);
-    const reglage = await chef.client.patch('/api/admin/settings', { maxBinders: 6 });
-    assert.equal(reglage.status, 200, JSON.stringify(reglage.data));
-    assert.equal(reglage.data.maxBinders, 6);
+  it('le nombre du compte gratuit vient du back-office, et null y rend un compte', async () => {
+    assert.equal((await chef.staff.patch(`/service/players/${bob.user._id}`, { maxBinders: null })).status, 200);
+    const publie = await app.publish(chef.staff, { accounts: { freeBinders: 6 } });
+    assert.equal(publie.status, 200, JSON.stringify(publie.data));
     assert.deepEqual(await limites(bob), { used: 3, max: 6, remaining: 3, custom: false });
-    assert.ok(await col.auditLogs().findOne({ action: 'settings.update', 'changes.to': 6 }));
-    assert.equal((await chef.client.patch('/api/admin/settings', { maxBinders: 0 })).status, 400);
+    assert.equal((await app.publish(chef.staff, { accounts: { freeBinders: -1 } })).status, 400);
 
     // Réservé au super administrateur.
     const admin = await app.makeUser('adela', 'admin');
-    assert.equal((await admin.client.patch('/api/admin/settings', { maxBinders: 99 })).status, 403);
-    assert.equal((await bob.client.get('/api/admin/settings')).status, 403);
-    assert.equal((await chef.client.patch('/api/admin/settings', { maxBinders: 3 })).status, 200);
+    assert.equal((await app.publish(admin.staff, { accounts: { freeBinders: 99 } })).status, 403);
+    assert.equal((await app.publish(chef.staff, {})).status, 200);
   });
 
   it('une série importée ou créée sans classeur libre entre quand même, sans être suivie', async () => {

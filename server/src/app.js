@@ -18,24 +18,20 @@ import inventoryRoutes from './routes/inventory.js';
 import movementsRoutes from './routes/movements.js';
 import bindersRoutes from './routes/binders.js';
 import mediaRoutes from './routes/media.js';
-import adminRoutes from './routes/admin/index.js';
+import economyRoutes from './routes/economy.js';
+import { apiErrors } from './errors.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const CLIENT_DIST = path.join(ROOT, 'client/dist');
 const MOBILE_WWW = path.join(ROOT, 'mobile/app/www');
 
-/** Une session ouverte par l'application mobile n'atteint jamais l'administration. */
-function sansMobile(req, _res, next) {
-  if (req.session?.client === 'mobile') return next(new HttpError(404, 'Route inconnue'));
-  return next();
-}
-
 /**
  * L'API, montée deux fois : `/api` pour le web, `/api/v1` pour l'application
- * mobile, qui gardera ce préfixe quand l'API web évoluera. Le mobile n'offre
- * que l'espace collectionneur : `/api/v1` ne monte pas l'administration.
+ * mobile, qui gardera ce préfixe quand l'API web évoluera. Aucune des deux
+ * n'administre quoi que ce soit : le back-office est une application à part,
+ * qui passe par le canal de service (`service.js`), hors d'atteinte d'ici.
  */
-function apiRouter({ admin }) {
+function apiRouter() {
   const api = express.Router();
 
   api.get('/health', async (_req, res) => {
@@ -58,7 +54,7 @@ function apiRouter({ admin }) {
   api.use('/inventory', inventoryRoutes);
   api.use('/movements', movementsRoutes);
   api.use('/binders', bindersRoutes);
-  if (admin) api.use('/admin', sansMobile, adminRoutes);
+  api.use('/economy', economyRoutes);
 
   api.use((_req, _res, next) => next(new HttpError(404, 'Route inconnue')));
   return api;
@@ -84,8 +80,8 @@ export function createApp() {
   // Visuels des séries privées : à leur propriétaire seulement.
   app.use('/media', crossOriginResource, cors, authenticate, mediaRoutes);
 
-  app.use('/api/v1', cors, bodyParsers, authenticate, csrfGuard, scope, apiRouter({ admin: false }));
-  app.use('/api', cors, bodyParsers, authenticate, csrfGuard, scope, apiRouter({ admin: true }));
+  app.use('/api/v1', cors, authenticate, csrfGuard, bodyParsers, scope, apiRouter());
+  app.use('/api', cors, authenticate, csrfGuard, bodyParsers, scope, apiRouter());
 
   // L'application mobile, aussi ouverte dans un navigateur : mêmes fichiers
   // que ceux que Capacitor embarque, sans étape de compilation.
@@ -98,8 +94,7 @@ export function createApp() {
     }));
   }
 
-  // Front compilé : l'application des collectionneurs, l'administration à part,
-  // et la vitrine, que voit à « / » tout visiteur sans session.
+  // Front compilé : l'application des collectionneurs et la vitrine, que voit à « / » tout visiteur sans session.
   const clientDist = process.env.KIBOTOS_CLIENT_DIST || CLIENT_DIST;
   if (existsSync(clientDist)) {
     app.use(express.static(clientDist, {
@@ -107,14 +102,8 @@ export function createApp() {
       index: false,
       setHeaders: (res, file) => { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); },
     }));
-    const adminHtml = path.join(clientDist, 'admin.html');
     const vitrineHtml = path.join(clientDist, 'vitrine.html');
     const indexHtml = path.join(clientDist, 'index.html');
-    app.get(['/admin', '/admin/*'], (_req, res, next) => {
-      if (!existsSync(adminHtml)) return next();
-      res.setHeader('Cache-Control', 'no-cache');
-      return res.sendFile(adminHtml);
-    });
     // La vitrine à toute heure : l'application y renvoie qui n'a pas de session.
     app.get('/decouvrir', (_req, res, next) => {
       if (!existsSync(vitrineHtml)) return next();
@@ -137,23 +126,7 @@ export function createApp() {
     ));
   }
 
-  // eslint-disable-next-line no-unused-vars
-  app.use((err, _req, res, _next) => {
-    let status = err.status ?? err.statusCode ?? (err.name === 'MulterError' ? 400 : 500);
-    let message = err.message || 'Erreur interne';
-    if (err.code === 11000) { status = 409; message = 'Cet élément existe déjà'; }
-    if (err.type === 'entity.too.large') message = 'Contenu trop volumineux';
-    if (err.type === 'entity.parse.failed') message = 'JSON illisible';
-    if (status === 404 && !(err instanceof HttpError)) message = 'Introuvable';
-    if (status >= 500) {
-      console.error('[erreur]', err);
-      message = 'Erreur interne';
-    }
-    const body = { error: message };
-    if (err.needSeries) body.needSeries = true;
-    if (Array.isArray(err.details)) body.details = err.details.slice(0, 50);
-    res.status(status).json(body);
-  });
+  app.use(apiErrors);
 
   return app;
 }

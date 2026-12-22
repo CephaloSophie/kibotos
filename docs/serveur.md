@@ -35,16 +35,14 @@ du port 27019), compile le front s'il a changé, puis lance le serveur
 | 4 | `/api/v1` et `/api` | `appCors` → `bodyParsers` → `authenticate` → `csrfGuard` → `scope` → `apiRouter` | l'API |
 | 5 | `/mobile` | `mobilePageHeaders`, `express.static(mobile/app/www)` | l'application mobile ; HTML et JS sans cache |
 | 6 | tout | `express.static(client/dist)` | le front compilé ; HTML sans cache |
-| 7 | `/admin`, `/admin/*` | | `admin.html` |
-| 8 | `/decouvrir` | | `vitrine.html` |
-| 9 | `/` | `authenticate` | `index.html` avec session, `vitrine.html` sans ; `Vary: Cookie` |
-| 10 | `*` | | `index.html` (le routeur du front décide) |
-| 11 | | gestionnaire d'erreurs | JSON `{ error, details?, needSeries? }` |
+| 7 | `/decouvrir` | | `vitrine.html` |
+| 8 | `/` | `authenticate` | `index.html` avec session, `vitrine.html` sans ; `Vary: Cookie` |
+| 9 | `*` | | `index.html` (le routeur du front décide) |
+| 10 | | gestionnaire d'erreurs | JSON `{ error, details?, needSeries? }` |
 
 Dans `apiRouter` : `GET /health` (ouvert), `/auth` (connexion et
 inscription ouvertes, le reste exige une session), puis **`requireAuth`**
-devant toutes les autres routes, puis `/admin` (sauf sous `/api/v1`, et
-jamais pour une session mobile : `sansMobile` répond 404). Une route
+devant toutes les autres routes. Une route
 inconnue sous `/api` répond 404 en JSON.
 
 Ce que posent les middlewares sur `req` :
@@ -105,7 +103,7 @@ Ce que posent les middlewares sur `req` :
 
 ### Migrations
 
-`migrate-prices.js`, `migrate-multiuser.js`, `migrate-boosters.js`,
+`migrate-prices.js`, `migrate-users.js`, `migrate-multiuser.js`, `migrate-boosters.js`,
 `migrate-categories.js`, et `migrateIdentifiers` dans `identifiers.js`
 ([donnees.md](donnees.md#migrations-de-données)).
 
@@ -123,7 +121,8 @@ Liste complète : [api.md](api.md).
 | `collection.js` | `/api/collection` (cartes possédées, lots, import, export) |
 | `favorites.js`, `stats.js`, `board.js`, `inventory.js`, `movements.js`, `binders.js` | `/api/<nom>` |
 | `media.js` | `/media` |
-| `admin/index.js` | `/api/admin`, qui monte `admin/series.js`, `categories.js`, `reviews.js`, `users.js`, `settings.js` |
+| `economy.js` | `/api/economy` |
+| `service/index.js` | **le canal de service** (`service.js`), jamais `/api` : `service/series.js`, `categories.js`, `reviews.js`, `players.js`, `economy.js` |
 
 ## Conventions du code serveur
 
@@ -150,7 +149,7 @@ Liste complète : [api.md](api.md).
   Ces deux fonctions vident aussi le cache des agrégats (`cache.js`) ; une
   écriture qui ne passe pas par elles doit appeler `invalidateStats(userId)`,
   sinon les tableaux de bord restent faux 20 secondes.
-- **Toute écriture de l'administration** appelle `audit()`, avec les
+- **Toute écriture venue du canal de service** appelle `audit()`, avec les
   changements calculés par `diff()`.
 - Commentaires en français, **seulement pour un pourquoi** : une règle
   métier, un choix d'index, un piège.
@@ -166,10 +165,12 @@ Toutes les variables sont facultatives. `.env` à la racine (voir
 | `MONGO_DB` | `pokedex` | base ; `pokedex_test` pour les essais |
 | `MONGO_POOL` | 20 | connexions ouvertes au plus |
 | `PORT`, `HOST` | 4000, `127.0.0.1` | écoute |
+| `KIBOTOS_SERVICE_PORT` | `PORT` + 10 | canal de service du back-office, sur `127.0.0.1` |
+| `KIBOTOS_SERVICE_KEY` | vide | sa clé, 32 caractères au moins ; vide, le canal reste fermé |
 | `KIBOTOS_SESSION_DAYS` | 30 | durée glissante d'une session |
 | `KIBOTOS_COOKIE` | `kibotos_session` | nom du cookie |
 | `KIBOTOS_COOKIE_SECURE` | non | cookie `Secure` (à activer derrière HTTPS) |
-| `KIBOTOS_SIGNUP` | `open` | `closed` : comptes créés par le super administrateur seulement |
+| `KIBOTOS_SIGNUP` | `open` | `closed` : comptes créés depuis le back-office seulement |
 | `KIBOTOS_ALLOWED_ORIGINS` | Vite (5173) | origines admises pour une écriture par cookie, en plus de l'hôte |
 | `KIBOTOS_APP_ORIGINS` | `http://localhost`, `https://localhost`, `capacitor://localhost` | origines de l'application native (CORS sans cookie) |
 | `KIBOTOS_TRUST_PROXY` | `loopback` | derrière Nginx, pour lire la vraie adresse |
@@ -195,6 +196,7 @@ instance.
 |---|---|---|
 | sessions (`auth/sessions.js`) | 15 s, 5 000 entrées | `revokeSession`, `forgetUser` (changement de rôle, désactivation) |
 | agrégats des tableaux de bord (`cache.js`) | 20 s, 10 000 entrées | `invalidateStats(userId)` après une écriture du compte ; `invalidateStats()` (tout) après une retouche du catalogue |
-| catégories (`access.js`) | 30 s | `forgetCategories()` après une écriture de l'administration |
+| catégories (`access.js`) | 30 s | `forgetCategories()` après une écriture du back-office |
+| réglages de l'économie (`economy/publication.js`) | jusqu'à la publication suivante | une publication reçue ; relus au démarrage |
 | limiteur de connexion (`security.js`) | la fenêtre | une connexion réussie remet le compteur à zéro |
 | secret des liens signés | la vie du processus | redémarrage, si `KIBOTOS_MEDIA_SECRET` n'est pas posé |

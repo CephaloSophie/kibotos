@@ -712,6 +712,7 @@
     '.rond[aria-pressed="true"]{background:var(--a);color:#111}',
     '.viseur[data-etat="sombre"] .lampe:not([aria-pressed="true"]){animation:appel 1s ease-in-out infinite;color:var(--att)}',
     '@keyframes appel{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--att) 45%,transparent)}}',
+    '.scans{flex:none;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.55);font-size:12px;font-weight:700;white-space:nowrap}',
     '.serie{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:700;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.92}',
     /* La bulle « +1 » : une seule à la fois, la nouvelle chasse l’ancienne. */
     '.bulle{position:absolute;left:50%;top:calc(var(--haut) + 62px);z-index:4;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:8px 16px 8px 8px;border-radius:999px;',
@@ -783,6 +784,7 @@
         '<div class="haut">' +
           '<button type="button" class="rond fermer" aria-label="Fermer la caméra">' + ICONES.fermer + '</button>' +
           '<span class="serie"></span>' +
+          '<span class="scans" hidden></span>' +
           '<button type="button" class="rond lampe" aria-label="Lampe" aria-pressed="false" hidden>' + ICONES.lampe + '</button>' +
         '</div>' +
         '<div class="plateau">' +
@@ -808,7 +810,7 @@
     var $ = function (s) { return ombre.querySelector(s); };
     return {
       hote: hote, ombre: ombre, viseur: $('.viseur'), scene: $('.scene'), video: $('video'), cadre: $('.cadre'), pastille: $('.pastille'),
-      serie: $('.serie'), lampe: $('.lampe'), vignettes: $('.vignettes'), compte: $('.compte'), validerLot: $('.valider-lot'),
+      serie: $('.serie'), scans: $('.scans'), lampe: $('.lampe'), vignettes: $('.vignettes'), compte: $('.compte'), validerLot: $('.valider-lot'),
       confirmation: $('.confirmation'), grande: $('.grande'), legende: $('.legende'),
       prepa: $('.prepa'), refus: $('.refus'), refusTxt: $('.refus-txt'), pause: $('.pause'), $: $
     };
@@ -1024,10 +1026,42 @@
     fermerConfirmation();
     e.attente = null;
     if (!attente) { reprendreLecture(e, null); return true; }
-    if (oui) signaler('confirme', { carte: attente.carte.id, numero: attente.carte.number });
+    if (oui) compterScan(attente.carte);
     else retirerUne(attente.carte);
     reprendreLecture(e, attente.carte);
     return true;
+  }
+
+  /* ───────── Les scans du jour ─────────
+     Une carte confirmée compte pour un scan. Le compte se fait après coup, sans faire attendre :
+     la carte est déjà dans le lot. À zéro, le viseur se referme ; le clavier reste libre. */
+  function compterScan(carte) {
+    var e = etat;
+    KB.requete('/economy/scans', { methode: 'POST', corps: { scanId: KB.nouvelleOperation() } }).then(function (s) {
+      suivreScans(e, s);
+    }, function (err) {
+      if (err.code === 'limite-scans') finDesScans(e, err.message);
+      // Sans réseau ou face à un serveur plus ancien, on ne retient pas le collectionneur.
+    });
+    signaler('confirme', { carte: carte.id, numero: carte.number });
+  }
+  function suivreScans(e, s) {
+    if (etat !== e || !s || s.limit === null || s.limit === undefined) return;
+    e.ui.scans.hidden = false;
+    e.ui.scans.textContent = s.remaining + (s.remaining > 1 ? ' scans' : ' scan');
+    e.ui.scans.setAttribute('aria-label', 'Encore ' + s.remaining + ' cartes à scanner aujourd’hui');
+    if (s.remaining <= 0) finDesScans(e, 'Vos scans du jour sont utilisés. La saisie au clavier reste libre.');
+  }
+  function finDesScans(e, message) {
+    if (etat !== e) return;
+    // Une carte affichée en grand attend une réponse : elle n'est pas encore comptée, on la retire.
+    var attente = e.attente;
+    if (attente && !attente.plein && !e.ui.confirmation.hidden) retirerUne(attente.carte);
+    fermerConfirmation();
+    e.attente = null;
+    signaler('limite');
+    fermer(true);
+    KB.toast(message);
   }
 
   function validerLot() {
@@ -1561,6 +1595,8 @@
     window.addEventListener('resize', etat.auRedimensionnement);
     document.addEventListener('visibilitychange', quandCache);
     etat.surveillance = setInterval(surveiller, 5000);
+    var ouvert = etat;
+    KB.requete('/economy/scans').then(function (s) { suivreScans(ouvert, s); }, function () { /* serveur d'avant la 2.5.0 : sans limite */ });
     lancer();
   }
 

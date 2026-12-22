@@ -54,6 +54,12 @@ export const col = {
   /* Système : les migrations déjà passées, pour qu'aucune ne repasse ; les réglages généraux. */
   migrations: () => getDb().collection('migrations'),
   settings: () => getDb().collection('settings'),
+
+  /* Économie : un portefeuille par compte, son grand livre, ses scans du jour ; et les chiffres du jour. */
+  wallets: () => getDb().collection('wallets'),
+  walletOps: () => getDb().collection('walletOps'),
+  scanDays: () => getDb().collection('scanDays'),
+  economyDays: () => getDb().collection('economyDays'),
 };
 
 /*
@@ -73,6 +79,8 @@ const LEGACY_INDEXES = {
   movements: ['at', 'kind_at', 'out_card', 'in_card', 'out_series'],
   inventories: ['started', 'status_started'],
   cards: ['searchName'],
+  users: ['created'],
+  auditLogs: ['at'],
 };
 
 async function dropLegacyIndexes(database) {
@@ -110,7 +118,12 @@ export async function ensureIndexes(database) {
       unique: true, name: 'uniq_email', partialFilterExpression: { email: { $type: 'string' } },
     }),
     c('users').createIndex({ role: 1, status: 1 }, { name: 'role_status' }),
-    c('users').createIndex({ createdAt: -1 }, { name: 'created' }),
+    c('users').createIndex({ createdAt: -1, _id: -1 }, { name: 'created_id' }),
+    // Liste et recherche des joueurs dans le back-office ; suiveurs d'une catégorie.
+    c('users').createIndex({ status: 1, createdAt: -1, _id: -1 }, { name: 'status_created' }),
+    c('users').createIndex({ searchName: 1 }, { name: 'search_name' }),
+    c('users').createIndex({ categoryIds: 1 }, { name: 'categories' }),
+    c('users').createIndex({ activeCategoryId: 1 }, { name: 'active_category' }),
 
     // Une session est retrouvée par l'empreinte de son jeton ; Mongo efface
     // lui-même les sessions expirées (index TTL).
@@ -135,6 +148,8 @@ export async function ensureIndexes(database) {
     c('series').createIndex({ ownerId: 1, status: 1, categoryId: 1, releaseDate: -1 }, { name: 'visible_cat_release' }),
     c('series').createIndex({ status: 1, updatedAt: -1 }, { name: 'admin_status' }),
     c('series').createIndex({ 'createdBy._id': 1, updatedAt: -1 }, { name: 'admin_author' }),
+    c('series').createIndex({ categoryId: 1 }, { name: 'category' }),
+    c('series').createIndex({ statsStale: 1 }, { name: 'stats_stale', partialFilterExpression: { statsStale: true } }),
 
     c('cards').createIndex({ seriesId: 1, index: 1 }, { unique: true, name: 'uniq_series_index' }),
     c('cards').createIndex({ seriesId: 1, priceEur: -1 }, { name: 'series_price' }),
@@ -161,6 +176,8 @@ export async function ensureIndexes(database) {
     // pagination stable.
     c('items').createIndex({ userId: 1, cardId: 1 }, { unique: true, name: 'uniq_user_card' }),
     c('items').createIndex({ cardId: 1 }, { name: 'card' }),
+    // Le catalogue interroge une série chez tous les comptes : seule exception à `userId` en tête.
+    c('items').createIndex({ seriesId: 1, userId: 1 }, { name: 'series_user' }),
     c('items').createIndex({ userId: 1, seriesId: 1, 'card.index': 1 }, { name: 'user_series' }),
     c('items').createIndex({ userId: 1, tags: 1 }, { name: 'user_tags' }),
     c('items').createIndex({ userId: 1, favoriteIds: 1 }, { name: 'user_favs' }),
@@ -187,16 +204,29 @@ export async function ensureIndexes(database) {
     c('movements').createIndex({ userId: 1, 'in.cardId': 1 }, { name: 'user_in_card' }),
     c('movements').createIndex({ userId: 1, 'out.seriesId': 1 }, { name: 'user_out_series' }),
 
+    c('movements').createIndex({ 'out.seriesId': 1 }, { name: 'out_series_all' }),
+
+    c('wallets').createIndex({ userId: 1 }, { unique: true, name: 'uniq_user' }),
+    c('wallets').createIndex({ vipUntil: 1 }, { name: 'vip', partialFilterExpression: { vipUntil: { $type: 'date' } } }),
+    c('walletOps').createIndex({ userId: 1, opId: 1 }, { unique: true, name: 'uniq_user_op' }),
+    c('walletOps').createIndex({ userId: 1, at: -1, _id: -1 }, { name: 'user_at' }),
+    c('walletOps').createIndex({ at: 1 }, { name: 'pending', partialFilterExpression: { status: 'pending' } }),
+    c('scanDays').createIndex({ userId: 1, day: 1 }, { unique: true, name: 'uniq_user_day' }),
+    c('scanDays').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'ttl_expires' }),
+
     c('inventories').createIndex({ userId: 1, startedAt: -1 }, { name: 'user_started' }),
     c('inventories').createIndex({ userId: 1, status: 1, startedAt: -1 }, { name: 'user_status_started' }),
 
     // File de validation : « ce qu'on m'a assigné », « ce que j'ai envoyé ».
+    c('reviews').createIndex({ submittedAt: -1, _id: -1 }, { name: 'submitted_id' }),
     c('reviews').createIndex({ status: 1, 'assignedTo._id': 1, submittedAt: -1 }, { name: 'status_assignee' }),
+    c('reviews').createIndex({ status: 1, submittedAt: -1, _id: -1 }, { name: 'status_submitted' }),
+    c('reviews').createIndex({ 'assignedTo._id': 1, status: 1, submittedAt: -1 }, { name: 'assignee_status' }),
     c('reviews').createIndex({ 'submittedBy._id': 1, submittedAt: -1 }, { name: 'submitter' }),
     c('reviews').createIndex({ type: 1, targetId: 1, submittedAt: -1 }, { name: 'target' }),
 
     // Journal : jamais purgé. Lu par date, par auteur, par cible, par série.
-    c('auditLogs').createIndex({ at: -1 }, { name: 'at' }),
+    c('auditLogs').createIndex({ at: -1, _id: -1 }, { name: 'at_id' }),
     c('auditLogs').createIndex({ 'actor._id': 1, at: -1 }, { name: 'actor_at' }),
     c('auditLogs').createIndex({ 'target.type': 1, 'target.id': 1, at: -1 }, { name: 'target_at' }),
     c('auditLogs').createIndex({ 'target.seriesId': 1, at: -1 }, { name: 'series_at' }),

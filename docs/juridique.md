@@ -42,6 +42,7 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 | 10 | Licences des logiciels libres | non, mais obligatoire | à faire |
 | 11 | Règles de Google Play (permissions, fiche) | oui (Google Play) | à faire |
 | 12 | Accessibilité (directive européenne) | probablement non | à vérifier |
+| 13 | Boutique : diamants, classeurs, VIP, scans, publicité | **oui** (avant d'encaisser ou d'afficher une annonce) | à trancher — architecte, puis avocat |
 
 ---
 
@@ -542,3 +543,29 @@ certains services en ligne vendus aux consommateurs. Les
 sont exemptées. Kibôtos l'est probablement aujourd'hui, ce qui reste à
 confirmer à mesure qu'il grandit. Les contrastes mesurés (4,5:1) et les
 cibles tactiles de 40 px vont déjà dans ce sens.
+
+## 13. Boutique : diamants, classeurs, VIP, scans, publicité
+
+**Statut : à trancher — l'architecte, puis un avocat, avant d'encaisser ou
+d'afficher une annonce.** Écrit le 23 décembre 2026, avec la 2.5.0.
+
+Le back-office sait vendre des classeurs, des jours VIP et des scans, et
+régler des annonces. Aujourd'hui rien n'est payé en argent et aucune annonce
+ne s'affiche. Points ouverts :
+
+- **Accès payant aux cartes de certains jeux.** La politique de Wizards
+  (Magic) interdit de faire payer l'accès à son contenu, et la décision du
+  21 décembre dit qu'aucune information de carte n'est réservée à certains.
+  Or une limite de classeurs, ou de scans, qu'on lève en payant peut être lue
+  comme un accès payant, et des annonces comme un usage commercial. **Ce qui
+  reste gratuit et sans limite** : consulter le catalogue et saisir ses cartes
+  au clavier. Piste : exempter les séries des jeux concernés, ou les retirer.
+- **Diamants.** Monnaie virtuelle gratuite, ni achetable ni remboursable
+  aujourd'hui. Vendus un jour contre des euros, ils demandent un prix
+  réel affiché et des règles de remboursement.
+- **Pas de tirage au sort payant** (coffres, boosters à contenu inconnu) :
+  chaque offre dit exactement ce qu'elle contient. À conserver : le hasard
+  payant relève de règles bien plus strictes, surtout pour les mineurs.
+- **Publicité** : consentement avant toute annonce en Europe, annonces non
+  personnalisées pour les mineurs, déclaration dans les fiches des stores.
+- **Paiements** : voir le sujet 9.

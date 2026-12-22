@@ -1,7 +1,8 @@
 import express from 'express';
 import { config } from '../config.js';
 import { col } from '../db.js';
-import { HttpError, asyncRoute, oid } from '../lib.js';
+import { HttpError, asyncRoute, normalize, oid } from '../lib.js';
+import { giveWelcome } from '../economy/rewards.js';
 import { hashPassword, needsRehash, passwordProblem, verifyDecoy, verifyPassword } from '../auth/passwords.js';
 import { createSession, forgetUser, revokeSession, revokeUserSessions } from '../auth/sessions.js';
 import { requireAuth, sessionCookie } from '../auth/middleware.js';
@@ -80,6 +81,8 @@ router.post('/register', signupLimiter, asyncRoute(async (req, res) => {
     email: req.body?.email,
     role: 'user',
   });
+  // Un cadeau manqué ne doit pas faire échouer une inscription déjà enregistrée.
+  await giveWelcome(user._id).catch((err) => console.error('[bienvenue]', err));
   const extra = await openSession(req, res, user);
   res.status(201).json({ user: publicUser(user), ...extra });
 }));
@@ -109,6 +112,7 @@ router.patch('/me', asyncRoute(async (req, res) => {
     const name = String(req.body.displayName ?? '').trim().slice(0, 60);
     if (!name) throw new HttpError(400, 'Le nom affiché ne peut pas être vide');
     set.displayName = name;
+    set.searchName = normalize(name);
   }
 
   if (req.body.email !== undefined) {

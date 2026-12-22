@@ -5,10 +5,10 @@
  *   npm run version:set -- 2.0.5   écrit 2.0.5 partout
  *   npm run version:check          dit où la version diverge (code 1 si c'est le cas)
  *
- * La source est le package.json racine : le serveur (/api/health), le web et
- * l'administration (lus au build par Vite) la prennent là. Les autres endroits
- * sont des copies, parce qu'ils ne peuvent pas la lire : l'application mobile
- * n'a pas d'étape de build, et Android exige la sienne dans build.gradle.
+ * La source est le package.json racine : le serveur (/api/health) et le web (au
+ * build, par Vite) la prennent là. Les autres endroits en ont une copie :
+ * l'application mobile n'a pas d'étape de build, Android exige la sienne dans
+ * build.gradle, et chaque package.json porte la sienne.
  * Ne pas nommer ce script « version » : npm l'appellerait pendant `npm version`.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -46,6 +46,7 @@ const ENDROITS = [
   verrou('package-lock.json'),
   paquet('client/package.json'),
   verrou('client/package-lock.json'),
+  ...['backoffice/server', 'backoffice/front'].flatMap((d) => [paquet(`${d}/package.json`), verrou(`${d}/package-lock.json`)]),
   paquet('mobile/app/package.json'),
   verrou('mobile/app/package-lock.json'),
   ligne('mobile/app/www/kb/kb.js', /var VERSION = '([^']*)';/, (v) => `var VERSION = '${v}';`),

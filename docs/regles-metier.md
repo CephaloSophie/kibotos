@@ -120,7 +120,7 @@ priceEur (valeur retenue) = basePriceEur (prix source) × 1,6, arrondi au centim
   (`ownerId: null, status: 'published'`), ou si elle appartient au compte
   (`visibleSeriesFilter()`, `access.js`).
 - Invisible → **404**, jamais 403 : on ne confirme pas qu'elle existe.
-- Un brouillon du catalogue n'est visible que dans l'administration.
+- Un brouillon du catalogue n'est visible que dans le back-office.
 - Les visuels d'une série privée sont dans `storage/<compte>/<série>/`,
   servis par `/media` au seul propriétaire (ou par lien signé).
 - **Vérifié par** `api.test.js` (« séries privées et isolement ») et
@@ -232,6 +232,11 @@ Pour une série faite `R` fois :
 - Chaque étape écrit au journal (`audit()`) et dans `reviews.history`.
 - **Code** : `workflow.js`. **Vérifié par** `api.test.js` (« circuit de
   validation d'une série », « rôles », « catégories »).
+
+## Diamants, VIP, scans et capacité des classeurs
+
+Règles : [backoffice/economie.md](backoffice/economie.md). Code :
+`server/src/economy/` et `binder-quota.js`. Vérifié par `economy.test.js`.
 
 ## Classeur de l'accueil (§ 18)
 

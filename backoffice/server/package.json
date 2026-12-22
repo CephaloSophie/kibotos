@@ -1,0 +1,30 @@
+{
+  "name": "kibotos-backoffice-server",
+  "version": "2.5.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js",
+    "test": "node --import tsx --test --test-concurrency=1 'test/*.test.ts'",
+    "setup:admin": "tsx src/cli/setupAdmin.ts",
+    "seed": "tsx src/cli/seedEconomy.ts",
+    "backup": "tsx src/cli/backup.ts"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "mongoose": "^8.24.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3"
+  }
+}

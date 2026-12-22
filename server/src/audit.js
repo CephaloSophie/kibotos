@@ -35,7 +35,18 @@ export function diff(before, after, fields) {
  * @param {object} [extra] { changes, comment, meta }
  */
 export async function audit(actor, action, target, extra = {}) {
-  const doc = {
+  const doc = lineOf(actor, action, target, extra);
+  await col.auditLogs().insertOne(doc);
+  return doc;
+}
+
+/** Une ligne par cible, en une seule écriture : `[{ target, changes }]`. */
+export async function auditMany(actor, action, entries) {
+  if (entries.length) await col.auditLogs().insertMany(entries.map((e) => lineOf(actor, action, e.target, e)), { ordered: false });
+}
+
+function lineOf(actor, action, target, extra) {
+  return {
     at: new Date(),
     actor: actorOf(actor),
     action,
@@ -49,6 +60,4 @@ export async function audit(actor, action, target, extra = {}) {
     comment: extra.comment ?? null,
     meta: extra.meta ?? null,
   };
-  await col.auditLogs().insertOne(doc);
-  return doc;
 }

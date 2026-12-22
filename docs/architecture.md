@@ -11,7 +11,6 @@ processus, et c'est voulu (« pas de complexité inutile », `CLAUDE.md`).
 ```
  Navigateur ─────────┬─ /            vitrine (sans session) ou application web
                      ├─ /decouvrir   vitrine, toujours
-                     ├─ /admin       administration
                      └─ /mobile/     application mobile, dans un navigateur
  APK Android ─────────── /api/v1     même API, jeton Bearer, sans cookie
  Scripts (npm run …) ─── MongoDB directement (sauvegarde, admin, version)
@@ -22,7 +21,7 @@ processus, et c'est voulu (« pas de complexité inutile », `CLAUDE.md`).
                  │  CSRF → périmètre → routes      │
                  └───┬──────────────┬─────────────┘
                      │              │
-          MongoDB (15 collections)  Fichiers
+          MongoDB (19 collections)  Fichiers
           base « pokedex » en local public/images/   visuels du catalogue (publics)
           base « kibotos » en ligne storage/         visuels des séries privées
                                     backups/         sauvegardes JSON
@@ -33,15 +32,15 @@ processus, et c'est voulu (« pas de complexité inutile », `CLAUDE.md`).
 | Interface | Adresse | Code | Construite par | Authentification |
 |---|---|---|---|---|
 | Application web | `/` (avec session), `/series`, `/collection`… | `client/index.html` → `client/src/` | Vite | cookie `kibotos_session` |
-| Administration | `/admin/…` | `client/admin.html` → `client/src/admin/` | Vite | le même cookie |
+| Back-office | `127.0.0.1:4050` | `backoffice/` ([sa documentation](backoffice/README.md)) | Angular, TypeScript | son propre cookie, ses propres comptes |
 | Vitrine | `/` (sans session), `/decouvrir` | `client/vitrine.html` → `client/src/vitrine/` | Vite | aucune (elle connecte par l'API) |
 | Mobile dans un navigateur | `/mobile/` | `mobile/app/www/` | rien : servi tel quel | cookie |
 | Mobile Android (APK) | `http://localhost` dans le WebView | `mobile/app/www/` + `mobile/app/android/` | Capacitor + Gradle | jeton `Authorization: Bearer` |
 
-Les trois pages web partagent la même compilation Vite (`client/vite.config.js`,
-trois entrées) et donc les mêmes composants de base, mais chacune a son
-routeur, sa navigation et son état. L'administration n'est **jamais**
-ouverte au mobile (`sansMobile` dans `app.js`).
+Les deux pages web partagent la même compilation Vite (`client/vite.config.js`,
+deux entrées) et donc les mêmes composants de base, mais chacune a son
+routeur, sa navigation et son état. Le back-office est une
+application séparée : aucune adresse publique de Kibôtos n'administre.
 
 ## Le serveur
 
@@ -50,9 +49,11 @@ ouverte au mobile (`sansMobile` dans `app.js`).
   migrations de données, puis écoute (`PORT`, 4000 par défaut).
 - **Application** : `createApp()` dans `server/src/app.js`, sans effet de
   bord : les tests l'instancient sur un port libre.
-- **API montée deux fois** : `/api` pour le web et l'administration,
-  `/api/v1` pour le mobile (sans `/admin`). Le mobile garde ce préfixe le
+- **API montée deux fois** : `/api` pour le web,
+  `/api/v1` pour le mobile. Le mobile garde ce préfixe le
   jour où l'API web changera.
+- **Une seconde écoute**, le canal de service (`service.js`,
+  `127.0.0.1:4010`), que seul le back-office appelle.
 - **Pas de transactions** (MongoDB standalone) : une écriture en plusieurs
   temps interrompue peut laisser un état partiel ; `POST /api/stats/recompute`
   remet les compteurs d'un compte à plat.
@@ -64,15 +65,16 @@ Détail des modules : [serveur.md](serveur.md). Routes : [api.md](api.md).
 
 ## Les données
 
-Une base MongoDB, 15 collections, rangées en quatre familles
+Une base MongoDB, 19 collections, rangées en cinq familles
 ([donnees.md](donnees.md)) :
 
 | Famille | Collections | Écrites par |
 |---|---|---|
-| Comptes | `users`, `sessions` | inscription, administration, connexion |
-| Catalogue partagé | `categories`, `series`, `cards`, `reviews`, `auditLogs` | l'administration (et le collectionneur pour **ses** séries privées) |
+| Comptes | `users`, `sessions` | inscription, back-office, connexion |
+| Catalogue partagé | `categories`, `series`, `cards`, `reviews`, `auditLogs` | le back-office, par le canal de service (et le collectionneur pour **ses** séries privées) |
 | Ce qu'un compte possède | `userSeries`, `items`, `favorites`, `batches`, `movements`, `inventories` | le collectionneur |
-| Système | `migrations`, `settings` | le serveur, le super administrateur |
+| Économie | `wallets`, `walletOps`, `scanDays`, `economyDays` | `server/src/economy/` seulement |
+| Système | `migrations`, `settings` | le serveur, les publications du back-office |
 
 ### Trois choix qui structurent tout
 
@@ -108,7 +110,7 @@ lucide-react pour les icônes, polices par `@fontsource-variable`.
   (couleurs, polices, disposition par appareil). Aucun écran ne contient de
   couleur en dur.
 
-Détail : [web.md](web.md), [administration.md](administration.md),
+Détail : [web.md](web.md), [backoffice/](backoffice/README.md),
 [vitrine.md](vitrine.md).
 
 ## L'application mobile
@@ -146,16 +148,18 @@ l'autre écraserait des données.
 server/src/            le serveur (serveur.md)
   index.js             démarrage : .env, base, sauvegarde, migrations, écoute
   app.js               createApp() : middlewares, montage des routes, pages
-  routes/              une route par domaine ; routes/admin/ pour l'administration
+  routes/              une route par domaine ; routes/service/ pour le back-office
+  service.js           le canal de service ; economy/ : portefeuilles, scans, boutique
   auth/                mots de passe, sessions, rôles, middlewares
   *.js                 règles partagées : accès, compteurs, écritures, import…
 server/test/           tests d'API, node --test (tests.md)
 client/                le front web (Vite)
-  index.html · admin.html · vitrine.html   les trois pages
+  index.html · vitrine.html   les deux pages
   src/                 application web (web.md)
-  src/admin/           administration (administration.md)
   src/vitrine/         vitrine (vitrine.md)
   src/templates/       modèles d'affichage (client/src/templates/README.md)
+backoffice/            le back-office (backoffice/README.md)
+  server/ · front/     son serveur (TypeScript) et son interface (Angular)
 mobile/
   app/www/             l'application mobile servie telle quelle (mobile.md)
   app/android/         le projet Android de Capacitor, et le plugin caméra

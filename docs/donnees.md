@@ -24,7 +24,7 @@ users 1──n userSeries (une par série)  │
   │ 1──n batches, movements, inventories, favorites, sessions
   │
 reviews ─── cible une série ou une catégorie du catalogue
-auditLogs ─ une ligne par écriture de l'administration
+auditLogs ─ une ligne par écriture de l'équipe sur le catalogue
 ```
 
 Toutes les dates sont des `Date` BSON. Une **signature** est l'objet figé
@@ -148,12 +148,12 @@ Index : `status_assignee`, `submitter`, `target`.
 
 ### `auditLogs`
 
-Le journal de l'administration, **jamais purgé**.
+Le journal du catalogue et des joueurs, **jamais purgé**. Le back-office a le sien, pour ses propres réglages.
 
 | Champ | Sens |
 |---|---|
 | `at`, `actor` (signature, `null` pour une migration) | |
-| `action` | `series.update`, `card.price`, `review.reassign`, `user.update`… (liste dans `ACTIONS`, `client/src/admin/adminApi.js`) |
+| `action` | `series.update`, `card.price`, `review.reassign`, `user.update`… (liste dans `ACTIONS`, `backoffice/front/src/app/shared/models/audit-labels.ts`) |
 | `target` | `{ type, id, label, seriesId }` |
 | `changes[]` | `{ field, before, after }`, calculé par `diff()` |
 | `comment`, `meta` | |
@@ -268,12 +268,27 @@ Index : `user_at`, `user_kind_at`, `user_out_card`, `user_in_card`,
 
 Index : `user_started`, `user_status_started`.
 
+## Économie
+
+Écrites par `server/src/economy/` seulement. Détail et garanties :
+[backoffice/donnees.md](backoffice/donnees.md).
+
+| Collection | Contenu | Index |
+|---|---|---|
+| `wallets` | un document par compte : diamants, VIP, scans, classeurs obtenus | `uniq_user`, `vip` |
+| `walletOps` | le grand livre | `uniq_user_op`, `user_at`, `pending` |
+| `scanDays` | scans d'un compte pour un jour | `uniq_user_day`, `ttl_expires` |
+| `economyDays` | totaux du jour | `_id` = le jour |
+
+`wallets` et `walletOps` sont des **données de joueurs** : jamais supprimées
+sans accord.
+
 ## Système
 
 | Collection | Contenu |
 |---|---|
 | `migrations` | `{ _id: <nom>, at }` : les migrations déjà passées (`boosters-2.0.5`, `categories-2.2.0`) |
-| `settings` | un document par sujet ; aujourd'hui `{ _id: 'comptes', maxBinders }` (classeurs par compte, par défaut 3) |
+| `settings` | un document par sujet ; `{ _id: 'comptes', maxBinders }` (l'ancien défaut, 3, tant que le back-office n'a rien publié) ; `{ _id: 'economie', revision, hash, payload }` (la dernière publication reçue) |
 
 ## Invariants
 
@@ -291,7 +306,8 @@ défaut, même si l'écran a l'air juste.
 | `cards.ownerId`, `cards.published` = ceux de la série | `importSeries`, `publishTarget` |
 | `items.card` reflète la carte du catalogue | `syncItemSnapshots()` après chaque retouche |
 | un seul `userSeries.accueil` non nul par compte et catégorie | `PATCH /series/:id` |
-| `Σ runs des séries suivies ≤ limite de classeurs`, sauf baisse de limite | `assertBinderRoom()` |
+| chaque classeur suivi a un emplacement assez grand, sauf baisse de limite | `binderRoom()` (`binder-quota.js`) |
+| un `opId` ne compte qu'une fois par compte ; débit et livraison en une écriture | `runOperation()` (`economy/wallet.js`) |
 
 ## Migrations de données
 
@@ -306,6 +322,7 @@ change rien.
 | identifiants de carte | `identifiers.js` → `migrateIdentifiers` | la présence de `identifier` |
 | booster de 10 pour les séries d'avant la 2.0.5 | `migrate-boosters.js` | la marque `boosters-2.0.5` |
 | éditeurs, Yu-Gi-Oh!, Panini, Topps | `migrate-categories.js` | la marque `categories-2.2.0` |
+| nom cherchable des comptes | `migrate-users.js` | la présence de `searchName` |
 | rapport des données sans propriétaire | `migrate-multiuser.js` → `legacyDataReport` | n'écrit rien ; `npm run setup:admin` les rattache |
 
 Pour en écrire une nouvelle : [contribuer.md](contribuer.md#une-migration-de-données).

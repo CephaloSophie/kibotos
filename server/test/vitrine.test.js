@@ -17,7 +17,6 @@ let dist;
 before(async () => {
   dist = await mkdtemp(path.join(os.tmpdir(), 'kibotos-dist-'));
   await writeFile(path.join(dist, 'index.html'), '<!DOCTYPE html><title>application</title>');
-  await writeFile(path.join(dist, 'admin.html'), '<!DOCTYPE html><title>administration</title>');
   await writeFile(path.join(dist, 'vitrine.html'), '<!DOCTYPE html><title>vitrine</title>');
   process.env.KIBOTOS_CLIENT_DIST = dist;
   app = await startServer();
@@ -58,9 +57,9 @@ describe('vitrine', () => {
     assert.match((await app.client().get('/decouvrir?suite=%2Fcollection')).text, /<title>vitrine<\/title>/);
   });
 
-  it('laisse les autres adresses à l\'application et l\'administration à part', async () => {
+  it('laisse les autres adresses à l\'application, sans page d\'administration', async () => {
     assert.match((await app.client().get('/collection')).text, /<title>application<\/title>/);
-    assert.match((await app.client().get('/admin')).text, /<title>administration<\/title>/);
+    assert.match((await app.client().get('/admin')).text, /<title>application<\/title>/);
   });
 
   it('ne garde pas les pages HTML en cache', async () => {

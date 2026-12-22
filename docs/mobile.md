@@ -153,6 +153,17 @@ et le lecteur vivent dans un **Shadow DOM** (`#kb-systeme`, styles de
 altèrent aucun. Un thème s'en sert sans en connaître le contenu, et
 l'habille seulement par des variables (`--lecteur-*`).
 
+## Boutique et scans (2.5.0)
+
+- `connexionDuJour()` (`kb.js`) reçoit les diamants du jour une fois la page
+  prête ; `KB.economie()` rend le dernier état connu.
+- **`boutique.js`**, chargé à la demande : `data-kb="boutique"`,
+  `KB.aller('boutique')`, ou les Réglages. Un premier toucher demande
+  confirmation, le second achète.
+- **`lecteur.js`** déclare un scan quand la carte entre dans le lot, montre le
+  reste dans l'en-tête du viseur, et ne s'ouvre plus à zéro : la saisie au
+  clavier reste libre.
+
 ## Mémoire locale
 
 | Clé | Contenu |

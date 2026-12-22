@@ -13,6 +13,7 @@ import Import from './pages/Import.jsx';
 import Inventory from './pages/Inventory.jsx';
 import Movements from './pages/Movements.jsx';
 import Features from './pages/Features.jsx';
+import Shop from './pages/Shop.jsx';
 import Account from './pages/Account.jsx';
 import Welcome from './pages/Welcome.jsx';
 import { useAuth } from './auth.jsx';
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/historique" element={<Batches />} />
         <Route path="/import" element={<Import />} />
         <Route path="/fonctionnalites" element={<Features />} />
+        <Route path="/boutique" element={<Shop />} />
         <Route path="/compte" element={<Account />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

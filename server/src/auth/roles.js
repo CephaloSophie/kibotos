@@ -1,9 +1,11 @@
 /**
  * Rôles et permissions.
  *
- * Tout compte est un collectionneur : il a sa collection, ses séries privées,
- * ses classeurs. Trois rôles d'administration s'y ajoutent, chacun héritant
- * des droits de celui d'en dessous :
+ * Tout compte de Kibôtos est un collectionneur : il a sa collection, ses
+ * séries privées, ses classeurs. Les trois rôles d'administration sont ceux de
+ * l'équipe, dont les comptes vivent dans le back-office ; ils arrivent ici
+ * avec chaque appel du canal de service (`service.js`). Chacun hérite des
+ * droits de celui d'en dessous :
  *
  * | Rôle         | Peut                                                              |
  * |--------------|-------------------------------------------------------------------|
@@ -41,6 +43,7 @@ export const PERMISSIONS = {
   'category.review': 'superadmin',
   'category.manage': 'superadmin',
   'user.manage': 'superadmin',
+  'economy.publish': 'superadmin',
 };
 
 export function can(user, permission) {

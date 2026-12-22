@@ -17,10 +17,14 @@ import path from 'node:path';
 export const TEST_DB = `kibotos_autotest_${process.ppid}`;
 process.env.MONGO_DB = TEST_DB;
 process.env.KIBOTOS_SIGNUP = 'open';
+process.env.KIBOTOS_SERVICE_KEY = 'cle-de-service-des-tests-0123456789abcdef';
 process.env.KIBOTOS_STORAGE_DIR = await mkdtemp(path.join(os.tmpdir(), 'kibotos-storage-'));
 
 const db = await import('../src/db.js');
 const { createApp } = await import('../src/app.js');
+const { createServiceApp } = await import('../src/service.js');
+const { flushStaleSeries } = await import('../src/stats-queue.js');
+const { forgetPublication, fingerprint, publicationState } = await import('../src/economy/publication.js');
 const { createUser } = await import('../src/users.js');
 const { ensureDefaultCategory } = await import('../src/migrate-multiuser.js');
 const { PUBLIC_DIR } = await import('../src/images.js');
@@ -29,6 +33,58 @@ export const { col } = db;
 
 /** Une image PNG de 1 × 1 pixel, en base64. */
 export const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+/** L'auteur d'un appel de service, tel que le back-office l'envoie. */
+export const actorHeader = (user) => Buffer.from(JSON.stringify({
+  _id: String(user._id), username: user.username, displayName: user.displayName, role: user.role,
+})).toString('base64url');
+
+/** La fiche d'un validateur, telle que le back-office la transmet. */
+export const reviewerOf = ({ user }) => ({
+  _id: String(user._id), username: user.username, displayName: user.displayName, role: user.role, status: user.status,
+});
+
+/** Le canal de service, au nom d'un membre de l'équipe : `/service/…`. */
+export class StaffClient {
+  constructor(base, user) { this.base = base; this.user = user; }
+
+  async req(method, url, body, extra = {}) {
+    const res = await fetch(this.base + url, {
+      method,
+      headers: {
+        'x-kibotos-service-key': process.env.KIBOTOS_SERVICE_KEY,
+        'x-kibotos-actor': actorHeader(this.user),
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...extra,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    // Les compteurs des collectionneurs suivent avec un délai : les tests ne l'attendent pas.
+    if (method !== 'GET') await flushStaleSeries();
+    return { status: res.status, data, headers: res.headers, text };
+  }
+
+  get(url, extra) { return this.req('GET', url, undefined, extra); }
+  post(url, body = {}, extra) { return this.req('POST', url, body, extra); }
+  put(url, body = {}, extra) { return this.req('PUT', url, body, extra); }
+  patch(url, body = {}, extra) { return this.req('PATCH', url, body, extra); }
+  del(url, extra) { return this.req('DELETE', url, undefined, extra); }
+}
+
+/** Des réglages complets, à retoucher selon le test. */
+export const payloadOf = (over = {}) => ({
+  accounts: {
+    freeBinders: 3, freeBinderCapacity: null, freeScansPerDay: null, vipScansPerDay: null, vipExtraBinders: 0,
+    welcome: { diamonds: 0, vipDays: 0, scans: 0 }, ...over.accounts,
+  },
+  rewards: { enabled: false, days: [1], vipMultiplier: 1, ...over.rewards },
+  binderModels: over.binderModels ?? [],
+  offers: over.offers ?? [],
+  ads: { enabled: false, ...over.ads },
+});
 
 /** Client HTTP minimal, avec son cookie de session (ou son jeton Bearer). */
 export class Client {
@@ -108,22 +164,36 @@ export async function startServer() {
   const server = await new Promise((resolve) => {
     const s = createApp().listen(0, '127.0.0.1', () => resolve(s));
   });
+  const service = await new Promise((resolve) => {
+    const s = createServiceApp().listen(0, '127.0.0.1', () => resolve(s));
+  });
+  forgetPublication();
   const base = `http://127.0.0.1:${server.address().port}`;
+  const serviceBase = `http://127.0.0.1:${service.address().port}`;
   const created = { series: [] };
 
   return {
     base,
+    serviceBase,
     category,
+    /** Publie des réglages d'économie, comme le ferait le back-office. */
+    async publish(staff, over) {
+      const payload = payloadOf(over);
+      return staff.put('/service/economy/publication', {
+        revision: publicationState().revision + 1, hash: fingerprint(payload), payload,
+      });
+    },
     created,
     client: () => new Client(base),
     async makeUser(username, role = 'user', password = 'motdepasse-solide') {
       const user = await createUser({ username, password, role, displayName: username[0].toUpperCase() + username.slice(1), categoryIds: [category._id] });
       const c = new Client(base);
       await c.login(username, password);
-      return { user, client: c, password };
+      return { user, client: c, password, staff: role === 'user' ? null : new StaffClient(serviceBase, user) };
     },
     async stop() {
       await new Promise((resolve) => server.close(resolve));
+      await new Promise((resolve) => service.close(resolve));
       // Visuels écrits par les tests dans le catalogue public.
       for (const id of created.series) {
         await rm(path.join(PUBLIC_DIR, 'images', 's', String(id)), { recursive: true, force: true });

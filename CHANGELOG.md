@@ -3,6 +3,38 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.5.0 — 23 décembre 2026
+
+### Un back-office à part, des diamants et une boutique
+
+Version mineure : l'API des collectionneurs s'agrandit sans rien casser, et
+sans réglage publié rien ne change pour eux. **L'administration, elle,
+déménage** : `/admin` et `/api/admin` n'existent plus.
+
+- **Le back-office** (`backoffice/`) : serveur TypeScript et interface
+  Angular, avec sa base, ses comptes et son journal ; interface et menu de
+  celui de Kýdos. Il reprend le catalogue, les validations, les catégories,
+  les joueurs et le journal. Documentation : `docs/backoffice/`.
+- **Compte gratuit et VIP** : classeurs à l'inscription, cartes par classeur,
+  scans par jour, avantages des VIP, cadeau d'inscription.
+- **Diamants** : gagnés une fois par jour en ouvrant Kibôtos, par jours de
+  suite ; ils se convertissent en classeur ou paient une offre.
+- **Boutique** : modèles de classeurs de capacités différentes, jours VIP,
+  scans, plans composés. Sur le web (`/boutique`) et sur mobile (Réglages →
+  « Diamants et boutique »).
+- **Scans par jour** : compteur dans le viseur ; la saisie au clavier reste
+  libre.
+- **Intégrations** : AdMob (Android et iPhone), comptes Google Play et App
+  Store à clés chiffrées. L'achat en euros et l'affichage des annonces
+  restent à écrire dans l'application mobile.
+- **PM2** lance le projet entier : `npm run pm2:start`.
+- **Mise en ligne** : `npm run deploy` demande désormais
+  `--avec-backoffice` ou `--sans-backoffice`.
+
+À faire après la mise à jour : `npm run backoffice:init`,
+`backoffice:install`, relancer Kibôtos, `backoffice:admin`
+(`docs/backoffice/exploitation.md`).
+
 ## 2.4.0 — 22 décembre 2026
 
 ### La vitrine : Kibôtos présenté comme un classeur

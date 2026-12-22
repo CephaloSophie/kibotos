@@ -39,7 +39,7 @@ KIBOTOS_MEDIA_SECRET=<64 caractères hexadécimaux>
 npm run version:set -- 2.0.7   # si la version change : partout d'un coup
 npm test
 git push origin main           # ce qui n'est pas sur GitHub ne part pas
-npm run deploy                 # construit, copie, installe, relance, contrôle
+npm run deploy -- --avec-backoffice   # construit, copie, installe, relance, contrôle
 JAVA_HOME=/opt/android-studio/jbr npm run mobile:android   # l'APK, si le mobile a changé
 ```
 
@@ -100,6 +100,51 @@ reculer.
 Sur `https://kibotos.cephalosophie.com/mobile/`, la caméra marche aussi dans le
 navigateur du téléphone : la page est sécurisée.
 
+## Le back-office
+
+**Pas installé.** Depuis la 2.5.0, le site n'a plus d'administration sans lui :
+`npm run deploy` refuse de partir tant qu'on n'a pas choisi `--avec-backoffice`
+ou `--sans-backoffice`. Il ajoute au serveur partagé un processus, un site, un
+sous-domaine et une base : **accord de l'architecte d'abord** (`CLAUDE.md`,
+règle 7).
+
+| | |
+|---|---|
+| Adresse proposée | `https://backoffice.kibotos.cephalosophie.com` |
+| Processus | PM2 `kibotos-backoffice`, `127.0.0.1:4350` |
+| Canal de service | `127.0.0.1:4310` (port de Kibôtos + 10), jamais relayé par Nginx |
+| Base | `kibotos_backoffice`, utilisateur MongoDB à elle |
+
+Avant de commencer, vérifier que 4310 et 4350 sont libres (`ss -ltn`). Puis :
+
+1. DNS : un enregistrement A vers 217.160.186.250 ;
+2. MongoDB : un utilisateur `kibotos_backoffice`, `readWrite` sur cette seule
+   base ;
+3. dans `/opt/kibotos/.env`, ajouter `KIBOTOS_SERVICE_KEY=<clé>`
+   (`openssl rand -hex 32`) ;
+4. créer `/opt/kibotos/backoffice/server/.env` (600) :
+
+   ```
+   BACKOFFICE_PORT=4350
+   BACKOFFICE_MONGO_URL=mongodb://kibotos_backoffice:<mot de passe>@127.0.0.1:27017/?authSource=kibotos_backoffice
+   BACKOFFICE_MONGO_DB=kibotos_backoffice
+   BACKOFFICE_MASTER_KEY=<openssl rand -base64 32, gardée aussi ailleurs>
+   BACKOFFICE_COOKIE_SECURE=1
+   KIBOTOS_SERVICE_URL=http://127.0.0.1:4310
+   KIBOTOS_SERVICE_KEY=<la même clé>
+   ```
+
+5. `npm run deploy -- --avec-backoffice` ;
+6. sur le serveur, dans `backoffice/server`, le premier membre :
+   `BACKOFFICE_ADMIN_PASSWORD='…' node dist/cli/setupAdmin.js --username <id>` ;
+7. certificat par webroot, puis copier
+   `deploy/nginx/backoffice.kibotos.cephalosophie.com.conf`, `nginx -t`,
+   `systemctl reload nginx` ;
+8. `pm2 save`.
+
+Le retirer : `pm2 delete kibotos-backoffice && pm2 save`, ôter son fichier
+Nginx et son certificat. Sa base, seulement après sauvegarde et sur accord.
+
 ## Les données
 
 La base du serveur a été **copiée une fois** depuis la base locale le
@@ -142,7 +187,8 @@ Aucune sauvegarde n'est planifiée (cron) : à décider.
 ## Revenir en arrière
 
 **Une version** : ce qui est en ligne suit `main`. On revient donc par git —
-`git revert <commit>`, `git push origin main`, `npm run deploy` —, jamais en
+`git revert <commit>`, `git push origin main`, `npm run deploy` (avec son
+option) —, jamais en
 copiant un vieux dossier à la main. Une migration de données déjà passée ne se
 défait pas ainsi : la sauvegarde complète prise par le déploiement
 (`/opt/kibotos/backups/raw/`) est là pour ça.

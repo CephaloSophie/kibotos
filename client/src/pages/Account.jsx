@@ -26,7 +26,7 @@ function Section({ icon: Icon, title, subtitle, children }) {
 
 /** Mon compte : profil, collections suivies, mot de passe, appareils connectés. */
 export default function Account() {
-  const { user, update, logout, can } = useAuth();
+  const { user, update, logout } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [profile, setProfile] = useState({ displayName: user.displayName ?? '', email: user.email ?? '' });
@@ -84,9 +84,6 @@ export default function Account() {
           </p>
         </div>
         <div className="flex gap-2">
-          {can('admin.access') && (
-            <Button as="a" href="/admin" variant="outline"><Shield className="size-4" /> Administration</Button>
-          )}
           <Button variant="ghost" onClick={logout}><LogOut className="size-4" /> Se déconnecter</Button>
         </div>
       </header>

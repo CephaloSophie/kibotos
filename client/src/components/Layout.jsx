@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Boxes, ClipboardCheck, Download, Ellipsis, Layers,
-  LayoutDashboard, ListChecks, LogOut, Moon, Palette, Plus, Shield, Sun, Sparkles, UserRound, X,
+  Boxes, ClipboardCheck, Download, Ellipsis, Gem, Layers,
+  LayoutDashboard, ListChecks, LogOut, Moon, Palette, Plus, Sun, Sparkles, UserRound, X,
 } from 'lucide-react';
 import { count, moneyShort } from '../api.js';
-import { useStats, useTheme } from '../hooks.js';
-import { Button, Modal, ProgressBar, cx } from './ui.jsx';
+import { useDailyDiamonds, useEconomy, useStats, useTheme } from '../hooks.js';
+import { Button, Modal, ProgressBar, cx, useToast } from './ui.jsx';
 import { AddCardsModal } from './AddCardsModal.jsx';
 import { usePresence, useTemplate } from '../templates/TemplateProvider.jsx';
 import { RouteTransition } from '../templates/RouteTransition.jsx';
@@ -92,6 +92,8 @@ export function Layout({ children }) {
   const [more, setMore] = useState(false);
   const [appearance, setAppearance] = useState(false);
   const { data: stats } = useStats();
+  const toast = useToast();
+  useDailyDiamonds((n) => toast.success(`+${count(n)} diamant${n > 1 ? 's' : ''} pour votre connexion du jour`));
   const location = useLocation();
 
   /* La série courante alimente la fenêtre d'ajout quand on est sur sa page. */
@@ -217,19 +219,19 @@ function Avatar({ user, small }) {
   );
 }
 
-/**
- * Lien vers l'espace d'administration : une autre application, chargée en
- * page entière — on n'y navigue pas comme dans une rubrique.
- */
-function AdminLink({ className, children }) {
-  const { can } = useAuth();
-  if (!can('admin.access')) return null;
+/** Diamants du compte, vers la boutique ; absent tant qu'elle n'est pas ouverte. */
+function DiamondsLink({ className, onClick, label }) {
+  const { data } = useEconomy();
+  if (!data?.enabled) return null;
   return (
-    <a href="/admin" className={className} title="Espace d'administration">
-      {children ?? <Shield className="size-4" />}
-    </a>
+    <NavLink to="/boutique" onClick={onClick} className={className} title="Boutique" aria-label={`Boutique, ${count(data.diamonds)} diamants`}>
+      <Gem className="size-4 shrink-0 text-accent" />
+      <span className="tabular">{label ? `${label} · ` : ''}{count(data.diamonds)}</span>
+    </NavLink>
   );
 }
+
+const DIAMONDS_PILL = 'tpl-hit flex h-9 items-center gap-1.5 rounded-xl px-2 text-[0.8rem] font-semibold hover:bg-[var(--surface-2)]';
 
 /** Ordinateur : barre latérale complète, groupée. */
 function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
@@ -297,7 +299,7 @@ function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
       <div className="flex items-center justify-between gap-1 border-t border-[var(--line)] px-3 py-3">
         <AccountLink />
         <span className="flex items-center gap-0.5">
-          <AdminLink className="tpl-hit grid h-9 w-9 place-items-center rounded-xl text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]" />
+          <DiamondsLink className={DIAMONDS_PILL} />
           <AppearanceButton onAppearance={onAppearance} />
           <ThemeButton theme={theme} toggleTheme={toggleTheme} />
         </span>
@@ -355,11 +357,11 @@ function Rail({ theme, toggleTheme, onAdd, onAppearance }) {
       ))}
 
       <div className="mt-auto flex shrink-0 flex-col items-center gap-0.5 pt-2">
+        <DiamondsLink className={DIAMONDS_PILL} />
         <NavLink to="/compte" className="tpl-rail-item" title="Mon compte">
           <span className="tpl-rail-pill"><UserRound className="size-5" /></span>
           <span className="w-full truncate px-0.5">Compte</span>
         </NavLink>
-        <AdminLink className="tpl-hit grid h-9 w-9 place-items-center rounded-xl text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]" />
         <AppearanceButton onAppearance={onAppearance} />
         <ThemeButton theme={theme} toggleTheme={toggleTheme} />
       </div>
@@ -508,7 +510,7 @@ function MoreSheet({ open, onClose, theme, toggleTheme, onAppearance }) {
   );
 }
 
-/** Feuille « Plus » : le compte, l'administration, la déconnexion. */
+/** Feuille « Plus » : le compte, la boutique, la déconnexion. */
 function SheetAccount({ onClose }) {
   const { user, logout } = useAuth();
   const tile = 'flex min-h-[3.25rem] items-center gap-2.5 rounded-2xl border border-[var(--line)] bg-[var(--surface-2)]/60 px-3 py-2.5 text-[0.86rem] font-semibold active:bg-[var(--surface-3)]';
@@ -520,12 +522,10 @@ function SheetAccount({ onClose }) {
           <Avatar user={user} small />
           <span className="min-w-0 truncate">{user?.displayName}</span>
         </NavLink>
-        <AdminLink className={tile}>
-          <Shield className="size-[1.05rem]" /> Administration
-        </AdminLink>
         <button type="button" onClick={logout} className={cx(tile, 'text-left')}>
           <LogOut className="size-[1.05rem]" /> Se déconnecter
         </button>
+        <DiamondsLink className={tile} onClick={onClose} label="Boutique" />
       </div>
     </section>
   );

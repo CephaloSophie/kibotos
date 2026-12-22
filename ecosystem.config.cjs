@@ -1,14 +1,15 @@
-// Kibôtos sous PM2.
-//   npm run pm2:start     lance Kibôtos — base réelle, http://127.0.0.1:4000
-//   npm run pm2:test      lance la base de test — http://127.0.0.1:4100, pour essayer sans risque
-//   npm run pm2:restart   relance Kibôtos (après une mise à jour du code)
+// Tout Kibôtos sous PM2 : l'application (web, mobile, API) et le back-office.
+//   npm run pm2:start     lance les deux — bases réelles, http://127.0.0.1:4000 et :4050
+//   npm run pm2:test      lance les deux sur les bases de test — :4100 et :4150, pour essayer sans risque
+//   npm run pm2:restart   relance les deux (après une mise à jour du code)
 //   npm run pm2:status    état des processus
 //   npm run pm2:logs      journaux en direct (copie dans logs/)
 //   npm run pm2:stop      arrête tout ce que ce fichier a lancé
 //   npm run pm2:save      retient la liste, pour « pm2 startup » au démarrage de la machine
 //
-// Premier lancement : créer le super administrateur une fois pour toutes,
-//   npm run setup:admin -- --username <identifiant>
+// Premier lancement : les clés partagées, puis le premier compte de l'équipe,
+//   npm run backoffice:init
+//   npm run backoffice:admin -- --username <identifiant>
 //
 // PM2 lance scripts/launch.mjs, comme « npm start » : MongoDB démarré au besoin,
 // front recompilé s'il a changé, puis le serveur. Les variables posées ici
@@ -36,6 +37,13 @@ const base = {
   merge_logs: true,
 };
 
+// Le back-office a sa propre base et joint Kibôtos par son canal de service.
+const backoffice = {
+  ...base,
+  script: 'scripts/launch-backoffice.mjs',
+  kill_timeout: 7000, // il laisse finir un import en cours, cinq secondes au plus
+};
+
 const logs = (name) => ({
   out_file: `logs/${name}.out.log`,
   error_file: `logs/${name}.err.log`,
@@ -50,12 +58,27 @@ module.exports = {
       env: { NODE_ENV: 'production', PORT: '4000', MONGO_DB: 'pokedex' },
     },
     {
+      ...backoffice,
+      ...logs('kibotos-backoffice'),
+      name: 'kibotos-backoffice',
+      env: { NODE_ENV: 'production', BACKOFFICE_PORT: '4050', BACKOFFICE_MONGO_DB: 'kibotos_backoffice' },
+    },
+    {
       ...base,
       ...logs('kibotos-test'),
       name: 'kibotos-test',
       autorestart: false,
       // Base de test : ses visuels privés ne se mêlent pas à ceux de la vraie base.
-      env: { NODE_ENV: 'production', PORT: '4100', MONGO_DB: 'pokedex_test', KIBOTOS_STORAGE_DIR: 'storage-test' },
+      env: { NODE_ENV: 'production', PORT: '4100', MONGO_DB: 'pokedex_test', KIBOTOS_STORAGE_DIR: 'storage-test', KIBOTOS_SERVICE_PORT: '4110' },
+    },
+    {
+      ...backoffice,
+      ...logs('kibotos-backoffice-test'),
+      name: 'kibotos-backoffice-test',
+      autorestart: false,
+      env: {
+        NODE_ENV: 'production', BACKOFFICE_PORT: '4150', BACKOFFICE_MONGO_DB: 'kibotos_backoffice_test', KIBOTOS_SERVICE_URL: 'http://127.0.0.1:4110',
+      },
     },
   ],
 };

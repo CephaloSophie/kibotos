@@ -131,9 +131,14 @@ const bigJson = express.json({ limit: '400mb' });
 const smallForm = express.urlencoded({ extended: true, limit: '2mb' });
 const bigForm = express.urlencoded({ extended: true, limit: '400mb' });
 
+/**
+ * À placer après l'authentification : un corps de 400 Mo ne se lit pas pour
+ * un visiteur sans session, qui bloquerait le serveur à volonté.
+ */
 export function bodyParsers(req, res, next) {
   const big = BIG_BODY.some((rx) => rx.test(req.path));
-  (big ? bigJson : smallJson)(req, res, (err) => {
+  if (big && !req.user) return next(new HttpError(401, 'Connexion requise'));
+  return (big ? bigJson : smallJson)(req, res, (err) => {
     if (err) return next(err);
     return (big ? bigForm : smallForm)(req, res, next);
   });

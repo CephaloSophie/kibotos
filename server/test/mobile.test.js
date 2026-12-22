@@ -162,17 +162,12 @@ describe('application mobile', () => {
 
   it('n\'ouvre jamais l\'administration au mobile, même à un super administrateur', async () => {
     const chef = await app.makeUser('chef', 'superadmin');
-    // Sur le web, avec son cookie, l'administration lui répond.
-    assert.equal((await chef.client.get('/api/admin/overview')).status, 200);
-    // /api/v1 est l'API du mobile : pas d'administration, cookie ou jeton.
-    assert.equal((await chef.client.get('/api/v1/admin/overview')).status, 404);
-
     const telephone = app.client();
     telephone.headers = { origin: APP_ORIGIN };
     await telephone.login('chef', chef.password, { client: 'mobile' });
-    assert.equal((await telephone.get('/api/v1/admin/overview')).status, 404);
-    assert.equal((await telephone.get('/api/admin/overview')).status, 404, 'jeton mobile sur /api');
-    assert.equal((await telephone.get('/api/admin/users')).status, 404);
+    for (const url of ['/api/v1/admin/overview', '/api/admin/overview', '/api/v1/service/overview', '/api/service/overview']) {
+      assert.equal((await telephone.get(url)).status, 404, url);
+    }
     // L'espace collectionneur, lui, reste ouvert.
     assert.equal((await telephone.get('/api/v1/series/tracked')).status, 200);
 

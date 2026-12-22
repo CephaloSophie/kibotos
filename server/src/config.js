@@ -56,5 +56,13 @@ export const config = {
   maxPrivateSeries: () => Number(env('KIBOTOS_MAX_PRIVATE_SERIES', 200)) || 200,
   maxImageBytes: () => (Number(env('KIBOTOS_MAX_IMAGE_MB', 8)) || 8) * 1024 * 1024,
 
+  /**
+   * Canal de service, pour le back-office seul : sa clé (32 caractères au
+   * moins, partagée avec lui) et son port, toujours sur 127.0.0.1. Sans clé,
+   * le canal ne s'ouvre pas.
+   */
+  serviceKey: () => env('KIBOTOS_SERVICE_KEY', ''),
+  servicePort: () => Number(env('KIBOTOS_SERVICE_PORT', '')) || Number(env('PORT', 4000)) + 10,
+
   mongoPool: () => Number(env('MONGO_POOL', 20)) || 20,
 };

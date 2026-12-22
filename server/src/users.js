@@ -1,5 +1,5 @@
 import { col } from './db.js';
-import { HttpError } from './lib.js';
+import { HttpError, normalize } from './lib.js';
 import { hashPassword, passwordProblem } from './auth/passwords.js';
 import { isRole, permissionsOf, ROLE_LABELS } from './auth/roles.js';
 
@@ -59,6 +59,7 @@ export async function createUser({
   const doc = {
     username: name,
     displayName: String(displayName ?? '').trim().slice(0, 60) || name,
+    searchName: normalize(String(displayName ?? '').trim().slice(0, 60) || name),
     ...(cleanEmail ? { email: cleanEmail } : {}),
     passwordHash: await hashPassword(password),
     role,

@@ -36,6 +36,11 @@ rien : c'est `requireAuth` qui répond 401.
 
 ## Rôles et permissions — `auth/roles.js`
 
+**Depuis la 2.5.0, un compte de Kibôtos n'administre plus rien**, quel que
+soit son rôle. Ces rôles sont ceux que le **back-office** transmet avec chaque
+appel de service ; Kibôtos les revérifie ici
+([backoffice/securite.md](backoffice/securite.md)).
+
 Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
 **une seule fois**, dans `PERMISSIONS` (rôle minimum par permission).
 
@@ -48,7 +53,7 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
 
 | Permission | Rôle minimum | Ouvre |
 |---|---|---|
-| `admin.access` | editor | l'administration |
+| `admin.access` | editor | le canal de service |
 | `series.draft` | editor | préparer des séries du catalogue |
 | `category.propose` | editor | proposer une catégorie |
 | `series.review` | admin | valider les envois qu'on lui assigne |
@@ -58,7 +63,8 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
 | `series.editPublished` | superadmin | modifier une série publiée |
 | `card.price` | superadmin | changer le prix d'une carte publiée |
 | `category.review`, `category.manage` | superadmin | catégories |
-| `user.manage` | superadmin | comptes, limite de classeurs |
+| `user.manage` | superadmin | joueurs, limite de classeurs, dons |
+| `economy.publish` | superadmin | publier les réglages de l'économie |
 
 - `can(user, permission)` exige aussi `status === 'active'`.
 - `canReview(reviewer, author, type)` : catégorie → super administrateur ;
@@ -67,10 +73,7 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
 - Le client reçoit `user.permissions` (`permissionsOf`) pour **afficher** ou
   cacher ; le serveur **vérifie** toujours (`requirePermission`, puis les
   règles de `workflow.js`).
-- Premier super administrateur : **uniquement** par
-  `npm run setup:admin -- --username <id>`. Garde-fous de
-  `PATCH /admin/users/:id` : on ne change pas son propre rôle, on ne se
-  désactive pas, il reste toujours un super administrateur actif.
+- Premier membre de l'équipe : `npm run backoffice:admin -- --username <id>`.
 
 ## Cloisonnement des données
 
@@ -86,10 +89,10 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
   démarrage et les liens meurent au redémarrage.
 - **Limite connue** : les visuels du catalogue (`public/images/`) sont
   publics, ceux d'un brouillon compris ; il faut deviner leur adresse.
-- **L'administration n'est jamais ouverte au mobile** : `/api/v1` ne monte
-  pas `/admin`, et `sansMobile` (`app.js`) répond 404 à une session
-  `client: 'mobile'` sur `/api/admin`, même pour un super administrateur.
-  Vérifié par `mobile.test.js`.
+- **Aucune route publique n'administre** : `/api/admin`, `/api/v1/admin` et
+  `/api/service` répondent 404. Le canal de service écoute sur `127.0.0.1`,
+  un port que Nginx ne relaie pas, et exige une clé comparée en temps
+  constant (`service.js`). Vérifié par `api.test.js`.
 
 ## Requêtes d'un autre site (CSRF) — `csrfGuard`
 

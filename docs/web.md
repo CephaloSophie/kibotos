@@ -13,13 +13,12 @@ TypeScript.
 | Commande | Effet |
 |---|---|
 | `npm run dev` | API sur 4000 et Vite sur <http://127.0.0.1:5173>, en rechargement à chaud ; Vite relaie `/api`, `/images`, `/media` vers le serveur (`VITE_API_PORT`) |
-| `npm --prefix client run build` | compile les trois pages (`index`, `admin`, `vitrine`) dans `client/dist/` |
+| `npm --prefix client run build` | compile les deux pages (`index`, `vitrine`) dans `client/dist/` |
 | `npm start` | recompile si besoin et sert tout sur 4000 |
 
 En développement, Vite sert l'application à `/` **quelle que soit la
 session** : la vitrine se voit sur `/decouvrir`
-(plugin `kibotos-admin-fallback` de `vite.config.js`, qui sert aussi
-`admin.html` sous `/admin`). La version affichée vient de
+(plugin `kibotos-vitrine-fallback` de `vite.config.js`). La version affichée vient de
 `__KIBOTOS_VERSION__`, posée par Vite depuis le `package.json` racine.
 
 ## Démarrage et routes
@@ -51,11 +50,13 @@ un seul nouvel essai sauf sur une erreur 4xx, `staleTime` 5 s), puis
 | `/echanges` | `Movements` | échanges, dons, ventes, pertes |
 | `/inventaire` | `Inventory` | inventaire et pointages |
 | `/import` | `Import` | importer une série, une collection ; sauvegarder |
+| `/boutique` | `Shop` | diamants, classeurs, VIP, scans, offres |
 | `/fonctionnalites` | `Features` | tout ce que fait l'application (à tenir à jour) |
 | `/compte` | `Account` | compte, mot de passe, appareils, collections |
 | `*` | → `/` | |
 
-`pages/Login.jsx` ne sert plus qu'à l'administration.
+`useDailyDiamonds()` (`hooks.js`) reçoit les diamants du jour à l'ouverture ;
+`DiamondsLink` (`Layout.jsx`) montre le solde et mène à la boutique.
 
 ## Navigation — `components/Layout.jsx`
 

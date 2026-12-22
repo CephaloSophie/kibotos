@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Crée (ou promeut) le super administrateur, et lui confie les données du
- * prototype qui n'ont pas encore de propriétaire.
+ * Crée (ou promeut) le premier compte de Kibôtos, et lui confie les données du
+ * prototype qui n'ont pas encore de propriétaire. L'équipe d'administration, elle,
+ * vit dans le back-office : `npm run backoffice:admin`.
  *
  *   KIBOTOS_ADMIN_PASSWORD='…' npm run setup:admin -- --username ameur [--display-name 'Ameur']
  *

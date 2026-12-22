@@ -20,7 +20,9 @@ passent **un par un**. MongoDB doit tourner (port 27019 en local).
 - Visuels : un dossier temporaire pour `storage/` ; les visuels écrits dans
   `public/images/s/` sont retirés à la fin.
 
-Au 22 décembre 2026 : **108 tests**, tous réussis (2.4.0).
+Au 23 décembre 2026 : **128 tests**, tous réussis (2.5.0). Le back-office a les
+siens : 24 pour son serveur, 3 pour son menu (`npm run backoffice:test`,
+[backoffice/contribuer.md](backoffice/contribuer.md)).
 
 ## Les fichiers
 
@@ -29,6 +31,7 @@ Au 22 décembre 2026 : **108 tests**, tous réussis (2.4.0).
 | `api.test.js` | 36 | authentification, rôles, circuit de validation d'une série, catégories, séries privées et isolement, santé |
 | `booster.test.js` | 11 | booster d'une série : lot refusé avant écriture, série par série ; correction de ligne ; couvertures de chaque classeur |
 | `mobile.test.js` | 8 | jeton sans CSRF, deck d'un seul tenant (dont `Σ levels.owned = ownedQty`), 404 sur la série privée d'un autre, liens signés, CORS de l'application native, `/mobile/` sans cache, caméra et moteur à `/mobile/` seulement, administration fermée au mobile |
+| `economy.test.js` | 20 | rien ne change sans publication ; publication refusée en bloc ; diamants une fois par jour ; achats simultanés, `opId` rejoué, opération interrompue reprise ; capacité des classeurs ; scans |
 | `binder-quota.test.js` | 7 | limite de classeurs : 3 par défaut, hausse refusée sans écriture, baisse toujours permise, limite propre journalisée, défaut réglable, import sans classeur libre |
 | `identifiers.test.js` | 6 | identifiant `DLR-fr-007/103` : forme, posé à l'import, dans le deck, retrouvé seulement par qui voit la carte, suit les changements de code, rattrapage unique |
 | `vitrine.test.js` | 6 | `/` selon la session, `Vary: Cookie`, `/decouvrir`, pages HTML sans cache |
@@ -104,7 +107,7 @@ de certains points qu'ils sont « vérifiés par les tests » (§ 5, 6, 9) ou
 | Lots | annuler une ligne, annuler un lot |
 | Import de collection | refus en bloc sans `format`, `merge` et `replace` |
 | Valeur | `priceEur = basePriceEur × 1,6` à l'import ; export au prix source |
-| Front web, administration, vitrine, mobile | aucun test d'interface automatique ; les vérifications ont été faites à la main ou par Chrome sans écran, au fil des versions |
+| Front web, écrans du back-office, vitrine, mobile | aucun test d'interface automatique ; les vérifications ont été faites à la main ou par Chrome sans écran, au fil des versions |
 
 ## Autres contrôles
 
@@ -122,6 +125,6 @@ Sur la **base de test** seulement :
 MONGO_DB=pokedex_test PORT=4100 node server/src/index.js
 ```
 
-puis <http://127.0.0.1:4100> (web), `/admin`, `/mobile/`, `/decouvrir`.
+puis <http://127.0.0.1:4100> (web), `/boutique`, `/mobile/`, `/decouvrir`.
 Pour le front en rechargement à chaud contre cette base :
 `VITE_API_PORT=4100 npm --prefix client run dev`.

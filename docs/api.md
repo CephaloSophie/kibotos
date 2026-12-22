@@ -1,8 +1,8 @@
 # API
 
 Toutes les routes répondent en JSON. Elles sont servies sous **`/api`**
-(web et administration) et, à l'identique, sous **`/api/v1`** (application
-mobile, sans `/admin`). Le code est dans `server/src/routes/`.
+(web) et, à l'identique, sous **`/api/v1`** (application
+mobile). Le code est dans `server/src/routes/`.
 
 ## Conventions
 
@@ -22,7 +22,7 @@ mobile, sans `/admin`). Le code est dans `server/src/routes/`.
 
 Plafonds de corps : 2 Mo en JSON, 400 Mo pour les routes d'import
 (`/import`, `/series/:id/cards`, `/cards/:id`, `/cards/:id/image`), 300 Mo
-et 2 fichiers pour l'envoi multipart de l'administration.
+et 2 fichiers pour l'envoi multipart du back-office.
 
 ## Santé
 
@@ -169,68 +169,45 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 | `/images/<dossier>/<fichier>` | public, cache 30 jours ; visuels du catalogue |
 | `/media/<compte>/<série>/<fichier>` | le propriétaire (session), ou un lien signé `?exp=&sig=` (24 h) pour le mobile |
 
-## Administration — `routes/admin/`
-
-Montée sous `/api/admin` seulement, derrière `requirePermission('admin.access')`
-(contributeur au moins). **404 sous `/api/v1` et pour toute session mobile.**
-Permissions : [securite.md](securite.md#rôles-et-permissions--authrolesjs).
-
-| Méthode | Chemin | Permission | Effet |
-|---|---|---|---|
-| GET | `/admin/me` | | le compte et ses permissions |
-| GET | `/admin/overview` | | chiffres de l'accueil de l'administration |
-| GET | `/admin/audit` | | journal : `actor`, `action`, `type`, `seriesId`, `q`, `from`, `to` ; un contributeur ne voit que ses actions |
-| GET | `/admin/audit/actors` | `audit.readAll` | auteurs présents au journal |
-
-**Séries du catalogue** (`series.draft`)
+## Économie — `routes/economy.js`
 
 | Méthode | Chemin | Effet |
 |---|---|---|
-| GET | `/admin/series` | `category`, `q`, `mine`, `assigned`, `status`, `sort`, `page` ; chaque série porte ses droits (`rights`) |
-| POST | `/admin/series` | crée un brouillon : `categoryId`, `name`, `setNumber`, `language`, `code`, `printedTotal`, `booster`, `releaseDate`, `priceSource`, `source`, `notes` |
-| POST | `/admin/series/import` | JSON ou multipart (champs `json` et `images`) ; `categoryId`, `mode`, `publish` (super administrateur) |
-| GET | `/admin/series/:id` | la série, ses droits, sa validation |
-| PATCH | `/admin/series/:id` | fiche et booster ; 409 si le code est pris |
-| DELETE | `/admin/series/:id` | brouillon, ou publiée par le super administrateur |
-| POST | `/admin/series/:id/submit` | `{ assignedTo, message? }` : envoi en validation |
-| POST | `/admin/series/:id/withdraw` | retire l'envoi |
-| POST | `/admin/series/:id/publish` | publication directe (`series.publish`) |
-| GET | `/admin/series/:id/cards` | `q`, `rarity`, `missing`, `sort`, `page` |
-| POST | `/admin/series/:id/cards` | ajoute une carte |
-| PATCH / DELETE | `/admin/series/cards/:cardId` | modifie ou retire une carte |
-| PATCH | `/admin/series/:id/prices` | prix en masse ; `card.price` si la série est publiée |
-| GET | `/admin/series/:id/history` | journal de la série |
+| GET | `/economy` | diamants, VIP, classeurs et leur capacité, scans du jour, cycle de récompenses, boutique |
+| POST | `/economy/connexion` | les diamants du jour, une seule fois ; rappelée, `granted: 0` |
+| POST | `/economy/binders` | `{ modelId, opId, price }` : diamants → classeur |
+| POST | `/economy/purchases` | `{ offerId, opId, price }` : offre payée en diamants |
+| GET | `/economy/scans` | ce qui reste aujourd'hui |
+| POST | `/economy/scans` | `{ scanId }` : déclare un scan ; 409 `limite-scans` |
+| GET | `/economy/operations` | le grand livre du compte |
 
-**Catégories**
+`opId` et `scanId` sont tirés par le client (8 à 80 caractères) : la même
+valeur renvoyée ne compte qu'une fois. `price` est le prix **affiché** : s'il a
+changé, l'achat est refusé. Règles : [backoffice/economie.md](backoffice/economie.md).
 
-| Méthode | Chemin | Effet |
-|---|---|---|
-| GET | `/admin/categories` | `status` |
-| POST | `/admin/categories` | `name`, `slug`, `description`, `publisher`, `icon`, `color`, `order` ; `publish` (super administrateur) ou `assignedTo` + `message` (proposition) |
-| PATCH / DELETE | `/admin/categories/:id` | |
-| POST | `/admin/categories/:id/submit` · `/withdraw` · `/publish` | |
+## Canal de service — `routes/service/`
 
-**Validations**
+**Ni sous `/api`, ni sur le port public** : `http://127.0.0.1:4010/service`,
+avec `X-Kibotos-Service-Key` et `X-Kibotos-Actor`
+([backoffice/architecture.md](backoffice/architecture.md)). Les droits de
+l'auteur sont revérifiés (`auth/roles.js`).
 
 | Méthode | Chemin | Effet |
 |---|---|---|
-| GET | `/admin/reviews/reviewers` | `type`, `review` : qui peut valider cet envoi |
-| GET | `/admin/reviews` | `box=assigned` (par défaut : ce qu'on m'a confié) `\|sent\|all`, `status`, `type` ; avec `all`, un contributeur ne voit que ses envois |
-| GET | `/admin/reviews/:id` | |
-| POST | `/admin/reviews/:id/approve` | `{ comment? }` : publie |
-| POST | `/admin/reviews/:id/reject` | `{ comment }` (obligatoire) |
-| POST | `/admin/reviews/:id/reassign` | `{ assignedTo, comment? }` |
-
-**Comptes et réglages** (`user.manage`)
-
-| Méthode | Chemin | Effet |
-|---|---|---|
-| GET | `/admin/users/roles` | rôles et libellés |
-| GET | `/admin/users` | `q`, `role`, `status`, `page` |
-| POST | `/admin/users` | crée un compte |
-| PATCH | `/admin/users/:id` | `role`, `status`, `displayName`, `maxBinders` ; on ne change pas son propre rôle, on ne se désactive pas, il reste toujours un super administrateur actif |
-| POST | `/admin/users/:id/password` | nouveau mot de passe ; ferme ses sessions |
-| GET / PATCH | `/admin/settings` | `{ maxBinders }` : classeurs par compte, par défaut |
+| GET | `/health` · `/overview` · `/audit` | état, chiffres, journal du catalogue |
+| GET, POST | `/series` | liste avec les droits (`rights`) ; crée un brouillon |
+| POST | `/series/import` | JSON, ou multipart (`json`, `images`) |
+| GET, PATCH, DELETE | `/series/:id` | une série |
+| POST | `/series/:id/submit` · `/withdraw` · `/publish` | circuit de validation ; `assignedTo` porte le validateur entier, choisi par le back-office |
+| GET, POST | `/series/:id/cards` | `q`, `rarity`, `missing`, `sort`, `page` ; ajoute une carte |
+| PATCH, DELETE | `/series/cards/:cardId` | modifie ou retire une carte |
+| PATCH | `/series/:id/prices` | prix en masse |
+| GET | `/series/:id/history` | journal de la série |
+| GET, POST, PATCH, DELETE | `/categories` · `/categories/:id` | catégories ; `/submit`, `/withdraw`, `/publish` |
+| GET, POST | `/reviews` · `/reviews/:id` | envois ; `/approve`, `/reject` (commentaire exigé), `/reassign` |
+| GET, POST, PATCH | `/players` · `/players/:id` | joueurs ; `/password`, `/grants`, `/operations` |
+| GET, PUT | `/economy` · `/economy/publication` | révision en vigueur ; en reçoit une nouvelle |
+| GET | `/economy/days` · `/economy/summary` | agrégats du jour, chiffres d'ensemble |
 
 ## Essayer l'API à la main
 

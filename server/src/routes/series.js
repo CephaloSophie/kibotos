@@ -22,7 +22,9 @@ import {
   USER_SERIES_DEFAULTS, refreshSeriesCatalog, refreshUserSeriesStats, seriesMirror,
 } from '../user-stats.js';
 import { actorOf } from '../audit.js';
-import { assertBinderRoom, binderLimitMessage, binderLimits, binderRoom } from '../binder-quota.js';
+import {
+  assertBinderRoom, binderLimitMessage, binderLimits, binderRoom, unplacedOf,
+} from '../binder-quota.js';
 import { cardIdentifier } from '../identifiers.js';
 import { invalidateStats } from '../cache.js';
 import { signedImage } from '../media-links.js';
@@ -344,6 +346,7 @@ router.post(
     const categoryId = await publishedCategory(req.body?.categoryId, req.scope.categoryId ?? req.user.categoryIds?.[0]);
     const zip = req.files?.images?.[0]?.buffer ?? null;
 
+    const unplaced = await unplacedOf(req.user);
     const result = await importSeries(payload, zip, mode, {
       ownerId: req.user._id,
       categoryId,
@@ -351,8 +354,11 @@ router.post(
       status: 'published',
     });
     // Importée, elle est suivie si un classeur reste libre ; sinon elle attend dans le catalogue.
-    const room = await binderRoom(req.user, result.series._id, { tracked: true });
-    if (room.ok) await setUserState(req.user._id, result.series, { tracked: true, trackedAt: new Date() });
+    // Agrandie par le fichier au-delà de son classeur, elle cesse d'être suivie : ses cartes restent.
+    const room = await binderRoom(req.user, result.series._id, { tracked: true }, unplaced);
+    await setUserState(req.user._id, result.series, {
+      tracked: room.ok, trackedAt: room.ok ? new Date() : null, ...(room.ok ? {} : { accueil: null }),
+    });
     await refreshUserSeriesStats(req.user._id, result.seriesId);
     res.status(201).json({ ...result, private: true, tracked: room.ok, ...(room.ok ? {} : { warning: binderLimitMessage(room) }) });
   }),
@@ -675,6 +681,8 @@ router.post('/:id/cards', asyncRoute(async (req, res) => {
   if (basePriceEur !== null && (!Number.isFinite(basePriceEur) || basePriceEur < 0)) {
     throw new HttpError(400, '« priceEur » doit être un nombre positif');
   }
+  // Une carte de plus peut dépasser la capacité du classeur : avant toute écriture.
+  await assertBinderRoom(req.user, seriesId, { cards: (series.totalCards ?? 0) + 1 });
   const now = new Date();
   const signature = actorOf(req.user);
 

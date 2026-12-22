@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeftRight, ArrowRight, BookOpen, Boxes, Calculator, ClipboardCheck, Copy,
   Download, Image, Layers, LayoutDashboard, Palette, Plus, Scan, Settings2, SlidersHorizontal,
-  Shield, Smartphone, Sparkles, Star, UserRound,
+  Gem, Shield, Smartphone, Sparkles, Star, UserRound,
 } from 'lucide-react';
 import { Badge, cx } from '../components/ui.jsx';
 
@@ -42,17 +42,29 @@ const SECTIONS = [
     ],
   },
   {
-    title: 'Administration',
+    title: 'Diamants et boutique',
+    icon: Gem,
+    to: '/boutique',
+    items: [
+      ['Diamants de connexion', 'Une fois par jour, en ouvrant Kibôtos, sur ordinateur ou sur téléphone. Les jours de suite font avancer dans le cycle ; un jour manqué ramène au premier.'],
+      ['Un classeur de plus', 'Des diamants se convertissent en classeur. Chaque modèle contient un nombre de cartes : une série y entre s\'il est assez grand pour elle. Un classeur obtenu est gardé.'],
+      ['Jours VIP, scans et plans', 'La boutique propose des jours VIP, des scans en plus et des plans qui en réunissent plusieurs. L\'achat en euros n\'existe pas encore.'],
+      ['Scans du jour', 'Un compte gratuit peut avoir un nombre de scans par jour, affiché dans le viseur. Une photo illisible ne compte pas, et la saisie au clavier reste libre.'],
+      ['Rien n\'est repris', 'Limite abaissée ou VIP terminé : vos classeurs et vos cartes restent. Seul un classeur de plus est refusé.'],
+    ],
+  },
+  {
+    title: 'Back-office',
     icon: Shield,
     items: [
-      ['Un espace à part', 'L\'administration est une autre application, sous /admin. On y passe depuis son compte, on en revient par « Ma collection ».'],
-      ['Trois rôles', 'Contributeur : prépare des séries, propose des catégories. Administrateur : valide les séries. Super administrateur : catégories, prix, publication directe, comptes.'],
+      ['Une application à part', 'L\'équipe de Kibôtos travaille dans le back-office : autre adresse, autres comptes, autre base. Un compte de collectionneur n\'y entre pas.'],
+      ['Trois rôles', 'Contributeur : prépare des séries, propose des catégories. Administrateur : valide les séries. Super administrateur : catégories, prix, publication, joueurs, boutique, intégrations, équipe.'],
       ['Circuit de validation', 'Une série préparée part en validation chez une personne précise, de rôle supérieur ; elle la valide (publication) ou la refuse avec un commentaire.'],
-      ['Éditeur de séries', 'Liste paginée et filtrée, cartes dépliables pour les modifier, filtres par nom, numéro, rareté, visuel ou prix manquant.'],
+      ['Comptes et récompenses', 'Classeurs obtenus à l\'inscription et leur nombre de cartes, scans par jour, avantages VIP, diamants de chaque jour.'],
+      ['Boutique', 'Modèles de classeurs, offres et plans : contenu, prix, public, dates, nombre d\'achats par joueur.'],
+      ['Intégrations', 'Publicité AdMob pour Android et iPhone, comptes Google Play et App Store. Ces réglages attendent encore leur moitié dans l\'application mobile.'],
       ['Qui a fait quoi, et quand', 'Chaque modification porte le nom de son auteur, la date et l\'heure ; le journal garde le détail avant → après.'],
       ['Prix des cartes', 'Fixés par le super administrateur ; la valeur retenue (+60 %) suit dans toutes les collections.'],
-      ['Classeurs par compte', 'L\'inscription est libre ; chaque compte tient au plus 3 classeurs dans « Mes séries » (une série faite trois fois en prend trois). Le super administrateur change ce défaut, ou la limite d\'un compte précis. Rien n\'est jamais retiré à un compte qui la dépasse.'],
-      ['Catégories et éditeurs', 'Le super administrateur crée les catégories et donne à chacune son éditeur (The Pokémon Company, Konami, Panini, Topps…), journalisé comme le reste. Yu-Gi-Oh!, Panini et Topps sont ouvertes depuis la 2.2.0.'],
       ['Booster d\'une série', 'Combien de cartes un lot d\'ajout accepte pour cette série (1 à 50, 50 sans réglage), et si une carte répétée compte à chaque fois. Règne Delta : 10 cartes différentes.'],
     ],
   },
@@ -61,7 +73,7 @@ const SECTIONS = [
     icon: Boxes,
     to: '/series',
     items: [
-      ['Importer sa propre série', 'Par JSON, visuels en ZIP ou en base64. Elle reste privée : vous seul la voyez. Le catalogue partagé est préparé et validé par l\'administration.'],
+      ['Importer sa propre série', 'Par JSON, visuels en ZIP ou en base64. Elle reste privée : vous seul la voyez. Le catalogue partagé est préparé et validé dans le back-office.'],
       ['Choisir les séries collectionnées', 'Une série « suivie » alimente « Mes séries », les statistiques et la fenêtre d\'ajout.'],
       ['Voir la série avec ses cartes', 'Le catalogue affiche un aperçu des visuels de chaque série, pas seulement des chiffres.'],
       ['Exporter une série', 'Au format d\'import, visuels inclus si besoin — réutilisable comme modèle.'],
@@ -229,11 +241,11 @@ const SECTIONS = [
     title: 'Application mobile',
     icon: Smartphone,
     items: [
-      ['En ligne', 'Kibôtos est servi sur https://kibotos.cephalosophie.com : l\'application, l\'administration (/admin) et l\'application mobile (/mobile/), en HTTPS.'],
+      ['En ligne', 'Kibôtos est servi sur https://kibotos.cephalosophie.com : l\'application et l\'application mobile (/mobile/), en HTTPS.'],
       ['Dans un navigateur', 'Ouvrez /mobile/ sur votre téléphone : même compte, même collection, sans rien installer. En ligne, la caméra y marche aussi : la page est sécurisée.'],
       ['Sur Android', 'La même application, construite par Capacitor : elle joint d\'elle-même kibotos.cephalosophie.com ; « Changer de serveur » en choisit un autre.'],
       ['Sept thèmes', 'Haute tension, L\'herbier, Le grand large, Les dunes, La forge, L\'atelier papier, La borne : chacun avec son menu, son classeur et ses gestes. On en change à tout moment dans les Réglages, sans toucher aux cartes.'],
-      ['L\'espace collectionneur, et lui seul', 'Tableau de bord, étagère des séries, classeur, cartes et filtres (doublons, favoris…), fiche d\'une carte, ajout par lots, historique. Ni inventaire ni import : ils restent sur ordinateur. Aucune administration : ni écran, ni lien, et le serveur la refuse au téléphone, même à un super administrateur.'],
+      ['L\'espace collectionneur, et lui seul', 'Tableau de bord, étagère des séries, classeur, cartes et filtres (doublons, favoris…), fiche d\'une carte, ajout par lots, historique. Ni inventaire ni import : ils restent sur ordinateur. Aucune administration.'],
       ['Réglages', 'Thème, sons et vibrations, série affichée, séries suivies, classeurs, collection, historique, déconnexion, et la version de l\'application et du serveur.'],
       ['Ce classeur, depuis le classeur', 'Une icône palette sur chaque classeur, dans les sept thèmes : sa couverture et son titre, le format des pochettes (3 × 3, 4 × 3, 3 × 4, 4 × 4, 2 × 3, 2 × 2) et les pochettes vides, opaques ou transparentes — on y voit alors le dos de la carte d\'en face, ou celles des pages suivantes, de plus en plus floues.'],
       ['Le classeur de l\'accueil', 'L\'accueil dit quel classeur il montre et en change d\'un toucher ; une étoile en fait celui sur lequel l\'application s\'ouvre. Un seul par collection, réglable aussi sur le web.'],
@@ -246,7 +258,7 @@ const SECTIONS = [
       ['Beaucoup de cartes', 'L\'accueil groupe les cartes détenues de nombreuses fois par tranches (5–9, 10–19… 200+) ; les grandes valeurs et les marques d\'exemplaires tiennent dans l\'écran.'],
       ['La couverture de chaque classeur', 'Couleur ou matière, titre et informations se choisissent pour n\'importe quel classeur, depuis « Mes classeurs » ou les Réglages, quelle que soit la série affichée.'],
       ['Lot et booster', 'L\'écran Ajouter s\'arrête au booster de la série, au clavier comme à la caméra.'],
-      ['Version', 'Une seule version pour tout Kibôtos (2.4.0), affichée dans le web, l\'administration et le mobile, et écrite partout par une seule commande.'],
+      ['Version', 'Une seule version pour tout Kibôtos (2.5.0), affichée dans le web, le back-office et le mobile, et écrite partout par une seule commande.'],
       ['Lecteur de cartes', 'Sur l\'écran Ajouter, le bouton caméra ouvre un viseur plein écran. Posez une carte dans le cadre, même de travers : six images sont prises en une seconde, et vous pouvez relâcher pendant l\'analyse. La carte reconnue entre dans le lot (« +1 » en vert, « +2 » si elle y est déjà) et s\'affiche en grand : Confirmer, ou Annuler. Couleurs et gestes guident, sans texte à lire : vert reconnue, orange à refaire, bleu autre série. Dans l\'application Android, ML Kit lit la carte sur le téléphone, nom compris ; aucune image ne quitte le téléphone.'],
       ['Identifiant de carte', 'Chaque carte porte sa référence complète, comme imprimée : DLR-fr-007/103 pour Apireine — code de la série, langue, numéro.'],
       ['Bouton retour', 'Sur Android, il referme d\'abord la caméra ou une feuille ouverte, puis revient à l\'écran précédent.'],

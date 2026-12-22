@@ -122,10 +122,10 @@ const mtime = (file) => (existsSync(file) ? statSync(file).mtimeMs : 0);
 function buildClientIfNeeded() {
   const sourcesAt = Math.max(
     newestMtime(path.join(ROOT, 'client/src'), ['.jsx', '.js', '.css']),
-    ...['index.html', 'admin.html', 'package.json', 'vite.config.js'].map((f) => mtime(path.join(ROOT, 'client', f))),
+    ...['index.html', 'vitrine.html', 'package.json', 'vite.config.js'].map((f) => mtime(path.join(ROOT, 'client', f))),
   );
-  // Deux applications sortent du même build : la plus ancienne des deux décide.
-  const builtAt = Math.min(...['index.html', 'admin.html'].map((f) => mtime(path.join(ROOT, 'client/dist', f))));
+  // Deux pages sortent du même build : la plus ancienne des deux décide.
+  const builtAt = Math.min(...['index.html', 'vitrine.html'].map((f) => mtime(path.join(ROOT, 'client/dist', f))));
   if (builtAt > sourcesAt) return ok('Front déjà à jour');
 
   // Les outils de build ne s'installent que s'il faut compiler : un serveur

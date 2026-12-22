@@ -6,6 +6,10 @@
  *   npm run backups                         → liste les sauvegardes
  *   npm run restore -- <fichier> --user <identifiant> [--replace]
  *
+ * Diamants, VIP, scans et classeurs achetés (`wallets`, `walletOps`) partent à
+ * part, tous comptes ensemble : `economie-<horodatage>.ejson`. Ils se rechargent
+ * à la main, compte par compte, avec les types de MongoDB.
+ *
  * Une sauvegarde de collection porte le nom de son compte :
  * `collection-<identifiant>-<horodatage>.json`. Elle se recharge sur ce compte
  * ou sur un autre (`--user`), au format `pokedex-collection/1`.
@@ -19,7 +23,8 @@
  * se confondre avec le vrai, ni faire sortir ses sauvegardes de la rotation.
  */
 import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { createWriteStream, existsSync } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -66,10 +71,40 @@ async function backupUser(user, reason) {
   return { file, cards: data.cards.length, copies: data.counts.copies };
 }
 
-/** Une sauvegarde par compte qui possède des cartes. */
+/** Portefeuilles et opérations, dans un seul fichier ; null s'il n'y en a aucun. */
+async function backupEconomy() {
+  const { BSON } = await import('mongodb');
+  const { col } = await import('../server/src/db.js');
+  if (!(await col.wallets().findOne({}, { projection: { _id: 1 } }))) return null;
+  const dir = backupDir();
+  await mkdir(dir, { recursive: true });
+  const file = path.join(dir, `economie-${stampNow()}.ejson`);
+  // Ligne à ligne : le grand livre ne tient pas forcément en mémoire.
+  async function* lines() {
+    yield `{"at":${BSON.EJSON.stringify(new Date(), { relaxed: false })}`;
+    for (const name of ['wallets', 'walletOps']) {
+      yield `,"${name}":[\n`;
+      let first = true;
+      for await (const doc of col[name]().find()) {
+        yield (first ? '' : ',\n') + BSON.EJSON.stringify(doc, { relaxed: false });
+        first = false;
+      }
+      yield ']';
+    }
+    yield '}\n';
+  }
+  await pipeline(lines, createWriteStream(file, { mode: 0o600 }));
+  const mine = (await readdir(dir)).filter((f) => /^economie-.*\.ejson$/.test(f)).sort();
+  for (const old of mine.slice(0, Math.max(0, mine.length - KEEP))) await unlink(path.join(dir, old));
+  return file;
+}
+
+/** Une sauvegarde par compte qui possède des cartes, et une des portefeuilles. */
 export async function backupNow({ reason = 'manuelle', maxUsers = Infinity } = {}) {
   const { col } = await import('../server/src/db.js');
   const owners = await col.items().distinct('userId', { userId: { $exists: true } });
+  // Les portefeuilles tiennent en un fichier : ils se sauvegardent quel que soit le nombre de comptes.
+  const economy = await backupEconomy();
   if (owners.length > maxUsers) return { skipped: owners.length };
   const users = await col.users().find({ _id: { $in: owners } }, { projection: { username: 1, displayName: 1 } }).toArray();
 
@@ -82,7 +117,8 @@ export async function backupNow({ reason = 'manuelle', maxUsers = Infinity } = {
     result.copies += saved.copies;
     result.files.push(saved.file);
   }
-  return result.users ? result : null;
+  if (economy) result.files.push(economy);
+  return result.files.length ? result : null;
 }
 
 /** Sauvegarde au démarrage, sauf si une récente existe déjà. Ne jette jamais. */
