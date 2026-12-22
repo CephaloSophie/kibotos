@@ -97,7 +97,7 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
 |---|---|
 | `npm start` | MongoDB si besoin, build du front, serveur sur <http://127.0.0.1:4000> |
 | `npm run dev` | Même chose avec rechargement à chaud |
-| `npm test` | Tests d'API (comptes, rôles, validation, isolement, classeurs, boosters, couvertures, migrations) sur une base jetable |
+| `npm test` | Tests d'API (comptes, rôles, validation, isolement, classeurs, boosters, couvertures, migrations, vitrine) sur une base jetable |
 | `npm run setup:admin -- --username <id>` | Crée ou promeut le super administrateur et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
 | `npm run backup` | Une sauvegarde par compte : `backups/collection-<id>-<horodatage>.json` |
 | `npm run backup:full` | Toute la base, en EJSON, dans `backups/raw/` |
@@ -113,8 +113,10 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
 | `npm run version:set -- 2.1.0` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
 | `npm run deploy` (`-- --essai`) | met en ligne `origin/main` sur kibotos.cephalosophie.com (`deploy/README.md`) |
 
-Trois adresses, une seule connexion : l'application sur `/`, l'administration
-sur `/admin`, l'application mobile sur `/mobile/`.
+Quatre adresses, une seule connexion : la **vitrine** sur `/` pour un
+visiteur sans session (et toujours sur `/decouvrir`, section 21),
+l'application sur `/` une fois connecté, l'administration sur `/admin`,
+l'application mobile sur `/mobile/`.
 
 PM2 lance `scripts/launch.mjs`, comme `npm start`. Les variables de
 `ecosystem.config.cjs` l'emportent sur `.env` (`process.loadEnvFile` ne
@@ -149,7 +151,8 @@ puis fixer `name: pokemon_pokedex-mongo-data` sur le volume dans
 ```
 server/src/
   index.js          point d'entrée : .env, connexion, sauvegarde auto, écoute
-  app.js            createApp() : en-têtes, /images, /media, /api et /api/v1, /admin
+  app.js            createApp() : en-têtes, /images, /media, /api et /api/v1, /admin,
+                    « / » et /decouvrir (vitrine ou application, selon la session)
   config.js         réglages lus dans l'environnement (KIBOTOS_*)
   auth/             mots de passe (scrypt), sessions, rôles, middlewares
   security.js       en-têtes, CSRF, limiteur, taille des corps
@@ -177,6 +180,7 @@ server/test/        tests d'API (node --test), base jetable
 client/
   index.html        l'application des collectionneurs
   admin.html        l'administration, application à part (src/admin/)
+  vitrine.html      la vitrine, servie à « / » aux visiteurs (src/vitrine/, section 21)
 client/src/
   auth.jsx          session, compte, collection (catégorie) active
   pages/            Login, Welcome, Account, Dashboard, SeriesList, MySeries,
@@ -189,6 +193,9 @@ client/src/
                     CategorySwitcher, ui
   admin/            AdminApp, AdminLayout, adminApi, pages/ (Overview, Reviews,
                     SeriesAdmin, SeriesEditor, Categories, Users, Audit)
+  vitrine/          la vitrine : Vitrine, Livre (le moteur du classeur), pages,
+                    Simulateur (les sept thèmes), Entrer (connexion), textes
+                    (fr, en), cartes, regne-delta (cartes réduites à des couleurs)
   templates/        modèles d'affichage (section 17) : studio, atelier
   binderThemes.js   couleurs de catalogue (section 7)
   version.js        la version, posée au build depuis le package.json racine
@@ -1116,8 +1123,8 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.3.0 au
-20 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
+**Une seule source : `version` du `package.json` racine** (2.4.0 au
+22 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
   `client/` et `mobile/app/` (`package.json` et verrous), `VERSION` de
@@ -1142,6 +1149,112 @@ comme en ligne : `npm run deploy`, qui relance `kibotos`, les applique donc
 d'elle-même, après la sauvegarde automatique du démarrage. Chacune est
 idempotente : reconnaissable à ses données (prix, identifiants) ou marquée
 dans la collection `migrations` (boosters, `categories-2.2.0`).
+
+## 21. Vitrine
+
+Demandée par l'architecte le 21 décembre 2026 (2.4.0) : Kibôtos présenté aux
+visiteurs comme **un classeur qu'on feuillette**, en français et en anglais.
+Une application à part : `client/vitrine.html` → `src/vitrine/`.
+
+### Qui voit quoi
+
+| Adresse | Sans session | Avec session |
+|---|---|---|
+| `/` | la vitrine | l'application |
+| `/decouvrir` | la vitrine | la vitrine (« Bonjour », « Ouvrir ma collection ») |
+| une autre page | l'application, qui renvoie vers `/decouvrir?suite=<page>#entrer` | l'application |
+
+- `/` dépend du cookie : `Vary: Cookie` et `Cache-Control: no-cache`
+  (`app.js`) ; sans eux, un cache servirait la vitrine à un compte connecté,
+  ou l'inverse. Toutes les pages HTML partent sans cache.
+- L'application ne renvoie **que** vers `/decouvrir`, jamais vers `/` : en
+  développement, Vite sert l'application à `/` quelle que soit la session,
+  et la boucle serait sans fin.
+- Après la connexion, retour à `suite`, accepté seulement s'il commence par
+  un seul `/` (`suiteSure()`, `Entrer.jsx`) : jamais vers un autre site.
+- `KIBOTOS_CLIENT_DIST` change le dossier du front servi : les tests y posent
+  trois pages factices (`server/test/vitrine.test.js`).
+- `pages/Login.jsx` ne sert plus qu'à l'administration (`/admin`).
+
+### Le classeur
+
+- **Ordre** : couverture → **page 0** (l'intérieur noir mat de la
+  couverture : se connecter, créer un compte) face à la page 1 → 2-3 → … →
+  10 face à la page 11 (l'intérieur du carton arrière) → **dos** :
+  « Cephalo Sophie, la maison de Kibôtos », avec le lien vers
+  <https://cephalosophie.com> — un lien, pas une ressource chargée : la
+  règle 4 tient.
+- Fermé, le classeur est **centré** sur sa couverture (ou son dos) ; ouvert,
+  sur la reliure.
+- Chaque page a son **ancre**, la même dans les deux langues (`#entrer`,
+  `#classeurs`, `#demonstration`, `#cephalo-sophie`…) : un lien ouvre la
+  page, et l'adresse suit la page affichée.
+- **Intercalaires** : six onglets de couleur, un par section (`SECTIONS`,
+  `pages.jsx`), collés au bord des feuilles ; ils changent de côté avec la
+  feuille. Sur téléphone, une colonne au bord droit ; le nom suit la hauteur
+  de l'onglet.
+- **Le moteur, `Livre.jsx`** : des feuillets à deux faces. En double page,
+  le verso du feuillet n−1 à gauche, le recto du feuillet n à droite ; en
+  page simple, un feuillet par page, recto seul. Chaque feuillet pivote en
+  3D sur la reliure : `perspective()` est dans son propre `transform`, et le
+  parent n'a pas de `preserve-3d`, pour que `z-index` décide quelle feuille
+  passe dessus. Les angles sont posés par `requestAnimationFrame`, pas par
+  React.
+- **Tourner** : Précédent / Suivant, menu déroulant des pages (clavier
+  compris), molette (un seuil cumulé, puis un verrou : l'élan d'un pavé
+  tactile ne tourne pas dix pages), flèches, PageUp / PageDown, Début / Fin,
+  geste de la souris ou du doigt (la feuille suit ; elle tourne au-delà de
+  42 % du chemin, ou sur un geste vif). Un saut de plusieurs pages passe
+  **en rafale**, feuille après feuille.
+- **Double ou simple** : double page si la fenêtre fait au moins 900 px de
+  large et qu'une page y tient à 340 px ; sinon, une page (téléphone,
+  tablette en portrait). Les pages sont mesurées en `cqi`, leur contenu en
+  `em` : chacune s'agrandit d'un bloc.
+- Sur un téléphone de moins de 740 px de haut, certaines pages défilent en
+  elles-mêmes (`touch-action: pan-y`) ; le balayage horizontal tourne
+  toujours la page.
+- Moins de mouvement demandé : les pages changent sans tourner, et la
+  démonstration attend qu'on la lance.
+
+### La démonstration des sept thèmes (page 5)
+
+- `Simulateur.jsx` dessine un téléphone qui montre le classeur **Règne
+  Delta** (141 cartes, 3 × 3, pochettes **transparentes**) aux couleurs,
+  aux pochettes et à l'animation de page de chacun des sept thèmes mobiles
+  (`DUREES`, keyframes `el-`, `pl-`, `mer-`, `sb-`, `feu-`, `cr-`, `ar-` de
+  `vitrine.css`). Ce sont des **simulations**, pas des captures : une capture
+  publierait les visuels et les noms des cartes.
+- Les fantômes suivent la règle de `seeThroughPosition` (section 9) : le dos
+  à profondeur impaire, le recto flou à profondeur paire.
+- Le thème change seul toutes les 4 pages, tant que le visiteur n'en a pas
+  choisi un.
+- **Aucune image de carte n'est publiée.** `regne-delta.js` garde, pour
+  chaque carte, une grille de **3 × 4 couleurs moyennes** et le nombre
+  d'exemplaires du compte `ameur` (instantané du 21 décembre 2026 : 109
+  cartes sur 141). Le navigateur en fait une image de 3 × 4 pixels, agrandie
+  et floutée (`imageFloue()`, `cartes.js`). Pour le refaire : chaque
+  `public/images/103/NNN.webp` réduit à 63 × 88, un flou gaussien de rayon
+  6, puis la moyenne en 3 × 4 ; les quantités lues, en lecture seule, dans
+  `items`. Le fichier ne suit pas la collection : c'est voulu.
+
+### Langues et polices
+
+- `textes.js` : `TEXTES.fr` et `TEXTES.en`, de même forme. Choix : `?lang=`,
+  puis `localStorage kb.vitrine.langue`, puis la langue du navigateur.
+  `typo()` pose les espaces insécables du français.
+- Les noms des sept thèmes restent ceux de l'application, dans les deux
+  langues.
+- EB Garamond (titres, grec de ΚΙΒΩΤΟΣ compris) et Inter, par npm
+  (`@fontsource-variable`).
+
+### Limites connues
+
+- Vérifiée dans Chrome seulement (ordinateur de 1024 à 1920 px, téléphones
+  de 360 à 412 px de large, émulés) : ni Firefox, ni Safari, ni un vrai
+  téléphone.
+- Les mentions légales, les CGU et la politique de confidentialité
+  n'existent pas encore (`docs/juridique.md`, sujet 7) : leur place est au
+  dos du classeur et sur la page 0.
 
 ## 16. Historique des besoins exprimés
 
@@ -1320,3 +1433,18 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     par catégorie, chacun avec des cartes obtenues différentes. Données de
     test pour deux personnes ; le souci juridique expliqué dans
     `docs/juridique.md` : ce qui est interdit, et comment le résoudre.
+
+44. **La vitrine** (2.4.0, 21 décembre 2026) : une page de présentation
+    inspirée des cartes à collectionner, à la place de la page de connexion
+    à l'adresse du site. Le site est un classeur : fermé au milieu de la
+    page, il s'ouvre en tournant la couverture ; à gauche de la page 1,
+    l'intérieur noir mat de la couverture (la page 0, connexion et
+    inscription) ; puis les pages 2-3, 4-5… ; un thème élégant, propre à
+    Kibôtos. Des images qui disent les avantages de l'application ; les
+    thèmes mobiles simulés sur le classeur Règne Delta, en transparence,
+    cartes floutées, sans image, titre, texte, nom de série ni filtre, chacun
+    avec son animation de page. Une seule page sur téléphone ; un menu en
+    intercalaires de couleur ; au dos, Cephalo Sophie, la maison de
+    Kibôtos, avec son lien. En français et en anglais. Tourner la page comme
+    dans un vrai classeur : boutons, menu déroulant, défilement ; balayage
+    sur téléphone. Toute question tranchée par la solution recommandée.

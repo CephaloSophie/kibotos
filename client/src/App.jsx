@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -13,21 +14,21 @@ import Inventory from './pages/Inventory.jsx';
 import Movements from './pages/Movements.jsx';
 import Features from './pages/Features.jsx';
 import Account from './pages/Account.jsx';
-import Login from './pages/Login.jsx';
 import Welcome from './pages/Welcome.jsx';
 import { useAuth } from './auth.jsx';
 import { Spinner } from './components/ui.jsx';
 
 /**
- * Sans session : l'écran de connexion. Première connexion : le choix des
- * collections. Ensuite seulement, l'application.
+ * Sans session : la vitrine, où l'on se connecte (page 0 du classeur), puis
+ * retour à l'adresse demandée. Première connexion : le choix des collections.
+ * Ensuite seulement, l'application.
  */
 export default function App() {
-  const { status, user } = useAuth();
+  const { status, user, expired } = useAuth();
   if (status === 'loading') {
     return <div className="grid min-h-dvh place-items-center"><Spinner className="size-6" /></div>;
   }
-  if (status !== 'authed') return <Login />;
+  if (status !== 'authed') return <VersLaVitrine expired={expired} />;
   if (!user.categoryIds?.length) return <Welcome />;
 
   return (
@@ -50,4 +51,21 @@ export default function App() {
       </Routes>
     </Layout>
   );
+}
+
+/*
+ * Toujours /decouvrir, jamais « / » : en développement, Vite sert l'application
+ * à « / » quelle que soit la session, et l'on tournerait en rond.
+ */
+function VersLaVitrine({ expired }) {
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    const params = new URLSearchParams();
+    const suite = `${pathname}${search}${hash}`;
+    if (suite !== '/') params.set('suite', suite);
+    if (expired) params.set('expiree', '1');
+    const requete = params.toString();
+    window.location.replace(`/decouvrir${requete ? `?${requete}` : ''}${requete ? '#entrer' : ''}`);
+  }, [expired]);
+  return <div className="grid min-h-dvh place-items-center"><Spinner className="size-6" /></div>;
 }

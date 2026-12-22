@@ -98,18 +98,38 @@ export function createApp() {
     }));
   }
 
-  // Front compilé : l'application des collectionneurs, et l'administration à part.
-  if (existsSync(CLIENT_DIST)) {
-    app.use(express.static(CLIENT_DIST, { maxAge: '1h', index: false }));
-    const adminHtml = path.join(CLIENT_DIST, 'admin.html');
+  // Front compilé : l'application des collectionneurs, l'administration à part,
+  // et la vitrine, que voit à « / » tout visiteur sans session.
+  const clientDist = process.env.KIBOTOS_CLIENT_DIST || CLIENT_DIST;
+  if (existsSync(clientDist)) {
+    app.use(express.static(clientDist, {
+      maxAge: '1h',
+      index: false,
+      setHeaders: (res, file) => { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); },
+    }));
+    const adminHtml = path.join(clientDist, 'admin.html');
+    const vitrineHtml = path.join(clientDist, 'vitrine.html');
+    const indexHtml = path.join(clientDist, 'index.html');
     app.get(['/admin', '/admin/*'], (_req, res, next) => {
       if (!existsSync(adminHtml)) return next();
       res.setHeader('Cache-Control', 'no-cache');
       return res.sendFile(adminHtml);
     });
+    // La vitrine à toute heure : l'application y renvoie qui n'a pas de session.
+    app.get('/decouvrir', (_req, res, next) => {
+      if (!existsSync(vitrineHtml)) return next();
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.sendFile(vitrineHtml);
+    });
+    // « / » dépend de la session : la même adresse sert deux pages, d'où Vary.
+    app.get('/', authenticate, (req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Vary', 'Cookie');
+      res.sendFile(req.user || !existsSync(vitrineHtml) ? indexHtml : vitrineHtml);
+    });
     app.get('*', (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+      res.sendFile(indexHtml);
     });
   } else {
     app.get('/', (_req, res) => res.status(200).type('text/plain').send(
