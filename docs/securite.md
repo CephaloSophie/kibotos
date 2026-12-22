@@ -1,0 +1,169 @@
+# Sécurité
+
+Comptes, sessions, rôles, en-têtes et cloisonnement des données. Tout est
+écrit sans dépendance, dans `server/src/auth/` et `server/src/security.js`.
+Les sujets juridiques (RGPD, mentions, droits des visuels) sont dans
+[juridique.md](juridique.md).
+
+## Mots de passe — `auth/passwords.js`
+
+- **scrypt** de Node : N = 2¹⁵ (32 Mo, environ 100 ms), r = 8, p = 1, clé de
+  64 octets, sel aléatoire.
+- Stocké sous la forme `scrypt$15$8$1$<sel>$<empreinte>` : les paramètres
+  voyagent avec l'empreinte. Pour les durcir, changer les constantes :
+  `needsRehash()` refait l'empreinte à la connexion suivante.
+- Comparaison en temps constant (`timingSafeEqual`).
+- Un identifiant inconnu est vérifié contre un **leurre** (`verifyDecoy`) :
+  une connexion manquée prend le même temps, que le compte existe ou non,
+  et le message est le même (« Identifiant ou mot de passe incorrect »).
+- Règles (`passwordProblem`) : 8 à 200 caractères, différent de
+  l'identifiant.
+- Changer son mot de passe **ferme toutes ses autres sessions**.
+
+## Sessions — `auth/sessions.js`
+
+| Point | Règle |
+|---|---|
+| Jeton | 32 octets aléatoires, en base64url, remis **une seule fois** au client |
+| Stockage | seule son empreinte **SHA-256** (`sessions.tokenHash`) ; une fuite de la base ne donne aucune session |
+| Durée | glissante, `KIBOTOS_SESSION_DAYS` (30 j) ; prolongée au plus toutes les 5 minutes ; MongoDB efface les sessions expirées (index TTL) |
+| Web | cookie `kibotos_session`, `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` si `KIBOTOS_COOKIE_SECURE` |
+| Mobile | `{ token }` dans la réponse de connexion (`client: 'mobile'` ou en-tête `X-Kibotos-Client: mobile`), envoyé ensuite en `Authorization: Bearer` ; **aucun cookie** |
+| Cache | 15 s par processus ; vidé pour un compte par `forgetUser()` (rôle changé, compte désactivé, mot de passe changé) |
+
+`authenticate` lit d'abord le jeton `Bearer`, puis le cookie, et ne refuse
+rien : c'est `requireAuth` qui répond 401.
+
+## Rôles et permissions — `auth/roles.js`
+
+Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
+**une seule fois**, dans `PERMISSIONS` (rôle minimum par permission).
+
+| Rôle | Libellé | Rang |
+|---|---|---|
+| `user` | Collectionneur | 0 |
+| `editor` | Contributeur | 1 |
+| `admin` | Administrateur | 2 |
+| `superadmin` | Super administrateur | 3 |
+
+| Permission | Rôle minimum | Ouvre |
+|---|---|---|
+| `admin.access` | editor | l'administration |
+| `series.draft` | editor | préparer des séries du catalogue |
+| `category.propose` | editor | proposer une catégorie |
+| `series.review` | admin | valider les envois qu'on lui assigne |
+| `drafts.editAny` | admin | modifier le brouillon d'un autre |
+| `audit.readAll` | admin | lire tout le journal |
+| `series.publish` | superadmin | publier directement |
+| `series.editPublished` | superadmin | modifier une série publiée |
+| `card.price` | superadmin | changer le prix d'une carte publiée |
+| `category.review`, `category.manage` | superadmin | catégories |
+| `user.manage` | superadmin | comptes, limite de classeurs |
+
+- `can(user, permission)` exige aussi `status === 'active'`.
+- `canReview(reviewer, author, type)` : catégorie → super administrateur ;
+  série → administrateur au moins **et de rang strictement supérieur** à
+  l'auteur. Jamais soi-même.
+- Le client reçoit `user.permissions` (`permissionsOf`) pour **afficher** ou
+  cacher ; le serveur **vérifie** toujours (`requirePermission`, puis les
+  règles de `workflow.js`).
+- Premier super administrateur : **uniquement** par
+  `npm run setup:admin -- --username <id>`. Garde-fous de
+  `PATCH /admin/users/:id` : on ne change pas son propre rôle, on ne se
+  désactive pas, il reste toujours un super administrateur actif.
+
+## Cloisonnement des données
+
+- `scope` pose `req.scope = { userId, categoryId }` sur chaque requête.
+  **Chaque requête sur une collection d'un collectionneur filtre par
+  `userId`** : c'est la seule barrière entre deux comptes.
+- Visibilité des séries : `visibleSeriesFilter()` (`access.js`). Une série
+  ou une carte invisible répond **404, jamais 403**.
+- Visuels privés : `/media/<compte>/<série>/<fichier>`, servis au seul
+  propriétaire. Pour le mobile (une balise `<img>` n'envoie pas de jeton),
+  des **liens signés HMAC** valables 24 h, par dossier
+  (`media-links.js`). Sans `KIBOTOS_MEDIA_SECRET`, le secret est tiré au
+  démarrage et les liens meurent au redémarrage.
+- **Limite connue** : les visuels du catalogue (`public/images/`) sont
+  publics, ceux d'un brouillon compris ; il faut deviner leur adresse.
+- **L'administration n'est jamais ouverte au mobile** : `/api/v1` ne monte
+  pas `/admin`, et `sansMobile` (`app.js`) répond 404 à une session
+  `client: 'mobile'` sur `/api/admin`, même pour un super administrateur.
+  Vérifié par `mobile.test.js`.
+
+## Requêtes d'un autre site (CSRF) — `csrfGuard`
+
+Seules les **écritures par cookie** sont contrôlées (un jeton `Bearer` ne
+part jamais seul d'un autre site). Une écriture est acceptée si
+`Sec-Fetch-Site` vaut `same-origin` ou `none`, ou, à défaut de cet en-tête,
+si `Origin` est l'hôte lui-même ou figure dans `KIBOTOS_ALLOWED_ORIGINS`.
+Sinon : 403. Le cookie `SameSite=Lax` est une seconde barrière.
+
+## CORS — `appCors`
+
+Ouvert **seulement** aux origines de l'application native
+(`KIBOTOS_APP_ORIGINS` : `http://localhost`, `https://localhost`,
+`capacitor://localhost`), **sans** `Access-Control-Allow-Credentials` : le
+navigateur n'y joint jamais de cookie. En-têtes admis : `Authorization`,
+`Content-Type`, `X-Kibotos-Category`, `X-Kibotos-Client`. Les visuels
+(`/images`, `/media`) ont le même CORS : le lecteur de cartes lit leurs
+pixels.
+
+## En-têtes — `securityHeaders`
+
+| En-tête | Valeur |
+|---|---|
+| `Content-Security-Policy` | `default-src 'self'` ; `script-src 'self'` ; `style-src 'self' 'unsafe-inline'` (attributs `style` de React) ; `img-src 'self' data: blob:` ; `font-src 'self' data:` ; `connect-src 'self'` ; `object-src 'none'` ; `base-uri 'self'` ; `form-action 'self'` ; `frame-ancestors 'none'` |
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `same-origin` |
+| `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` | `same-origin` (les visuels : `cross-origin`, pour l'application native) |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=()` |
+
+Sous `/mobile` seulement (`mobilePageHeaders`) : `camera=(self)`,
+`script-src 'self' 'wasm-unsafe-eval'` (le moteur de lecture), `worker-src
+'self'`, `media-src 'self' blob: mediastream:`.
+
+La CSP est aussi ce qui fait respecter la **règle 4** (aucune ressource
+externe) : une police ou une image d'un autre site est bloquée par le
+navigateur.
+
+## Limiteurs — `rateLimiter`
+
+En mémoire, fenêtre glissante, avec `Retry-After`.
+
+| Limiteur | Clé | Seuil |
+|---|---|---|
+| connexion | adresse + identifiant | `KIBOTOS_LOGIN_MAX` (10) par `KIBOTOS_LOGIN_WINDOW_MIN` (15 min) ; remis à zéro par une connexion réussie |
+| inscription | adresse | 10 par heure |
+
+Derrière Nginx, `req.ip` lit l'adresse dans `X-Forwarded-For` grâce à
+`KIBOTOS_TRUST_PROXY` (`loopback`).
+
+## Fichiers reçus
+
+- Corps JSON : 2 Mo, 400 Mo pour les routes d'import ; multipart : 300 Mo,
+  2 fichiers (Multer en mémoire).
+- Un visuel est reconnu **à ses octets** (`sniffImage`, `images.js`), pas à
+  son nom : PNG, JPEG, WebP, GIF ou AVIF. Un SVG ou un HTML déguisé est refusé
+  (`KIBOTOS_MAX_IMAGE_MB`, 8 Mo).
+- Les chemins d'un ZIP sont réduits à leur nom de fichier : rien ne s'écrit
+  hors du dossier de la série.
+
+## Secrets
+
+- En local : `.env` (jamais commité ; `.env.example` sert de modèle).
+- En ligne : `/opt/kibotos/.env`, **nulle part ailleurs**
+  ([exploitation.md](exploitation.md#en-ligne)).
+- Aucun mot de passe, jeton, secret ni adresse électronique dans le dépôt,
+  la documentation ou les journaux. Le journal d'audit n'enregistre jamais
+  `passwordHash`.
+
+## Ce qui n'est pas fait
+
+- Pas de double authentification, pas de réinitialisation de mot de passe
+  par courriel (aucun envoi de courriel n'existe).
+- Pas de verrouillage de compte : le limiteur ralentit par adresse.
+- Le limiteur et le cache des sessions sont par processus : une seconde
+  instance les contournerait.
+- Aucun audit de sécurité extérieur n'a été mené.

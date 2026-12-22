@@ -1,0 +1,87 @@
+# Documentation technique de Kibôtos
+
+Ce dossier décrit **comment Kibôtos est construit** : de quoi est fait
+chaque morceau, comment les morceaux se parlent, et ce qu'il ne faut pas
+casser en les modifiant. Il s'adresse à un développeur ou à une IA qui
+reprend le projet pour le faire évoluer, le corriger ou le restructurer.
+
+Tout ce qui est écrit ici a été relevé dans le code de la **version 2.4.0**
+(22 décembre 2026). Quand le code et ce dossier divergent, **le code fait
+foi** : corrigez alors le document dans la même modification.
+
+## Par où commencer
+
+| Vous voulez… | Lisez |
+|---|---|
+| comprendre le projet en dix minutes | [architecture.md](architecture.md) |
+| connaître les règles à ne jamais casser | `CLAUDE.md` à la racine (sections 2, 5, 6, 10), puis [regles-metier.md](regles-metier.md) |
+| savoir où vit une donnée | [donnees.md](donnees.md) |
+| appeler ou modifier une route | [api.md](api.md), puis [serveur.md](serveur.md) |
+| toucher aux comptes, aux droits, aux en-têtes | [securite.md](securite.md) |
+| modifier un écran du web | [web.md](web.md) |
+| modifier l'administration | [administration.md](administration.md) |
+| modifier l'application mobile | [mobile.md](mobile.md) |
+| modifier la page d'accueil publique | [vitrine.md](vitrine.md) |
+| écrire ou lancer des tests | [tests.md](tests.md) |
+| lancer, sauvegarder, mettre en ligne | [exploitation.md](exploitation.md) |
+| ajouter une fonction ou restructurer sans rien casser | [contribuer.md](contribuer.md) |
+
+## Les documents du dépôt
+
+| Document | Ce qu'il contient |
+|---|---|
+| `CLAUDE.md` (et sa copie `AGENTS.md`) | les **règles du projet**, son vocabulaire, ses décisions, l'historique des demandes. Toute IA le lit avant de coder |
+| `README.md` | le mode d'emploi pour l'utilisateur : démarrer, ce que fait l'application, formats d'import |
+| `OBJECTIF.md` | le produit visé, les questions ouvertes, le tableau des décisions de l'architecte |
+| `CHANGELOG.md` | une entrée par version |
+| `docs/` (ce dossier) | la documentation technique |
+| `docs/juridique.md` | ce qu'il faut régler avant une publication grand public |
+| `docs/identification-des-cartes.md` | l'étude de la reconnaissance des cartes (fiche, OCR téléphone ou serveur) |
+| `client/src/templates/README.md` | les modèles d'affichage du web : jetons, profils d'appareil, dupliquer un modèle |
+| `mobile/README.md` | l'application mobile côté usage : thèmes, Android, navigateur |
+| `mobile/LECTEUR.md` | le lecteur de cartes par caméra : objectif, choix, mesures |
+| `mobile/designs/BRIEF.md` | le cahier des charges des sept maquettes mobiles |
+| `deploy/README.md` | le serveur en ligne : mise à jour, pièges, retour arrière |
+
+## Ce qu'il faut savoir avant tout
+
+1. **Les données de collection ne se suppriment jamais sans accord
+   explicite.** MongoDB tourne en *standalone* : pas d'oplog, pas de
+   retour en arrière. Sauvegardez avant toute écriture (`npm run backup`).
+2. **Toute donnée d'un collectionneur porte `userId`**, et chacun de ses
+   index commence par `userId`. Une requête ne lit que les lignes de celui
+   qui la fait.
+3. **Le serveur fait foi** : le client vérifie pour le confort, le serveur
+   vérifie toujours (booster, limite de classeurs, droits, visibilité).
+4. **Aucune ressource externe** : ni CDN, ni police, ni image d'ailleurs.
+   La politique de contenu (CSP) l'interdit d'ailleurs au navigateur.
+5. **Français** pour l'interface, les messages d'erreur, les commentaires
+   et les documents ; **anglais** pour les messages de commit, sans
+   guillemets doubles.
+6. **Commits, push et mise en ligne appartiennent à l'architecte** : on les
+   prépare, on ne les lance que sur sa demande.
+
+## Glossaire
+
+| Terme | Sens dans le code |
+|---|---|
+| catégorie | un jeu de cartes (Pokémon, One Piece…) : `categories` |
+| série | un set de cartes : `series` ; **du catalogue** si `ownerId` est `null`, **privée** sinon |
+| carte | une carte du catalogue : `cards` |
+| ligne de collection, item | ce qu'un compte possède d'une carte : `items` |
+| exemplaire | une copie physique, datée : `items.copies[]` |
+| suivre une série | `userSeries.tracked = true` : elle apparaît dans « Mes séries » |
+| fois, niveau, run | une série peut être faite plusieurs fois : `userSeries.runs` ; le niveau N = les cartes détenues au moins N fois |
+| classeur | une série suivie faite une fois ; une série faite trois fois = trois classeurs |
+| couverture | l'apparence d'un classeur : `userSeries.theme` (classeur 1), `userSeries.covers[n]` |
+| lot | un ajout de cartes, annulable : `batches` |
+| booster | le nombre maximum de cartes d'un lot pour une série : `series.booster` |
+| mouvement | échange, don, vente ou perte : `movements` |
+| pointage | un inventaire physique : `inventories` |
+| validation | l'envoi d'un brouillon à un validateur : `reviews` |
+| valeur retenue | le prix source + 60 % : `priceEur` ; le prix source est `basePriceEur` |
+| périmètre, scope | `req.scope = { userId, categoryId }`, posé sur chaque requête |
+| modèle d'affichage | l'habillage du web : Studio, Atelier (`client/src/templates/`) |
+| thème mobile | l'une des sept applications mobiles : électrique, plante, mer, sable, feu, craft, arcade |
+| noyau mobile | `mobile/app/www/kb/kb.js`, partagé par les sept thèmes |
+| vitrine | la page publique en forme de classeur, à `/` sans session |

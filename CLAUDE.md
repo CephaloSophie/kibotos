@@ -39,6 +39,13 @@ dans **`OBJECTIF.md`**, avec ses questions ouvertes et ses décisions. Ce qui
 relève du produit (autres jeux, comptes, hébergement) s'y discute avant d'être
 codé ici.
 
+La **documentation technique** est dans **`docs/`** : `docs/README.md` dit
+par où commencer (architecture, données, API, règles métier, sécurité, web,
+administration, mobile, vitrine, tests, exploitation, recettes pour faire
+évoluer le code). Elle est relevée dans le code de la 2.4.0 : quand elle
+diverge du code, le code fait foi, et le document se corrige dans la même
+modification.
+
 Kibôtos sera **publié au grand public**, avec un jour des abonnements payants
 (décision du 20 décembre 2026). Tout ce qui est **juridique** (droits des
 visuels, RGPD, Google Play, paiements, licences) vit dans
@@ -201,7 +208,10 @@ client/src/
   version.js        la version, posée au build depuis le package.json racine
 scripts/            launch, scrape, seed, backup, setup-admin, version, deploy
 deploy/             la mise en ligne : PM2 du serveur, site Nginx, README.md
-docs/               études : identification-des-cartes.md (caméra, OCR téléphone ou serveur) ;
+docs/               documentation technique (README.md : par où commencer) : architecture,
+                    données, serveur, API, règles métier, sécurité, web, administration,
+                    mobile, vitrine, tests, exploitation, contribuer ; et les études :
+                    identification-des-cartes.md (caméra, OCR téléphone ou serveur),
                     juridique.md (ce qu'il faut assurer avant de publier)
 mobile/             Kibôtos sur téléphone (mobile/README.md)
   app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor,
@@ -1448,3 +1458,9 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     Kibôtos, avec son lien. En français et en anglais. Tourner la page comme
     dans un vrai classeur : boutons, menu déroulant, défilement ; balayage
     sur téléphone. Toute question tranchée par la solution recommandée.
+
+45. **Documentation technique** (22 décembre 2026) : dans `docs/`, en
+    markdown, la documentation de tout le projet — serveur, API, données,
+    administration, application mobile, web, vitrine —, pour qu'une IA ou
+    un développeur puisse s'y appuyer pour développer, restructurer ou
+    corriger. Point d'entrée : `docs/README.md`.
