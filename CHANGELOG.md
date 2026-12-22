@@ -3,6 +3,42 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.4.0 — 22 décembre 2026
+
+### La vitrine : Kibôtos présenté comme un classeur
+
+Version mineure : une page nouvelle, servie à « / » aux visiteurs ; ni l'API
+ni les données ne changent.
+
+- **À « / », un visiteur sans session voit la vitrine**, plus l'écran de
+  connexion : un classeur fermé au milieu de la page, qu'on ouvre en tournant
+  la couverture. Avec une session, « / » sert l'application, comme avant
+  (`Vary: Cookie`, sans cache). `/decouvrir` sert toujours la vitrine ; une
+  page de l'application ouverte sans session y renvoie, et la connexion
+  ramène à cette page.
+- **Le classeur** : la couverture ; puis, à gauche, l'intérieur noir mat du
+  carton (la page 0 : se connecter, créer un compte) et la page 1 à droite ;
+  puis 2-3, 4-5… jusqu'au carton arrière et au **dos** : « Cephalo Sophie,
+  la maison de Kibôtos », avec le lien vers cephalosophie.com.
+- **Tourner la page comme dans un vrai classeur** : chaque feuille pivote en
+  3D sur la reliure, aux anneaux de laiton. Boutons Précédent et Suivant,
+  menu déroulant des pages, molette, flèches du clavier, geste de la souris
+  ou du doigt (la feuille suit le geste) ; plusieurs pages d'un coup passent
+  en rafale.
+- **Des intercalaires de couleur** collés au bord des pages servent de menu :
+  Entrer, Classeurs, Thèmes, Lecteur, Collections, Partout.
+- **Sept thèmes en démonstration** (page 5) : le classeur Règne Delta tel que
+  le montre l'application mobile, pochettes transparentes, dans chacun des
+  sept thèmes, avec son animation de page. Les cartes sont **floutées** :
+  chacune n'est plus qu'une grille de 3 × 4 couleurs moyennes ; aucun
+  visuel, aucun nom, aucun texte de carte n'est publié.
+- **Français et anglais**, au choix (FR / EN), mémorisé ; sinon la langue du
+  navigateur.
+- **Sur téléphone, une seule page** : on la tourne en balayant à gauche ou à
+  droite, ou par les flèches du bas ; les intercalaires restent au bord.
+- Moins de mouvement demandé par le système : les pages changent sans
+  tourner, la démonstration attend qu'on la lance.
+
 ## 2.3.0 — 20 décembre 2026
 
 ### Scanner les cartes sans effort : rafale, ML Kit, confirmation en grand

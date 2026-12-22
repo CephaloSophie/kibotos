@@ -208,6 +208,15 @@ plus haut, dans « Les visuels et les catalogues, expliqués simplement ».
 
    La règle 4 du projet interdit d'afficher une image hébergée ailleurs.
 
+**La vitrine (2.4.0, 22 décembre 2026)** est la seule page **publique** de
+Kibôtos : elle ne montre **aucun visuel de carte**. Chaque carte de Règne
+Delta n'y est qu'une grille de 3 × 4 couleurs moyennes, prises une fois sur
+le visuel après un flou fort (`client/src/vitrine/regne-delta.js`) : ni
+dessin, ni nom, ni texte reconnaissable. À notre avis, rien de l'œuvre n'y
+est reproduit ; c'est à confirmer avec l'avocat en même temps que le reste.
+Si la réponse est non, des couleurs tirées au hasard donnent le même effet,
+sans aucun lien avec les cartes.
+
 **Lié à** : `OBJECTIF.md`, Q2 (d'où viendront les catalogues ?).
 
 **Sources** : [Scryfall, documentation de l'API (« Use of Scryfall Data and Images »)](https://scryfall.com/docs/api),
@@ -270,6 +279,9 @@ autorisation est interdit, même si chaque donnée isolée est libre. Le
   The Pokémon Company, Nintendo, Konami, Bandai, Wizards of the Coast,
   Ravensburger, Disney, Panini ou Topps » dans les
   mentions légales et la fiche du magasin.
+- **La vitrine** (2.4.0) cite huit jeux, en texte seulement, sans logo, avec
+  la mention « Les noms des jeux appartiennent à leurs éditeurs. Kibôtos
+  n'est affilié à aucun d'eux. » (page 8, en français et en anglais).
 - **Le nom Kibôtos** : jamais recherché comme marque. Il faut consulter
   l'INPI et l'EUIPO (classes 9 et 42), puis le déposer et réserver les noms
   sur les magasins d'applications. C'est la question Q6 de `OBJECTIF.md`.
@@ -340,6 +352,11 @@ scrypt), sessions (empreinte du jeton, navigateur), collection, listes,
 mouvements (avec les personnes et les lieux saisis), journal de
 l'administration, adresses IP dans les journaux du serveur, mesures de ML
 Kit (sujet 4).
+
+**La vitrine** (2.4.0) ne pose aucun cookie et ne mesure rien : elle garde
+seulement la langue choisie dans le navigateur (`localStorage`,
+`kb.vitrine.langue`). Un réglage demandé par le visiteur lui-même relève à
+notre avis des traceurs exemptés de consentement ; c'est à confirmer.
 
 **Ce qui manque.**
 
@@ -416,6 +433,10 @@ conditions de vente.
     majoré de 60 % (`CLAUDE.md`, section 10). Ce n'est **pas un prix de
     marché**, et il faut le dire, pour ne pas induire en erreur.
 - **CGV** dès qu'un service est payant (sujet 9).
+- **Où les afficher** : la vitrine (2.4.0) est la première page que voit un
+  visiteur, à l'adresse du site ; ses liens vers les mentions légales, les
+  CGU et la politique de confidentialité iront au **dos du classeur**, à
+  côté de Cephalo Sophie, et sur la page 0, sous la création de compte.
 
 ## 8. Contenus importés par les utilisateurs (DSA)
 
@@ -483,7 +504,9 @@ L'APK et le site redistribuent des logiciels sous licence :
 
 - **Tesseract.js** et **CameraX / AndroidX** : Apache 2.0 ;
 - **Capacitor**, **React** et la plupart des paquets npm : MIT ;
-- les **polices** embarquées : à recenser, souvent SIL Open Font License ;
+- les **polices** embarquées : Inter et EB Garamond (la vitrine), sous SIL
+  Open Font License 1.1, par npm (`@fontsource-variable`) ; celles des
+  thèmes mobiles, à recenser ;
 - **ML Kit** : ses propres conditions (sujet 4), pas une licence libre.
 
 Les licences Apache 2.0 et MIT exigent de joindre leur texte (et, pour
