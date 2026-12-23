@@ -19,7 +19,7 @@
 
 1. Le champ dans le schéma zod du module.
 2. Le même contrôle côté Kibôtos : `validatePayload`
-   (`server/src/economy/publication.js`). **Livrer Kibôtos d'abord** : il
+   (`server/src/modules/economy/domain/publicationSchema.js`). **Livrer Kibôtos d'abord** : il
    refuserait une forme qu'il ne connaît pas.
 3. Un champ facultatif d'abord : la dernière publication en base ne l'a pas.
 
@@ -37,9 +37,8 @@
 ## Vérifier
 
 ```sh
-npm run backoffice:test                          # serveur et menu
-npm --prefix backoffice/server run typecheck
-npm run backoffice:build                         # zéro avertissement attendu
+npm run check                   # tout le projet, back-office compris
+npm run backoffice:test         # seulement le serveur et l'interface du back-office
 ```
 
 | Fichier de test | Ce qu'il couvre |
@@ -49,7 +48,9 @@ npm run backoffice:build                         # zéro avertissement attendu
 | `economy.test.ts` | réglages, versions, offres, publication vers un vrai Kibôtos |
 | `payments.test.ts` | clés chiffrées, jamais renvoyées, tests de clés simulés |
 | `publication.test.ts` | Kibôtos arrêté : rien de deviné, reprise ; base revenue en arrière |
-| `front/test/navigation.test.ts` | chaque page du menu existe, son icône et sa permission aussi |
+| `front/test/navigation/` | le catalogue du menu (chaque page existe, son icône et sa permission aussi), la recherche, les favoris, l'arbre, les touches |
+| `front/test/shared/errors.test.ts` | ce qu'on montre d'une erreur du serveur |
 
-Les tests du serveur lancent un vrai Kibôtos sur des bases jetables. Aucun
-test automatique ne couvre les écrans eux-mêmes.
+Les tests du serveur lancent un vrai Kibôtos sur des bases jetables.
+`npm run e2e` ouvre chaque page du menu dans un vrai Chrome ; ce que fait
+chaque bouton n'est pas couvert.

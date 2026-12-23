@@ -3,6 +3,48 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.6.0 — 23 décembre 2026
+
+### Refonte de l'architecture, des environnements et des contrôles
+
+Version mineure : ni l'API, ni les données ne changent, et les écrans sont les
+mêmes. C'est l'intérieur qui est refait.
+
+- **Le serveur** est rangé en modules : une adresse, un cas d'usage par
+  fichier, des règles métier pures ; **le web** en fonctionnalités, un composant
+  par fichier ; **la vitrine** et **l'interface du back-office** de même.
+- **Cinq environnements** — `local`, `dev`, `test`, `recette`, `prod` —, chacun
+  avec ses ports et sa base (`config/environments/`). Un environnement de
+  travail refuse de démarrer sur une base qui n'est pas la sienne ; `npm run
+  env` dit où l'on est, `npm run env:clone` remplit une base de travail.
+- **`npm run check`** contrôle tout en moins d'une minute : tests,
+  compilations, règles de code, frontières entre couches, contrastes,
+  documentation, version. **`npm run e2e`** joue les parcours dans un vrai
+  Chrome. L'intégration continue lance les deux.
+- **Tests nouveaux** : règles du domaine, lots, échanges, pointage, import de
+  collection, règles du web et de la vitrine, menu du back-office.
+- **Documentation** réécrite ; `docs/environnements.md` est nouveau.
+
+Ce qui change à l'usage :
+
+- un refus du serveur qu'aucun écran ne montrait est maintenant affiché ;
+- retirer le dernier exemplaire d'une carte dit « retirée de la collection »
+  au lieu de « ×0 » ;
+- sur la page d'une série, une seule fenêtre s'ouvre à la fois ; dans
+  « Vérifier une carte », choisir une autre carte efface l'ancienne erreur ;
+- à égalité, les listes gardent toujours le même ordre ;
+- les réglages d'une série sont vérifiés en entier avant d'être écrits ;
+- une sauvegarde automatique qui échoue prévient dans le journal.
+
+À savoir pour développer et mettre en ligne :
+
+- **`npm run dev` travaille sur sa propre base** (`pokedex_dev`), plus sur la
+  vraie collection ; le profil de l'environnement l'emporte sur `.env` pour les
+  ports et la base ;
+- **avant la prochaine mise en ligne**, ajouter `KIBOTOS_ENV=prod` au `.env` du
+  serveur (`deploy/README.md`) ;
+- les maquettes mobiles s'ouvrent sur le port 4180, le 4200 étant pris par `dev`.
+
 ## 2.5.0 — 23 décembre 2026
 
 ### Un back-office à part, des diamants et une boutique

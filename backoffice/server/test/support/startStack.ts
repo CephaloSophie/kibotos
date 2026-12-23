@@ -24,7 +24,8 @@ export async function startStack(over: { serviceUrl?: string } = {}) {
     BACKOFFICE_MONGO_DB: DB,
     BACKOFFICE_MASTER_KEY: randomBytes(32).toString('base64'),
     BACKOFFICE_LOGIN_MAX: '5',
-    BACKOFFICE_FRONT_DIST: '/inexistant',
+    // Les tests d'API n'ont pas d'interface ; le parcours de bout en bout donne la sienne.
+    BACKOFFICE_FRONT_DIST: process.env['BACKOFFICE_FRONT_DIST'] ?? '/inexistant',
     KIBOTOS_SERVICE_URL: over.serviceUrl ?? kibotos.serviceBase,
     KIBOTOS_SERVICE_KEY: process.env['KIBOTOS_SERVICE_KEY'],
   });

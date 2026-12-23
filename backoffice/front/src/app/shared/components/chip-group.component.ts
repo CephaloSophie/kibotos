@@ -37,65 +37,8 @@ export interface ChipItem {
   selector: 'k-chip-group',
   standalone: true,
   imports: [IconComponent],
-  template: `
-    <div class="chip-group" role="tablist" [attr.aria-label]="ariaLabel">
-      @for (item of items; track item.value) {
-        <button role="tab"
-                type="button"
-                [class.active]="value === item.value"
-                [class.success]="item.variant === 'success'"
-                [class.warning]="item.variant === 'warning'"
-                [class.danger]="item.variant === 'danger'"
-                [style.--seg-color]="item.color || 'var(--primary)'"
-                [attr.aria-selected]="value === item.value"
-                (click)="select(item.value)">
-          @if (item.icon) { <k-icon [name]="item.icon" [size]="12" /> }
-          {{ item.label }}
-          @if (item.count !== undefined) { <span class="seg-count">{{ item.count }}</span> }
-        </button>
-      }
-    </div>
-  `,
-  styles: [`
-    .chip-group {
-      display: inline-flex; flex-wrap: wrap; gap: 2px;
-      padding: 3px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-pill);
-    }
-    button {
-      --seg-color: var(--primary);
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 5px 12px;
-      background: transparent;
-      color: var(--text-secondary);
-      border: none;
-      font-family: inherit;
-      font-size: var(--fs-xs); font-weight: 500;
-      border-radius: var(--radius-pill);
-      cursor: pointer;
-      transition: all var(--tr-fast);
-    }
-    button:hover { color: var(--text-primary); background: rgba(255,255,255,.04); }
-    button.active {
-      background: color-mix(in srgb, var(--seg-color) 20%, transparent);
-      color: var(--seg-color);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--seg-color) 40%, transparent) inset;
-    }
-    button.success.active { color: var(--success); background: var(--success-bg); }
-    button.warning.active { color: var(--warning); background: var(--warning-bg); }
-    button.danger.active { color: var(--danger); background: var(--danger-bg); }
-
-    .seg-count {
-      display: inline-block;
-      min-width: 20px; padding: 0 6px;
-      background: rgba(255,255,255,.08);
-      border-radius: var(--radius-pill);
-      font-size: 10px; font-weight: 700;
-    }
-    button.active .seg-count { background: color-mix(in srgb, var(--seg-color) 30%, transparent); }
-  `],
+  templateUrl: './chip-group.component.html',
+  styleUrl: './chip-group.component.scss',
 })
 export class ChipGroupComponent {
   @Input() items: ChipItem[] = [];

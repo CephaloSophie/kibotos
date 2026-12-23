@@ -20,16 +20,19 @@ process.env.KIBOTOS_SIGNUP = 'open';
 process.env.KIBOTOS_SERVICE_KEY = 'cle-de-service-des-tests-0123456789abcdef';
 process.env.KIBOTOS_STORAGE_DIR = await mkdtemp(path.join(os.tmpdir(), 'kibotos-storage-'));
 
-const db = await import('../src/db.js');
-const { createApp } = await import('../src/app.js');
-const { createServiceApp } = await import('../src/service.js');
-const { flushStaleSeries } = await import('../src/stats-queue.js');
-const { forgetPublication, fingerprint, publicationState } = await import('../src/economy/publication.js');
-const { createUser } = await import('../src/users.js');
-const { ensureDefaultCategory } = await import('../src/migrate-multiuser.js');
-const { PUBLIC_DIR } = await import('../src/images.js');
+const db = await import('../src/core/database/connection.js');
+const { createApp } = await import('../src/app/app.js');
+const { createServiceApp } = await import('../src/app/serviceApp.js');
+const { flushStaleSeries } = await import('../src/modules/series/services/statsQueue.js');
+const { fingerprint } = await import('../src/modules/economy/domain/publicationSchema.js');
+const { forgetPublication, publicationState } = await import('../src/modules/economy/services/publication.js');
+const { createUser } = await import('../src/modules/users/services/createUser.js');
+const { ensureDefaultCategory } = await import('../src/modules/categories/services/ensureDefaultCategory.js');
+const { col: collections } = await import('../src/core/database/collections.js');
+const { ensureIndexes } = await import('../src/core/database/indexes.js');
+const { PUBLIC_DIR } = await import('../src/modules/media/services/imageStorage.js');
 
-export const { col } = db;
+export const col = collections;
 
 /** Une image PNG de 1 × 1 pixel, en base64. */
 export const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -147,10 +150,10 @@ async function viderBase() {
 export async function startServer() {
   await db.connect();
   if (!db.getDb().databaseName.startsWith('kibotos_autotest_')) throw new Error('Base de test inattendue');
-  // Les bases laissées par une exécution terminée (interrompue, ou la précédente) partent.
+  // Les bases laissées par une exécution terminée partent, celles du back-office comprises.
   const { databases } = await db.getDb().admin().listDatabases({ nameOnly: true });
   const restes = databases.map((d) => d.name).filter((name) => {
-    const pid = Number(name.match(/^kibotos_autotest_(\d+)$/)?.[1]);
+    const pid = Number(name.match(/^kibotos(?:_backoffice)?_autotest_(\d+)$/)?.[1]);
     return pid && name !== TEST_DB && !vivant(pid);
   });
   if (restes.length) {
@@ -159,7 +162,7 @@ export async function startServer() {
     await nettoyage.close();
   }
   await viderBase();
-  await db.ensureIndexes(db.getDb());
+  await ensureIndexes(db.getDb());
   const category = await ensureDefaultCategory();
   const server = await new Promise((resolve) => {
     const s = createApp().listen(0, '127.0.0.1', () => resolve(s));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
 import { col, startServer } from './helpers.js';
 
-const { migrateCategories, MARQUE_CATEGORIES, EDITEUR_POKEMON } = await import('../src/migrate-categories.js');
+const { migrateCategories, MARQUE_CATEGORIES, EDITEUR_POKEMON } = await import('../src/bootstrap/migrations/migrateCategories.js');
 
 /*
  * 2.2.0 : Pokémon est une catégorie parmi d'autres, chacune avec son éditeur ;

@@ -1,0 +1,37 @@
+import express from 'express';
+import multer from 'multer';
+import { respond } from '../../../core/http/respond.js';
+import { addCatalogCard } from './services/addCatalogCard.js';
+import { createCatalogSeries } from './services/createCatalogSeries.js';
+import { deleteCatalogCard } from './services/deleteCatalogCard.js';
+import { deleteCatalogSeries } from './services/deleteCatalogSeries.js';
+import { getCatalogSeries } from './services/getCatalogSeries.js';
+import { importCatalogSeries } from './services/importCatalogSeries.js';
+import { listCatalogCards } from './services/listCatalogCards.js';
+import { listCatalogSeries } from './services/listCatalogSeries.js';
+import { publishSeries } from './services/publishSeries.js';
+import { seriesHistory } from './services/seriesHistory.js';
+import { submitSeries } from './services/submitSeries.js';
+import { updateCatalogCard } from './services/updateCatalogCard.js';
+import { updateCatalogSeries } from './services/updateCatalogSeries.js';
+import { updatePrices } from './services/updatePrices.js';
+import { withdrawSeries } from './services/withdrawSeries.js';
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 300 * 1024 * 1024, files: 2 } });
+export const seriesAdminRoutes = express.Router();
+
+seriesAdminRoutes.get('/', respond(listCatalogSeries));
+seriesAdminRoutes.post('/', respond(createCatalogSeries, 201));
+seriesAdminRoutes.post('/import', upload.fields([{ name: 'json', maxCount: 1 }, { name: 'images', maxCount: 1 }]), respond(importCatalogSeries, 201));
+seriesAdminRoutes.get('/:id', respond(getCatalogSeries));
+seriesAdminRoutes.patch('/:id', respond(updateCatalogSeries));
+seriesAdminRoutes.delete('/:id', respond(deleteCatalogSeries));
+seriesAdminRoutes.post('/:id/submit', respond(submitSeries, 201));
+seriesAdminRoutes.post('/:id/withdraw', respond(withdrawSeries));
+seriesAdminRoutes.post('/:id/publish', respond(publishSeries));
+seriesAdminRoutes.get('/:id/cards', respond(listCatalogCards));
+seriesAdminRoutes.post('/:id/cards', respond(addCatalogCard, 201));
+seriesAdminRoutes.patch('/cards/:cardId', respond(updateCatalogCard));
+seriesAdminRoutes.delete('/cards/:cardId', respond(deleteCatalogCard));
+seriesAdminRoutes.patch('/:id/prices', respond(updatePrices));
+seriesAdminRoutes.get('/:id/history', respond(seriesHistory));

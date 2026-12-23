@@ -1,11 +1,11 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { col, startServer } from './helpers.js';
-import { dayOf, shiftDay } from '../src/economy/days.js';
-import { settlePending } from '../src/economy/wallet.js';
-import { unplacedCount } from '../src/binder-quota.js';
-import { canonical, fingerprint, publicationState } from '../src/economy/publication.js';
-import { payloadOf } from './helpers.js';
+import { col, payloadOf, startServer } from './helpers.js';
+import { dayOf, shiftDay } from '../src/modules/economy/domain/days.js';
+import { settlePending } from '../src/modules/economy/services/wallet.js';
+import { unplacedCount } from '../src/modules/binders/services/binderQuota.js';
+import { canonical, fingerprint } from '../src/modules/economy/domain/publicationSchema.js';
+import { publicationState } from '../src/modules/economy/services/publication.js';
 
 /*
  * L'économie : publication reçue du back-office, diamants du jour, classeurs

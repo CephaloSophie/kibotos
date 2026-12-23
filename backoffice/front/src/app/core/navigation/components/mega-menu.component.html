@@ -1,0 +1,58 @@
+<div class="nav-pop mega" id="nav-mega" role="dialog" aria-label="Toutes les rubriques" data-testid="nav-mega" (keydown)="onKey($event)">
+  <div class="head">
+    <h2>Toutes les rubriques</h2>
+    <span class="counts">{{ nav.stats.sections }} rubriques · {{ nav.stats.menuPages }} pages · {{ nav.stats.tabsAndViews }} onglets et vues · {{ nav.stats.actions }} créations</span>
+    <label class="filter">
+      <k-icon name="filter" [size]="14" />
+      <input #filter type="text" [value]="query()" (input)="query.set($any($event.target).value)" placeholder="Filtrer les rubriques…"
+             aria-label="Filtrer les rubriques" autocomplete="off" spellcheck="false" data-testid="nav-mega-filter" />
+      <kbd class="nav-kbd">F</kbd>
+    </label>
+  </div>
+  @if (columns().length) {
+    <div class="grid">
+      @for (col of columns(); track col.section.id; let c = $index) {
+        <section class="col acc" [style.--acc]="col.section.color || 'var(--primary)'" [class.hl]="nav.megaSection() === col.section.id"
+                 [class.current]="here()?.sectionId === col.section.id"
+                 [attr.aria-labelledby]="'mg-' + col.section.id" [attr.data-col]="c" [attr.data-testid]="'nav-mega-col-' + col.section.id">
+          <h3 [id]="'mg-' + col.section.id"><span class="nav-tile"><k-icon [name]="col.section.icon" [size]="14" /></span>{{ col.section.label }}
+            @if (here()?.sectionId === col.section.id) { <span class="here-tag" data-testid="nav-mega-here">Vous êtes ici</span> }</h3>
+          @for (it of col.items; track it.item.id) {
+            <div class="mline" [class.current]="here()?.itemId === it.item.id">
+              <a class="mlink" [routerLink]="it.item.path" (click)="close(false)" data-nav-link [attr.data-testid]="'nav-mega-item-' + it.item.id"
+                 [attr.aria-current]="here()?.itemId === it.item.id && !here()?.childId ? 'page' : null"
+                 [title]="it.item.description ?? it.item.label">
+                <span class="ic"><k-icon [name]="it.item.icon" [size]="15" /></span><span class="lbl">{{ it.item.label }}</span>
+              </a>
+              <span class="tools">
+                <button type="button" class="nav-icon-btn tool" [class.on]="nav.isFavorite(it.item.id)" tabindex="-1" (click)="nav.toggleFavorite(it.item.id)"
+                        [attr.aria-label]="(nav.isFavorite(it.item.id) ? 'Retirer des favoris : ' : 'Ajouter aux favoris : ') + it.item.label">
+                  <k-icon name="star" [size]="13" [filled]="nav.isFavorite(it.item.id)" />
+                </button>
+                @for (a of actions(it.item); track a.id) {
+                  <a class="nav-icon-btn tool" tabindex="-1" [routerLink]="a.path" (click)="close(false)" [title]="a.label" [attr.aria-label]="a.label"><k-icon name="plus" [size]="13" /></a>
+                }
+              </span>
+            </div>
+            @if (it.children.length) {
+              <div class="msubs">
+                @for (ch of it.children; track ch.id; let last = $last) {
+                  <a [routerLink]="ch.path" [queryParams]="ch.query ?? {}" (click)="close(false)" data-nav-link [title]="ch.label"
+                     [class.current]="here()?.childId === ch.id" [attr.aria-current]="here()?.childId === ch.id ? 'page' : null"
+                     [attr.data-testid]="'nav-mega-sub-' + ch.id">{{ ch.shortLabel ?? ch.label }}</a>@if (!last) {<span class="dotsep" aria-hidden="true">·</span>}
+                }
+              </div>
+            }
+          }
+        </section>
+      }
+    </div>
+  } @else {
+    <p class="none">Aucune rubrique ne correspond à « {{ query() }} ».</p>
+  }
+  <div class="foot">
+    <k-icon name="star" [size]="13" /><span>Survolez une page puis ☆ pour l'ajouter à la barre de favoris.</span>
+    <span class="esc"><kbd class="nav-kbd">Échap</kbd> fermer</span>
+    <a routerLink="/home" (click)="close(false)" class="plan">Plan complet sur l'Accueil →</a>
+  </div>
+</div>

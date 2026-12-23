@@ -1,0 +1,48 @@
+<header class="hd">
+  <div class="row1">
+    @if (ui.narrow()) {
+      <button type="button" class="nav-icon-btn burger" (click)="nav.drawerOpen.set(true)" aria-label="Ouvrir le menu" [attr.aria-expanded]="nav.drawerOpen()"
+              aria-controls="nav-drawer" data-testid="nav-burger"><k-icon name="menu" [size]="19" /></button>
+    }
+    <nav class="crumbs" aria-label="Fil d'Ariane" data-testid="crumbs">
+      @if (nav.crumbs(); as c) {
+        <button type="button" class="crumb section acc" [class.mid]="!!c.child" [style.--acc]="c.color"
+                [attr.aria-expanded]="nav.megaOpen() && nav.megaSection() === c.sectionId" aria-controls="nav-mega"
+                (click)="openSection(c.sectionId)" [title]="'Toutes les pages de « ' + c.section + ' »'" data-testid="crumb-section">
+          <span class="nav-tile sm"><k-icon [name]="c.sectionIcon" [size]="12" /></span><span class="txt long">{{ c.section }}</span><span class="txt short">{{ c.sectionShort }}</span>
+        </button>
+        <span class="sep" [class.mid]="!!c.child" aria-hidden="true"><k-icon name="chevron-right" [size]="13" /></span>
+        @if (c.child) {
+          <a class="crumb mid" [routerLink]="c.item.path"><span class="txt">{{ c.item.label }}</span></a>
+          <span class="sep mid" aria-hidden="true"><k-icon name="chevron-right" [size]="13" /></span>
+          <span class="crumb cur" aria-current="page" data-testid="crumb-current">{{ c.child.label }}</span>
+        } @else {
+          <span class="crumb cur" aria-current="page" data-testid="crumb-current">{{ c.item.label }}</span>
+        }
+        <button type="button" class="nav-icon-btn star" [class.on]="nav.isFavorite(c.current.id)" (click)="nav.toggleFavorite(c.current.id)"
+                [attr.aria-pressed]="nav.isFavorite(c.current.id)" [attr.aria-label]="nav.isFavorite(c.current.id) ? 'Retirer cette page des favoris' : 'Ajouter cette page aux favoris'"
+                [title]="(nav.isFavorite(c.current.id) ? 'Retirer des favoris' : 'Ajouter aux favoris') + ' (S)'" data-testid="crumb-star">
+          <k-icon name="star" [size]="14" [filled]="nav.isFavorite(c.current.id)" />
+        </button>
+      } @else {
+        <a routerLink="/home" class="crumb cur"><k-icon name="home" [size]="14" /><span class="txt">Back-office</span></a>
+      }
+    </nav>
+
+    @if (ui.tiny()) {
+      <button type="button" class="nav-icon-btn" (click)="nav.openSearch()" aria-label="Rechercher (Ctrl K)" data-testid="header-search"><k-icon name="search" [size]="18" /></button>
+    } @else {
+      <k-nav-search class="search" mode="dropdown" data-testid="header-search" />
+    }
+
+    <div class="right">
+      <k-create-menu />
+      <button type="button" class="nav-icon-btn" (click)="nav.openSurface('help')" aria-label="Raccourcis clavier (?)" title="Raccourcis clavier ( ? )"
+              data-testid="help-toggle"><k-icon name="keyboard" [size]="18" /></button>
+      <app-user-menu />
+    </div>
+  </div>
+  @if (nav.prefs().favBar) { <k-fav-bar /> }
+  <!-- Chargé à la première ouverture (bundle initial plus léger). -->
+  @if (nav.megaOpen()) { @defer (on immediate) { <k-mega-menu /> } }
+</header>

@@ -21,14 +21,16 @@ règle.
 Le `.env` du serveur :
 
 ```
-NODE_ENV=production
-PORT=4300
-HOST=127.0.0.1
+KIBOTOS_ENV=prod
 MONGO_URL=mongodb://kibotos:<mot de passe>@127.0.0.1:27017/?authSource=kibotos
-MONGO_DB=kibotos
-KIBOTOS_COOKIE_SECURE=1
 KIBOTOS_MEDIA_SECRET=<64 caractères hexadécimaux>
 ```
+
+Port, base et cookie sécurisé sont dans `config/environments/prod.env`, versionné
+(`docs/environnements.md`). **`KIBOTOS_ENV=prod` est exigé depuis la 2.6.0** : le
+script s'arrête avant de rien copier si la ligne manque. À ajouter une fois, avant
+la première mise en ligne de la 2.6.0 ; les anciennes lignes (`PORT`, `MONGO_DB`…)
+peuvent rester, elles disent la même chose.
 
 ## Mettre à jour
 
@@ -36,8 +38,8 @@ KIBOTOS_MEDIA_SECRET=<64 caractères hexadécimaux>
 2.0.6, jamais le contenu de ce dossier.
 
 ```bash
-npm run version:set -- 2.0.7   # si la version change : partout d'un coup
-npm test
+npm run version:set -- 2.6.1   # si la version change : partout d'un coup
+npm run check && npm run e2e   # tests, compilations, règles, puis les parcours
 git push origin main           # ce qui n'est pas sur GitHub ne part pas
 npm run deploy -- --avec-backoffice   # construit, copie, installe, relance, contrôle
 JAVA_HOME=/opt/android-studio/jbr npm run mobile:android   # l'APK, si le mobile a changé
@@ -53,7 +55,7 @@ Le script :
    sur GitHub. On sait ainsi toujours ce qui est en ligne ;
 2. extrait ce commit par `git archive` dans un dossier temporaire, effacé à la
    fin, et y écrit `REVISION` (le commit) ; refuse si la version n'y est pas la
-   même partout ;
+   même partout, ou si le `.env` du serveur ne dit pas `KIBOTOS_ENV=prod` ;
 3. fait une **sauvegarde complète** de la base du serveur (`npm run
    backup:full`, dans `/opt/kibotos/backups/raw/`), puis construit le front
    dans le dossier temporaire, depuis les verrous du commit (`npm ci`) — le
@@ -79,7 +81,7 @@ démarrage. Chacune ne passe qu'une fois (collection `migrations`, ou ses
 données la reconnaissent).
 
 La 2.0.5 a donné un booster de 10 cartes différentes aux séries d'avant
-(`server/src/migrate-boosters.js`) : son passage se lit dans `logs/` (« Booster
+(`server/src/bootstrap/migrations/migrateBoosters.js`) : son passage se lit dans `logs/` (« Booster
 de 10 cartes gardé ») et au journal de l'administration, signé « Système ».
 
 ## L'application Android
@@ -125,12 +127,9 @@ Avant de commencer, vérifier que 4310 et 4350 sont libres (`ss -ltn`). Puis :
 4. créer `/opt/kibotos/backoffice/server/.env` (600) :
 
    ```
-   BACKOFFICE_PORT=4350
+   KIBOTOS_ENV=prod
    BACKOFFICE_MONGO_URL=mongodb://kibotos_backoffice:<mot de passe>@127.0.0.1:27017/?authSource=kibotos_backoffice
-   BACKOFFICE_MONGO_DB=kibotos_backoffice
    BACKOFFICE_MASTER_KEY=<openssl rand -base64 32, gardée aussi ailleurs>
-   BACKOFFICE_COOKIE_SECURE=1
-   KIBOTOS_SERVICE_URL=http://127.0.0.1:4310
    KIBOTOS_SERVICE_KEY=<la même clé>
    ```
 
@@ -173,7 +172,7 @@ Aucune sauvegarde n'est planifiée (cron) : à décider.
 - **Sans `.env`, le lanceur a tenté `docker compose up -d`** (il retombait sur
   la base locale du port 27019). L'essai a échoué faute de `docker-compose`, et
   rien n'a été créé. Désormais, `KIBOTOS_SANS_DOCKER=1`
-  (`deploy/ecosystem.config.cjs`) interdit Docker, et le lanceur ne le démarre
+  (`config/environments/prod.env`) interdit Docker, et le lanceur ne le démarre
   jamais pour une autre adresse que la base locale.
 - **PM2 ne reconnaît une configuration qu'à son nom** : `*.config.cjs`.
 - **Sur ce serveur, l'authentification de MongoDB n'est pas activée**

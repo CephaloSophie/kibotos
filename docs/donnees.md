@@ -1,9 +1,10 @@
 # Modèle de données
 
-Une base MongoDB : `pokedex` en local, `kibotos` en ligne, `pokedex_test`
-pour les essais, `kibotos_autotest_<pid>` pour `npm test`. Pas d'ODM : le
+Une base MongoDB par environnement ([environnements.md](environnements.md)) :
+`pokedex` en local, `kibotos` en ligne, `pokedex_test` pour les essais ; et des
+bases jetables `kibotos_autotest_<pid>` pour `npm test`. Pas d'ODM : le
 pilote officiel (`mongodb` 6), et des collections décrites ici. Les index
-sont créés au démarrage par `ensureIndexes()` (`server/src/db.js`), qui
+sont créés au démarrage par `ensureIndexes()` (`server/src/core/database/indexes.js`), qui
 retire aussi les index du prototype mono-utilisateur (`LEGACY_INDEXES`).
 
 > **Règle absolue.** `items`, `batches`, `favorites`, `userSeries`,
@@ -29,7 +30,7 @@ auditLogs ─ une ligne par écriture de l'équipe sur le catalogue
 
 Toutes les dates sont des `Date` BSON. Une **signature** est l'objet figé
 `{ _id, username, displayName, role }` d'un compte au moment de l'action
-(`actorOf()` dans `audit.js`) : elle reste lisible si le compte change de
+(`actorOf()`, `modules/audit/services/audit.js`) : elle reste lisible si le compte change de
 nom.
 
 ## Comptes
@@ -41,7 +42,7 @@ nom.
 | `username` | chaîne | identifiant, `^[a-z0-9][a-z0-9._-]{2,31}$`, unique |
 | `displayName` | chaîne | nom affiché, 60 caractères |
 | `email` | chaîne, facultatif | unique quand présent |
-| `passwordHash` | chaîne | scrypt (`auth/passwords.js`) ; **jamais** renvoyé par l'API |
+| `passwordHash` | chaîne | scrypt (`auth/domain/passwords.js`) ; **jamais** renvoyé par l'API |
 | `role` | `user` · `editor` · `admin` · `superadmin` | voir [securite.md](securite.md) |
 | `status` | `active` · `disabled` | un compte désactivé est déconnecté sur-le-champ |
 | `categoryIds` | ObjectId[] | les collections choisies (Pokémon, One Piece…) |
@@ -51,7 +52,7 @@ nom.
 
 Index : `uniq_username`, `uniq_email` (partiel), `role_status`, `created`.
 
-Ce que l'API montre d'un compte : `publicUser()` (`users.js`), qui ajoute
+Ce que l'API montre d'un compte : `publicUser()` (`users/domain/publicUser.js`), qui ajoute
 `roleLabel` et `permissions`.
 
 ### `sessions`
@@ -114,7 +115,7 @@ catégorie et langue), `visible_cat_name`, `visible_name`,
 | `setNumber`, `seriesCode`, `seriesName` | recopiés de la série |
 | `index` | position dans la série (1, 2, 3…), unique par série |
 | `number` | numéro imprimé (« 007/103 ») |
-| `identifier` | `DLR-fr-007/103` (`identifiers.js`), recalculé avec la série |
+| `identifier` | `DLR-fr-007/103` (`cards/domain/cardIdentifier.js`), recalculé avec la série |
 | `name`, `searchName` | nom, et nom sans accents en minuscules (`normalize()`) |
 | `rarity`, `illustrator`, `versions[]` | |
 | `basePriceEur` | **prix source** |
@@ -179,12 +180,12 @@ carte.
 | `runLabels` | `{ "2": "Reverse" }` : nom de chaque niveau |
 | `theme` | couverture du classeur 1 (une des 24 clés), `null` = automatique |
 | `covers` | `{ "2": { theme, layout, title, show[] } }` : couverture des classeurs suivants |
-| `binder` | réglages du classeur : `{ rows, cols (1–6), spread (1 ou 2), transparent }` (`normalizeBinder`, `routes/series.js`) |
+| `binder` | réglages du classeur : `{ rows, cols (1–6), spread (1 ou 2), transparent }` (`normalizeBinder`, `binders/domain/binderLayout.js`) |
 | `accueil` | niveau du classeur d'accueil du mobile, ou `null` ; un seul par compte et catégorie |
 | `notes` | |
 | `stats` | compteurs (ci-dessous), recalculés après chaque écriture |
 
-`stats` (`buildStats()` dans `lib.js`) : `ownedDistinct`, `ownedQty`,
+`stats` (`buildStats()`, `series/domain/stats.js`) : `ownedDistinct`, `ownedQty`,
 `singles`, `duplicatedCards`, `duplicatedCopies`, `extraCopies`, `missing`,
 `completion` (en %), `valueEur`, `duplicatedValueEur`, `catalogValueEur`,
 `maxCopies` et `levels[]` = `{ level, owned, missing, completion }` pour
@@ -206,7 +207,7 @@ Index : `uniq_user_series`, `user_tracked`, `user_cat_tracked`, `series`.
 | `createdAt`, `updatedAt` | |
 
 Une ligne dont il ne reste aucun exemplaire est **supprimée** par
-`persist()` (`collection-write.js`) : c'est la seule suppression normale,
+`persist()` (`collection/services/copies.js`) : c'est la seule suppression normale,
 celle d'une carte qu'on ne possède plus.
 
 Index : `uniq_user_card`, `card`, `user_series`, `user_tags`, `user_favs`,
@@ -270,7 +271,7 @@ Index : `user_started`, `user_status_started`.
 
 ## Économie
 
-Écrites par `server/src/economy/` seulement. Détail et garanties :
+Écrites par le module `server/src/modules/economy/` seulement. Détail et garanties :
 [backoffice/donnees.md](backoffice/donnees.md).
 
 | Collection | Contenu | Index |
@@ -297,7 +298,7 @@ défaut, même si l'écran a l'air juste.
 
 | Invariant | Où il est tenu |
 |---|---|
-| `items.quantity === items.copies.length` | `recompute()` (`collection-write.js`) |
+| `items.quantity === items.copies.length` | `recompute()` (`collection/services/copies.js`) |
 | `ownedQty = singles + duplicatedCopies` | `buildStats()` |
 | `ownedDistinct = singles + duplicatedCards` | `buildStats()` |
 | `extraCopies = ownedQty − ownedDistinct` | `buildStats()` |
@@ -306,24 +307,25 @@ défaut, même si l'écran a l'air juste.
 | `cards.ownerId`, `cards.published` = ceux de la série | `importSeries`, `publishTarget` |
 | `items.card` reflète la carte du catalogue | `syncItemSnapshots()` après chaque retouche |
 | un seul `userSeries.accueil` non nul par compte et catégorie | `PATCH /series/:id` |
-| chaque classeur suivi a un emplacement assez grand, sauf baisse de limite | `binderRoom()` (`binder-quota.js`) |
-| un `opId` ne compte qu'une fois par compte ; débit et livraison en une écriture | `runOperation()` (`economy/wallet.js`) |
+| chaque classeur suivi a un emplacement assez grand, sauf baisse de limite | `binderRoom()` (`binders/services/binderQuota.js`) |
+| un `opId` ne compte qu'une fois par compte ; débit et livraison en une écriture | `runOperation()` (`economy/services/wallet.js`) |
 
 ## Migrations de données
 
-Elles passent **au démarrage** (`server/src/index.js`), après la sauvegarde
-automatique, dans cet ordre. Chacune est **idempotente** : la relancer ne
+Elles vivent dans `server/src/bootstrap/migrations/`, une par fichier, et
+passent **au démarrage** (`bootstrap/prepareData.js`), après la sauvegarde
+automatique, dans l'ordre de `migrations/index.js`. Chacune est **idempotente** : la relancer ne
 change rien.
 
 | Migration | Fichier | Se reconnaît à |
 |---|---|---|
-| catégorie par défaut (Pokémon) | `migrate-multiuser.js` → `ensureDefaultCategory` | son `slug` |
-| valeur retenue (+60 %) | `migrate-prices.js` | la présence de `basePriceEur` |
-| identifiants de carte | `identifiers.js` → `migrateIdentifiers` | la présence de `identifier` |
-| booster de 10 pour les séries d'avant la 2.0.5 | `migrate-boosters.js` | la marque `boosters-2.0.5` |
-| éditeurs, Yu-Gi-Oh!, Panini, Topps | `migrate-categories.js` | la marque `categories-2.2.0` |
-| nom cherchable des comptes | `migrate-users.js` | la présence de `searchName` |
-| rapport des données sans propriétaire | `migrate-multiuser.js` → `legacyDataReport` | n'écrit rien ; `npm run setup:admin` les rattache |
+| catégorie par défaut (Pokémon) | `modules/categories/services/ensureDefaultCategory.js`, avant la sauvegarde | son `slug` |
+| valeur retenue (+60 %) | `migratePrices.js` | la présence de `basePriceEur` |
+| identifiants de carte | `migrateIdentifiers.js` | la présence de `identifier` |
+| booster de 10 pour les séries d'avant la 2.0.5 | `migrateBoosters.js` | la marque `boosters-2.0.5` |
+| éditeurs, Yu-Gi-Oh!, Panini, Topps | `migrateCategories.js` | la marque `categories-2.2.0` |
+| nom cherchable des comptes | `migrateUserSearch.js` | la présence de `searchName` |
+| rapport des données sans propriétaire | `adoptLegacyData.js` → `legacyDataReport` | n'écrit rien ; `npm run setup:admin` les rattache |
 
 Pour en écrire une nouvelle : [contribuer.md](contribuer.md#une-migration-de-données).
 
@@ -331,8 +333,8 @@ Pour en écrire une nouvelle : [contribuer.md](contribuer.md#une-migration-de-do
 
 | Format | Sert à | Code |
 |---|---|---|
-| `pokedex-collection/1` | exporter et recharger ce qu'un compte possède ; **refusé en entier** sans cette clé | `collection-io.js` ; `README.md`, « Format exigé » |
-| JSON de série (+ ZIP ou base64) | importer une série | `import.js` → `validateSeriesPayload` ; `README.md`, « Importer une série » |
-| `kibotos-binder/1` | exporter et recharger un classeur (série privée comprise) | `routes/binders.js` |
-| sauvegarde de compte | `backups/collection-<compte>-<horodatage>.json`, au format `pokedex-collection/1` | `scripts/backup.mjs` |
+| `pokedex-collection/1` | exporter et recharger ce qu'un compte possède ; **refusé en entier** sans cette clé | `modules/collection/domain/collectionFormat.js` ; `README.md`, « Format exigé » |
+| JSON de série (+ ZIP ou base64) | importer une série | `modules/series/domain/seriesPayload.js` ; `README.md`, « Importer une série » |
+| `kibotos-binder/1` | exporter et recharger un classeur (série privée comprise) | `modules/binders/domain/binderFile.js` |
+| sauvegarde de compte | `backups/collection-<compte>-<horodatage>.json`, au format `pokedex-collection/1` | `scripts/backup.mjs`, `server/src/modules/backup/` |
 | sauvegarde complète | `backups/raw/`, EJSON de chaque collection | `npm run backup:full` |

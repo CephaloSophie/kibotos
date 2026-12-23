@@ -40,11 +40,12 @@ relève du produit (autres jeux, comptes, hébergement) s'y discute avant d'êtr
 codé ici.
 
 La **documentation technique** est dans **`docs/`** : `docs/README.md` dit
-par où commencer (architecture, données, API, règles métier, sécurité, web,
-back-office dans `docs/backoffice/`, mobile, vitrine, tests, exploitation,
-recettes pour faire évoluer le code). Elle est relevée dans le code de la 2.5.0 : quand elle
-diverge du code, le code fait foi, et le document se corrige dans la même
-modification.
+par où commencer (architecture, environnements, données, API, règles métier,
+sécurité, web, back-office dans `docs/backoffice/`, mobile, vitrine, tests,
+exploitation, recettes pour faire évoluer le code). Elle est relevée dans le
+code de la 2.6.0 : quand elle diverge du code, le code fait foi, et le document
+se corrige dans la même modification. `npm run docs:check` échoue si un
+document cite un fichier qui n'existe pas.
 
 Kibôtos sera **publié au grand public**, avec un jour des abonnements payants
 (décision du 20 décembre 2026). Tout ce qui est **juridique** (droits des
@@ -73,10 +74,12 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
    récupération possible. Une suppression est définitive.
 2. **Sauvegarder avant toute opération qui écrit** : `npm run backup`.
 3. **Tester sur la base de test**, jamais sur la base réelle :
-   `MONGO_DB=pokedex_test PORT=4100 node server/src/index.js`. Les tests
-   automatiques (`npm test`) ont leur propre base, `kibotos_autotest_<pid du
-   lanceur>`, vidée par chaque fichier de test ; l'exécution suivante supprime
-   celles des exécutions terminées.
+   `KIBOTOS_ENV=test npm start` (port 4100, base `pokedex_test`), ou `npm run
+   dev` pour écrire du code (`docs/environnements.md`). **Ne jamais lancer ni
+   importer `server/src/index.js` sans nommer l'environnement** : sans lui,
+   c'est `local`, la vraie collection. Les tests automatiques ont leurs propres
+   bases, `kibotos_autotest_<pid du lanceur>`, vidées par chaque fichier de
+   test ; l'exécution suivante supprime celles des exécutions terminées.
 4. **Aucun lien externe dans le projet** : pas de CDN, pas de police distante,
    pas d'image hébergée ailleurs. Les dépendances passent par npm, les polices
    par npm, les visuels sont copiés dans `public/images/`.
@@ -103,8 +106,11 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
 | Commande | Effet |
 |---|---|
 | `npm start` | MongoDB si besoin, build du front, serveur sur <http://127.0.0.1:4000> |
-| `npm run dev` | Même chose avec rechargement à chaud |
-| `npm test` | Tests d'API (comptes, rôles, validation, isolement, classeurs, boosters, couvertures, migrations, vitrine) sur une base jetable |
+| `npm run dev` | L'environnement `dev` (4200, sa propre base), en rechargement à chaud (Vite : 5173) |
+| `npm run env` · `env:clone -- --to dev` | L'environnement courant et l'origine de chaque réglage · copie la base locale vers une base de travail |
+| **`npm run check`** | **Tout ce qui doit être vrai avant de proposer du code** : tests, compilations, règles de code, architecture, contrastes, documentation, version (moins d'une minute, rien d'écrit dans le projet) |
+| `npm run e2e` | Les parcours dans un vrai Chrome, si un écran a changé |
+| `npm test` · `lint` · `architecture` · `docs:check` | Une étape seule : tests du serveur, règles de code, frontières entre couches, fichiers cités par la documentation |
 | `npm run backoffice` · `backoffice:init` · `backoffice:install` · `backoffice:test` · `backoffice:admin` · `backoffice:backup` | Le back-office sur <http://127.0.0.1:4050> (section 22) |
 | `npm run setup:admin -- --username <id>` | Crée le premier compte de Kibôtos et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
 | `npm run backup` | Une sauvegarde par compte : `backups/collection-<id>-<horodatage>.json` |
@@ -126,9 +132,17 @@ visiteur sans session (et toujours sur `/decouvrir`, section 21),
 l'application sur `/` une fois connecté, l'application
 mobile sur `/mobile/`. Le back-office a la sienne (4050) et ses propres comptes.
 
-PM2 lance `scripts/launch.mjs`, comme `npm start`. Les variables de
-`ecosystem.config.cjs` l'emportent sur `.env` (`process.loadEnvFile` ne
-remplace pas une variable déjà définie).
+PM2 lance `scripts/launch.mjs`, comme `npm start`, et ne donne à chaque
+processus que le nom de son environnement.
+
+### Cinq environnements
+
+`local` (votre collection, 4000), `dev` (4200), `test` (4100), `recette`
+(4400) et `prod` (4300, en ligne) : ports, bases et dossiers de chacun sont
+dans `config/environments/<nom>.env`, versionné et sans secret. `KIBOTOS_ENV`
+choisit. Une variable déjà définie l'emporte sur le profil, le profil sur le
+`.env` de la machine. Un environnement de travail refuse de démarrer sur une
+base qui n'est pas la sienne. Détail : **`docs/environnements.md`**.
 
 **Sauvegardes et base de test** : la vraie base (`pokedex`) sauvegarde dans
 `backups/`, toute autre base dans `backups/<base>/`. La base de test a elle
@@ -143,8 +157,8 @@ Le conteneur peut ouvrir **64 000 fichiers** (`ulimits` dans
 Docker, MongoDB s'est arrêté net deux fois en pleine suite de tests
 (« too many open files », 18 décembre 2026) : chaque base ouvre environ
 170 fichiers, et il ne les referme qu'une minute après sa suppression. D'où
-aussi une seule base par exécution de `npm test`, vidée plutôt que recréée
-(`server/test/helpers.js`).
+aussi trois bases seulement par exécution de `npm test`, vidées plutôt que
+recréées (`server/test/helpers.js`).
 
 **Ne pas renommer le dossier `pokemon` sans précaution.** Docker Compose
 prend le nom du dossier comme nom de projet : la vraie base vit dans le volume
@@ -156,69 +170,41 @@ puis fixer `name: pokemon_pokedex-mongo-data` sur le volume dans
 
 ## 4. Architecture
 
+Une dépendance ne va que dans un sens, et `npm run architecture` le vérifie.
+Raisons et règles : `docs/architecture.md`.
+
 ```
-server/src/
-  index.js          point d'entrée : .env, connexion, sauvegarde auto, écoute
-  app.js            createApp() : en-têtes, /images, /media, /api et /api/v1,
-                    « / » et /decouvrir (vitrine ou application, selon la session)
-  config.js         réglages lus dans l'environnement (KIBOTOS_*)
-  auth/             mots de passe (scrypt), sessions, rôles, middlewares
-  security.js       en-têtes, CSRF, limiteur, taille des corps
-  access.js         ce qu'un compte peut voir (catalogue publié, ses séries privées)
-  workflow.js       circuit de validation : envoi, décision, réassignation
-  audit.js          journal signé : qui, quoi, quand, avant → après
-  users.js · user-stats.js   comptes ; compteurs par (compte, série)
-  images.js         visuels : catalogue dans public/images/s/, privés dans storage/
-  db.js             connexion Mongo + index (userId en tête)
-  lib.js            compteurs, niveaux, pagination, références, prix
-  query.js          filtres et tris partagés
-  import.js         import d'une série (JSON + ZIP ou base64)
-  media-links.js    liens signés vers les visuels privés (application mobile)
-  identifiers.js    identifiant de carte DLR-fr-007/103 (lecteur de cartes)
-  collection-io.js  export / import de la collection possédée
-  collection-write.js  primitives d'écriture : ajout, retrait d'exemplaires
-  migrate-prices.js conversion unique des valeurs (prix source → valeur retenue)
-  migrate-multiuser.js  rattache les données du prototype à un compte
-  migrate-boosters.js   2.0.5 : les séries d'avant gardent 10 cartes par lot, une fois
-  binder-quota.js   limite de classeurs par compte (3 par défaut, réglée dans l'administration)
-  service.js        le canal de service : ce que seul le back-office appelle (section 22)
-  economy/          portefeuilles, diamants, scans, boutique, publication reçue
-  stats-queue.js    recalcul différé des compteurs après une retouche du catalogue
-  routes/           auth, categories, series, cards, collection, favorites,
-                    stats, board, inventory, movements, binders, economy, media
-  routes/service/   series, categories, reviews, players, economy (index.js)
-server/test/        tests d'API (node --test), base jetable
-client/
-  index.html        l'application des collectionneurs
-  vitrine.html      la vitrine, servie à « / » aux visiteurs (src/vitrine/, section 21)
-client/src/
-  auth.jsx          session, compte, collection (catégorie) active
-  pages/            Shop (la boutique), Welcome, Account, Dashboard, SeriesList, MySeries,
-                    SeriesDetail, Collection, Duplicates, Inventory, Movements,
-                    Favorites, Batches, Import, Features
-  components/       CardTile, CardGrid, CardDetail, CardZoom, Binder,
-                    AddCardsModal, CheckCardModal, NewCardModal,
-                    SeriesSettings, InventorySession, MovementModal,
-                    FilterBar, Layout, BinderBook, BinderImport,
-                    CategorySwitcher, ui
-  vitrine/          la vitrine : Vitrine, Livre (le moteur du classeur), pages,
-                    Simulateur (les sept thèmes), Entrer (connexion), textes
-                    (fr, en), cartes, regne-delta (cartes réduites à des couleurs)
-  templates/        modèles d'affichage (section 17) : studio, atelier
-  binderThemes.js   couleurs de catalogue (section 7)
-  version.js        la version, posée au build depuis le package.json racine
-scripts/            launch, scrape, seed, backup, setup-admin, version, deploy
-deploy/             la mise en ligne : PM2 du serveur, site Nginx, README.md
-docs/               documentation technique (README.md : par où commencer) : architecture,
-                    données, serveur, API, règles métier, sécurité, web, mobile, vitrine, tests, exploitation, contribuer ; et les études :
-                    identification-des-cartes.md (caméra, OCR téléphone ou serveur),
-                    juridique.md (ce qu'il faut assurer avant de publier)
-backoffice/         le back-office (section 22) : server/ (TypeScript), front/ (Angular)
-mobile/             Kibôtos sur téléphone (mobile/README.md)
-  app/              l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor,
-                    et KbCameraPlugin.java : la caméra native et ML Kit du lecteur de cartes)
-  LECTEUR.md        le lecteur de cartes par caméra (section 19)
-  designs/          les sept maquettes d'origine : electrique, plante, mer, sable, feu, craft, arcade
+config/environments/  les cinq environnements
+server/src/           le serveur de Kibôtos (docs/serveur.md)
+  index.js            démarrage ; bootstrap/ : base, sauvegarde, migrations, écoute
+  app/                app.js (site et API des joueurs) · serviceApp.js (canal du back-office)
+  core/               le socle, sans métier : config, base, HTTP, cache
+  modules/<module>/   <module>.routes.js → services/ (un cas d'usage par fichier)
+                      → domain/ (règles pures)
+                      auth, users, categories, series, cards, collection, binders, board,
+                      favorites, inventory, movements, economy, media, backup, review,
+                      audit, backoffice
+server/test/          ses tests, sur des bases jetables
+client/               l'application web et la vitrine (docs/web.md, docs/vitrine.md)
+  src/app/            démarrage, routes, navigation
+  src/features/<fonction>/   pages, components, domain, hooks, <x>Api, <x>Queries, <x>Mutations
+  src/shared/         briques sans métier : ui, charts, api, format, hooks, query
+  src/templates/      modèles d'affichage (section 17) : studio, atelier
+  src/vitrine/        la vitrine (section 21)
+  test/               tests des règles du web et de la vitrine
+backoffice/           le back-office (section 22) : server/ (TypeScript), front/ (Angular)
+mobile/               Kibôtos sur téléphone (mobile/README.md, docs/mobile.md)
+  app/                l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor,
+                      et KbCameraPlugin.java : la caméra native et ML Kit du lecteur de cartes)
+  LECTEUR.md          le lecteur de cartes par caméra (section 19)
+  designs/            les sept maquettes d'origine : electrique, plante, mer, sable, feu, craft, arcade
+e2e/                  les parcours dans un vrai navigateur
+scripts/              lanceurs, contrôles, sauvegardes, version, mise en ligne ; lib/ : ce qu'ils partagent
+.github/workflows/    l'intégration continue : `npm run check` et `npm run e2e`
+deploy/               la mise en ligne : PM2 du serveur, site Nginx, README.md
+docs/                 documentation technique (README.md : par où commencer), et les études :
+                      identification-des-cartes.md (caméra, OCR téléphone ou serveur),
+                      juridique.md (ce qu'il faut assurer avant de publier)
 ```
 
 Front : React 18 + Vite 6 + Tailwind v4 + React Router + TanStack Query.
@@ -285,8 +271,9 @@ Modèle central, à comprendre avant de toucher aux séries.
   série n° 1, le 2ᵉ la n° 2, etc. Rien n'est affecté ni stocké par exemplaire.
 - Conséquence voulue : **les saisies antérieures alimentent les niveaux sans
   aucune migration**, puisque tout se déduit de `quantity`.
-- Côté serveur : `buildLevels()` dans `lib.js`, à partir d'un histogramme des
-  quantités ; `levelFields(level)` dans `query.js` calcule
+- Côté serveur : `buildLevels()` dans `series/domain/levels.js`, à partir d'un histogramme des
+  quantités ; `levelFields(level)` dans
+  `collection/domain/ownershipQuery.js` calcule
   `levelQty = max(0, quantity − (N − 1))`.
 - Invariant vérifié par les tests : **somme des `levels[].owned` = `ownedQty`**.
 
@@ -310,7 +297,7 @@ Chaque classeur a sa **couverture**, choisie par le collectionneur :
 
 | Réglage | Où il vit | Valeurs |
 |---|---|---|
-| couleur ou matière | classeur 1 : `userSeries.theme` ; les autres : `userSeries.covers[n].theme` | les 24 clés de `client/src/binderThemes.js` |
+| couleur ou matière | classeur 1 : `userSeries.theme` ; les autres : `userSeries.covers[n].theme` | les 24 clés de `client/src/features/binders/domain/binderThemes.js` |
 | titre | `covers[n].title` | libre, 40 caractères ; par défaut le nom du niveau (`runLabels[n]`), sinon celui de la série |
 | informations affichées | `covers[n].show` | `serie`, `code`, `pourcentage`, `cartes`, `fois`, `valeur` |
 | mise en page | `covers[n].layout` | `classique`, `bandeau`, `tranche`, `centre` |
@@ -321,7 +308,7 @@ Chaque classeur a sa **couverture**, choisie par le collectionneur :
   carbone, holographique, denim, marbre). Une matière n'est qu'un dégradé de
   plus, posé sur la couleur : aucune image.
 - Le serveur ne connaît que les **clés** (`BINDER_THEMES`, `COVER_LAYOUTS`,
-  `COVER_FIELDS` dans `lib.js`) et refuse toute autre valeur (`parseCovers`).
+  `COVER_FIELDS` dans `binders/domain/covers.js`) et refuse toute autre valeur (`parseCovers`).
   Le mobile a sa copie, **générée** : `node mobile/app/tools/couvertures.mjs`
   après toute modification de `binderThemes.js`. `binder-themes.test.js`
   échoue si les trois listes divergent.
@@ -368,7 +355,7 @@ séparer. Elle vaut toujours `ownedQty − ownedDistinct`.
 
 ### Graphiques
 
-Pas de librairie : du SVG écrit à la main dans `components/charts.jsx`.
+Pas de librairie : du SVG écrit à la main dans `client/src/shared/charts/`.
 
 - **Une seule teinte par graphique.** Toutes les mesures sont des grandeurs,
   jamais des identités : la couleur dit « plus » ou « moins », pas « qui ».
@@ -400,13 +387,13 @@ Pas de librairie : du SVG écrit à la main dans `components/charts.jsx`.
 - **Tourner la page** : ce n'est pas le classeur qui bouge, c'est **une
   feuille**. Elle pivote sur son bord intérieur — la reliure —, part presque de
   chant (94°) et retombe à plat en 560 ms, avec l'ombre qu'elle jette en
-  tombant ; la page d'en face ne tourne pas, elle se découvre (`leafClass()`
-  dans `Binder.jsx`, classes `tpl-leaf-fall-left` / `tpl-leaf-fall-right` /
+  tombant ; la page d'en face ne tourne pas, elle se découvre (`leafClass()`,
+  `binders/domain/leafClass.js`, classes `tpl-leaf-fall-left` / `tpl-leaf-fall-right` /
   `tpl-leaf-reveal` de `templates/base.css` ; angle, durée et courbe viennent
   du modèle). Tout est désactivé si le système demande moins de mouvement.
 - **Les deux planches ont le même format.** La reliure est posée *entre* elles,
   jamais dans l'une des deux — sinon la page de droite perd la largeur de la
-  reliure. Vérifié par `binder-ui`.
+  reliure.
 - **Plein écran** : il ne reste que le classeur. Réglages, repères et légende
   disparaissent ; la planche se cale sur la fenêtre grâce au rapport exact
   `colonnes × 63 / rangées × 88`, donc **rien à faire défiler**. Un bandeau
@@ -469,7 +456,7 @@ dans une pochette vide.
   | page 4, pochette 3 (carte 30) | la carte 19 manque aussi → le **recto** de la carte 12 (page 2, profondeur 2) |
   | plus rien jusqu'au bord du classeur | **noir** |
 
-  Côté serveur : `seeThroughPosition()` dans `routes/series.js` renvoie
+  Côté serveur : `seeThroughPosition()` dans `binders/domain/binderLayout.js` renvoie
   `{ pos, depth, page }`. La réponse porte `slots[].ghosts[]`, aligné sur
   `slots[].cards[]`, chaque fantôme portant `depth` et
   `face: 'back' | 'front'`.
@@ -503,10 +490,10 @@ fiche d'une carte, à titre de référence.
 
 Conséquences à respecter :
 
-- `import.js` applique la formule à l'import (`basePriceEur` = brut) ;
+- `series/domain/importedDocuments.js` applique la formule à l'import (`basePriceEur` = brut) ;
 - l'**export d'une série rend le prix source**, sinon un aller-retour
   multiplierait la valeur à chaque passage ;
-- `migrate-prices.js` convertit les données antérieures une seule fois ; il se
+- `migratePrices.js` convertit les données antérieures une seule fois ; il se
   reconnaît à l'absence de `basePriceEur` et ne peut pas s'appliquer deux fois ;
 - une carte saisie à la main voit sa valeur majorée comme les autres.
 
@@ -568,7 +555,7 @@ collection. Règles : `quantity` entier 1–999, `acquiredAt` dates valides,
 ## 14. Navigation
 
 La navigation est rangée en **deux groupes**, les mêmes partout (`NAV_GROUPS`
-dans `components/Layout.jsx`).
+dans `client/src/app/layout/navigation.js`).
 
 | Groupe | Entrées |
 |---|---|
@@ -613,12 +600,18 @@ Sur téléphone : **quatre onglets** (Accueil, Mes séries, Mes cartes, Catalogu
 
 ## 15. Conventions de code
 
-- Modules ES (`"type": "module"`), pas de TypeScript.
+- Modules ES (`"type": "module"`), pas de TypeScript, sauf dans `backoffice/`.
+- **Un fichier, un sujet**, du nom de ce qu'il exporte : un cas d'usage, un
+  composant, une règle. ESLint plafonne la taille et la complexité : un fichier
+  qui dépasse se découpe, on ne relève pas le plafond.
+- **Une règle métier est une fonction pure** dans un dossier `domain/`, avec son
+  test ; une route ne contient aucune logique.
+- Avant de proposer du code : `npm run check`.
 - Commentaires en français, et **seulement quand ils expliquent un pourquoi**
   qui ne se lit pas dans le code (une règle métier, un choix d'index, un piège).
 - Les filtres, tris et pages vivent dans l'URL (`useQueryState`) : un affichage
   se partage et survit au rafraîchissement.
-- Les écritures passent par `useCollectionMutations()`, qui réinvalide les vues
+- Les écritures passent par `useWrite()`, qui réinvalide les vues
   dérivées (compteurs, stats, classeur).
 - Toute écriture sur les séries recalcule les compteurs
   (`refreshSeriesStats`) ; `POST /api/stats/recompute` remet tout à plat.
@@ -631,7 +624,7 @@ Sur téléphone : **quatre onglets** (Accueil, Mes séries, Mes cartes, Catalogu
   série par défaut change effaçait la première carte saisie.
 - **Booster** : le lot s'arrête au booster de chaque série (section 18) ; la
   fenêtre le lit par `useBoosters()`, et le serveur le vérifie de toute façon
-  (`checkBoosters` dans `routes/collection.js`).
+  (`collection/services/checkBoosters.js`).
 
 ## 17. Modèles d'affichage
 
@@ -689,11 +682,11 @@ comptes et sa base si.
 - Changer de mot de passe ferme les autres sessions ; un compte désactivé est
   déconnecté sur-le-champ.
 
-### Middlewares (`server/src/auth/middleware.js`, `security.js`)
+### Middlewares (`auth/middlewares/`, `server/src/core/http/`)
 
-Dans l'ordre : en-têtes de sécurité (CSP `'self'`) → corps JSON (2 Mo, 400 Mo
-pour les imports) → `authenticate` (cookie ou jeton, sans rien exiger) →
-`csrfGuard` (une écriture par cookie doit venir du même site) → `scope`
+Dans l'ordre : en-têtes de sécurité (CSP `'self'`) → `authenticate` (cookie ou
+jeton, sans rien exiger) → `csrfGuard` (une écriture par cookie doit venir du
+même site) → corps JSON (2 Mo, 400 Mo pour les imports) → `scope`
 (`req.scope = { userId, categoryId }`, catégorie lue dans l'en-tête
 `X-Kibotos-Category`) → `requireAuth` → `requirePermission('…')` sur chaque
 route qui le demande. Limiteur sur la connexion et l'inscription.
@@ -710,7 +703,7 @@ d'administration en **proposent**, qu'un super administrateur valide.
 Chaque catégorie a son **éditeur** (`publisher`, 60 caractères) : The Pokémon
 Company, Konami, Panini, Topps… Saisi dans l'administration, journalisé,
 affiché au choix des collections (web et Réglages du mobile). La migration
-**`categories-2.2.0`** (`migrate-categories.js`, au démarrage, une fois) donne
+**`categories-2.2.0`** (`migrateCategories.js`, au démarrage, une fois) donne
 son éditeur à Pokémon et crée **Yu-Gi-Oh!** (Konami), **Panini** et **Topps**,
 publiées, sans séries : une catégorie supprimée ensuite ne revient pas.
 
@@ -746,7 +739,7 @@ la série. `categories-accueil.test.js`.
 | `superadmin` | Super administrateur | catégories, prix des cartes, publication directe, modification d'une série publiée, comptes |
 
 Chaque rôle a les droits de ceux d'en dessous ; les permissions sont écrites
-dans `server/src/auth/roles.js`, que Kibôtos vérifie à chaque appel de service.
+dans `server/src/modules/auth/domain/roles.js`, que Kibôtos vérifie à chaque appel de service.
 Le rôle vient du **membre de l'équipe** : celui d'un compte de collectionneur
 n'ouvre plus rien.
 
@@ -773,7 +766,7 @@ Combien de cartes un **lot d'ajout** accepte pour une série avant validation,
 comme un booster qu'on ouvre : `series.booster = { size, countRepeats }`.
 
 - `size` de 1 à 50 ; `null` = aucun réglage : **50**, répétitions non
-  comptées. `boosterOf()` (`lib.js`) rend toujours le booster effectif, avec
+  comptées. `boosterOf()` (`series/domain/booster.js`) rend toujours le booster effectif, avec
   `custom` ; la fiche, le deck et l'export d'une série le portent.
 - `countRepeats` : une carte saisie deux fois compte-t-elle deux fois ? Non :
   un lot pèse ses **cartes différentes** ; oui : tous ses **exemplaires**.
@@ -787,7 +780,7 @@ comme un booster qu'on ouvre : `series.booster = { size, countRepeats }`.
   **alourdit** un lot déjà trop lourd : un booster abaissé après coup ne
   bloque pas les anciens lots. Un lot compte au plus 200 lignes.
 - **Règne Delta : 10 cartes différentes.** Jusqu'à la 2.0.4, tout lot
-  s'arrêtait à 10 cartes différentes ; `migrate-boosters.js` a donné ce
+  s'arrêtait à 10 cartes différentes ; `migrateBoosters.js` a donné ce
   booster, une seule fois, à chaque série qui existait avant la 2.0.5 (marque
   `boosters-2.0.5` dans `migrations`). Les séries créées depuis ont 50.
 
@@ -798,7 +791,7 @@ réglés dans le back-office. Sans réglage publié, ce qui suit s'applique.
 
 Combien de classeurs un compte tient dans « Mes séries » : **3 par défaut**.
 Un classeur = une série suivie faite une fois ; une série suivie faite trois
-fois en prend trois (section 7). `server/src/binder-quota.js`.
+fois en prend trois (section 7). `server/src/modules/binders/services/binderQuota.js`.
 
 - Le **défaut** se règle dans le back-office (« Compte gratuit et VIP ») ; un
   compte précis peut recevoir sa propre limite (`users.maxBinders`, `null` = le
@@ -834,7 +827,7 @@ du fichier — le recharger deux fois ne double rien —, `add` ajoute.
 
 ### L'administration, une application à part
 
-Jusqu'à la 2.4.0 : `client/admin.html`, servi sur `/admin`. Depuis la 2.5.0 :
+Jusqu'à la 2.4.0 : une page de l'application web, servie sur `/admin`. Depuis la 2.5.0 :
 le **back-office**, section 22.
 
 ### API de l'application mobile
@@ -984,7 +977,7 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
 | Une série d'un seul tenant | `GET /api/v1/series/:id/deck` : la série, ses compteurs, toutes ses cartes (3 000 au plus) avec quantité, favoris, premières et dernières dates |
 | Session sans cookie | connexion avec `client: 'mobile'` → jeton `Bearer`, gardé sur le téléphone |
 | Requêtes depuis l'application native | CORS limité à `KIBOTOS_APP_ORIGINS` (`http://localhost`…), **jamais** avec cookie |
-| Visuels d'une série privée | liens signés HMAC (`media-links.js`), 24 h, par dossier `<compte>/<série>` : une balise `<img>` n'envoie pas de jeton |
+| Visuels d'une série privée | liens signés HMAC (`media/services/signedLinks.js`), 24 h, par dossier `<compte>/<série>` : une balise `<img>` n'envoie pas de jeton |
 | Pixels des visuels (lecteur de cartes) | CORS sur `/images` et `/media` pour les seules origines de l'application |
 | Une carte par sa référence | `GET /api/v1/cards/identify?id=DLR-fr-007/103` : la carte, sa série, la quantité ; la sienne d'abord, sinon publiée, sinon **404** |
 | Les pages | `/mobile/` → `mobile/app/www`, sans cache pour le HTML et le JS ; `camera=(self)` et `'wasm-unsafe-eval'` (le moteur de lecture) sur ce seul chemin |
@@ -997,7 +990,7 @@ Demandé par l'architecte le 18 décembre 2026 ; objectif, architecture,
 décisions et mesures dans **`mobile/LECTEUR.md`**.
 
 - **Identifiant de carte** `cards.identifier` = `<CODE>-<langue>-<numéro
-  imprimé>`, soit **`DLR-fr-007/103`** : calculé par `server/src/identifiers.js`,
+  imprimé>`, soit **`DLR-fr-007/103`** : calculé par `cards/domain/cardIdentifier.js`,
   recalculé pour toute la série par `refreshSeriesCatalog` (donc après chaque
   écriture du catalogue), rattrapé au démarrage par `migrateIdentifiers`.
   Index `{ identifier, ownerId }` **non unique** (deux séries privées peuvent
@@ -1127,6 +1120,8 @@ arrière : **`deploy/README.md`**.
   `/opt/kibotos`, PM2 `kibotos` (Node 24 de nvm) sur `127.0.0.1:4300`, Nginx et
   Let's Encrypt devant, MongoDB du serveur, base et utilisateur `kibotos`.
   Secrets dans `/opt/kibotos/.env`, nulle part ailleurs.
+- **`KIBOTOS_ENV=prod`** doit figurer dans ce `.env` (exigé depuis la 2.6.0) :
+  `npm run deploy` s'arrête avant de rien copier sinon.
 - **Mettre à jour** : `git push origin main`, puis `npm run deploy -- --avec-backoffice`
   (ou `--sans-backoffice` : le site n'a alors plus d'administration ; le
   back-office n'est pas encore installé sur le serveur). **Ce qui
@@ -1145,7 +1140,7 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.5.0 au
+**Une seule source : `version` du `package.json` racine** (2.6.0 au
 23 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
@@ -1167,7 +1162,8 @@ arrière : **`deploy/README.md`**.
 
 ### Migrations de données
 
-Elles passent **au démarrage du serveur** (`server/src/index.js`), en local
+Elles vivent dans `server/src/bootstrap/migrations/` et passent **au démarrage
+du serveur**, en local
 comme en ligne : `npm run deploy`, qui relance `kibotos`, les applique donc
 d'elle-même, après la sauvegarde automatique du démarrage. Chacune est
 idempotente : reconnaissable à ses données (prix, identifiants) ou marquée
@@ -1194,7 +1190,7 @@ Une application à part : `client/vitrine.html` → `src/vitrine/`.
   développement, Vite sert l'application à `/` quelle que soit la session,
   et la boucle serait sans fin.
 - Après la connexion, retour à `suite`, accepté seulement s'il commence par
-  un seul `/` (`suiteSure()`, `Entrer.jsx`) : jamais vers un autre site.
+  un seul `/` (`suiteSure()`, `entree/`) : jamais vers un autre site.
 - `KIBOTOS_CLIENT_DIST` change le dossier du front servi : les tests y posent
   trois pages factices (`server/test/vitrine.test.js`).
 
@@ -1211,11 +1207,10 @@ Une application à part : `client/vitrine.html` → `src/vitrine/`.
 - Chaque page a son **ancre**, la même dans les deux langues (`#entrer`,
   `#classeurs`, `#demonstration`, `#cephalo-sophie`…) : un lien ouvre la
   page, et l'adresse suit la page affichée.
-- **Intercalaires** : six onglets de couleur, un par section (`SECTIONS`,
-  `pages.jsx`), collés au bord des feuilles ; ils changent de côté avec la
+- **Intercalaires** : six onglets de couleur, un par section (`classeur/sections.js`), collés au bord des feuilles ; ils changent de côté avec la
   feuille. Sur téléphone, une colonne au bord droit ; le nom suit la hauteur
   de l'onglet.
-- **Le moteur, `Livre.jsx`** : des feuillets à deux faces. En double page,
+- **Le moteur, `livre/`** : des feuillets à deux faces. En double page,
   le verso du feuillet n−1 à gauche, le recto du feuillet n à droite ; en
   page simple, un feuillet par page, recto seul. Chaque feuillet pivote en
   3D sur la reliure : `perspective()` est dans son propre `transform`, et le
@@ -1240,11 +1235,11 @@ Une application à part : `client/vitrine.html` → `src/vitrine/`.
 
 ### La démonstration des sept thèmes (page 5)
 
-- `Simulateur.jsx` dessine un téléphone qui montre le classeur **Règne
+- `simulateur/` dessine un téléphone qui montre le classeur **Règne
   Delta** (141 cartes, 3 × 3, pochettes **transparentes**) aux couleurs,
   aux pochettes et à l'animation de page de chacun des sept thèmes mobiles
   (`DUREES`, keyframes `el-`, `pl-`, `mer-`, `sb-`, `feu-`, `cr-`, `ar-` de
-  `vitrine.css`). Ce sont des **simulations**, pas des captures : une capture
+  `styles/simulateur/`). Ce sont des **simulations**, pas des captures : une capture
   publierait les visuels et les noms des cartes.
 - Les fantômes suivent la règle de `seeThroughPosition` (section 9) : le dos
   à profondeur impaire, le recto flou à profondeur paire.
@@ -1254,14 +1249,14 @@ Une application à part : `client/vitrine.html` → `src/vitrine/`.
   chaque carte, une grille de **3 × 4 couleurs moyennes** et le nombre
   d'exemplaires du compte `ameur` (instantané du 21 décembre 2026 : 109
   cartes sur 141). Le navigateur en fait une image de 3 × 4 pixels, agrandie
-  et floutée (`imageFloue()`, `cartes.js`). Pour le refaire : chaque
+  et floutée (`imageFloue()`, `demonstration/`). Pour le refaire : chaque
   `public/images/103/NNN.webp` réduit à 63 × 88, un flou gaussien de rayon
   6, puis la moyenne en 3 × 4 ; les quantités lues, en lecture seule, dans
   `items`. Le fichier ne suit pas la collection : c'est voulu.
 
 ### Langues et polices
 
-- `textes.js` : `TEXTES.fr` et `TEXTES.en`, de même forme. Choix : `?lang=`,
+- `textes/` : `TEXTES.fr` et `TEXTES.en`, de même forme. Choix : `?lang=`,
   puis `localStorage kb.vitrine.langue`, puis la langue du navigateur.
   `typo()` pose les espaces insécables du français.
 - Les noms des sept thèmes restent ceux de l'application, dans les deux
@@ -1288,7 +1283,7 @@ Demandé par l'architecte le 22 décembre 2026 (2.5.0). Tout est dans
   `kibotos_backoffice`, comptes de l'équipe distincts de ceux des joueurs.
 - **Un seul écrivain par donnée.** Aucun des deux n'ouvre la base de l'autre.
   Le back-office passe par le **canal de service** de Kibôtos
-  (`server/src/service.js`, `127.0.0.1`, port de Kibôtos + 10, clé
+  (`server/src/app/serviceApp.js`, `127.0.0.1`, port de Kibôtos + 10, clé
   `KIBOTOS_SERVICE_KEY`), **jamais relayé par Nginx**.
 - **Kibôtos n'appelle jamais le back-office.** Il reçoit ses réglages par
   **publication** et en garde la dernière : back-office arrêté, les joueurs ne
@@ -1302,7 +1297,7 @@ Demandé par l'architecte le 22 décembre 2026 (2.5.0). Tout est dans
   déclarée par le téléphone. **La saisie au clavier reste libre.**
 - **Un module par répertoire**, au serveur comme à l'interface ; un type de
   fichier par sous-répertoire, une classe par fichier. Les droits sont dans
-  `core/access/`.
+  `core/access/`. Ces frontières sont vérifiées par `npm run architecture`.
 
 **Pas fait** : achat en euros (Play Billing, StoreKit) et affichage des
 annonces dans l'application mobile ; tests de clés avec de vrais comptes Google
@@ -1521,3 +1516,11 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     pour tout lancer ; documentation regroupée ; un agent architecte qui
     refuse les mauvaises conceptions ; des milliers de données sans latence.
     Toute question tranchée par la solution recommandée.
+
+47. **Refonte de toutes les parties** (2.6.0, 23 décembre 2026) : une
+    architecture, un code, une documentation, une automatisation et des
+    environnements (local, dev, test, recette, prod) de niveau professionnel,
+    pour le web, la vitrine, le serveur, et le back-office côté serveur comme
+    côté interface. L'application se comporte comme avant ; les quelques écarts
+    voulus sont dans `CHANGELOG.md`. L'application mobile n'était pas dans la
+    demande : elle n'a pas été touchée.

@@ -1,5 +1,6 @@
 export interface ApiAnswer {
   readonly status: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- un test lit librement la réponse qu'il vérifie
   readonly data: any;
   readonly headers: Headers;
 }

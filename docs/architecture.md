@@ -1,10 +1,17 @@
 # Architecture
 
-Kibôtos est **un seul serveur Node.js** (Express) devant **une base MongoDB**,
-qui sert **quatre interfaces** : l'application web des collectionneurs,
-l'administration, la vitrine publique et l'application mobile. Il n'y a ni
-microservice, ni file de messages, ni cache partagé : tout tient dans un
-processus, et c'est voulu (« pas de complexité inutile », `CLAUDE.md`).
+Kibôtos est **deux applications** qui ne partagent aucun code :
+
+- **Kibôtos**, un serveur Node.js (Express) devant une base MongoDB, qui sert
+  trois interfaces : l'application web des collectionneurs, la vitrine
+  publique et l'application mobile ;
+- **le back-office** de l'équipe, avec son serveur, son interface et sa base
+  ([backoffice/architecture.md](backoffice/architecture.md)). Il parle à
+  Kibôtos par un canal de service ; Kibôtos ne l'appelle jamais.
+
+Il n'y a ni microservice, ni file de messages, ni cache partagé : chaque
+serveur tient dans un processus, et c'est voulu (« pas de complexité
+inutile », `CLAUDE.md`).
 
 ## Vue d'ensemble
 
@@ -16,9 +23,9 @@ processus, et c'est voulu (« pas de complexité inutile », `CLAUDE.md`).
  Scripts (npm run …) ─── MongoDB directement (sauvegarde, admin, version)
                                  │
                  ┌───────────────▼────────────────┐
-                 │  Express (server/src/app.js)    │
-                 │  en-têtes → corps → session →   │
-                 │  CSRF → périmètre → routes      │
+                 │  Express (server/src/app/app.js)│
+                 │  en-têtes → session → CSRF →    │
+                 │  corps → périmètre → routes     │
                  └───┬──────────────┬─────────────┘
                      │              │
           MongoDB (19 collections)  Fichiers
@@ -44,15 +51,15 @@ application séparée : aucune adresse publique de Kibôtos n'administre.
 
 ## Le serveur
 
-- **Point d'entrée** : `server/src/index.js`. Il charge `.env`, se connecte à
-  MongoDB, crée les index, fait une sauvegarde automatique, passe les
-  migrations de données, puis écoute (`PORT`, 4000 par défaut).
-- **Application** : `createApp()` dans `server/src/app.js`, sans effet de
+- **Point d'entrée** : `server/src/index.js`. Il charge l'environnement, se
+  connecte à MongoDB, crée les index, fait une sauvegarde automatique, passe
+  les migrations de données, puis écoute.
+- **Application** : `createApp()` dans `server/src/app/app.js`, sans effet de
   bord : les tests l'instancient sur un port libre.
 - **API montée deux fois** : `/api` pour le web,
   `/api/v1` pour le mobile. Le mobile garde ce préfixe le
   jour où l'API web changera.
-- **Une seconde écoute**, le canal de service (`service.js`,
+- **Une seconde écoute**, le canal de service (`app/serviceApp.js`,
   `127.0.0.1:4010`), que seul le back-office appelle.
 - **Pas de transactions** (MongoDB standalone) : une écriture en plusieurs
   temps interrompue peut laisser un état partiel ; `POST /api/stats/recompute`
@@ -73,7 +80,7 @@ Une base MongoDB, 19 collections, rangées en cinq familles
 | Comptes | `users`, `sessions` | inscription, back-office, connexion |
 | Catalogue partagé | `categories`, `series`, `cards`, `reviews`, `auditLogs` | le back-office, par le canal de service (et le collectionneur pour **ses** séries privées) |
 | Ce qu'un compte possède | `userSeries`, `items`, `favorites`, `batches`, `movements`, `inventories` | le collectionneur |
-| Économie | `wallets`, `walletOps`, `scanDays`, `economyDays` | `server/src/economy/` seulement |
+| Économie | `wallets`, `walletOps`, `scanDays`, `economyDays` | le module `economy/` seulement |
 | Système | `migrations`, `settings` | le serveur, les publications du back-office |
 
 ### Trois choix qui structurent tout
@@ -101,8 +108,10 @@ Une base MongoDB, 19 collections, rangées en cinq familles
 React 18, React Router 6, TanStack Query 5, Tailwind CSS 4, Vite 6,
 lucide-react pour les icônes, polices par `@fontsource-variable`.
 
-- **L'état serveur** est dans TanStack Query (`client/src/hooks.js`). Toute
-  écriture passe par `useCollectionMutations()`, qui réinvalide les vues
+- **Une fonctionnalité, un dossier** : `client/src/features/<fonction>/`, avec
+  ses pages, ses composants, ses règles et ses appels.
+- **L'état serveur** est dans TanStack Query. Toute écriture passe par
+  `useWrite()` (`client/src/shared/query/useWrite.js`), qui réinvalide les vues
   dérivées.
 - **L'état d'affichage** (filtres, tri, page) est dans l'URL
   (`useQueryState`) : un affichage se partage et survit au rafraîchissement.
@@ -128,15 +137,37 @@ Sans étape de build : des scripts classiques servis tels quels.
 
 Détail : [mobile.md](mobile.md).
 
+## Les couches, et ce qui les garde
+
+Une dépendance ne va que dans un sens. `npm run architecture`
+(`.dependency-cruiser.cjs`) lit chaque import et échoue si l'un remonte le
+courant ; `npm run check` le lance avec le reste.
+
+| Application | Sens autorisé |
+|---|---|
+| Kibôtos, serveur | `index` → `bootstrap`, `app` → `modules` → `core` ; dans un module : `routes` → `services` → `domain` |
+| Kibôtos, web | `app` → `features` → `shared` ; `vitrine` et `templates` à part |
+| Back-office, serveur | `Backoffice.ts` → `modules` → `core` ; dans un module : `controllers` → `services` → `repositories` → `models` |
+| Back-office, interface | routes → `modules` → `shared`, `core` |
+
+| Règle | Pourquoi |
+|---|---|
+| `domaine-pur` · `regles-web-pures` | une règle métier se lit et se teste sans base ni écran |
+| `services-sans-express` · `services-sans-routes` | un cas d'usage ne sait pas qui l'appelle |
+| `socle-sans-metier` · `partage-sans-metier` | ce qui est commun ne dépend de personne |
+| `joueurs-sans-back-office` · `kibotos-sans-back-office` | un back-office arrêté ou retiré ne change rien pour un joueur |
+| `deux-applications` · `back-office-front-et-serveur` | elles ne se parlent que par HTTP : un seul écrivain par donnée |
+| `vitrine-a-part` · `application-sans-vitrine` · `modeles-sans-ecrans` | chacune se charge et se change sans l'autre |
+| `sans-cycle` · `import-introuvable` · `hors-dependances` | hygiène |
+
+ESLint complète (`eslint.config.js`) : longueur et complexité des fonctions,
+nombre de lignes d'un fichier, imbrication, code mort. Un fichier qui dépasse
+se découpe ; on ne relève pas le plafond.
+
 ## Environnements
 
-| Environnement | Base | Adresse | Lancé par |
-|---|---|---|---|
-| Local, données réelles | `pokedex` (MongoDB Docker, port **27019**) | <http://127.0.0.1:4000> | `npm start` ou `npm run pm2:start` |
-| Local, base d'essai | `pokedex_test` | <http://127.0.0.1:4100> | `MONGO_DB=pokedex_test PORT=4100 node server/src/index.js` ou `npm run pm2:test` |
-| Tests automatiques | `kibotos_autotest_<pid>` (vidée à chaque fichier) | port libre | `npm test` |
-| Développement du front | celle du serveur visé | <http://127.0.0.1:5173> (Vite, proxy vers 4000) | `npm run dev` |
-| En ligne | `kibotos` (MongoDB du serveur) | <https://kibotos.cephalosophie.com> (Nginx → `127.0.0.1:4300`) | `npm run deploy` |
+Cinq, chacun avec ses ports et sa base : `local`, `dev`, `test`, `recette`,
+`prod`. Tout est dans **[environnements.md](environnements.md)**.
 
 La base locale et la base en ligne **vivent séparément** depuis le
 18 décembre 2026 : le téléphone écrit sur le serveur. Recopier l'une sur
@@ -145,19 +176,18 @@ l'autre écraserait des données.
 ## Arborescence
 
 ```
-server/src/            le serveur (serveur.md)
-  index.js             démarrage : .env, base, sauvegarde, migrations, écoute
-  app.js               createApp() : middlewares, montage des routes, pages
-  routes/              une route par domaine ; routes/service/ pour le back-office
-  service.js           le canal de service ; economy/ : portefeuilles, scans, boutique
-  auth/                mots de passe, sessions, rôles, middlewares
-  *.js                 règles partagées : accès, compteurs, écritures, import…
-server/test/           tests d'API, node --test (tests.md)
-client/                le front web (Vite)
+config/environments/   les cinq environnements (environnements.md)
+server/src/            le serveur de Kibôtos (serveur.md)
+  index.js · bootstrap/ · app/ · core/ · modules/<module>/{*.routes.js,services,domain}
+server/test/           ses tests (tests.md)
+client/                l'application web et la vitrine (Vite)
   index.html · vitrine.html   les deux pages
-  src/                 application web (web.md)
-  src/vitrine/         vitrine (vitrine.md)
+  src/app/             démarrage, routes, navigation
+  src/features/        une fonctionnalité par dossier (web.md)
+  src/shared/          briques sans métier
   src/templates/       modèles d'affichage (client/src/templates/README.md)
+  src/vitrine/         vitrine (vitrine.md)
+  test/                tests des règles du web et de la vitrine
 backoffice/            le back-office (backoffice/README.md)
   server/ · front/     son serveur (TypeScript) et son interface (Angular)
 mobile/
@@ -165,11 +195,13 @@ mobile/
   app/android/         le projet Android de Capacitor, et le plugin caméra
   app/tools/           générateurs : couvertures, icônes, serveur par défaut, bibliothèques
   designs/             les sept maquettes d'origine
-scripts/               lanceur, sauvegarde, version, mise en ligne, administrateur (exploitation.md)
+e2e/                   parcours dans un vrai navigateur
+scripts/               lanceurs, contrôles, sauvegarde, version, mise en ligne (exploitation.md)
+  lib/                 ce que les scripts partagent
+.github/workflows/     l'intégration continue
 deploy/                PM2 et Nginx du serveur en ligne
 public/images/         visuels du catalogue (un dossier par série)
-storage/               visuels des séries privées (hors dépôt)
-backups/               sauvegardes (hors dépôt)
+storage/ · backups/ · logs/   visuels privés, sauvegardes, journaux (hors dépôt)
 docs/                  cette documentation
 ```
 
@@ -183,7 +215,9 @@ Le projet en a peu, toutes par npm (règle 4 : rien d'externe).
 | serveur | `mongodb` 6 | le pilote officiel, sans ODM |
 | serveur | `multer` 2 | les envois de fichiers (ZIP de visuels) |
 | serveur | `adm-zip` | lire ces ZIP |
-| outil | `pm2` 7 | faire tourner le serveur en local |
+| outil | `pm2` 7 | faire tourner les serveurs en local |
+| outil | `eslint` 9, `dependency-cruiser` | règles de code, frontières entre couches |
+| outil | `playwright-core` | piloter le Chrome déjà installé, pour `npm run e2e` |
 | web | `react` 18, `react-dom`, `react-router-dom` 6 | interface |
 | web | `@tanstack/react-query` 5 | état serveur, cache, invalidation |
 | web | `lucide-react` | icônes en SVG |

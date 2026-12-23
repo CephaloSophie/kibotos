@@ -1,0 +1,78 @@
+/* ─────────────── Téléphone et petites fenêtres ─────────────── */
+
+.vitrine--simple .feuille, .vitrine--simple .carton {
+  font-size: clamp(12.5px, 3.7cqi, 16.5px);
+  padding: 7% 6% 5% 11%;
+}
+.vitrine--simple .carton { position: relative; min-height: 100%; }
+.vitrine--simple .face--sombre .couverture, .vitrine--simple .face--sombre .dos-livre { font-size: 3.4cqi; }
+.vitrine--simple .lecteur-bloc { grid-template-columns: 8.5em 1fr; gap: 1em; }
+.vitrine--simple .tableau { grid-template-columns: 1fr; justify-items: center; }
+.vitrine--simple .tableau .barres { width: 100%; }
+.vitrine--simple .appareils__portable { width: 13em; }
+.vitrine--simple .atouts { gap: .6em; }
+.vitrine--simple .feuille__titre { font-size: 2.1em; }
+
+.vitrine--telephone { grid-template-rows: 56px 1fr 68px; }
+.vitrine--telephone .barre { grid-template-columns: auto 1fr auto; gap: 8px; padding: 0 10px; }
+.vitrine--telephone .marque__grec { display: none; }
+.vitrine--telephone .marque__nom { font-size: 20px; }
+.vitrine--telephone .barre__nav { justify-content: center; min-width: 0; }
+.vitrine--telephone .menu-pages { min-width: 0; width: 100%; }
+.vitrine--telephone .menu-pages__bouton { width: 100%; min-width: 0; height: 40px; padding: 0 10px 0 12px; }
+.vitrine--telephone .menu-pages__liste { width: min(340px, calc(100vw - 20px)); }
+.vitrine--telephone .barre__outils { gap: 6px; }
+.vitrine--telephone .langues button { min-width: 34px; height: 32px; }
+.vitrine--telephone .bouton-nav--or { width: 40px; height: 40px; padding: 0; justify-content: center; }
+.vitrine--telephone .bouton-nav--or span { display: none; }
+.vitrine--telephone .livre-scene--simple { margin-right: 30px; }
+.vitrine--telephone .onglets-simples { width: 30px; }
+.vitrine--telephone .onglet--simple { width: 26px; padding-right: 4px; }
+.vitrine--telephone .onglet--simple.onglet--actif { width: 30px; }
+.vitrine--telephone .onglet--simple { top: calc(var(--ph) * (.05 + var(--rang) * .152)); height: calc(var(--ph) * .142); }
+/* Le nom suit la hauteur de l'intercalaire (--n : nombre de lettres) : « Collections » tient
+   aussi sur un petit téléphone. */
+.vitrine--telephone .onglet--simple span {
+  font-size: clamp(8.5px, calc((var(--ph) * .142 - 8px) / (var(--n) * .68)), 10.5px);
+  letter-spacing: .02em;
+}
+
+/* Téléphone court : seules les illustrations se resserrent, le texte garde sa taille ; en
+   deçà, la page défile en elle-même et le balayage horizontal tourne toujours la page. */
+@media (max-height: 780px) {
+  .vitrine--telephone :is(.mini-classeur, .niveaux, .etagere, .eventail, .echange, .appareils) { font-size: .82em; }
+  .vitrine--telephone .sim { width: 11.4em; }
+  .vitrine--telephone .eventail { height: 9em; }
+}
+.pied__nav { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.pied__page { min-width: 6em; text-align: center; font: italic 500 16px/1 var(--serif); color: #d8ccb3; font-variant-numeric: tabular-nums; }
+.bouton-rond {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(236, 211, 149, .4);
+  background: rgba(255, 255, 255, .04);
+  color: #f1e6cd;
+  cursor: pointer;
+}
+.bouton-rond svg { width: 22px; height: 22px; }
+.bouton-rond:disabled { opacity: .35; }
+.vitrine--telephone .indice { position: absolute; bottom: 74px; left: 0; right: 0; justify-content: center; pointer-events: none; }
+.vitrine--telephone .pied { position: relative; }
+.vitrine--telephone .indice { bottom: calc(100% + 6px); }
+
+@media (max-width: 1080px) {
+  .bouton-nav span { display: none; }
+  .barre__nav .bouton-nav { width: 42px; padding: 0; justify-content: center; }
+  .menu-pages__bouton { width: 260px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indice svg, .couverture__holo, .lecteur *, .sim * { animation: none !important; }
+  .lecteur__carte, .lecteur__cadre i { opacity: 1; }
+  .lecteur__cadre i { border-color: #34d399; }
+  .lecteur__bulle { opacity: 1; }
+}

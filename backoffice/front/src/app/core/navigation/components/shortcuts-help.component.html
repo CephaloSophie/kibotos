@@ -1,0 +1,37 @@
+<div class="nav-scrim" (click)="close()" aria-hidden="true"></div>
+<div class="nav-dialog keys" role="dialog" aria-modal="true" aria-labelledby="nav-keys-title" data-testid="shortcuts-help" (keydown)="trap($event)">
+  <div class="nav-dialog-h">
+    <k-icon name="keyboard" [size]="18" />
+    <div><h2 id="nav-keys-title">Raccourcis clavier</h2><p>Actifs partout, sauf pendant la saisie dans un champ.</p></div>
+    <button type="button" class="nav-icon-btn close" (click)="close()" aria-label="Fermer (Échap)" title="Fermer (Échap)"><k-icon name="x" [size]="16" /></button>
+  </div>
+  <div class="nav-dialog-b grid">
+    <h3>Partout</h3>
+    <div class="k"><span>Rechercher</span><span><kbd class="nav-kbd">{{ mod }}</kbd> <kbd class="nav-kbd">K</kbd> · <kbd class="nav-kbd">/</kbd></span></div>
+    <div class="k"><span>Cette aide</span><kbd class="nav-kbd">?</kbd></div>
+    <div class="k"><span>Réduire / étendre le menu</span><kbd class="nav-kbd">[</kbd></div>
+    <div class="k"><span>Ouvrir « Rubriques »</span><span><kbd class="nav-kbd">Alt</kbd> <kbd class="nav-kbd">R</kbd></span></div>
+    <div class="k"><span>Page courante en favori</span><kbd class="nav-kbd">S</kbd></div>
+    <div class="k"><span>Menu « Créer »</span><span><kbd class="nav-kbd">Alt</kbd> <kbd class="nav-kbd">N</kbd></span></div>
+
+    <h3>Aller à (G puis…)</h3>
+    @for (s of goTo; track s.key) {
+      <div class="k"><span>{{ s.label }}</span><span><kbd class="nav-kbd">G</kbd> <kbd class="nav-kbd">{{ s.key }}</kbd></span></div>
+    }
+    <div class="k"><span>Favori n° 1 à 9</span><span><kbd class="nav-kbd">G</kbd> <kbd class="nav-kbd">1</kbd>…<kbd class="nav-kbd">9</kbd></span></div>
+
+    <h3>Dans le menu (arbre)</h3>
+    <div class="k"><span>Ligne précédente / suivante</span><span><kbd class="nav-kbd">↑</kbd> <kbd class="nav-kbd">↓</kbd></span></div>
+    <div class="k"><span>Déplier / replier, parent</span><span><kbd class="nav-kbd">→</kbd> <kbd class="nav-kbd">←</kbd></span></div>
+    <div class="k"><span>Favori de la ligne</span><kbd class="nav-kbd">F</kbd></div>
+    <div class="k"><span>Créer (si la page le permet)</span><kbd class="nav-kbd">N</kbd></div>
+    <div class="k"><span>Aller au libellé tapé</span><span class="muted">lettres</span></div>
+    <div class="k"><span>Déplier toutes les rubriques</span><kbd class="nav-kbd">*</kbd></div>
+
+    <h3>Barre de favoris</h3>
+    <div class="k"><span>Puce précédente / suivante</span><span><kbd class="nav-kbd">←</kbd> <kbd class="nav-kbd">→</kbd></span></div>
+    <div class="k"><span>Déplacer la puce</span><span><kbd class="nav-kbd">Alt</kbd> <kbd class="nav-kbd">←</kbd> <kbd class="nav-kbd">→</kbd></span></div>
+    <div class="k"><span>Retirer la puce</span><kbd class="nav-kbd">Suppr</kbd></div>
+    <div class="k"><span>Recherche : favori · nouvel onglet</span><span><kbd class="nav-kbd">⇧</kbd><kbd class="nav-kbd">↵</kbd> · <kbd class="nav-kbd">{{ mod }}</kbd><kbd class="nav-kbd">↵</kbd></span></div>
+  </div>
+</div>

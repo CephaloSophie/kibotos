@@ -3,9 +3,8 @@ import { readConfig } from './core/config/AppConfig.js';
 import { loadEnv } from './core/config/loadEnv.js';
 import { Database } from './core/database/Database.js';
 
-loadEnv();
-
 async function main(): Promise<void> {
+  loadEnv();
   const config = readConfig(process.env);
   const database = new Database(config.mongoUrl, config.mongoDb);
   const backoffice = new Backoffice(config, database);

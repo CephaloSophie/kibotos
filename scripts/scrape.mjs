@@ -9,7 +9,7 @@
  * Il ne lit que le bloc SEO public de chaque fiche (données structurées en clair).
  */
 
-import { mkdir, writeFile, readFile, access } from 'node:fs/promises';
+import { access, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -19,7 +19,6 @@ function arg(name, def = null) {
   const i = process.argv.indexOf(`--${name}`);
   return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : def;
 }
-const flag = (name) => process.argv.includes(`--${name}`);
 
 const FROM = Number(arg('from', 26642));
 const TO = Number(arg('to', 26782));

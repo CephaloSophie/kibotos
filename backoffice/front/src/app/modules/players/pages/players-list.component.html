@@ -1,0 +1,37 @@
+<k-page-header title="Joueurs" icon="users" subtitle="Les collectionneurs, leurs classeurs et leur portefeuille.">
+  <button class="btn btn-primary" (click)="draft = { username: '', displayName: '', password: '' }"><k-icon name="plus" [size]="14" /> Nouveau joueur</button>
+</k-page-header>
+@if (draft; as d) {
+  <form class="card stack" (ngSubmit)="create()">
+    <div class="fields">
+      <div class="form-field"><label for="p-user">Identifiant</label><input id="p-user" name="username" [(ngModel)]="d.username" autocomplete="off" required></div>
+      <div class="form-field"><label for="p-name">Nom affiché</label><input id="p-name" name="displayName" [(ngModel)]="d.displayName"></div>
+      <div class="form-field"><label for="p-pass">Mot de passe</label><input id="p-pass" name="password" type="password" [(ngModel)]="d.password" autocomplete="new-password" required></div>
+    </div>
+    <div class="btn-row end"><button type="button" class="btn btn-ghost" (click)="draft = null">Annuler</button><button class="btn btn-primary" [disabled]="!d.username || !d.password">Créer</button></div>
+  </form>
+}
+<div class="filters">
+  <div class="search-box"><k-icon name="search" [size]="16" /><input type="search" [(ngModel)]="q" (ngModelChange)="search()" placeholder="Début du nom, de l'identifiant ou de l'e-mail" aria-label="Chercher un joueur"></div>
+  <k-chip-group [items]="chips" [value]="status" (valueChange)="status = $event; load(1)" ariaLabel="État" />
+</div>
+<div class="card table-card">
+  <table>
+    <thead><tr><th>Joueur</th><th class="num">Cartes</th><th class="num">Classeurs</th><th class="num">Diamants</th><th>VIP</th><th>Dernière connexion</th><th>État</th></tr></thead>
+    <tbody>
+      @for (p of page().data; track p._id) {
+        <tr>
+          <td><a class="strong" [routerLink]="['/players', p._id]">{{ p.displayName }}</a><span class="cell-sub">{{ p.username }}</span></td>
+          <td class="num">{{ p.cards | number }}<span class="cell-sub">{{ p.copies | number }} ex.</span></td>
+          <td class="num">{{ p.bindersUsed }}</td>
+          <td class="num">{{ p.diamonds | number }}</td>
+          <td>{{ p.vipUntil ? 'jusqu\'au ' + (p.vipUntil | date: 'd MMM y') : '—' }}</td>
+          <td>{{ p.lastLoginAt ? (p.lastLoginAt | date: 'd MMM y') : 'Jamais' }}</td>
+          <td><span class="badge {{ p.status === 'active' ? 'success' : 'danger' }}">{{ p.status === 'active' ? 'Actif' : 'Désactivé' }}</span></td>
+        </tr>
+      } @empty { <tr><td colspan="7" class="empty-state"><bo-empty>Aucun joueur ne correspond.</bo-empty></td></tr> }
+    </tbody>
+  </table>
+</div>
+<k-paginator [page]="page().meta.page" [pages]="page().meta.pages" [total]="page().meta.total" [pageSize]="limit" [sizes]="[25, 50, 100]"
+             (pageChange)="load($event)" (pageSizeChange)="limit = $event; load(1)" />

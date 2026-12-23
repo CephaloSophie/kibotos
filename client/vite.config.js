@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-const API_PORT = process.env.VITE_API_PORT || 4000;
+const API_PORT = process.env.VITE_API_PORT || 4200;
 // La version de Kibôtos vient du package.json racine (npm run version:set).
 const { version: VERSION } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const target = `http://127.0.0.1:${API_PORT}`;

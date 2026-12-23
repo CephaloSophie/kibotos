@@ -3,7 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { HeaderComponent } from './core/layout/header.component';
 import { SidebarComponent } from './core/layout/sidebar.component';
-import { CommandPaletteComponent } from './core/navigation/command-palette.component';
+import { CommandPaletteComponent } from './core/navigation/components/command-palette.component';
 import { DialogHostComponent } from './shared/components/dialog-host.component';
 
 /**

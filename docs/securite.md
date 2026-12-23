@@ -1,11 +1,12 @@
 # Sécurité
 
 Comptes, sessions, rôles, en-têtes et cloisonnement des données. Tout est
-écrit sans dépendance, dans `server/src/auth/` et `server/src/security.js`.
+écrit sans dépendance, dans `server/src/modules/auth/` (qui, avec quels droits)
+et `server/src/core/http/` (en-têtes, CORS, limiteur, taille des corps).
 Les sujets juridiques (RGPD, mentions, droits des visuels) sont dans
 [juridique.md](juridique.md).
 
-## Mots de passe — `auth/passwords.js`
+## Mots de passe — `auth/domain/passwords.js`
 
 - **scrypt** de Node : N = 2¹⁵ (32 Mo, environ 100 ms), r = 8, p = 1, clé de
   64 octets, sel aléatoire.
@@ -20,7 +21,7 @@ Les sujets juridiques (RGPD, mentions, droits des visuels) sont dans
   l'identifiant.
 - Changer son mot de passe **ferme toutes ses autres sessions**.
 
-## Sessions — `auth/sessions.js`
+## Sessions — `auth/services/sessions.js`
 
 | Point | Règle |
 |---|---|
@@ -34,7 +35,7 @@ Les sujets juridiques (RGPD, mentions, droits des visuels) sont dans
 `authenticate` lit d'abord le jeton `Bearer`, puis le cookie, et ne refuse
 rien : c'est `requireAuth` qui répond 401.
 
-## Rôles et permissions — `auth/roles.js`
+## Rôles et permissions — `auth/domain/roles.js`
 
 **Depuis la 2.5.0, un compte de Kibôtos n'administre plus rien**, quel que
 soit son rôle. Ces rôles sont ceux que le **back-office** transmet avec chaque
@@ -72,7 +73,7 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
   l'auteur. Jamais soi-même.
 - Le client reçoit `user.permissions` (`permissionsOf`) pour **afficher** ou
   cacher ; le serveur **vérifie** toujours (`requirePermission`, puis les
-  règles de `workflow.js`).
+  règles de `modules/review/domain/editRights.js`).
 - Premier membre de l'équipe : `npm run backoffice:admin -- --username <id>`.
 
 ## Cloisonnement des données
@@ -80,19 +81,19 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
 - `scope` pose `req.scope = { userId, categoryId }` sur chaque requête.
   **Chaque requête sur une collection d'un collectionneur filtre par
   `userId`** : c'est la seule barrière entre deux comptes.
-- Visibilité des séries : `visibleSeriesFilter()` (`access.js`). Une série
+- Visibilité des séries : `visibleSeriesFilter()` (`series/domain/visibility.js`). Une série
   ou une carte invisible répond **404, jamais 403**.
 - Visuels privés : `/media/<compte>/<série>/<fichier>`, servis au seul
   propriétaire. Pour le mobile (une balise `<img>` n'envoie pas de jeton),
   des **liens signés HMAC** valables 24 h, par dossier
-  (`media-links.js`). Sans `KIBOTOS_MEDIA_SECRET`, le secret est tiré au
+  (`media/services/signedLinks.js`). Sans `KIBOTOS_MEDIA_SECRET`, le secret est tiré au
   démarrage et les liens meurent au redémarrage.
 - **Limite connue** : les visuels du catalogue (`public/images/`) sont
   publics, ceux d'un brouillon compris ; il faut deviner leur adresse.
 - **Aucune route publique n'administre** : `/api/admin`, `/api/v1/admin` et
   `/api/service` répondent 404. Le canal de service écoute sur `127.0.0.1`,
   un port que Nginx ne relaie pas, et exige une clé comparée en temps
-  constant (`service.js`). Vérifié par `api.test.js`.
+  constant (`server/src/app/serviceApp.js`). Vérifié par `api.test.js`.
 
 ## Requêtes d'un autre site (CSRF) — `csrfGuard`
 
@@ -147,7 +148,7 @@ Derrière Nginx, `req.ip` lit l'adresse dans `X-Forwarded-For` grâce à
 
 - Corps JSON : 2 Mo, 400 Mo pour les routes d'import ; multipart : 300 Mo,
   2 fichiers (Multer en mémoire).
-- Un visuel est reconnu **à ses octets** (`sniffImage`, `images.js`), pas à
+- Un visuel est reconnu **à ses octets** (`sniffImage`, `media/domain/imageFormats.js`), pas à
   son nom : PNG, JPEG, WebP, GIF ou AVIF. Un SVG ou un HTML déguisé est refusé
   (`KIBOTOS_MAX_IMAGE_MB`, 8 Mo).
 - Les chemins d'un ZIP sont réduits à leur nom de fichier : rien ne s'écrit
@@ -155,7 +156,9 @@ Derrière Nginx, `req.ip` lit l'adresse dans `X-Forwarded-For` grâce à
 
 ## Secrets
 
-- En local : `.env` (jamais commité ; `.env.example` sert de modèle).
+- En local : `.env` (jamais commité ; `.env.example` sert de modèle). Les profils
+  versionnés de `config/environments/` ne contiennent **aucun secret**
+  ([environnements.md](environnements.md)).
 - En ligne : `/opt/kibotos/.env`, **nulle part ailleurs**
   ([exploitation.md](exploitation.md#en-ligne)).
 - Aucun mot de passe, jeton, secret ni adresse électronique dans le dépôt,

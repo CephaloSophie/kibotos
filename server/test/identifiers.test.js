@@ -2,7 +2,8 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
 import { col, startServer } from './helpers.js';
-import { cardIdentifier, migrateIdentifiers } from '../src/identifiers.js';
+import { migrateIdentifiers } from '../src/bootstrap/migrations/migrateIdentifiers.js';
+import { cardIdentifier } from '../src/modules/cards/domain/cardIdentifier.js';
 
 /*
  * L'identifiant de carte, écrit comme en bas des cartes Pokémon

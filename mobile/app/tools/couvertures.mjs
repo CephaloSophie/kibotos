@@ -6,7 +6,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BINDER_THEMES, COVER_FIELDS, COVER_GRAIN, COVER_LAYOUTS, DEFAULT_SHOW } from '../../../client/src/binderThemes.js';
+import { BINDER_THEMES, COVER_GRAIN } from '../../../client/src/features/binders/domain/binderThemes.js';
+import { COVER_FIELDS, COVER_LAYOUTS, DEFAULT_SHOW } from '../../../client/src/features/binders/domain/covers.js';
 
 const KB = path.join(path.dirname(fileURLToPath(import.meta.url)), '../www/kb/kb.js');
 const DEBUT = '/* couvertures:début — généré par tools/couvertures.mjs depuis client/src/binderThemes.js */';

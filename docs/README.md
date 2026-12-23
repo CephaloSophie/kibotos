@@ -5,8 +5,9 @@ chaque morceau, comment les morceaux se parlent, et ce qu'il ne faut pas
 casser en les modifiant. Il s'adresse à un développeur ou à une IA qui
 reprend le projet pour le faire évoluer, le corriger ou le restructurer.
 
-Tout ce qui est écrit ici a été relevé dans le code de la **version 2.5.0**
-(23 décembre 2026). Quand le code et ce dossier divergent, **le code fait
+Tout ce qui est écrit ici a été relevé dans le code de la **version 2.6.0**
+(23 décembre 2026), et `npm run docs:check` vérifie que chaque fichier cité
+existe. Quand le code et ce dossier divergent, **le code fait
 foi** : corrigez alors le document dans la même modification.
 
 ## Par où commencer
@@ -22,6 +23,7 @@ foi** : corrigez alors le document dans la même modification.
 | modifier le back-office : catalogue, joueurs, boutique, intégrations | [backoffice/README.md](backoffice/README.md) |
 | modifier l'application mobile | [mobile.md](mobile.md) |
 | modifier la page d'accueil publique | [vitrine.md](vitrine.md) |
+| savoir dans quel environnement on travaille, en changer | [environnements.md](environnements.md) |
 | écrire ou lancer des tests | [tests.md](tests.md) |
 | lancer, sauvegarder, mettre en ligne | [exploitation.md](exploitation.md) |
 | ajouter une fonction ou restructurer sans rien casser | [contribuer.md](contribuer.md) |
@@ -86,6 +88,10 @@ foi** : corrigez alors le document dans la même modification.
 | validation | l'envoi d'un brouillon à un validateur : `reviews` |
 | valeur retenue | le prix source + 60 % : `priceEur` ; le prix source est `basePriceEur` |
 | périmètre, scope | `req.scope = { userId, categoryId }`, posé sur chaque requête |
+| environnement | `local`, `dev`, `test`, `recette`, `prod` : un jeu de ports et de bases (`config/environments/`) |
+| module, fonctionnalité | un dossier par sujet : `server/src/modules/<module>/`, `client/src/features/<fonction>/` |
+| cas d'usage | ce qu'une route fait faire : une fonction par fichier, dans `services/` |
+| domaine | les règles métier, en fonctions pures : `domain/` |
 | modèle d'affichage | l'habillage du web : Studio, Atelier (`client/src/templates/`) |
 | thème mobile | l'une des sept applications mobiles : électrique, plante, mer, sable, feu, craft, arcade |
 | noyau mobile | `mobile/app/www/kb/kb.js`, partagé par les sept thèmes |

@@ -1,0 +1,53 @@
+/* Haute tension */
+.sim--electrique {
+  --ecran: #0A0C0F;
+  --classeur: #0F1317;
+  --classeur-rayon: .4em;
+  --classeur-ombre: inset 0 0 0 .15em #262E38, 0 0 0 .15em #151A20;
+  --planche: #0F1317;
+  --poche: #151A20;
+  --poche-rayon: .25em;
+  --poche-bord: inset 0 0 0 .12em #66727F;
+  --vide: radial-gradient(circle at 18% 10%, #3a444f 0 .45em, transparent .5em), #0F1317;
+  --vide-bord: inset 0 0 0 .12em #262E38;
+  --fleche: #151A20;
+  --fleche-encre: #FFD60A;
+  --fleche-rayon: .5em;
+  --fleche-bord: inset 0 0 0 .15em #66727F;
+  --repere: #1D232B;
+  --repere-actif: #FFD60A;
+}
+.sim--electrique .sim__decor {
+  background:
+    repeating-linear-gradient(90deg, rgba(166, 225, 255, .05) 0 .12em, transparent .12em 5em),
+    repeating-linear-gradient(0deg, rgba(166, 225, 255, .04) 0 .12em, transparent .12em 5em);
+}
+.sim--electrique .sim__haut i { border-radius: .1em; background: #A6E1FF; opacity: .3; }
+.sim--electrique .sim__haut i.est-courante { background: #FFD60A; opacity: 1; }
+.sim--electrique .est-en-tour .sim__planche--nouvelle { animation: el-entre .48s cubic-bezier(.6, .04, .3, 1) both; }
+.sim--electrique .est-en-tour[data-sens='arriere'] .sim__planche--nouvelle { animation-name: el-entre-g; }
+.sim--electrique .est-en-tour .sim__planche--ancienne { animation: el-eteint .48s cubic-bezier(.6, .04, .3, 1) forwards; }
+.sim--electrique .est-en-tour .sim__planche--nouvelle .sim__poche {
+  --k: var(--col);
+  animation: el-allume .52s ease-out both;
+  animation-delay: calc(40ms + (var(--k) + .4) * 128ms);
+}
+.sim--electrique .est-en-tour[data-sens='arriere'] .sim__planche--nouvelle .sim__poche { --k: calc(2 - var(--col)); }
+.sim--electrique .sim__effet::before {
+  content: '';
+  position: absolute;
+  top: -3%;
+  bottom: -3%;
+  width: .4em;
+  border-radius: 1em;
+  background: #F1FAFF;
+  box-shadow: 0 0 1.2em .5em rgba(110, 196, 255, .75);
+  animation: el-arc .48s cubic-bezier(.6, .04, .3, 1) both;
+}
+.sim--electrique [data-sens='arriere'] .sim__effet::before { animation-name: el-arc-g; }
+@keyframes el-entre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes el-entre-g { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes el-eteint { to { filter: brightness(.3); } }
+@keyframes el-allume { 0% { filter: brightness(2.3) saturate(1.4); } 100% { filter: none; } }
+@keyframes el-arc { 0% { left: 0; opacity: 0; } 8%, 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@keyframes el-arc-g { 0% { left: 100%; opacity: 0; } 8%, 85% { opacity: 1; } 100% { left: 0; opacity: 0; } }

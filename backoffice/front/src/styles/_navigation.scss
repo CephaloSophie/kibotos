@@ -1,0 +1,62 @@
+/* Menus et boîtes de la navigation, partagés par l'en-tête, le méga-menu, les favoris et l'aide. */
+.nav-pop {
+  position: absolute; z-index: 70;
+  background: var(--pop-bg); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow-lg);
+  animation: nav-pop-in .12s ease-out;
+}
+@keyframes nav-pop-in { from { opacity: 0; transform: translateY(-4px); } }
+.nav-menu { padding: 6px; min-width: 260px; display: flex; flex-direction: column; max-height: calc(100vh - 80px); overflow-y: auto; }
+.nav-menu-title { font-size: 10.5px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--pop-muted); padding: 8px 10px 4px; }
+.nav-menu hr { border: 0; border-top: 1px solid var(--border); margin: 6px 4px; }
+.nav-mi {
+  display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; width: 100%;
+  border-radius: 8px; border: 0; background: none; cursor: pointer; text-align: left; text-decoration: none;
+  font: inherit; font-size: 13px; color: var(--nav-fg-strong);
+}
+.nav-mi:hover, .nav-mi:focus-visible { background: var(--nav-hover-bg); color: var(--nav-fg-strong); }
+.nav-mi:focus-visible { outline: 2px solid var(--nav-focus); outline-offset: -2px; }
+.nav-mi .ic { display: inline-flex; flex: none; color: var(--acc-ink, var(--pop-muted)); }
+.nav-mi .hint { margin-left: auto; font-size: 11px; color: var(--pop-muted); white-space: nowrap; }
+.nav-mi .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-mi.danger { color: var(--danger); }
+.nav-kbd {
+  display: inline-block; min-width: 18px; padding: 1px 6px; line-height: 16px; text-align: center;
+  font: 600 10.5px var(--font-mono); color: var(--nav-fg); background: var(--bg-card);
+  border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px;
+}
+.nav-scrim { position: fixed; inset: 0; z-index: 100; background: var(--scrim); backdrop-filter: blur(2px); animation: nav-fade .12s ease-out; }
+@keyframes nav-fade { from { opacity: 0; } }
+.nav-dialog {
+  position: fixed; z-index: 110; left: 50%; top: 9vh; transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px)); max-height: 82vh; display: flex; flex-direction: column;
+  background: var(--pop-bg); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow-lg);
+  color: var(--nav-fg-strong);
+}
+.nav-dialog-h { display: flex; align-items: center; gap: 10px; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+.nav-dialog-h h2 { font-size: 16px; font-weight: 750; margin: 0; }
+.nav-dialog-h p { font-size: 12px; color: var(--pop-muted); margin: 2px 0 0; }
+.nav-dialog-b { padding: 10px 12px; overflow: auto; min-height: 0; }
+.nav-dialog-f { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 16px; border-top: 1px solid var(--border); }
+.nav-btn {
+  height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border-radius: 9px;
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--nav-fg-strong);
+}
+.nav-btn:hover { border-color: var(--nav-focus); }
+.nav-btn.on { border-color: var(--nav-focus); box-shadow: 0 0 0 3px var(--primary-glow); }
+.nav-btn.primary { background: linear-gradient(180deg, var(--primary-light), var(--primary)); color: var(--text-inverse); border-color: transparent; }
+.nav-btn.ghost { background: transparent; border-color: transparent; color: var(--nav-fg); }
+.nav-btn.ghost:hover { background: var(--nav-hover-bg); color: var(--nav-fg-strong); }
+.nav-icon-btn {
+  width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; border: 0; background: none; color: var(--nav-muted); cursor: pointer;
+}
+.nav-icon-btn:hover { background: var(--nav-hover-bg); color: var(--nav-fg-strong); }
+.nav-icon-btn.on { color: var(--nav-active-fg); }
+.nav-tile {
+  width: 24px; height: 24px; border-radius: 7px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--acc-tint); color: var(--acc-ink);
+}
+.nav-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--bg-card); border: 1px solid var(--border); }
+.nav-seg button { height: 26px; padding: 0 10px; border-radius: 7px; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--nav-muted); cursor: pointer; }
+.nav-seg button[aria-checked="true"], .nav-seg button.on { background: var(--bg-elevated); color: var(--nav-fg-strong); box-shadow: var(--shadow-sm); }

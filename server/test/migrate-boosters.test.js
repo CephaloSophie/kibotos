@@ -2,7 +2,7 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { col, startServer } from './helpers.js';
 
-const { migrateBoosters, BOOSTER_AVANT_2_0_5, MARQUE_BOOSTERS } = await import('../src/migrate-boosters.js');
+const { migrateBoosters, BOOSTER_AVANT_2_0_5, MARQUE_BOOSTERS } = await import('../src/bootstrap/migrations/migrateBoosters.js');
 
 /*
  * Passage à la 2.0.5 : les séries d'avant gardent les 10 cartes différentes par

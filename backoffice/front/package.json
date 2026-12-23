@@ -1,13 +1,13 @@
 {
   "name": "kibotos-backoffice-front",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
     "typecheck": "ngc -p tsconfig.app.json --noEmit",
-    "test": "node --test 'test/*.test.ts'"
+    "test": "node --import tsx --test 'test/**/*.test.ts'"
   },
   "dependencies": {
     "@angular/common": "^21.2.26",
@@ -26,6 +26,7 @@
     "@angular/build": "^21.2.30",
     "@angular/cli": "^21.2.30",
     "@angular/compiler-cli": "^21.2.26",
+    "tsx": "^4.23.16",
     "typescript": "~5.9.3"
   }
 }

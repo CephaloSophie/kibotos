@@ -39,7 +39,7 @@ mobile/designs/
   autres sous-ensembles) et les déclarer en `@font-face`.
 - **Icônes dessinées pour le thème**, en SVG (un `<svg>` de symboles dans la
   page, `<use href="#…">`). Aucune bibliothèque d'icônes.
-- Servir : `npm --prefix mobile run designs` → `http://127.0.0.1:4200/`.
+- Servir : `npm --prefix mobile run designs` → `http://127.0.0.1:4180/`.
 - **Ne rien modifier hors de son dossier `<id>/`** : sept designs se font en
   parallèle. Ne pas toucher à l'application, au serveur, à la base, à
   `_shared/`, ni lancer `npm install`.

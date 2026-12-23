@@ -1,0 +1,40 @@
+/** Modèle minimal, téléchargeable, qui documente chaque champ accepté. */
+export const SERIES_TEMPLATE = {
+  formatVersion: 1,
+  series: {
+    setNumber: '103',
+    code: 'DLR',
+    name: 'Nom de la série',
+    language: 'FR',
+    printedTotal: 103,
+    releaseDate: '2026-01-31',
+    priceSource: 'Cardmarket',
+    pricesUpdatedAt: '2026-01-31T00:00:00.000Z',
+    source: 'https://exemple.test',
+    logo: { base64: 'data:image/png;base64,…  (facultatif)' },
+  },
+  cards: [
+    {
+      index: 1,
+      number: '001/103',
+      name: 'Nom de la carte',
+      rarity: 'Commune',
+      illustrator: 'Illustrateur',
+      priceEur: 0.03,
+      currency: 'EUR',
+      versions: ['Standard', 'Reverse'],
+      imageFile: '001.webp',
+      imageBase64: 'data:image/webp;base64,…  (alternative au ZIP)',
+      remoteImage: 'https://exemple.test/001.webp',
+      sourceUrl: 'https://exemple.test/carte/1',
+      sourceId: 1,
+    },
+    {
+      index: 2,
+      number: '002/103',
+      name: 'Carte minimale (seuls name et index/number sont requis)',
+      priceEur: 0.5,
+      imageFile: '002.webp',
+    },
+  ],
+};

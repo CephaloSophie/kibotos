@@ -1,7 +1,7 @@
 import { Component, inject, input, output, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActionService } from '../../../shared/services/action.service';
-import { ReviewTarget } from '../enums/review-target.enum';
+import { type ReviewTarget } from '../enums/review-target.enum';
 import type { Reviewer } from '../models/reviewer.model';
 import { ReviewService } from '../services/review.service';
 

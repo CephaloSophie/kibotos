@@ -1,7 +1,7 @@
 # L'application web
 
 L'espace des collectionneurs, à `/` une fois connecté. Code :
-`client/index.html` → `client/src/main.jsx`.
+`client/index.html` → `client/src/app/main.jsx`.
 
 **Pile** : React 18, React Router 6, TanStack Query 5, Tailwind CSS 4
 (par `@tailwindcss/vite`), Vite 6, icônes `lucide-react`, polices
@@ -12,7 +12,8 @@ TypeScript.
 
 | Commande | Effet |
 |---|---|
-| `npm run dev` | API sur 4000 et Vite sur <http://127.0.0.1:5173>, en rechargement à chaud ; Vite relaie `/api`, `/images`, `/media` vers le serveur (`VITE_API_PORT`) |
+| `npm run dev` | l'environnement `dev` : API sur 4200 et Vite sur <http://127.0.0.1:5173>, en rechargement à chaud ; Vite relaie `/api`, `/images`, `/media` vers le serveur (`VITE_API_PORT`) |
+| `npm --prefix client test` | les règles du web et de la vitrine, sans navigateur |
 | `npm --prefix client run build` | compile les deux pages (`index`, `vitrine`) dans `client/dist/` |
 | `npm start` | recompile si besoin et sert tout sur 4000 |
 
@@ -21,17 +22,54 @@ session** : la vitrine se voit sur `/decouvrir`
 (plugin `kibotos-vitrine-fallback` de `vite.config.js`). La version affichée vient de
 `__KIBOTOS_VERSION__`, posée par Vite depuis le `package.json` racine.
 
+## Rangement
+
+```
+client/src/
+  app/              main.jsx, App.jsx (session et routes), queryClient.js, version.js
+    layout/         navigation : barre latérale, rail, onglets, feuille « Plus »
+  features/<fonction>/
+    pages/          un écran par fichier
+    components/     un composant par fichier, export nommé
+    domain/         les règles, pures : ni React, ni appel ; testées dans client/test/
+    hooks/          l'état d'un écran quand il dépasse le composant
+    <x>Api.js       les adresses appelées
+    <x>Queries.js   lire (TanStack Query) · <x>Mutations.js   écrire
+  shared/           api, charts, files, format, hooks, query, ui : aucun métier
+  templates/        ce qui se voit : modèles d'affichage
+  vitrine/          la vitrine, une application à part (vitrine.md)
+```
+
+`app` assemble les fonctionnalités, `shared` n'en connaît aucune :
+`npm run architecture` le vérifie
+([architecture.md](architecture.md#les-couches-et-ce-qui-les-garde)).
+
+| Fonctionnalité | Ce qu'elle couvre |
+|---|---|
+| `account` | session (`AuthProvider`), « Mon compte », premier choix des collections |
+| `batches` | fenêtre d'ajout, lots, historique |
+| `binders` | le classeur, ses couvertures, l'étagère, recharger un fichier |
+| `board` | tableaux de bord : un seul composant `<Board>` pour la collection, une série, une liste |
+| `cards` | vignette, grille, visuel en grand, dos d'une carte |
+| `categories` | sélecteur et choix des collections |
+| `collection` | « Mes cartes », doublons, fiche d'une carte, vérifier une carte, saisie en texte |
+| `economy` | boutique, diamants du jour |
+| `favorites` · `inventory` · `movements` | listes de favoris ; pointages ; échanges et sorties |
+| `imports` · `guide` | importer et sauvegarder ; la page Fonctionnalités |
+| `series` | « Mes séries », catalogue, fiche et réglages d'une série |
+
 ## Démarrage et routes
 
-`main.jsx` : `QueryClient` (pas de rechargement au retour sur la fenêtre,
+`app/main.jsx` : `QueryClient` (pas de rechargement au retour sur la fenêtre,
 un seul nouvel essai sauf sur une erreur 4xx, `staleTime` 5 s), puis
 `BrowserRouter` > `TemplateProvider` > `ToastProvider` > `AuthProvider` >
-`App`.
+`App`. `UnhandledRefusals` montre à l'utilisateur un refus du serveur
+qu'aucun écran n'a traité.
 
-`App.jsx` :
+`app/App.jsx` :
 
 1. session en cours de lecture → `Spinner` ;
-2. pas de session → `VersLaVitrine` : renvoie vers
+2. pas de session → `RedirectToShowcase` : renvoie vers
    `/decouvrir?suite=<page>#entrer` (jamais vers `/`, voir
    [vitrine.md](vitrine.md)) ;
 3. aucune collection choisie (`categoryIds` vide) → `Welcome` ;
@@ -55,10 +93,10 @@ un seul nouvel essai sauf sur une erreur 4xx, `staleTime` 5 s), puis
 | `/compte` | `Account` | compte, mot de passe, appareils, collections |
 | `*` | → `/` | |
 
-`useDailyDiamonds()` (`hooks.js`) reçoit les diamants du jour à l'ouverture ;
-`DiamondsLink` (`Layout.jsx`) montre le solde et mène à la boutique.
+`useDailyDiamonds()` (`features/economy/economyQueries.js`) reçoit les diamants du jour à l'ouverture ;
+`DiamondsLink` (`app/layout/`) montre le solde et mène à la boutique.
 
-## Navigation — `components/Layout.jsx`
+## Navigation — `app/layout/navigation.js`
 
 `NAV_GROUPS` est la **seule** définition des entrées :
 
@@ -77,10 +115,10 @@ Règle des menus (2.2.0) : **ce qui n'est pas une destination n'est pas une
 entrée**. Doublons et favoris sont des filtres de « Mes cartes » ; céder
 une carte se fait depuis sa fiche.
 
-## Session et collection active — `auth.jsx`
+## Session et collection active — `features/account/AuthProvider.jsx`
 
 - `AuthProvider` lit `api.auth.me()` au démarrage. Un 401 (événement
-  `UNAUTHORIZED_EVENT` émis par `api.js`) remet en anonyme et vide le cache.
+  `UNAUTHORIZED_EVENT` émis par `shared/api/client.js`) remet en anonyme et vide le cache.
 - `useAuth()` : `user`, `login`, `register`, `logout`, `update`,
   `can(permission)`, `switchCategory`.
 - **Collection active** : `user.activeCategoryId`, envoyée à chaque requête
@@ -88,68 +126,63 @@ une carte se fait depuis sa fiche.
   du cache : chaque vue se recharge pour la nouvelle collection.
 - `useCategories()` (clé `['categories']`, 60 s), `useActiveCategory()`.
 
-## Appeler l'API — `api.js`
+## Appeler l'API
 
-- `api.<domaine>.<action>()` : un appel par route, sous `/api`,
-  `credentials: 'same-origin'`.
-- Une erreur devient `ApiError(message, status, body)` ; `message` est celui
-  du serveur, en français, à montrer tel quel.
-- Aussi : formats (`money`, `count`, `dateShort`, `dateLong`), `imageUrl`,
-  `levelName`, `levelStats`, `levelsAvailable`, `marketPrice` (la même
-  formule que le serveur), `MOVEMENT_KINDS`, `DEFAULT_SALE_PRICE`,
-  `MAX_LEVELS`.
+- `shared/api/client.js` envoie la requête (`credentials: 'same-origin'`) et
+  transforme une erreur en `ApiError(message, status, body)` ; `message` est
+  celui du serveur, en français, à montrer tel quel.
+- Chaque fonctionnalité déclare ses adresses dans son `<x>Api.js`
+  (`seriesApi`, `collectionApi`…) : un appel par route.
+- Formats partagés : `shared/format/` (montants, nombres, dates). Une règle
+  recopiée du serveur (`marketPrice`) vit dans le `domain/` de sa
+  fonctionnalité.
 
-## État serveur — `hooks.js`
+## État serveur
 
-**Lire** : un hook par vue, avec sa clé de cache.
+**Lire** : un hook par vue, dans `<x>Queries.js`, avec sa clé de cache.
 
-| Hook | Clé |
+| Fichier | Clés |
 |---|---|
-| `useSeriesList(params)` | `['series', 'list', params]` |
-| `useSeries(id)` | `['series', id]` |
-| `useTrackedSeries`, `useBoosters(ids)`, `useBinderLimits` | sous `['series', …]` |
-| `useSeriesCards(id, params)` | `['cards', id, params]` |
-| `useSeriesCounts`, `useBinder(id, params)` | `['counts', …]`, `['binder', id, params]` |
-| `useCollectionCards`, `useCollectionSummary`, `useCardDetail`, `useDuplicateFacets` | `['collection', …]` |
-| `useFavorites`, `useTags`, `useStats`, `useRarityStats` | |
-| `useBatches`, `useBatch` | `['batches', …]` |
-| `useBoard(scope)` | `['board', scope]` |
-| `useInventory…`, `useMovements` | `['inventory', …]`, `['movements', …]` |
+| `series/seriesQueries.js` | `['series', …]`, `['cards', id, …]`, `['counts', …]` |
+| `binders/binderQueries.js` | `['binder', id, …]` |
+| `collection/collectionQueries.js` | `['collection', …]`, `['tags']` |
+| `board/boardQueries.js` | `['board', …]`, `['stats']` |
+| `batches/` · `favorites/` · `inventory/` · `movements/` | `['batches', …]`, `['favorites']`, `['inventory', …]`, `['movements', …]` |
 
-**Écrire** : toujours par `useCollectionMutations()`. Chaque mutation
-appelle `useRefreshCollection()`, qui invalide `cards`, `counts`,
-`collection`, `stats`, `favorites`, `tags`, `series`, `batches`, `binder`,
-`inventory`, `movements` et `board` : **toute vue dérivée se recalcule**.
-Une écriture qui contourne ce hook laisse des compteurs périmés à l'écran.
+**Écrire** : toujours par `useWrite()` (`shared/query/useWrite.js`), dans
+`<x>Mutations.js`. Réussie, une écriture appelle `useRefreshCollection()`, qui
+invalide toutes les vues tirées de la collection : **compteurs, classeur et
+tableaux de bord se recalculent**. Une écriture qui contourne ce hook laisse
+des compteurs périmés à l'écran.
 
 **État d'affichage dans l'URL** : `useQueryState(defaults)` lit et écrit
 les paramètres de recherche (`replace`, et `page` retiré dès qu'un autre
 filtre change). Un affichage se partage et survit au rafraîchissement.
-Aussi : `useDebounced`, `useMediaQuery`, `useTheme` (clair ou sombre),
-`useDefaultSeries`.
+Aussi dans `shared/hooks/` : `useDebounced`, `useMediaQuery`, `useTheme` (clair
+ou sombre).
 
-## Composants principaux
+## Composants à connaître
+
+Dans `client/src/features/`, sauf mention contraire.
 
 | Composant | Rôle |
 |---|---|
-| `ui.jsx` | la boîte à outils : `Button`, `Badge`, `Chip`, `Field`, `Input`, `Select`, `Textarea`, `Switch`, `Modal`, `ToastProvider` / `useToast`, `Pagination`, `ProgressBar`, `ProgressRing`, `EmptyState`, `Spinner`, `SkeletonGrid`, `Stat`, `cx` |
-| `Layout.jsx` | navigation, feuille « Plus », bouton d'ajout |
-| `Binder.jsx` | le classeur (1 200 lignes) : pages, double page, feuille qui tourne (`leafClass()`), plein écran, pochettes transparentes (`DEPTH_FADE`, `DEPTH_BLUR`), carte des pages, balayage |
-| `BinderBook.jsx` | l'étagère de classeurs de « Mes séries », les couvertures |
-| `CardBack.jsx` | le dos d'une carte, en SVG |
-| `AddCardsModal.jsx` | la fenêtre d'ajout : lot, booster, dernière carte en tête |
-| `CardTile`, `CardGrid`, `CardDetail`, `CardZoom` | cartes : vignette, grille, fiche, visuel en grand |
-| `Board.jsx`, `charts.jsx` | le tableau de bord unique (collection, série, liste) et ses graphiques SVG |
-| `FilterBar.jsx` | filtres et tris, liés à l'URL |
-| `SeriesSettings.jsx` | réglages d'une série : surnom, fois, noms de niveaux, couvertures, classeur d'accueil, booster (série privée) |
-| `MovementModal.jsx` | céder une carte (échange, don, vente, perte), avec confirmation |
-| `InventorySession.jsx` | un pointage |
-| `CheckCardModal`, `NewCardModal`, `BulkCollection`, `BinderImport` | vérifier une carte, en créer une, saisir en texte, recharger un classeur |
-| `CategorySwitcher.jsx` | choix de la collection active |
+| `shared/ui/` | la boîte à outils, un composant par fichier : `Button`, `Field`, `Input`, `Select`, `Modal`, `ToastProvider`, `Pagination`, `ProgressBar`, `EmptyState`… |
+| `binders/components/Binder.jsx` | le classeur : il assemble ce que tiennent `useBinderLayout` (format), `useBinderPages` (où l'on est), `useBinderGestures` (balayage) et `useImmersive` (plein écran) |
+| `binders/components/BinderStage.jsx` · `Pocket.jsx` · `GhostPocket.jsx` | la planche, une pochette, ce qu'on voit au travers |
+| `binders/components/BinderBook.jsx` · `cover/` | un classeur fermé, et ses quatre mises en page |
+| `batches/components/AddCardsModal.jsx` | la fenêtre d'ajout ; son lot vit dans `useBatchDraft` et `domain/draft.js` |
+| `cards/components/CardTile.jsx` · `CardGrid.jsx` · `CardZoom.jsx` · `CardBack.jsx` | une carte : vignette, grille, visuel en grand, dos en SVG |
+| `collection/components/detail/CardDetail.jsx` | la fiche d'une carte |
+| `collection/components/FilterBar.jsx` | filtres et tris, liés à l'URL |
+| `board/components/Board.jsx` · `shared/charts/` | le tableau de bord unique ; les graphiques SVG |
+| `series/components/SeriesSettings.jsx` · `settings/` | réglages d'une série, une rubrique par fichier |
+| `movements/components/MovementModal.jsx` | céder une carte, avec confirmation |
+| `inventory/components/InventorySession.jsx` | un pointage |
 
-`binderThemes.js` : les 24 couvertures (`BINDER_THEMES`, seize couleurs et
-huit matières) et `autoThemeKey()`. **Source** de la copie du mobile :
-après une modification, lancer `node mobile/app/tools/couvertures.mjs`.
+`features/binders/domain/binderThemes.js` : les 24 couvertures (seize couleurs
+et huit matières) et `autoThemeKey()`. **Source** de la copie du mobile : après
+une modification, lancer `node mobile/app/tools/couvertures.mjs`.
 
 ## Apparence : modèles d'affichage
 

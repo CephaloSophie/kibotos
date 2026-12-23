@@ -1,0 +1,51 @@
+/* Les dunes */
+.sim--sable {
+  --ecran: #F4ECDF;
+  --classeur: linear-gradient(170deg, #DDB38C, #CB9871);
+  --classeur-rayon: 1.2em;
+  --classeur-ombre: 0 .6em 1.4em rgba(38, 26, 54, .22), inset 0 .15em 0 rgba(255, 255, 255, .3);
+  --poche: #c48d63;
+  --poche-rayon: .6em;
+  --poche-bord: inset 0 .3em .5em rgba(78, 36, 16, .35);
+  --vide: linear-gradient(170deg, #cf9f78, #bf8a61);
+  --vide-bord: inset 0 .35em .6em rgba(78, 36, 16, .4);
+  --fleche: #FBF7F0;
+  --fleche-encre: #2A1C12;
+  --fleche-rayon: 1.4em;
+  --fleche-bord: inset 0 0 0 .14em #8A6C50;
+  --repere: #D8C29F;
+  --repere-actif: #A8441D;
+}
+.sim--sable .sim__decor {
+  background:
+    radial-gradient(circle at 82% 9%, transparent 0 2.2em, #C98B2E 2.25em 2.5em, transparent 2.55em),
+    radial-gradient(ellipse 140% 40% at 50% 110%, #EDE2CF, transparent 70%);
+}
+.sim--sable .sim__carte { inset: 0; border-radius: .6em; }
+.sim--sable .sim__haut i { border-radius: 50%; flex: 0 0 .7em; background: #D8C29F; }
+.sim--sable .sim__haut { justify-content: center; }
+.sim--sable .sim__haut i.est-courante { background: #A8441D; }
+.sim--sable .est-en-tour .sim__planche--ancienne { z-index: 3; animation: sb-erode .76s cubic-bezier(.4, .1, .3, 1) forwards; }
+.sim--sable .est-en-tour[data-sens='arriere'] .sim__planche--ancienne { animation-name: sb-erode-g; }
+.sim--sable .sim__effet i {
+  position: absolute;
+  top: calc(8% + var(--k) * 7.5%);
+  width: .55em;
+  height: .55em;
+  border-radius: 50%;
+  background: #C98B2E;
+  opacity: 0;
+  animation: sb-grain .76s ease-out both;
+  animation-delay: calc(var(--k) * 26ms);
+}
+.sim--sable [data-sens='arriere'] .sim__effet i { animation-name: sb-grain-g; }
+@keyframes sb-erode {
+  from { clip-path: inset(0 0 0 0); filter: none; }
+  to { clip-path: inset(0 0 0 100%); filter: blur(.25em) sepia(.4); transform: translateX(5%); }
+}
+@keyframes sb-erode-g {
+  from { clip-path: inset(0 0 0 0); filter: none; }
+  to { clip-path: inset(0 100% 0 0); filter: blur(.25em) sepia(.4); transform: translateX(-5%); }
+}
+@keyframes sb-grain { 0% { left: 2%; opacity: 0; } 20% { opacity: .9; } 100% { left: 100%; transform: translateY(-3em); opacity: 0; } }
+@keyframes sb-grain-g { 0% { left: 96%; opacity: 0; } 20% { opacity: .9; } 100% { left: -2%; transform: translateY(-3em); opacity: 0; } }

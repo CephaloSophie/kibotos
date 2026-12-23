@@ -29,7 +29,7 @@ before(async () => {
 after(async () => { relay.close(); await stack.stop(); });
 
 test('la même empreinte des deux côtés, quel que soit l\'ordre des clés', async () => {
-  const path = '../../../server/src/economy/publication.js';
+  const path = '../../../server/src/modules/economy/domain/publicationSchema.js';
   const { fingerprint: theirs } = await import(path) as { fingerprint: (v: unknown) => string };
   const value = { b: [1, null, { z: 'é', a: undefined }], a: { d: 1.5, c: true } };
   assert.equal(ours(value), theirs(value));
@@ -49,7 +49,7 @@ test('Kibôtos arrêté : aucune limite de classeurs devinée n\'est publiée', 
   await stack.backoffice.publication.service.retry();
   open = false;
   assert.equal((await api.get('/api/publication')).data.status, 'sent');
-  const path = '../../../server/src/economy/publication.js';
+  const path = '../../../server/src/modules/economy/services/publication.js';
   const { current } = await import(path) as { current: () => { accounts: { freeBinders: number } } };
   assert.equal(current().accounts.freeBinders, 5);
 
@@ -81,7 +81,7 @@ test('Kibôtos arrêté : l\'enregistrement passe, l\'envoi attend, puis repart'
 
 test('au démarrage : une base de Kibôtos revenue en arrière reçoit de nouveau les réglages', async () => {
   const { col } = await import('../../../server/test/helpers.js' as string) as { col: { settings: () => { deleteMany: (f: object) => Promise<unknown> } } };
-  const path = '../../../server/src/economy/publication.js';
+  const path = '../../../server/src/modules/economy/services/publication.js';
   const { forgetPublication, publicationState } = await import(path) as { forgetPublication: () => void; publicationState: () => { revision: number; hash: string | null } };
   const before = publicationState();
   await col.settings().deleteMany({ _id: 'economie' });

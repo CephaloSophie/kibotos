@@ -10,50 +10,62 @@ restructurer. À lire avec `CLAUDE.md` (règles, vocabulaire, décisions).
 2. Vérifier que la demande ne contredit pas une **décision** de
    l'architecte (`OBJECTIF.md`, « Décisions »). Si elle paraît excessive ou
    contraire à une précédente, le dire et demander.
-3. Travailler sur la **base de test** (`MONGO_DB=pokedex_test PORT=4100`) ;
+3. Travailler dans l'environnement **`dev`** (`npm run dev`) ou **`test`**
+   ([environnements.md](environnements.md)), jamais sur `local` ;
    `npm run backup` avant toute écriture sur une vraie base.
 4. Ne rien supprimer des collections d'un collectionneur sans l'accord
    explicite de l'architecte dans le message courant.
 
 ## Une route d'API
 
-1. Choisir le fichier de `server/src/routes/` du domaine (ou en créer un,
-   et le monter dans `apiRouter`, `app.js`). Une route montée là est
-   **servie deux fois** : `/api` et `/api/v1` (mobile).
-2. Envelopper le gestionnaire dans `asyncRoute()`.
-3. Lire le compte et la catégorie dans `req.scope` ; **filtrer chaque
-   requête par `userId`** ; passer chaque identifiant reçu par `oid()`.
-4. Une série ou une carte se charge par `loadVisibleSeries()` /
-   `visibleCardsFilter()` (`access.js`) : invisible = 404.
-5. Valider l'entrée et refuser par `HttpError(400, 'message en français')`
+1. **La règle** d'abord, s'il y en a une : une fonction pure dans
+   `server/src/modules/<module>/domain/`, avec son test dans
+   `server/test/domain.test.js`.
+2. **Le cas d'usage** : un fichier dans `services/`, du nom de sa fonction. Il
+   reçoit `{ user, scope, params, query, body }` et rend ce qu'il faut
+   répondre ; il ne connaît pas Express.
+3. **L'adresse** : une ligne dans `<module>.routes.js`,
+   `routes.post('/…', respond(monCas, 201))`. Un module nouveau se monte dans
+   `apiRouter()` (`server/src/app/app.js`). Une route montée là est **servie
+   deux fois** : `/api` et `/api/v1` (mobile).
+4. **Filtrer chaque requête par `userId`** (`scope`), et passer chaque
+   identifiant reçu par `oid()`.
+5. Une série ou une carte se charge par `loadVisibleSeries()` /
+   `visibleCardsFilter()` : invisible = 404.
+6. Valider l'entrée et refuser par `HttpError(400, 'message en français')`
    **avant toute écriture**.
-6. Changer des exemplaires **seulement** par `addCopies()` /
-   `removeCopies()` (`collection-write.js`), puis recalculer les compteurs
-   (`refreshUserSeriesStats`).
-7. Une liste paginée répond `{ data, meta: pageMeta(...) }`.
-8. Une écriture venue du canal de service appelle `audit()`.
-9. Si un nouvel index est nécessaire : l'ajouter dans `ensureIndexes()`
-   (`db.js`), **`userId` en tête** pour une collection d'un collectionneur.
-10. Écrire le test (accès **et** refus) dans `server/test/`, puis
+7. Changer des exemplaires **seulement** par `addCopies()` /
+   `removeCopies()` (`collection/services/copies.js`), puis recalculer les
+   compteurs (`refreshUserSeriesStats`).
+8. Une liste paginée répond `{ data, meta: pageMeta(...) }`.
+9. Une écriture venue du canal de service appelle `audit()`.
+10. Si un nouvel index est nécessaire : l'ajouter dans `ensureIndexes()`
+    (`core/database/indexes.js`), **`userId` en tête** pour une collection d'un
+    collectionneur.
+11. Écrire le test (accès **et** refus) dans `server/test/`, puis
     compléter [api.md](api.md).
 
 ## Un écran web
 
-1. La page dans `client/src/pages/`, la route dans `App.jsx`.
+1. La page dans `client/src/features/<fonction>/pages/`, la route dans
+   `app/App.jsx`. Un composant par fichier, export nommé.
 2. Si c'est une destination : une entrée dans `NAV_GROUPS`
-   (`components/Layout.jsx`) ; sinon un lien depuis la page qui l'abrite
+   (`app/layout/navigation.js`) ; sinon un lien depuis la page qui l'abrite
    (règle des menus allégés, `CLAUDE.md` § 14). Penser aux onglets du
    téléphone (`MOBILE_TABS`) et à la feuille « Plus ».
-3. Les appels dans `api.js`, les lectures en hook dans `hooks.js` avec une
-   clé de cache, les écritures dans `useCollectionMutations()` (qui
-   invalide les vues dérivées). Si la nouvelle donnée dépend de la
-   collection, ajouter sa clé à `useRefreshCollection()`.
-4. Filtres, tri et page dans l'URL (`useQueryState`).
-5. Composants de `components/ui.jsx` ; **aucune couleur en dur** :
-   variables des modèles d'affichage.
-6. Vérifier sur téléphone, tablette et ordinateur, dans les deux modèles
+3. Les adresses dans `<x>Api.js`, les lectures dans `<x>Queries.js` avec une
+   clé de cache, les écritures dans `<x>Mutations.js` par `useWrite()` (qui
+   invalide les vues dérivées). Si la nouvelle donnée dépend de la collection,
+   ajouter sa clé à `useRefreshCollection()` (`shared/query/useWrite.js`).
+4. Ce qui se calcule sans écran va dans `domain/`, avec son test dans
+   `client/test/web/`.
+5. Filtres, tri et page dans l'URL (`useQueryState`).
+6. Composants de `shared/ui/` ; **aucune couleur en dur** : variables des
+   modèles d'affichage.
+7. Vérifier sur téléphone, tablette et ordinateur, dans les deux modèles
    (Studio, Atelier) et les deux thèmes (clair, sombre).
-7. Mettre à jour la page **Fonctionnalités** (`pages/Features.jsx`).
+8. Mettre à jour la page **Fonctionnalités**
+   (`features/guide/domain/sections.js`).
 
 ## Le back-office
 
@@ -85,12 +97,12 @@ Voir [backoffice/contribuer.md](backoffice/contribuer.md).
 
 Quand une donnée existante doit changer de forme.
 
-1. Un module `server/src/migrate-<sujet>.js` qui exporte une fonction
+1. Un fichier dans `server/src/bootstrap/migrations/` qui exporte une fonction
    **idempotente** : elle se reconnaît à ses données, ou pose une marque
    dans `migrations` (`{ _id: '<sujet>-<version>', at }`) et ne repasse
-   jamais (modèle : `migrate-boosters.js`).
-2. L'appeler dans `server/src/index.js`, **après** `autoBackup()`, avec
-   les autres.
+   jamais (modèle : `migrateBoosters.js`).
+2. L'ajouter à `migrations/index.js` : elle passe après la sauvegarde
+   automatique, avec les autres.
 3. Ne jamais supprimer de données de collection dans une migration sans
    l'accord de l'architecte.
 4. Un test qui la passe deux fois et vérifie que la seconde ne change rien
@@ -104,19 +116,20 @@ Quand une donnée existante doit changer de forme.
 - **Champ d'un collectionneur** : `userId` en tête de chaque index, et
   vérifier qu'aucune route ne le lit sans filtrer par compte.
 - **Champ d'une carte affiché dans « Mes cartes »** : l'ajouter aussi à
-  l'instantané `cardSnapshot()` (`lib.js`), sinon il manquera dans `items`
+  l'instantané `cardSnapshot()` (`cards/domain/cardSnapshot.js`), sinon il manquera dans `items`
   jusqu'à la prochaine retouche de la carte.
 - **Champ d'une série utile au tri de « Mes séries »** : l'ajouter au
-  miroir `seriesMirror()` (`user-stats.js`).
-- **Nouvelle collection** : dans `col` et `ensureIndexes()` (`db.js`), dans
+  miroir `seriesMirror()` (`series/domain/userSeries.js`).
+- **Nouvelle collection** : dans `core/database/collections.js` et `indexes.js`, dans
   [donnees.md](donnees.md), et dans la liste de la règle 1 de `CLAUDE.md`
   si elle contient des données d'un collectionneur. Penser à la
   **sauvegarde** : `backup:full` la prend, la sauvegarde par compte non.
 
 ## Une couverture de classeur
 
-1. La clé et ses couleurs dans `client/src/binderThemes.js`.
-2. La clé dans `BINDER_THEMES` (`server/src/lib.js`).
+1. La clé et ses couleurs dans
+   `client/src/features/binders/domain/binderThemes.js`.
+2. La clé dans `BINDER_THEMES` (`server/src/modules/binders/domain/covers.js`).
 3. `node mobile/app/tools/couvertures.mjs` (copie du mobile).
 4. `npm test` : `binder-themes.test.js` vérifie que les trois listes
    concordent et que le contraste tient.
@@ -150,17 +163,19 @@ Ce qui casse le plus facilement, et pourquoi :
 | le nom du dossier `pokemon` | le volume Docker `pokemon_pokedex-mongo-data` porte ce nom : `CLAUDE.md` § 3 avant tout renommage |
 | les noms `pokedex` (base, paquet, conteneur) | même chose : une base renommée est une base vide |
 | `/` et `/decouvrir` | `Vary: Cookie` ; l'application ne renvoie jamais vers `/` |
-| un agrégat lent | le mettre dans `cached(userKey(userId, …))` (`cache.js`) ; toute écriture qui le change doit vider le cache du compte (`invalidateStats`) |
+| un agrégat lent | le mettre dans `cached(userKey(userId, …))` (`core/cache/statsCache.js`) ; toute écriture qui le change doit vider le cache du compte (`invalidateStats`) |
+| une frontière entre dossiers | `npm run architecture` la refuse et dit laquelle ; changer la règle demande une raison écrite dans [architecture.md](architecture.md#les-couches-et-ce-qui-les-garde) |
+| un fichier ou une fonction qui grossit | ESLint les plafonne (`eslint.config.js`) : découper, ne pas relever le plafond |
 | un cache en mémoire | Kibôtos tourne en une seule instance ; un cache ajouté doit savoir se vider quand la donnée change |
 
 ## Avant de rendre
 
-- [ ] `npm test` passe (et un test nouveau couvre la fonction).
-- [ ] `npm --prefix client run build` passe.
-- [ ] Essayé sur la base de test, sur téléphone et sur ordinateur.
+- [ ] `npm run check` passe (et un test nouveau couvre la fonction).
+- [ ] `npm run e2e` passe si un écran a changé.
+- [ ] Essayé dans l'environnement `test`, sur téléphone et sur ordinateur.
 - [ ] Version montée si la fonction est livrée (`npm run version:set`),
       entrée dans `CHANGELOG.md`.
-- [ ] Page **Fonctionnalités** (`client/src/pages/Features.jsx`) à jour.
+- [ ] Page **Fonctionnalités** (`client/src/features/guide/domain/sections.js`) à jour.
 - [ ] `CLAUDE.md` à jour (section concernée, et « Historique des besoins »
       pour une demande nouvelle), puis
       `sed 's/Claude/Codex/g' CLAUDE.md > AGENTS.md`.
@@ -172,7 +187,10 @@ Ce qui casse le plus facilement, et pourquoi :
 
 ## Conventions
 
-- Modules ES, pas de TypeScript ; scripts classiques pour le mobile.
+- Modules ES, pas de TypeScript, sauf dans `backoffice/` ; scripts classiques
+  pour le mobile.
+- Un fichier, un sujet : un cas d'usage, un composant, une règle. Le fichier
+  porte le nom de ce qu'il exporte.
 - Français pour l'interface, les messages d'erreur, les commentaires et
   les documents.
 - Commentaires **seulement pour un pourquoi** qui ne se lit pas dans le code.

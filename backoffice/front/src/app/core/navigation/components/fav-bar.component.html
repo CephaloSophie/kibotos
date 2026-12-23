@@ -1,0 +1,89 @@
+<div class="bar" role="toolbar" aria-label="Barre de favoris" data-testid="fav-bar" (keydown)="onKey($event)" (focusin)="onFocusIn($event)">
+  <button type="button" class="bar-btn" [class.on]="nav.megaOpen()" [attr.aria-expanded]="nav.megaOpen()" aria-controls="nav-mega"
+          (click)="toggleMega()" data-tb="mega" [attr.tabindex]="tab('mega')" title="Toutes les rubriques (Alt R)" data-testid="nav-mega-toggle">
+    <k-icon name="grid" [size]="15" /><span class="txt">Rubriques</span><k-icon name="chevron-down" [size]="13" />
+  </button>
+  <span class="vsep" aria-hidden="true"></span>
+
+  <div class="favs" #zone>
+    @if (nav.favoriteEntries().length) {
+      <span class="favs-label" #label title="Mes favoris" aria-hidden="true"><k-icon name="star" [size]="13" [filled]="true" /></span>
+      @for (e of nav.favoriteEntries(); track e.id; let i = $index) {
+        @if (dropSlot() === i) { <span class="drop-ind" aria-hidden="true"></span> }
+        <a class="fav-chip acc" [style.--acc]="e.sectionColor" [routerLink]="e.path" [queryParams]="e.query ?? {}" draggable="false"
+           [class.active]="nav.activeId() === e.id" [class.dragging]="dragFrom() === i && dropSlot() !== null" [hidden]="i >= visible()"
+           [attr.aria-current]="nav.activeId() === e.id ? 'page' : null" [attr.data-tb]="'chip:' + e.id" [attr.tabindex]="tab('chip:' + e.id)"
+           [title]="e.label + (i < 9 ? ' — G ' + (i + 1) : '')" [attr.data-testid]="'fav-chip-' + e.id"
+           aria-description="Alt + flèches : déplacer, Suppr : retirer"
+           (pointerdown)="drag.down($event, i)" (click)="drag.click($event)">
+          <k-icon class="ic" [name]="e.icon" [size]="14" /><span>{{ nav.chipLabel(e) }}</span>
+        </a>
+      }
+      @if (dropSlot() === nav.favoriteEntries().length) { <span class="drop-ind" aria-hidden="true"></span> }
+      @if (hiddenCount() > 0) {
+        <span class="more-wrap" #moreWrap>
+          <button type="button" class="bar-btn more" [class.on]="moreOpen()" aria-haspopup="menu" [attr.aria-expanded]="moreOpen()"
+                  (click)="toggleMore($event)" data-tb="more" [attr.tabindex]="tab('more')" data-testid="fav-more"
+                  [attr.aria-label]="hiddenCount() + ' autres favoris'">+{{ hiddenCount() }}<k-icon name="chevron-down" [size]="13" /></button>
+          @if (moreOpen()) {
+            <div class="nav-pop nav-menu more-menu" [style.top.px]="morePos().top" [style.left.px]="morePos().left" role="menu" aria-label="Autres favoris" (keydown)="moreMenu.onKey($event)" data-testid="fav-more-menu">
+              <div class="nav-menu-title" role="presentation">Autres favoris</div>
+              @for (e of hiddenEntries(); track e.id) {
+                <button type="button" role="menuitem" class="nav-mi acc" [style.--acc]="e.sectionColor" (click)="openFrom(moreMenu, e)">
+                  <span class="ic"><k-icon [name]="e.icon" [size]="15" /></span><span class="grow">{{ nav.chipLabel(e) }}</span>
+                  @if (keyOf(e)) { <span class="hint">{{ keyOf(e) }}</span> }
+                </button>
+              }
+              <hr role="separator">
+              <button type="button" role="menuitem" class="nav-mi" (click)="manage(moreMenu)"><span class="ic"><k-icon name="settings" [size]="15" /></span>Gérer mes favoris…</button>
+            </div>
+          }
+        </span>
+      }
+    } @else {
+      <span class="fav-empty"><k-icon name="star" [size]="13" /> Vos favoris s'affichent ici. Suggestions :</span>
+      @for (e of suggestions(); track e.id) {
+        <button type="button" class="fav-chip sug acc" [style.--acc]="e.sectionColor" (click)="nav.toggleFavorite(e.id)" [attr.data-tb]="'sug:' + e.id"
+                [attr.tabindex]="tab('sug:' + e.id)" [title]="'Ajouter « ' + e.label + ' » aux favoris'" [attr.data-testid]="'fav-sug-' + e.id">
+          <k-icon class="plus" name="plus" [size]="12" /><span>{{ e.kind === 'page' ? e.label : e.shortLabel }}</span>
+        </button>
+      }
+    }
+  </div>
+
+  <span class="vsep" aria-hidden="true"></span>
+  <span class="rec-wrap" #recWrap>
+    <button type="button" class="bar-btn" [class.on]="recentsOpen()" aria-haspopup="menu" [attr.aria-expanded]="recentsOpen()" (click)="recentsMenu.toggle($event.detail === 0)"
+            data-tb="recents" [attr.tabindex]="tab('recents')" title="Pages récentes" data-testid="recents-toggle">
+      <k-icon name="history" [size]="15" /><span class="txt">Récents</span><k-icon name="chevron-down" [size]="13" />
+    </button>
+    @if (recentsOpen()) {
+      <div class="nav-pop nav-menu recents" role="menu" aria-label="Pages récentes" (keydown)="recentsMenu.onKey($event)" data-testid="recents-menu">
+        <div class="nav-menu-title" role="presentation">Pages récentes</div>
+        @for (r of nav.recentEntries().slice(0, 8); track r.entry.id) {
+          <button type="button" role="menuitem" class="nav-mi acc" [style.--acc]="r.entry.sectionColor" (click)="openFrom(recentsMenu, r.entry)">
+            <span class="ic"><k-icon [name]="r.entry.icon" [size]="15" /></span>
+            <span class="grow">{{ r.entry.label }}<small> · {{ r.entry.parentLabel ?? r.entry.sectionLabel }}</small></span>
+            <span class="hint">{{ since(r.at) }}</span>
+          </button>
+        } @empty {
+          <p class="none">Les pages que vous ouvrez s'afficheront ici.</p>
+        }
+        @if (nav.recentEntries().length) {
+          <hr role="separator">
+          <button type="button" role="menuitem" class="nav-mi" (click)="nav.clearRecents(); recentsMenu.close()"><span class="ic"><k-icon name="trash" [size]="15" /></span>Effacer</button>
+        }
+      </div>
+    }
+  </span>
+  <button type="button" class="bar-btn icon" (click)="nav.openSurface('manager')" data-tb="manage" [attr.tabindex]="tab('manage')"
+          title="Gérer mes favoris" aria-label="Gérer mes favoris" data-testid="fav-manage"><k-icon name="settings" [size]="15" /></button>
+
+  <!-- Mesure des puces (largeur naturelle), hors de l'écran : la barre visible ne bouge jamais pour mesurer. -->
+  <div class="measure" #measure aria-hidden="true">
+    @for (e of nav.favoriteEntries(); track e.id) {
+      <span class="fav-chip"><k-icon class="ic" [name]="e.icon" [size]="14" /><span>{{ nav.chipLabel(e) }}</span></span>
+    }
+    <span class="bar-btn more m-more">+{{ nav.favoriteEntries().length }}<k-icon name="chevron-down" [size]="13" /></span>
+  </div>
+</div>

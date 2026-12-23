@@ -1,10 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  BINDER_THEMES, COVER_FIELDS, COVER_GRAIN_OVERLAY, COVER_LAYOUTS, LABEL_OVERLAYS, autoThemeKey, coverOf, coverThemeKey,
-} from '../../client/src/binderThemes.js';
-import { BINDER_THEMES as SERVER_KEYS, COVER_FIELDS as SERVER_FIELDS, COVER_LAYOUTS as SERVER_LAYOUTS } from '../src/lib.js';
+import { autoThemeKey, BINDER_THEMES, COVER_GRAIN_OVERLAY, coverThemeKey, LABEL_OVERLAYS } from '../../client/src/features/binders/domain/binderThemes.js';
+import { COVER_FIELDS, COVER_LAYOUTS, coverOf } from '../../client/src/features/binders/domain/covers.js';
+import { BINDER_THEMES as SERVER_KEYS, COVER_FIELDS as SERVER_FIELDS, COVER_LAYOUTS as SERVER_LAYOUTS } from '../src/modules/binders/domain/covers.js';
 import { blocCouvertures } from '../../mobile/app/tools/couvertures.mjs';
 
 /*

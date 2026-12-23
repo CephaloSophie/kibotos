@@ -1,0 +1,26 @@
+/* ─────────────── Le bureau ─────────────── */
+
+.vitrine {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 72px 1fr 60px;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 46%, #2a2520 0%, #171513 55%, #0b0a09 100%);
+  overflow: hidden;
+}
+.vitrine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  opacity: .22;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+.vitrine__lumiere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 46% 42% at 50% 50%, rgba(255, 228, 176, .10), transparent 72%);
+}

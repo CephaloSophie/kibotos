@@ -25,7 +25,7 @@
  * suivent la largeur de la fenêtre.
  * ========================================================================== */
 import { Injectable, signal, type WritableSignal } from '@angular/core';
-import type { Density } from '../navigation/nav-prefs';
+import type { Density } from '../navigation/domain/nav-prefs';
 
 export type ThemeId = 'kibotos' | 'dark' | 'light' | 'mac' | 'ubuntu';
 

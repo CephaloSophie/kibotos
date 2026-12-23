@@ -9,7 +9,7 @@ Sa documentation est regroupée dans **[backoffice/](backoffice/README.md)**.
 | Avant | Maintenant |
 |---|---|
 | `client/src/admin/` | `backoffice/front/` |
-| `server/src/routes/admin/`, sous `/api/admin` | `server/src/routes/service/`, sur le canal de service ([backoffice/architecture.md](backoffice/architecture.md)) |
+| `server/src/routes/admin/`, sous `/api/admin` | `server/src/modules/backoffice/`, sur le canal de service ([backoffice/architecture.md](backoffice/architecture.md)) |
 | rôles portés par un compte de collectionneur | comptes de l'équipe, dans `kibotos_backoffice` |
 | « Classeurs par compte » | « Compte gratuit et VIP » |
 | `npm run setup:admin` | `npm run backoffice:admin` |

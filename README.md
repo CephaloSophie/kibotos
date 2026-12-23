@@ -22,7 +22,7 @@ l'ancien nom (`pokemon`, `pokedex-collection`, `pokedex`).
 
 ## Démarrer
 
-Kibôtos **2.0.6** est en ligne : <https://kibotos.cephalosophie.com> (l'application,
+Kibôtos est en ligne : <https://kibotos.cephalosophie.com> (l'application,
 `/mobile/` pour l'application mobile dans un
 navigateur). Pour le faire tourner sur cet ordinateur :
 
@@ -60,8 +60,27 @@ npm run backoffice           # http://127.0.0.1:4050
 3. compile le front s'il a changé ;
 4. lance le serveur, qui sert l'API, les visuels et l'interface sur un seul port.
 
-En développement, `npm run dev` lance l'API et Vite avec rechargement à chaud
-(interface sur le port 5173, API proxifiée).
+### Les environnements
+
+`npm start` ouvre **votre collection**. Pour développer ou essayer, chaque
+environnement a ses ports et sa base, sans jamais toucher à la vôtre :
+
+| Pour… | Lancez | Adresse |
+| --- | --- | --- |
+| écrire du code, en rechargement à chaud | `npm run dev` | <http://127.0.0.1:5173> |
+| essayer sans risque | `KIBOTOS_ENV=test npm start` | <http://127.0.0.1:4100> |
+| répéter une mise en ligne | `npm run pm2:recette` | <http://127.0.0.1:4400> |
+
+`npm run env` dit où l'on est ; `npm run env:clone -- --to dev` copie votre
+collection dans la base de développement. Tout est dans
+[docs/environnements.md](docs/environnements.md).
+
+### Avant de proposer du code
+
+```bash
+npm run check   # tests, compilations, règles de code, architecture, documentation
+npm run e2e     # les parcours, dans un vrai Chrome
+```
 
 ### Avec PM2
 
@@ -74,8 +93,8 @@ npm run pm2:stop     # arrêt
 ```
 
 PM2 est installé avec le projet (`npm install`) ; sa configuration est dans
-`ecosystem.config.cjs`. `npm run pm2:test` lance la base de test sur le port
-4100, avec ses visuels privés dans `storage-test/`. Pour relancer Kibôtos au
+`ecosystem.config.cjs`. `npm run pm2:test` lance les mêmes sur les bases de
+test, aux ports 4100 et 4150. Pour relancer Kibôtos au
 démarrage de l'ordinateur : `npx pm2 startup`, puis `npm run pm2:save`.
 
 Une seule instance, volontairement : le cache et le limiteur de connexions
@@ -83,16 +102,12 @@ vivent en mémoire.
 
 ### Configuration
 
-Tout est dans `.env` :
+Ports et bases sont dans `config/environments/<nom>.env`, un fichier versionné
+par environnement. `.env`, jamais versionné, porte ce qui est propre à la
+machine : l'adresse de MongoDB et les clés (`.env.example` sert de modèle).
 
-```ini
-MONGO_URL=mongodb://127.0.0.1:27019
-MONGO_DB=pokedex
-PORT=4000
-HOST=127.0.0.1
-```
-
-Réglages facultatifs, avec leur valeur par défaut :
+Réglages facultatifs, avec leur valeur par défaut (liste complète :
+[docs/serveur.md](docs/serveur.md#configuration)) :
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
@@ -122,9 +137,12 @@ MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
 | Commande | Effet |
 | --- | --- |
 | `npm start` | Lance tout (production locale) |
-| `npm run dev` | API + Vite en rechargement à chaud |
+| `npm run dev` | L'environnement de développement, en rechargement à chaud |
+| `npm run env` | L'environnement courant, et d'où vient chaque réglage |
+| `npm run check` | Tout ce qui doit être vrai avant de proposer du code |
+| `npm run e2e` | Les parcours dans un vrai Chrome |
 | `npm run db:up` / `db:down` | Démarre / arrête MongoDB |
-| `npm test` | Tests d'API, sur une base jetable supprimée à la fin |
+| `npm test` | Tests du serveur, sur des bases jetables |
 | `npm run setup:admin -- --username <id>` | Crée le premier compte de Kibôtos et lui rattache les données du prototype |
 | `npm run backoffice` · `backoffice:init` · `backoffice:admin` | Le back-office : lancer, préparer les clés, créer un membre |
 | `npm run backup` | Une sauvegarde par compte dans `backups/` |
@@ -593,7 +611,7 @@ Les thèmes viennent des **sept maquettes** de `mobile/designs/`, qui restent
 consultables côte à côte :
 
 ```bash
-npm --prefix mobile run designs   # puis http://127.0.0.1:4200/
+npm --prefix mobile run designs   # puis http://127.0.0.1:4180/
 ```
 
 ## Sauvegarder et recharger ma collection
@@ -796,40 +814,14 @@ Le script ne lit que les données publiques de chaque fiche, avec une pause de
 ## Organisation du projet
 
 ```
-server/src/
-  index.js          point d'entrée : configuration, sauvegarde, écoute
-  app.js            l'application Express : sécurité, API (/api et /api/v1), front
-  auth/             mots de passe, sessions, rôles, middlewares
-  workflow.js       circuit de validation ; audit.js : le journal
-  db.js             connexion MongoDB et index
-  lib.js            utilitaires partagés, compteurs par série
-  query.js          construction des filtres et des tris
-  import.js         import d'une série (JSON, ZIP, base64)
-  media-links.js    liens signés vers les visuels privés (application mobile)
-  identifiers.js    identifiant de carte DLR-fr-007/103 (lecteur de cartes)
-  cache.js          cache court des agrégats du tableau de bord
-  routes/           auth · categories · series · cards · collection · favorites ·
-                    stats · board · inventory · movements · binders · media
-  routes/service/   ce que le back-office appelle ; service.js : son canal, à part
-  economy/          diamants, VIP, scans, boutique
-server/test/        tests d'API
-client/
-  index.html        l'application des collectionneurs
-  vitrine.html      la vitrine
-client/src/
-  pages/            connexion, compte, tableau de bord, séries, collection…
-  components/       fenêtre d'ajout, grille, fiche carte, filtres, briques d'interface
-  hooks.js, api.js  accès à l'API et état des requêtes (URL + React Query)
-scripts/
-  launch.mjs        lanceur unique (npm start)
-  setup-admin.mjs   premier compte, rattachement des données
-  backup.mjs        sauvegardes et restauration
-  seed.mjs          import des JSON de data/
-  scrape.mjs        récupération depuis PokéCardex
-  version.mjs       la version, écrite partout (npm run version:set)
-  deploy.mjs        la mise en ligne de origin/main (npm run deploy)
+config/environments/  local, dev, test, recette, prod : ports et bases
+server/             le serveur : modules/<module>/{routes, services, domain}, core/ ; ses tests
+client/             l'application web et la vitrine : src/app, features, shared, templates, vitrine
+backoffice/         le back-office : server/ (TypeScript), front/ (Angular)
+e2e/                les parcours dans un navigateur
+scripts/            lanceurs, contrôles, sauvegardes, version, mise en ligne
 deploy/             le serveur en ligne : PM2, Nginx, guide (README.md)
-docs/               documentation technique, pour développeurs et IA (docs/README.md : par où commencer)
+docs/               documentation technique (docs/README.md : par où commencer)
 mobile/
   app/              l'application mobile : www/ (noyau, lecteur de cartes, sept thèmes), android/ (Capacitor)
   LECTEUR.md        le lecteur de cartes par caméra : objectif, architecture, mesures

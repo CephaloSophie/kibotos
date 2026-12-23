@@ -1,5 +1,5 @@
 /* Kibôtos — données des maquettes mobiles (générées le 2026-12-16).
-   Lecture seule : rien ici n'écrit dans la base. Chargé par <script src="../_shared/data.js">,
+   Lecture seule : rien ici n'écrit dans la base. Chargé par <script src="./data.js">,
    pour que les pages marchent aussi ouvertes en file://. */
 window.KIBOTOS = {
  "note": "Instantané en lecture seule de la vraie collection (série 103). Les séries marquées demo:true sont fictives, pour remplir l étagère.",

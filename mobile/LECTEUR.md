@@ -222,8 +222,8 @@ accord, à cause des mesures envoyées à Google (Q2).
 ## 7. Données et serveur
 
 - **Identifiant** : nouveau champ `cards.identifier` (`DLR-fr-007/103`),
-  calculé dans `server/src/identifiers.js` (`cardIdentifier`, et
-  `syncSeriesIdentifiers` pour toute une série, en une seule requête) :
+  calculé par `cardIdentifier` (`server/src/modules/cards/domain/cardIdentifier.js`),
+  et par `syncSeriesIdentifiers` pour toute une série, en une seule requête :
   - après **chaque écriture du catalogue** — import, administration (code,
     langue, carte ajoutée, modifiée, supprimée), série privée, publication —
     parce que `refreshSeriesCatalog` le recalcule en premier ;
@@ -423,10 +423,10 @@ devient deux à trois fois plus petite, donc bien moins lisible.
 
 | Où | Quoi |
 |---|---|
-| `server/src/identifiers.js` | l'identifiant `DLR-fr-007/103`, recalculé par série, rattrapé au démarrage |
-| `server/src/routes/cards.js` | `GET /api/v1/cards/identify` |
-| `server/src/routes/series.js` | le deck porte `identifier` et `printedTotal` |
-| `server/src/app.js`, `security.js` | CORS des visuels pour l'application ; `camera=(self)` et `'wasm-unsafe-eval'` sur `/mobile/` seulement |
+| `server/src/modules/cards/domain/cardIdentifier.js` | l'identifiant `DLR-fr-007/103`, recalculé par série, rattrapé au démarrage |
+| `server/src/modules/cards/cards.routes.js` | `GET /api/v1/cards/identify` |
+| `server/src/modules/series/services/getDeck.js` | le deck porte `identifier` et `printedTotal` |
+| `server/src/app/app.js`, `server/src/core/http/securityHeaders.js` | CORS des visuels pour l'application ; `camera=(self)` et `'wasm-unsafe-eval'` sur `/mobile/` seulement |
 | `server/test/` | identifiants, route, migration, isolement, en-têtes : **50 tests sur 50** |
 | `mobile/app/www/kb/lecteur.js` | le lecteur, une seule fois pour les sept thèmes |
 | `mobile/app/www/kb/kb.js` | `KB.lecteur`, `data-kb="camera"`, le retour d'Android ferme d'abord la caméra |

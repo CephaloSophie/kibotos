@@ -2,7 +2,8 @@
 
 Toutes les routes répondent en JSON. Elles sont servies sous **`/api`**
 (web) et, à l'identique, sous **`/api/v1`** (application
-mobile). Le code est dans `server/src/routes/`.
+mobile). Chaque module de `server/src/modules/` déclare les siennes dans son
+`<module>.routes.js`, et `server/src/app/app.js` les monte.
 
 ## Conventions
 
@@ -30,7 +31,7 @@ et 2 fichiers pour l'envoi multipart du back-office.
 |---|---|---|
 | GET | `/health` | `{ ok, db, version, uptime, now }` ; 503 si la base ne répond pas. Sert au déploiement pour attendre la nouvelle version |
 
-## Comptes — `routes/auth.js`
+## Comptes — `auth/auth.routes.js`
 
 | Méthode | Chemin | Corps ou paramètres | Effet |
 |---|---|---|---|
@@ -51,7 +52,7 @@ et 2 fichiers pour l'envoi multipart du back-office.
 | GET | `/categories` | catégories publiées, avec pour chacune `series`, `tracked`, `copies`, `followed` |
 | GET | `/cards/identify?id=DLR-fr-007/103` | la carte de ce code, sa série et la quantité possédée : la série privée du compte d'abord, puis le catalogue publié ; sinon 404 |
 
-## Séries — `routes/series.js`
+## Séries — `series/series.routes.js`
 
 | Méthode | Chemin | Paramètres | Effet |
 |---|---|---|---|
@@ -72,7 +73,7 @@ et 2 fichiers pour l'envoi multipart du back-office.
 | GET | `/series/:id/binder` | `rows`, `cols`, `spread`, `transparent`, `level`, `page`, `find`, `seek=missing\|owned`, `from`, `dir` | une page (ou double page) de classeur, voir ci-dessous |
 | GET | `/series/:id/export` | `images=1` | la série au format d'import (prix **source**) |
 
-**Filtres de possession** (`ownershipFilters`, `query.js`), communs aux
+**Filtres de possession** (`ownershipFilters`, `collection/domain/ownershipQuery.js`), communs aux
 listes de cartes : `filter=all|owned|missing|duplicates|favorites|tagged`,
 `favorite`, `tag`, `rarity`, `version`, `priceMin`, `priceMax`, `q`,
 `acquiredFrom`, `acquiredTo`, `minCopies`. Tris : `sort=index|price|name|acquired|quantity|rarity|series`,
@@ -86,7 +87,7 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 `pageStats` (`complete`, `partial`, `empty`). Un fantôme porte `depth` et
 `face: 'back' | 'front'` ([regles-metier.md](regles-metier.md#pochettes-transparentes)).
 
-## Collection — `routes/collection.js`
+## Collection — `collection/collection.routes.js`
 
 | Méthode | Chemin | Paramètres ou corps | Effet |
 |---|---|---|---|
@@ -112,7 +113,7 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 | POST | `/collection/import` | `{ payload, mode: 'merge' \| 'replace' }` | **refusé en entier** si le format n'est pas déclaré ou si une ligne est fausse |
 | POST | `/collection/bulk` | `{ text, mode, setNumber? }` | saisie en texte, une carte par ligne, 2 000 lignes au plus |
 
-## Favoris — `routes/favorites.js`
+## Favoris — `favorites/favorites.routes.js`
 
 | Méthode | Chemin | Corps | Effet |
 |---|---|---|---|
@@ -131,7 +132,7 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 | GET | `/stats/rarities` | | répartition par rareté |
 | POST | `/stats/recompute` | | recalcule tous les compteurs du compte |
 
-## Mouvements — `routes/movements.js`
+## Mouvements — `movements/movements.routes.js`
 
 | Méthode | Chemin | Corps ou paramètres | Effet |
 |---|---|---|---|
@@ -139,7 +140,7 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 | GET | `/movements` | `kind`, `seriesId`, `cardId`, `active=true`, `page`, `limit` | historique et totaux |
 | DELETE | `/movements/:id` | | **annule** : remet exactement l'état d'avant |
 
-## Inventaire — `routes/inventory.js`
+## Inventaire — `inventory/inventory.routes.js`
 
 | Méthode | Chemin | Paramètres ou corps | Effet |
 |---|---|---|---|
@@ -155,7 +156,7 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 | POST | `/inventory/sessions/:id/close` | `{ apply }` | clôture ; `apply: true` : les manques sortent en **pertes** (annulables) |
 | POST | `/inventory/sessions/:id/abandon` | | abandonne |
 
-## Classeurs — `routes/binders.js`
+## Classeurs — `binders/binders.routes.js`
 
 | Méthode | Chemin | Effet |
 |---|---|---|
@@ -169,7 +170,7 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 | `/images/<dossier>/<fichier>` | public, cache 30 jours ; visuels du catalogue |
 | `/media/<compte>/<série>/<fichier>` | le propriétaire (session), ou un lien signé `?exp=&sig=` (24 h) pour le mobile |
 
-## Économie — `routes/economy.js`
+## Économie — `economy/economy.routes.js`
 
 | Méthode | Chemin | Effet |
 |---|---|---|
@@ -185,12 +186,12 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 valeur renvoyée ne compte qu'une fois. `price` est le prix **affiché** : s'il a
 changé, l'achat est refusé. Règles : [backoffice/economie.md](backoffice/economie.md).
 
-## Canal de service — `routes/service/`
+## Canal de service — `backoffice/service.routes.js`
 
 **Ni sous `/api`, ni sur le port public** : `http://127.0.0.1:4010/service`,
 avec `X-Kibotos-Service-Key` et `X-Kibotos-Actor`
 ([backoffice/architecture.md](backoffice/architecture.md)). Les droits de
-l'auteur sont revérifiés (`auth/roles.js`).
+l'auteur sont revérifiés (`auth/domain/roles.js`).
 
 | Méthode | Chemin | Effet |
 |---|---|---|
@@ -214,7 +215,7 @@ l'auteur sont revérifiés (`auth/roles.js`).
 Sur la **base de test** seulement :
 
 ```sh
-MONGO_DB=pokedex_test PORT=4100 node server/src/index.js &
+KIBOTOS_ENV=test node server/src/index.js &
 # Connexion en client mobile : on récupère un jeton, sans cookie.
 TOKEN=$(curl -s -X POST http://127.0.0.1:4100/api/v1/auth/login \
   -H 'Content-Type: application/json' \

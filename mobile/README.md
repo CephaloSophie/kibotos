@@ -184,7 +184,7 @@ app/
   android/              projet Android généré par Capacitor (build ignoré par git)
   tools/icones.mjs      icône du lanceur et écran de démarrage, tirés de kb/icone.svg
   tools/vendor.mjs      copie Tesseract.js et ses données depuis node_modules
-  tools/couvertures.mjs recopie dans kb.js les 24 couvertures de client/src/binderThemes.js
+  tools/couvertures.mjs recopie dans kb.js les 24 couvertures de client/src/features/binders/domain/binderThemes.js
   capacitor.config.json
 ```
 
@@ -224,7 +224,7 @@ variables `--lecteur-accent`, `--lecteur-fond`, `--lecteur-encre`,
 **Après une modification de `www/`** : rien à faire pour le navigateur ;
 pour Android, `npm run mobile:android` (qui fait `cap sync`).
 
-**Après une modification des couvertures** (`client/src/binderThemes.js`) :
+**Après une modification des couvertures** (`client/src/features/binders/domain/binderThemes.js`) :
 `node mobile/app/tools/couvertures.mjs`, sinon `binder-themes.test.js` échoue.
 
 ### Limites connues
@@ -249,7 +249,7 @@ pour Android, `npm run mobile:android` (qui fait `cap sync`).
 npm --prefix mobile run designs
 ```
 
-Puis **http://127.0.0.1:4200/** : la galerie des sept designs, côte à côte,
+Puis **http://127.0.0.1:4180/** : la galerie des sept designs, côte à côte,
 avec un bouton « même écran partout » pour comparer, par exemple, les sept
 classeurs. Chaque design s'ouvre aussi seul, en plein écran.
 

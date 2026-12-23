@@ -1,0 +1,35 @@
+/* Champs, cases et libellés. */
+input, select, textarea {
+  font-family: inherit;
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color var(--tr-fast), box-shadow var(--tr-fast);
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+input:disabled, select:disabled, textarea:disabled { opacity: 0.6; cursor: not-allowed; }
+/* Cases à cocher et boutons radio : la règle `width: 100%` ci-dessus visait les
+   champs texte ; appliquée à une case, elle l'étirait sur toute la ligne et
+   repoussait son libellé à droite. Taille native, couleur de la marque. */
+input[type="checkbox"], input[type="radio"] {
+  width: auto;
+  padding: 0;
+  flex: none;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+label {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-2);
+  font-weight: 500;
+}

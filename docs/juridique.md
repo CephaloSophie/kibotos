@@ -142,7 +142,7 @@ l'architecte, 21 décembre 2026) :
 - **Magic, retouche des visuels** : réglé sur le principe, mais
   **l'application ne le respecte pas encore**. Dans le web, une carte
   manquante est passée en gris et pâlie (`.missing-visual` dans
-  `client/src/index.css`). Une carte vue au travers d'une pochette
+  `client/src/styles/index.css`). Une carte vue au travers d'une pochette
   transparente est floutée, pâlie et ternie, dans le web (`DEPTH_BLUR`,
   `DEPTH_FADE` et `saturate`, dans `Binder.jsx`) comme dans le mobile
   (`.kb-fantome` dans `kb.js`). Les thèmes mobiles ont aussi leurs filtres
@@ -212,7 +212,7 @@ plus haut, dans « Les visuels et les catalogues, expliqués simplement ».
 **La vitrine (2.4.0, 22 décembre 2026)** est la seule page **publique** de
 Kibôtos : elle ne montre **aucun visuel de carte**. Chaque carte de Règne
 Delta n'y est qu'une grille de 3 × 4 couleurs moyennes, prises une fois sur
-le visuel après un flou fort (`client/src/vitrine/regne-delta.js`) : ni
+le visuel après un flou fort (`client/src/vitrine/demonstration/regne-delta.js`) : ni
 dessin, ni nom, ni texte reconnaissable. À notre avis, rien de l'œuvre n'y
 est reproduit ; c'est à confirmer avec l'avocat en même temps que le reste.
 Si la réponse est non, des couleurs tirées au hasard donnent le même effet,

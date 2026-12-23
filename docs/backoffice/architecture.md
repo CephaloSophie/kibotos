@@ -23,14 +23,14 @@ Kibôtos, et Kibôtos n'ouvre jamais celle du back-office.
 
 ## Le canal de service
 
-- **Une écoute à part** dans le processus de Kibôtos (`server/src/service.js`),
+- **Une écoute à part** dans le processus de Kibôtos (`server/src/app/serviceApp.js`),
   sur `127.0.0.1` seulement, port de Kibôtos + 10 (4010 en local). Elle n'est
   jamais montée sous `/api` : aucun chemin public n'y mène, et Nginx ne la
   relaie pas. Sans `KIBOTOS_SERVICE_KEY`, elle ne s'ouvre pas ;
   port déjà pris, elle reste fermée et le site des joueurs s'ouvre quand même.
 - Chaque appel porte `X-Kibotos-Service-Key` et `X-Kibotos-Actor`
   (l'auteur : identifiant, nom, rôle, en JSON base64url). **Kibôtos
-  revérifie les droits** de ce rôle (`auth/roles.js`) et signe le journal.
+  revérifie les droits** de ce rôle (`auth/domain/roles.js`) et signe le journal.
 - Kibôtos garde ses règles : circuit de validation, prix, instantanés. Le
   back-office ne les recopie pas.
 - Catalogue : le module `catalog` relaie ces routes telles quelles, sur une
@@ -81,13 +81,21 @@ backoffice/server/src/
     dtos/                   contrôle de ce qui entre (zod)
     enums/ · types/ · middlewares/
 backoffice/front/src/app/
-  core/                     session, coque, menu, recherche
-  shared/                   briques d'interface
+  core/                     session, coque, appels
+    navigation/             le menu : components/ (barres, arbre, recherche) ·
+                            services/ (favoris, visites, repli) · domain/ (règles pures)
+  shared/                   briques d'interface et leurs services
   modules/<module>/         pages/ components/ services/ models/ enums/
+backoffice/front/src/styles/   les feuilles communes, une par sujet
 ```
 
 Une classe, un modèle, une énumération **par fichier** ; un répertoire par
-type. Un module qui n'a pas de collection n'a pas de `models/`.
+type. Un module qui n'a pas de collection n'a pas de `models/`. Côté interface,
+un composant long a son gabarit et ses styles dans leurs propres fichiers.
+
+Les frontières (socle sans métier, interface et serveur séparés, aucun code
+partagé avec Kibôtos) sont vérifiées par `npm run architecture`
+([architecture.md](../architecture.md#les-couches-et-ce-qui-les-garde)).
 
 Un module en reçoit un autre **par son constructeur**, dans `Backoffice.ts` ;
 les droits, dont tous ont besoin, sont dans `core/access/`. `publication` ne connaît aucun des
@@ -101,7 +109,7 @@ modules qu'il publie : ce sont eux qui s'inscrivent (`register`).
 - Les courbes lisent `economyDays`, des agrégats tenus à l'écriture : aucun
   parcours des joueurs.
 - Une retouche de prix marque la série ; un seul recalcul part, quelques
-  secondes après la dernière retouche (`stats-queue.js`).
+  secondes après la dernière retouche (`series/services/statsQueue.js`).
 
 Mesuré le 23 décembre 2026, sur le poste de développement, avec 20 001
 joueurs, 50 000 cartes, 200 000 lignes de collection et 100 000 opérations ;
