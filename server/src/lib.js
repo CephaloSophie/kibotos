@@ -88,6 +88,7 @@ export function cardSnapshot(card) {
     seriesCode: card.seriesCode ?? null,
     seriesName: card.seriesName ?? null,
     categoryId: card.categoryId ?? null,
+    goals: card.goals ?? [],
   };
 }
 
@@ -263,6 +264,8 @@ export function buildLevels(histogram, total) {
  * - `extraCopies`      : exemplaires au-delà du premier, donnée secondaire
  * - `levels`           : une entrée par fois où la série peut être faite
  *                        (niveau N = les cartes détenues au moins N fois)
+ * - `goals`            : progression par objectif — set principal, master set,
+ *                        master ultra set (goals.js)
  */
 export function buildStats(raw) {
   const total = raw.total ?? 0;
@@ -284,6 +287,7 @@ export function buildStats(raw) {
     valueEur: round(raw.valueEur),
     duplicatedValueEur: round(raw.duplicatedValueEur),
     catalogValueEur: round(raw.catalogValueEur),
+    goals: raw.goals ?? {},
   };
 }
 

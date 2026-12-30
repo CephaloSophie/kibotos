@@ -8,6 +8,7 @@ import {
   checkImageBuffer, decodeBase64Image, imageBaseDirFor, safeFileName, writeSeriesImage,
 } from './images.js';
 import { refreshSeriesCatalog } from './user-stats.js';
+import { assertGoalsMatch, parseGoals } from './goals.js';
 
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif']);
 const MAX_CARDS = 5000;
@@ -126,6 +127,7 @@ export async function importSeries(payload, zipBuffer = null, mode = 'merge', op
   if (!categoryId) throw new HttpError(400, 'Choisissez la catégorie de la série');
 
   const { series: meta, cards, setNumber } = validateSeriesPayload(payload);
+  const goals = meta.goals !== undefined ? parseGoals(meta.goals) : null;
   const language = String(meta.language ?? meta.langue ?? 'FR').toUpperCase().slice(0, 5);
   const zipIndex = zipBuffer ? indexZip(zipBuffer) : null;
   const signature = actorOf(actor);
@@ -134,6 +136,10 @@ export async function importSeries(payload, zipBuffer = null, mode = 'merge', op
   const key = { ownerId, categoryId, setNumber, language };
   const existing = await col.series().findOne(key);
   if (guard) await guard(existing);
+  if (goals) {
+    const kept = existing ? await col.cards().find({ seriesId: existing._id }, { projection: { index: 1, versions: 1 } }).toArray() : [];
+    assertGoalsMatch(goals, [...cards, ...kept]);
+  }
 
   if (!existing && ownerId) {
     const { config } = await import('./config.js');
@@ -197,6 +203,7 @@ export async function importSeries(payload, zipBuffer = null, mode = 'merge', op
     printedTotal: Number(meta.printedTotal ?? meta.total ?? setNumber) || cards.length,
     // Absent du fichier : le réglage déjà en place n'est pas écrasé.
     ...(meta.booster !== undefined ? { booster: parseBooster(meta.booster) } : {}),
+    ...(goals ? { goals } : {}),
     releaseDate: meta.releaseDate && !Number.isNaN(new Date(meta.releaseDate).getTime()) ? new Date(meta.releaseDate) : null,
     ...(logo ? { logo } : {}),
     priceSource: meta.priceSource ?? null,

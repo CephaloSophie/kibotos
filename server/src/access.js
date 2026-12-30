@@ -1,6 +1,7 @@
 import { col } from './db.js';
 import { HttpError, boosterOf, buildStats, oid } from './lib.js';
 import { USER_SERIES_DEFAULTS } from './user-stats.js';
+import { buildGoalStats, goalsForUser } from './goals.js';
 
 /**
  * Qui voit quoi.
@@ -60,6 +61,7 @@ export async function loadOwnSeries(id, user) {
 const emptyStats = (series) => buildStats({
   total: series.totalCards ?? 0,
   catalogValueEur: series.catalogValueEur ?? 0,
+  goals: buildGoalStats(series),
 });
 
 /**
@@ -69,8 +71,10 @@ const emptyStats = (series) => buildStats({
  */
 export function mergeUserState(series, state, userId) {
   const s = state ?? {};
+  const { goalCounts, ...fiche } = series;
+  const goals = goalsForUser(series, s.stats);
   return {
-    ...series,
+    ...fiche,
     tracked: s.tracked ?? USER_SERIES_DEFAULTS.tracked,
     trackedAt: s.trackedAt ?? null,
     alias: s.alias ?? null,
@@ -82,6 +86,10 @@ export function mergeUserState(series, state, userId) {
     covers: s.covers ?? {},
     // Le booster effectif ({ size, countRepeats, custom }) : les écrans n'ont pas à connaître le défaut.
     booster: boosterOf(series),
+    // Set principal, master set, master ultra set : la règle et la progression de chacun.
+    goals,
+    // L'objectif que le collectionneur poursuit ; null : la série entière.
+    goal: goals.some((g) => g.key === s.goal) ? s.goal : null,
     notes: s.notes ?? series.notes ?? null,
     stats: s.stats ?? emptyStats(series),
     custom: !!series.ownerId,

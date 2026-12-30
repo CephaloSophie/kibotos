@@ -15,6 +15,7 @@ import {
   PUBLIC_DIR, absoluteImagePath, decodeBase64Image, imageBaseDirFor, writeSeriesImage,
 } from '../../images.js';
 import { refreshSeriesCatalog } from '../../user-stats.js';
+import { assertGoalsMatch, parseGoals } from '../../goals.js';
 import {
   STATUS_LABELS, assertCanEditSeries, canEditSeries, loadTarget, publishDirectly, submitForReview, withdrawReview,
 } from '../../workflow.js';
@@ -121,6 +122,7 @@ router.post('/', asyncRoute(async (req, res) => {
     status: 'draft',
     printedTotal: Number(req.body?.printedTotal) || 0,
     booster: req.body?.booster !== undefined ? parseBooster(req.body.booster) : null,
+    goals: req.body?.goals !== undefined ? parseGoals(req.body.goals) : [],
     totalCards: 0,
     catalogValueEur: 0,
     releaseDate: req.body?.releaseDate ? new Date(req.body.releaseDate) : null,
@@ -217,7 +219,7 @@ router.get('/:id', asyncRoute(async (req, res) => {
   });
 }));
 
-const SERIES_FIELDS = ['name', 'code', 'setNumber', 'language', 'categoryId', 'releaseDate', 'printedTotal', 'booster', 'source', 'priceSource', 'notes'];
+const SERIES_FIELDS = ['name', 'code', 'setNumber', 'language', 'categoryId', 'releaseDate', 'printedTotal', 'booster', 'goals', 'source', 'priceSource', 'notes'];
 
 router.patch('/:id', asyncRoute(async (req, res) => {
   const series = await loadSeries(req.params.id);
@@ -243,6 +245,11 @@ router.patch('/:id', asyncRoute(async (req, res) => {
   if (b.printedTotal !== undefined) next.printedTotal = Math.max(0, Number.parseInt(b.printedTotal, 10) || 0);
   // Le booster : combien de cartes un lot d'ajout accepte pour cette série (null : 50, répétitions non comptées).
   if (b.booster !== undefined) next.booster = parseBooster(b.booster);
+  // Les objectifs : quelles cartes font le set principal, le master set, le master ultra set (goals.js).
+  if (b.goals !== undefined) {
+    next.goals = parseGoals(b.goals);
+    assertGoalsMatch(next.goals, await col.cards().find({ seriesId: series._id }, { projection: { index: 1, versions: 1 } }).toArray());
+  }
   for (const f of ['source', 'priceSource', 'notes']) {
     if (b[f] !== undefined) next[f] = b[f] ? String(b[f]).slice(0, f === 'notes' ? 2000 : 300) : null;
   }
@@ -281,8 +288,8 @@ router.patch('/:id', asyncRoute(async (req, res) => {
       },
     });
     await col.movements().updateMany({ 'out.seriesId': series._id }, { $set: { categoryId: fresh.categoryId } });
-    await refreshSeriesCatalog(series._id);
   }
+  if (mirrored || changes.some((c) => c.field === 'goals')) await refreshSeriesCatalog(series._id);
 
   await audit(req.user, 'series.update', { type: 'series', id: series._id, label: next.name ?? series.name }, { changes });
   const fresh = await col.series().findOne({ _id: series._id });

@@ -26,6 +26,7 @@ import { assertBinderRoom, binderLimitMessage, binderLimits, binderRoom } from '
 import { cardIdentifier } from '../identifiers.js';
 import { invalidateStats } from '../cache.js';
 import { signedImage } from '../media-links.js';
+import { assertGoalsMatch, goalCardsMatch, goalStages, heldVersions, parseGoalKey, parseGoals } from '../goals.js';
 
 const router = express.Router();
 const upload = multer({
@@ -287,7 +288,7 @@ router.get('/tracked', asyncRoute(async (req, res) => {
       {
         projection: {
           name: 1, setNumber: 1, code: 1, language: 1, totalCards: 1, logo: 1, ownerId: 1,
-          categoryId: 1, catalogValueEur: 1, imageBaseDir: 1,
+          categoryId: 1, catalogValueEur: 1, imageBaseDir: 1, goals: 1, goalCounts: 1,
         },
       },
     ).toArray()
@@ -376,6 +377,16 @@ router.get('/:id', asyncRoute(async (req, res) => {
  */
 const DECK_MAX = 3000;
 
+/** { Standard: 2, Reverse: 1 } */
+function countPrintings(copies, versions) {
+  const out = {};
+  for (const c of copies ?? []) {
+    const [v] = heldVersions([c], versions);
+    if (v) out[v] = (out[v] ?? 0) + 1;
+  }
+  return out;
+}
+
 router.get('/:id/deck', asyncRoute(async (req, res) => {
   const userId = req.user._id;
   const series = await loadVisibleSeries(req.params.id, req.user);
@@ -385,10 +396,10 @@ router.get('/:id/deck', asyncRoute(async (req, res) => {
     { $match: { seriesId: series._id } },
     { $sort: { index: 1, _id: 1 } },
     { $limit: DECK_MAX + 1 },
-    itemLookup(userId, { quantity: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1 }),
+    itemLookup(userId, { quantity: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1, 'copies.version': 1 }),
     {
       $project: {
-        index: 1, number: 1, name: 1, rarity: 1, illustrator: 1, priceEur: 1, image: 1, identifier: 1,
+        index: 1, number: 1, name: 1, rarity: 1, illustrator: 1, priceEur: 1, image: 1, identifier: 1, versions: 1, goals: 1,
         item: { $first: '$item' },
       },
     },
@@ -406,6 +417,10 @@ router.get('/:id/deck', asyncRoute(async (req, res) => {
     price: c.priceEur ?? 0,
     image: signedImage(c.image, series),
     qty: c.item?.quantity ?? 0,
+    // Tirages : ceux qui existent, combien d'exemplaires de chacun, et les objectifs qui les demandent.
+    versions: c.versions ?? [],
+    held: countPrintings(c.item?.copies, c.versions),
+    goals: c.goals ?? [],
     favorites: (c.item?.favoriteIds ?? []).map(String),
     firstAt: day(c.item?.firstAcquiredAt),
     lastAt: day(c.item?.lastAcquiredAt),
@@ -431,6 +446,8 @@ router.get('/:id/deck', asyncRoute(async (req, res) => {
       custom: merged.custom,
       binder: merged.binder,
       accueil: merged.accueil,
+      goals: merged.goals,
+      goal: merged.goal,
       // Le dos que montre une pochette transparente (section 9), si la série en fournit un.
       dos: (() => { const d = seriesBackImage(series); return d ? signedImage(d.slice(1), series) : null; })(),
       total: series.totalCards ?? cards.length,
@@ -548,8 +565,18 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     set.covers = covers;
   }
 
-  // Le booster appartient à la série : l'administration le règle au catalogue,
-  // le propriétaire sur sa série privée.
+  // Le booster et les objectifs appartiennent à la série : l'administration les
+  // règle au catalogue, le propriétaire sur sa série privée.
+  if (req.body.goals !== undefined) {
+    if (String(series.ownerId ?? '') !== String(userId)) {
+      throw new HttpError(400, 'Les objectifs d\'une série du catalogue se règlent dans l\'administration');
+    }
+    const goals = parseGoals(req.body.goals);
+    assertGoalsMatch(goals, await col.cards().find({ seriesId: series._id }, { projection: { index: 1, versions: 1 } }).toArray());
+    await col.series().updateOne({ _id: series._id }, { $set: { goals, updatedAt: new Date(), updatedBy: actorOf(req.user) } });
+    await refreshSeriesCatalog(series._id);
+    Object.assign(series, await col.series().findOne({ _id: series._id }, { projection: { goals: 1, goalCounts: 1 } }));
+  }
   if (req.body.booster !== undefined) {
     if (String(series.ownerId ?? '') !== String(userId)) {
       throw new HttpError(400, 'Le booster d\'une série du catalogue se règle dans l\'administration');
@@ -558,6 +585,9 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     await col.series().updateOne({ _id: series._id }, { $set: { booster, updatedAt: new Date(), updatedBy: actorOf(req.user) } });
     series.booster = booster;
   }
+
+  // L'objectif poursuivi : ce que montrent le classeur, le pourcentage et les manquantes. null : toute la série.
+  if (req.body.goal !== undefined) set.goal = parseGoalKey(req.body.goal, series);
 
   const state = await setUserState(userId, series, set);
   if (set.accueil) {
@@ -747,21 +777,23 @@ router.delete('/:id', asyncRoute(async (req, res) => {
 /* ------------------------------------------------- cartes d'une série */
 
 router.get('/:id/cards', asyncRoute(async (req, res) => {
-  const series = await loadVisibleSeries(req.params.id, req.user, { projection: { _id: 1, ownerId: 1, status: 1 } });
+  const series = await loadVisibleSeries(req.params.id, req.user, { projection: { _id: 1, ownerId: 1, status: 1, goals: 1 } });
   const seriesId = series._id;
   const page = pagination(req.query);
   const level = parseLevel(req.query.level);
-  const { stages, filter } = ownershipFilters(req.query, { level });
+  const goal = parseGoalKey(req.query.goal, series);
+  const { stages, filter } = ownershipFilters(req.query, { level, goal });
   const { sort, key, dir } = sortStage(req.query);
 
   const pipeline = [
-    { $match: { seriesId } },
+    { $match: { seriesId, ...goalCardsMatch(goal) } },
     itemLookup(req.user._id, { quantity: 1, tags: 1, favoriteIds: 1, copies: 1, firstAcquiredAt: 1, lastAcquiredAt: 1, note: 1 }),
     { $addFields: { item: { $first: '$item' } } },
     { $addFields: ownershipFields },
     { $addFields: levelFields(level) },
+    ...goalStages(goal, level),
     ...stages,
-    { $project: { item: 0, illustratorSearch: 0 } },
+    { $project: { item: 0, illustratorSearch: 0, goalVersions: 0, goalHeld: 0 } },
     {
       $facet: {
         data: [{ $sort: sort }, { $skip: page.skip }, { $limit: page.limit }],
@@ -776,7 +808,7 @@ router.get('/:id/cards', asyncRoute(async (req, res) => {
 
   res.json({
     data: result?.data ?? [],
-    meta: { ...pageMeta(page, total), filter, sort: key, dir, level },
+    meta: { ...pageMeta(page, total), filter, sort: key, dir, level, goal },
     selectionValueEur: Math.round((result?.value?.[0]?.v ?? 0) * 100) / 100,
   });
 }));
@@ -785,31 +817,43 @@ router.get('/:id/cards', asyncRoute(async (req, res) => {
  * Compteurs d'une série : un par onglet de filtre, plus les mesures de
  * possession. `duplicates` compte des cartes (ce que la liste affiche) ;
  * `duplicatedCopies` compte leurs exemplaires (ce que les totaux affichent).
+ *
+ * Avec `goal`, tout porte sur les cartes de l'objectif, et `missing` compte ce
+ * que montre l'onglet « Manquantes » : les cartes absentes **et** celles dont
+ * il manque un tirage (`incomplete`, déjà comptées dans `owned`).
  */
 router.get('/:id/counts', asyncRoute(async (req, res) => {
-  const series = await loadVisibleSeries(req.params.id, req.user, { projection: { _id: 1, ownerId: 1, status: 1 } });
+  const series = await loadVisibleSeries(req.params.id, req.user, { projection: { _id: 1, ownerId: 1, status: 1, goals: 1 } });
   const seriesId = series._id;
   const level = parseLevel(req.query.level);
+  const goal = parseGoalKey(req.query.goal, series);
 
   const [row] = await col.cards().aggregate([
-    { $match: { seriesId } },
-    itemLookup(req.user._id, { quantity: 1, tags: 1, favoriteIds: 1 }),
-    { $addFields: { item: { $first: '$item' }, qty: { $ifNull: [{ $first: '$item.quantity' }, 0] } } },
+    { $match: { seriesId, ...goalCardsMatch(goal) } },
+    itemLookup(req.user._id, { quantity: 1, tags: 1, favoriteIds: 1, 'copies.version': 1 }),
+    { $addFields: { item: { $first: '$item' } } },
+    { $addFields: ownershipFields },
     // Exemplaires restants à partir du niveau demandé : au niveau 2, une carte
     // détenue 2 fois en garnit l'emplacement, une carte détenue 1 fois non.
-    { $addFields: { lqty: level > 1 ? { $max: [0, { $subtract: ['$qty', level - 1] }] } : '$qty' } },
+    { $addFields: levelFields(level) },
+    ...goalStages(goal, level),
     {
       $group: {
         _id: null,
         all: { $sum: 1 },
-        owned: { $sum: { $cond: [{ $gt: ['$lqty', 0] }, 1, 0] } },
-        missing: { $sum: { $cond: [{ $gt: ['$lqty', 0] }, 0, 1] } },
-        duplicates: { $sum: { $cond: [{ $gt: ['$lqty', 1] }, 1, 0] } },
-        singles: { $sum: { $cond: [{ $eq: ['$lqty', 1] }, 1, 0] } },
-        copies: { $sum: '$lqty' },
-        duplicatedCopies: { $sum: { $cond: [{ $gt: ['$lqty', 1] }, '$lqty', 0] } },
-        favorites: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ['$item.favoriteIds', []] } }, 0] }, 1, 0] } },
-        tagged: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ['$item.tags', []] } }, 0] }, 1, 0] } },
+        owned: { $sum: { $cond: [{ $gt: ['$levelQty', 0] }, 1, 0] } },
+        missing: { $sum: { $cond: [goal ? { $lt: ['$goalHave', '$goalNeed'] } : { $lte: ['$levelQty', 0] }, 1, 0] } },
+        ...(goal ? {
+          incomplete: { $sum: { $cond: [{ $and: [{ $gt: ['$goalHave', 0] }, { $lt: ['$goalHave', '$goalNeed'] }] }, 1, 0] } },
+          goalOwned: { $sum: '$goalHave' },
+          goalTotal: { $sum: '$goalNeed' },
+        } : {}),
+        duplicates: { $sum: { $cond: [{ $gt: ['$levelQty', 1] }, 1, 0] } },
+        singles: { $sum: { $cond: [{ $eq: ['$levelQty', 1] }, 1, 0] } },
+        copies: { $sum: '$levelQty' },
+        duplicatedCopies: { $sum: { $cond: [{ $gt: ['$levelQty', 1] }, '$levelQty', 0] } },
+        favorites: { $sum: { $cond: [{ $gt: [{ $size: '$favoriteIds' }, 0] }, 1, 0] } },
+        tagged: { $sum: { $cond: [{ $gt: [{ $size: '$tags' }, 0] }, 1, 0] } },
       },
     },
   ]).toArray();
@@ -820,6 +864,7 @@ router.get('/:id/counts', asyncRoute(async (req, res) => {
       copies: 0, duplicatedCopies: 0, favorites: 0, tagged: 0,
     }),
     level,
+    goal,
   });
 }));
 
@@ -903,7 +948,10 @@ function sheetFor(page, pages, spread) {
 /**
  * Une série présentée comme un classeur.
  *
- * Paramètres : `rows`/`cols` (format des pochettes), `spread` (1 ou 2 pages),
+ * Paramètres : `goal` (l'objectif dont on range les cartes : le classeur d'un
+ * set principal n'a que ses pochettes ; par défaut celui que le collectionneur
+ * poursuit, `all` pour toute la série), `rows`/`cols` (format des pochettes),
+ * `spread` (1 ou 2 pages),
  * `page` (page exacte), `level` (quelle fois on fait la série), `find` (aller à
  * la page contenant une carte) et `seek=missing|owned` + `from` + `dir`
  * (sauter à la prochaine carte manquante ou possédée).
@@ -911,7 +959,7 @@ function sheetFor(page, pages, spread) {
 router.get('/:id/binder', asyncRoute(async (req, res) => {
   const userId = req.user._id;
   const seen = await loadVisibleSeries(req.params.id, req.user, {
-    projection: { name: 1, setNumber: 1, language: 1, totalCards: 1, catalogValueEur: 1, ownerId: 1, status: 1, imageBaseDir: 1 },
+    projection: { name: 1, setNumber: 1, language: 1, totalCards: 1, catalogValueEur: 1, ownerId: 1, status: 1, imageBaseDir: 1, goals: 1, goalCounts: 1 },
   });
   const series = mergeUserState(seen, await userStateOf(userId, seen._id), userId);
   const seriesId = series._id;
@@ -924,11 +972,12 @@ router.get('/:id/binder', asyncRoute(async (req, res) => {
   });
   const pageSize = layout.rows * layout.cols;
   const level = parseLevel(req.query.level);
+  const goal = req.query.goal === undefined ? series.goal : parseGoalKey(req.query.goal, series);
 
   // L'ordre d'un classeur est celui des numéros : on garde la liste des
   // positions pour pouvoir dire sur quelle page tombe telle carte.
   const positions = await col.cards()
-    .find({ seriesId })
+    .find({ seriesId, ...goalCardsMatch(goal) })
     .project({ index: 1, number: 1 })
     .sort({ index: 1 })
     .limit(20000)
@@ -958,13 +1007,13 @@ router.get('/:id/binder', asyncRoute(async (req, res) => {
       pos = positions.findIndex((p) => p.index === ref.index);
     } else if (ref.kind === 'name') {
       const hit = await col.cards().findOne(
-        { seriesId, searchName: new RegExp(escapeRegex(normalize(ref.name)), 'i') },
+        { seriesId, ...goalCardsMatch(goal), searchName: new RegExp(escapeRegex(normalize(ref.name)), 'i') },
         { projection: { index: 1 } },
       );
       if (hit) pos = positions.findIndex((p) => p.index === hit.index);
     }
 
-    if (pos < 0) notice = `Aucune carte « ${String(req.query.find).slice(0, 40)} » dans cette série.`;
+    if (pos < 0) notice = `Aucune carte « ${String(req.query.find).slice(0, 40)} » dans ${goal ? 'cet objectif' : 'cette série'}.`;
     else {
       found = describe(pos);
       page = found.page;
@@ -1051,11 +1100,12 @@ router.get('/:id/binder', asyncRoute(async (req, res) => {
   const cards = slice.length
     ? await col.cards().aggregate([
       { $match: { _id: { $in: slice.map((p) => p._id) } } },
-      itemLookup(userId, { quantity: 1, tags: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1 }),
+      itemLookup(userId, { quantity: 1, tags: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1, 'copies.version': 1 }),
       { $addFields: { item: { $first: '$item' } } },
       { $addFields: ownershipFields },
       { $addFields: levelFields(level) },
-      { $project: { item: 0, illustratorSearch: 0 } },
+      ...goalStages(goal, level),
+      { $project: { item: 0, copies: 0, illustratorSearch: 0, goalVersions: 0, goalHeld: 0 } },
     ]).toArray()
     : [];
 
@@ -1158,9 +1208,11 @@ router.get('/:id/binder', asyncRoute(async (req, res) => {
       runLabels: series.runLabels ?? {},
       backImage: seriesBackImage(series),
       theme: series.theme ?? null,
+      goals: series.goals,
     },
     layout,
     level,
+    goal,
     pageSize,
     pages,
     total,
@@ -1199,6 +1251,7 @@ router.get('/:id/export', asyncRoute(async (req, res) => {
       printedTotal: series.printedTotal,
       totalCards: cards.length,
       booster: series.booster ?? null,
+      goals: series.goals ?? [],
       releaseDate: series.releaseDate,
       imageBaseDir: series.imageBaseDir,
       priceSource: series.priceSource,

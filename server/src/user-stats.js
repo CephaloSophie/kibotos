@@ -2,6 +2,7 @@ import { col } from './db.js';
 import { buildStats, oid } from './lib.js';
 import { invalidateStats } from './cache.js';
 import { syncSeriesIdentifiers } from './identifiers.js';
+import { aggregateGoals, buildGoalStats, syncSeriesGoals } from './goals.js';
 
 /**
  * Compteurs d'une série **pour un collectionneur**.
@@ -36,7 +37,7 @@ const OWNED_GROUP = {
 
 const SERIES_MIRROR = {
   categoryId: 1, name: 1, setNumber: 1, code: 1, language: 1, totalCards: 1,
-  catalogValueEur: 1, ownerId: 1, releaseDate: 1,
+  catalogValueEur: 1, ownerId: 1, releaseDate: 1, goals: 1, goalCounts: 1,
 };
 
 /** Champs de la série recopiés sur la ligne du collectionneur. */
@@ -59,14 +60,16 @@ export const USER_SERIES_DEFAULTS = {
   runLabels: {},
   binder: null,
   theme: null,
+  goal: null,
   notes: null,
 };
 
-const statsFor = (series, owned, histogram) => buildStats({
+const statsFor = (series, owned, histogram, goalRows) => buildStats({
   ...(owned ?? {}),
   total: series.totalCards ?? 0,
   catalogValueEur: series.catalogValueEur ?? 0,
   histogram: histogram ?? [],
+  goals: buildGoalStats(series, goalRows),
 });
 
 /**
@@ -79,16 +82,18 @@ export async function refreshUserSeriesStats(userId, seriesId) {
   if (!series) return null;
 
   const match = { userId, seriesId: _id };
-  const [histRows, ownedRows] = await Promise.all([
+  const [histRows, ownedRows, goalRows] = await Promise.all([
     col.items().aggregate([
       { $match: match },
       { $group: { _id: '$quantity', cards: { $sum: 1 }, value: { $sum: { $ifNull: ['$card.priceEur', 0] } } } },
     ]).toArray(),
     col.items().aggregate([{ $match: match }, { $group: { _id: null, ...OWNED_GROUP } }]).toArray(),
+    series.goals?.length ? aggregateGoals(match, '$seriesId') : null,
   ]);
 
   const owned = ownedRows[0];
-  const stats = statsFor(series, owned, histRows.map((h) => ({ q: h._id ?? 0, cards: h.cards, value: h.value ?? 0 })));
+  const histogram = histRows.map((h) => ({ q: h._id ?? 0, cards: h.cards, value: h.value ?? 0 }));
+  const stats = statsFor(series, owned, histogram, goalRows?.get(String(_id)));
   const now = new Date();
 
   await col.userSeries().updateOne(
@@ -108,9 +113,9 @@ export async function refreshUserSeriesStatsMany(userId, seriesIds) {
   for (const id of unique) await refreshUserSeriesStats(userId, id);
 }
 
-/** Agrège possession et histogramme, groupés par la clé donnée. */
+/** Agrège possession, histogramme et objectifs, groupés par la clé donnée. */
 async function aggregateOwned(match, groupKey) {
-  const [owned, hist] = await Promise.all([
+  const [owned, hist, goalsByKey] = await Promise.all([
     col.items().aggregate([
       { $match: match },
       { $group: { _id: groupKey, ...OWNED_GROUP } },
@@ -125,6 +130,7 @@ async function aggregateOwned(match, groupKey) {
         },
       },
     ], { allowDiskUse: true }).toArray(),
+    aggregateGoals(match, groupKey),
   ]);
 
   const byKey = new Map(owned.map((o) => [String(o._id), o]));
@@ -134,7 +140,7 @@ async function aggregateOwned(match, groupKey) {
     if (!histByKey.has(key)) histByKey.set(key, []);
     histByKey.get(key).push({ q: row._id.q ?? 0, cards: row.cards, value: row.value ?? 0 });
   }
-  return { byKey, histByKey };
+  return { byKey, histByKey, goalsByKey };
 }
 
 async function bulk(ops) {
@@ -145,7 +151,7 @@ async function bulk(ops) {
 
 /** Toutes les séries d'un collectionneur, en deux agrégations. */
 export async function recomputeUserStats(userId) {
-  const { byKey, histByKey } = await aggregateOwned({ userId }, '$seriesId');
+  const { byKey, histByKey, goalsByKey } = await aggregateOwned({ userId }, '$seriesId');
   const existing = await col.userSeries().find({ userId }, { projection: { seriesId: 1 } }).toArray();
   const ids = [...new Set([...existing.map((e) => String(e.seriesId)), ...byKey.keys()])].map((id) => oid(id));
   const series = await col.series().find({ _id: { $in: ids } }, { projection: SERIES_MIRROR }).toArray();
@@ -158,7 +164,7 @@ export async function recomputeUserStats(userId) {
       updateOne: {
         filter: { userId, seriesId: s._id },
         update: {
-          $set: { ...seriesMirror(s), stats: statsFor(s, owned, histByKey.get(key)), statsAt: now, updatedAt: now },
+          $set: { ...seriesMirror(s), stats: statsFor(s, owned, histByKey.get(key), goalsByKey.get(key)), statsAt: now, updatedAt: now },
           $setOnInsert: { ...USER_SERIES_DEFAULTS, createdAt: now },
         },
         upsert: (owned?.ownedQty ?? 0) > 0,
@@ -179,7 +185,7 @@ export async function recomputeSeriesForAllUsers(seriesId) {
   const series = await col.series().findOne({ _id }, { projection: SERIES_MIRROR });
   if (!series) return 0;
 
-  const { byKey, histByKey } = await aggregateOwned({ seriesId: _id }, '$userId');
+  const { byKey, histByKey, goalsByKey } = await aggregateOwned({ seriesId: _id }, '$userId');
   const followers = await col.userSeries().find({ seriesId: _id }, { projection: { userId: 1 } }).toArray();
   const userIds = [...new Set([...followers.map((f) => String(f.userId)), ...byKey.keys()])];
   const now = new Date();
@@ -190,7 +196,7 @@ export async function recomputeSeriesForAllUsers(seriesId) {
       updateOne: {
         filter: { userId: oid(key), seriesId: _id },
         update: {
-          $set: { ...seriesMirror(series), stats: statsFor(series, owned, histByKey.get(key)), statsAt: now, updatedAt: now },
+          $set: { ...seriesMirror(series), stats: statsFor(series, owned, histByKey.get(key), goalsByKey.get(key)), statsAt: now, updatedAt: now },
           $setOnInsert: { ...USER_SERIES_DEFAULTS, createdAt: now },
         },
         upsert: (owned?.ownedQty ?? 0) > 0,
@@ -211,6 +217,7 @@ export async function refreshSeriesCatalog(seriesId) {
   // Appelée après chaque écriture du catalogue : l'identifiant suit le code,
   // la langue et les numéros, quel que soit le chemin de la modification.
   await syncSeriesIdentifiers(_id);
+  await syncSeriesGoals(_id);
   const [row] = await col.cards().aggregate([
     { $match: { seriesId: _id } },
     { $group: { _id: null, total: { $sum: 1 }, value: { $sum: { $ifNull: ['$priceEur', 0] } } } },
