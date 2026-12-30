@@ -77,6 +77,8 @@ export function BinderBook({ series, level = 1, cover: given, theme: forced, sta
   const theme = forced ?? resolved.theme;
   const { layout, show } = resolved;
   const title = resolved.title || series?.name || 'Nouvelle série';
+  // « Anniversaire » dépassait de la fenêtre d'étiquette : un mot aussi long s'écrit un peu plus petit.
+  const longWord = title.split(/\s+/).some((w) => w.length > 11);
   const owned = stats?.owned ?? 0;
   const total = stats?.total ?? 0;
   const share = total ? Math.min(1, owned / total) : 0;
@@ -199,7 +201,7 @@ export function BinderBook({ series, level = 1, cover: given, theme: forced, sta
           className={cx('mt-auto rounded-lg', compact ? 'px-2 py-1.5' : 'px-2.5 py-2')}
           style={{ background: labelWindow(theme), boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14)' }}
         >
-          <p className={cx('line-clamp-2 font-display font-semibold leading-tight', compact ? 'text-[0.78rem]' : 'text-[0.95rem]')}>
+          <p className={cx('line-clamp-2 font-display font-semibold leading-tight', compact ? 'text-[0.78rem]' : longWord ? 'text-[0.84rem]' : 'text-[0.95rem]')}>
             {title}
           </p>
           {officialName && !compact && <p className="mt-0.5 truncate text-[0.7rem]">{officialName}</p>}

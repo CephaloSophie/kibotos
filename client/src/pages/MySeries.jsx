@@ -215,8 +215,8 @@ function ShelfBinder({ series, level }) {
       </Link>
       <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
         <span className="tabular min-w-0 truncate text-[0.74rem] text-muted" title={moneyShort(level ? st.valueEur : series.stats?.valueEur)}>
-          {st.goal && <span className="font-semibold text-[var(--text-2)]">{st.goal.short} · </span>}
-          {missing > 0 ? `${count(missing)} ${st.goal ? 'à trouver' : `manquante${missing > 1 ? 's' : ''}`}` : 'Rien ne manque'}
+          {st.goal && <span className="block truncate font-semibold text-[var(--text-2)]">{st.goal.short}</span>}
+          {missing > 0 ? (st.goal ? `Reste ${count(missing)}` : `${count(missing)} manquante${missing > 1 ? 's' : ''}`) : 'Rien ne manque'}
         </span>
         <Link
           to={`/series/${series._id}${n > 1 ? `?level=${n}` : ''}`}
