@@ -329,8 +329,10 @@
     return liste;
   }
 
-  /* ───────── La bibliothèque : « Mes classeurs » ─────────
-     Le noyau filtre, cherche, trie et retient ; chaque thème dessine ses livres. */
+  /* ───────── La bibliothèque : « Mes classeurs » et « Mes séries » ─────────
+     Le noyau filtre, cherche, trie et retient ; chaque thème dessine ses livres. Les deux
+     étagères se règlent ensemble ; `quoi` dit laquelle on montre : 'classeurs' (un livre par
+     fois, par défaut) ou 'series' (un par série). */
   function cleVus() { return 'kb.vus.' + (utilisateur ? utilisateur._id : ''); }
   function classeursVus() { try { return JSON.parse(lire(cleVus())) || {}; } catch (e) { return {}; } }
   function noterVu(id, n) {
@@ -363,30 +365,31 @@
     biblio.q = '';
     return biblio;
   }
-  function mesLivres() { var K = window.KIBOTOS; return (K && K.mesClasseurs) || []; }
+  function mesLivres(quoi) { var K = window.KIBOTOS; return (K && (quoi === 'series' ? K.mesSeries : K.mesClasseurs)) || []; }
   var bibliotheque = {
     /** { filtre, tri, q } : le filtre et le tri sont retenus d'une fois sur l'autre, pas la recherche. */
     etat: function () { var e = etatBiblio(); return { filtre: e.filtre, tri: e.tri, q: e.q }; },
     /** Les filtres utiles, avec leur compte : [{ cle, nom, n, actif }]. « Favoris » est toujours là. */
-    filtres: function () {
-      var e = etatBiblio(), livres = mesLivres();
+    filtres: function (quoi) {
+      var e = etatBiblio(), livres = mesLivres(quoi);
       return FILTRES.map(function (f) {
         return { cle: f.cle, nom: f.nom, n: livres.filter(f.garde).length, actif: f.cle === e.filtre };
       }).filter(function (f) { return f.n || f.actif || f.cle === 'favoris'; });
     },
     tris: function () { var e = etatBiblio(); return TRIS.map(function (t) { return { cle: t.cle, nom: t.nom, actif: t.cle === e.tri }; }); },
     /** regler({ filtre, tri, q }) : ce qu'on ne donne pas ne change pas. Rend la liste. */
-    regler: function (choix) {
+    regler: function (choix, quoi) {
       Object.assign(etatBiblio(), choix || {});
       ecrire(CLE_BIBLIO, JSON.stringify({ filtre: biblio.filtre, tri: biblio.tri }));
-      return bibliotheque.liste();
+      return bibliotheque.liste(quoi);
     },
-    /** Les classeurs à montrer (entrées de KIBOTOS.mesClasseurs), favoris en tête, dans l'ordre choisi. */
-    liste: function () {
+    /** Les livres à montrer (entrées de KIBOTOS.mesClasseurs ou mesSeries), favoris en tête, dans l'ordre choisi. */
+    liste: function (quoi) {
+      if (serieAffichee()) majEtageres(serieAffichee());
       var e = etatBiblio(), mots = sansAccent(e.q).split(/\s+/).filter(Boolean);
       var garde = FILTRES.find(function (f) { return f.cle === e.filtre; }).garde;
       var ordre = TRIS.find(function (t) { return t.cle === e.tri; }).ordre;
-      return mesLivres().filter(garde).filter(function (c) {
+      return mesLivres(quoi).filter(garde).filter(function (c) {
         var texte = sansAccent([c.titre, c.serieNom, c.code, c.setNumber].join(' '));
         return mots.every(function (m) { return texte.indexOf(m) >= 0; });
       }).sort(function (a, b) { return (b.favori - a.favori) || ordre(a, b); });
@@ -423,12 +426,13 @@
    * et la classe est-centre sur celui du milieu. Tout l'effet s'écrit alors en CSS, avec des
    * transform : jamais une largeur, qui déplacerait le défilement lui-même.
    * Toucher un livre de côté l'amène au centre ; toucher celui du centre suit son data-kb.
-   * options : { centre(cle, element) } quand le livre du milieu change. Rend { aller, maj }.
+   * options : { centre(cle, element) } quand le livre du milieu change ; { memoire } si deux
+   * rayons doivent retenir chacun leur place. Rend { aller, maj, estCentre }.
    */
   var MARGE_RAYON = 8;
   function rayon(conteneur, options) {
     options = options || {};
-    var livres = [], mesures = [], courant = -1, attente = false, bouge = false, repos = null, largeur = 0, cle = 'kb.rayon';
+    var livres = [], mesures = [], courant = -1, attente = false, bouge = false, repos = null, largeur = 0, cle = 'kb.rayon' + (options.memoire ? '.' + options.memoire : '');
     // offsetLeft se mesure depuis l'ancêtre positionné : ce doit être le rayon.
     if (getComputedStyle(conteneur).position === 'static') conteneur.style.position = 'relative';
     var doux = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -592,6 +596,12 @@
       var p = positionDe(index), b = serieAffichee().binder;
       return p < 0 ? null : Math.floor(p / (b.rows * b.cols)) + 1;
     },
+    /** La carte d'après (sens 1) ou d'avant (-1) : dans l'objectif si elle en fait partie, sinon dans la série ; null au bout. */
+    voisine: function (ref, sens) {
+      var c = carte(ref), liste = objectifs.cartes(), i = liste.indexOf(c);
+      if (i < 0) { liste = window.KIBOTOS.cards; i = liste.indexOf(c); }
+      return i < 0 ? null : liste[i + sens] || null;
+    },
     /** Les tirages qui manquent à une carte qu'on a déjà : ['Reverse'], ou []. */
     manque: function (ref) { var c = carte(ref); return c ? tiragesManquants(c, serieAffichee().but || null) : []; },
     /** Reste-t-il quelque chose à trouver sur cette carte, pour l'objectif poursuivi ? */
@@ -645,6 +655,11 @@
     (K.mesSeries || []).concat(K.mesClasseurs || []).forEach(function (c) {
       var f = frais.find(function (x) { return x.cle === c.cle && x.niveau === c.niveau; });
       if (f) { c.owned = f.owned; c.total = f.total; c.pct = f.pct; c.objectif = f.objectif; }
+      // Le classeur ouvert se recompte sur les cartes en mémoire : juste, même après un ajout.
+      if (c.id === s.id && (c.niveau || 1) === K.niveau) {
+        var a = objectifs.actif();
+        c.owned = a.owned; c.total = a.total; c.pct = Math.floor(a.pct);
+      }
     });
   }
 
