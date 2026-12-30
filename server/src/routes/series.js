@@ -114,6 +114,7 @@ router.get('/', asyncRoute(async (req, res) => {
 
   if (stateOnly) {
     if (q.tracked === 'true') stateFilter.tracked = true;
+    if (q.starred === 'true') stateFilter['starred.0'] = { $exists: true };
     if (q.status === 'started') {
       stateFilter['stats.ownedDistinct'] = { $gt: 0 };
       stateFilter['stats.missing'] = { $gt: 0 };
@@ -552,6 +553,14 @@ router.patch('/:id', asyncRoute(async (req, res) => {
       if (!(set.tracked ?? before?.tracked)) throw new HttpError(400, 'Suivez d\'abord la série : seul un classeur de « Mes séries » peut être celui de l\'accueil');
       set.accueil = level;
     }
+  }
+  // Classeurs favoris : la liste entière des niveaux marqués, pour qu'un envoi répété ne change rien.
+  if (req.body.starred !== undefined) {
+    const levels = req.body.starred ?? [];
+    if (!Array.isArray(levels) || levels.some((n) => !Number.isInteger(n) || n < 1 || n > MAX_LEVELS)) {
+      throw new HttpError(400, `Les classeurs favoris sont une liste d'entiers entre 1 et ${MAX_LEVELS}`);
+    }
+    set.starred = [...new Set(levels)].sort((a, b) => a - b);
   }
   if (req.body.theme !== undefined) set.theme = parseTheme(req.body.theme);
   if (req.body.covers !== undefined) {

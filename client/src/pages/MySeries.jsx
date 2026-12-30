@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BookOpen, Boxes, ChevronDown, ChevronRight, Copy, Download, LayoutGrid, Layers, LibraryBig, List,
-  Plus, Search, X,
+  Heart, Plus, Search, X,
 } from 'lucide-react';
 import { count, levelName, levelsAvailable, moneyShort, nickname } from '../api.js';
 import { progressOf } from '../goals.js';
@@ -100,6 +100,14 @@ export default function MySeries() {
           ))}
         </div>
 
+        <Chip
+          active={query.starred === 'true'}
+          onClick={() => setQuery({ starred: query.starred === 'true' ? undefined : 'true', page: 1 })}
+          title="Seulement les classeurs marqués d'un cœur"
+        >
+          <Heart className="size-3.5" fill={query.starred === 'true' ? 'currentColor' : 'none'} /> Favoris
+        </Chip>
+
         <Chip active={expand} onClick={toggleExpand}>
           {expand ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
           {view === 'shelf' ? 'Un classeur par fois' : 'Détailler chaque fois'}
@@ -123,6 +131,14 @@ export default function MySeries() {
 
       {isFetching && !list.length ? (
         <div className="grid place-items-center py-20"><Spinner /></div>
+      ) : !list.length && query.starred === 'true' ? (
+        <EmptyState
+          icon={Heart}
+          title="Aucun classeur favori"
+          action={<Button onClick={() => setQuery({ starred: undefined, page: 1 })}>Voir tous mes classeurs</Button>}
+        >
+          Touchez le cœur d'un classeur pour le retrouver ici, et dans la bibliothèque du téléphone.
+        </EmptyState>
       ) : !list.length ? (
         <EmptyState
           icon={Boxes}
@@ -142,7 +158,9 @@ export default function MySeries() {
           {view === 'shelf' ? (
             <div className={cx('grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6', isFetching && 'opacity-60')}>
               {list.flatMap((s) => (expand
-                ? Array.from({ length: Math.max(1, s.runs ?? 1) }, (_, i) => <ShelfBinder key={`${s._id}-${i + 1}`} series={s} level={i + 1} />)
+                ? Array.from({ length: Math.max(1, s.runs ?? 1) }, (_, i) => i + 1)
+                  .filter((n) => query.starred !== 'true' || s.starred?.includes(n))
+                  .map((n) => <ShelfBinder key={`${s._id}-${n}`} series={s} level={n} />)
                 : [<ShelfBinder key={s._id} series={s} />]))}
             </div>
           ) : (
@@ -176,7 +194,8 @@ function ShelfBinder({ series, level }) {
   const at = n > 1 ? `&level=${n}` : '';
 
   return (
-    <article className="group min-w-0">
+    <article className="group relative min-w-0">
+      <StarBinder series={series} level={n} />
       <Link
         to={`/series/${series._id}?vue=classeur${at}`}
         className="block rounded-[0.9rem] transition-transform duration-200 ease-out hover:-translate-y-1 focus-visible:-translate-y-1"
@@ -208,6 +227,40 @@ function ShelfBinder({ series, level }) {
         </Link>
       </div>
     </article>
+  );
+}
+
+/** Le cœur d'un classeur : un favori par classeur, partagé avec le téléphone. */
+function StarBinder({ series, level }) {
+  const toast = useToast();
+  const m = useCollectionMutations();
+  const levels = series.starred ?? [];
+  const on = levels.includes(level);
+  const toggle = async () => {
+    try {
+      await m.updateSeries.mutateAsync({ seriesId: series._id, starred: on ? levels.filter((n) => n !== level) : [...levels, level] });
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={m.updateSeries.isPending}
+      aria-pressed={on}
+      aria-label={`${on ? 'Retirer des favoris' : 'Mettre en favori'} : ${series.name}${level > 1 ? `, ${levelName(level)}` : ''}`}
+      title={on ? 'Retirer des favoris' : 'Mettre en favori'}
+      className={cx(
+        'absolute right-1.5 top-9 z-10 grid size-10 place-items-center rounded-full transition-opacity',
+        // Au repos, seuls les favoris montrent leur cœur ; au doigt, il reste toujours visible.
+        on ? 'opacity-100' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100',
+      )}
+    >
+      <span className="grid size-8 place-items-center rounded-full bg-ink-950/65 text-white backdrop-blur-sm">
+        <Heart className="size-4" fill={on ? 'currentColor' : 'none'} />
+      </span>
+    </button>
   );
 }
 

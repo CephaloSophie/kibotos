@@ -82,6 +82,8 @@ export function mergeUserState(series, state, userId) {
     runLabels: s.runLabels ?? {},
     binder: s.binder ?? null,
     accueil: s.accueil ?? null,
+    // Classeurs favoris : les niveaux marqués d'un cœur (un favori par classeur, pas par série).
+    starred: s.starred ?? [],
     theme: s.theme ?? null,
     covers: s.covers ?? {},
     // Le booster effectif ({ size, countRepeats, custom }) : les écrans n'ont pas à connaître le défaut.

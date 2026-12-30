@@ -78,6 +78,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
       binder: state?.binder ?? null,
       theme: state?.theme ?? null,
       goal: state?.goal ?? null,
+      starred: state?.starred ?? [],
       notes: state?.notes ?? null,
     },
     cards: items.map((it) => ({
@@ -279,6 +280,9 @@ router.post('/import', asyncRoute(async (req, res) => {
   }
   if (st.theme && BINDER_THEMES.includes(st.theme)) set.theme = st.theme;
   if ((series.goals ?? []).some((g) => g.key === st.goal)) set.goal = st.goal;
+  if (Array.isArray(st.starred)) {
+    set.starred = [...new Set(st.starred.filter((n) => Number.isInteger(n) && n >= 1 && n <= 20))].sort((a, b) => a - b);
+  }
   if (st.notes) set.notes = String(st.notes).slice(0, 2000);
   if (set.tracked) set.trackedAt = now;
 
