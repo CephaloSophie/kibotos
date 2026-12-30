@@ -220,6 +220,9 @@
       binder: formatClasseur(s.binder),
       accueil: s.accueil || null,
       levels: st.levels || [],
+      // Set principal, master set, master ultra set, et celui que le collectionneur poursuit.
+      buts: s.goals || [],
+      but: s.goal || null,
       demo: false
     };
   }
@@ -255,6 +258,13 @@
     var l = (s.levels || []).find(function (x) { return x.level === n; });
     return l || { owned: 0, valueEur: 0 };
   }
+  /** Où en est le classeur n d'une série, pour l'objectif poursuivi (ou la série entière). */
+  function avancement(s, n) {
+    var but = s.but && (s.buts || []).find(function (g) { return g.key === s.but; });
+    if (!but) return { owned: niveauDe(s, n).owned, total: s.total, but: null };
+    var l = (but.levels || []).find(function (x) { return x.level === n; });
+    return { owned: l ? l.owned : 0, total: l ? l.total : n > 1 ? but.cards : but.total, but: but };
+  }
 
   /**
    * Les deux étagères que les thèmes dessinent : « Mes séries » (deplies =
@@ -279,7 +289,7 @@
         var estCourante = s.id === courante.id;
         var courant = estCourante && (deplies ? n === niveauVu : niveauVu === 1);
         var lv = deplies ? niveauDe(s, n) : null;
-        var owned = lv ? lv.owned : s.owned;
+        var av = avancement(s, n);
         liste.push(Object.assign({}, s, {
           cle: s.id + ':' + n,
           niveau: deplies ? n : null,
@@ -295,7 +305,10 @@
             : (voir.serie && titre !== s.name ? s.name : null),
           serieNom: s.name,
           alias: null,
-          owned: owned,
+          // L'étagère suit l'objectif poursuivi : 97 sur 228 pour un master set, reverses comprises.
+          owned: av.owned,
+          total: av.total,
+          objectif: av.but ? { cle: av.but.key, nom: av.but.name, court: av.but.short } : null,
           // Un classeur tient un exemplaire par pochette.
           ownedQty: lv ? lv.owned : s.ownedQty,
           valueEur: lv ? lv.valueEur : s.valueEur,
@@ -307,6 +320,146 @@
       });
     });
     return liste;
+  }
+
+  /* ───────── Objectifs : set principal, master set, master ultra set ─────────
+     Le serveur dit quelles cartes et quels tirages chacun demande (server/src/goals.js) ;
+     le noyau en refait le compte ici, sur les cartes déjà chargées : l'écran répond tout de
+     suite, sans réseau, et reste juste après un ajout. Mêmes règles : un exemplaire dont on
+     n'a rien dit vaut le premier tirage de la carte ; les tirages ne se comptent que dans le
+     classeur 1. Les thèmes ne lisent que KB.objectifs. */
+  var SERIE_ENTIERE = { key: null, name: 'Toute la série', short: 'Série', note: 'Chaque carte compte une fois' };
+  var surObjectif = [];
+
+  /** Ce que j'ai de chaque tirage, pour `q` exemplaires : le surplus va au premier tirage. */
+  function tiragesTenus(c, q) {
+    var tenus = {}, reste = q, premier = c.versions && c.versions[0];
+    (c.versions || []).slice().reverse().forEach(function (v) {
+      var n = Math.min(reste, (c.tirages || {})[v] || 0);
+      if (n) tenus[v] = n;
+      reste -= n;
+    });
+    if (reste > 0 && premier) tenus[premier] = (tenus[premier] || 0) + reste;
+    return tenus;
+  }
+  /** La réponse du serveur après une écriture : chaque exemplaire y porte son tirage. */
+  function relireTirages(c, item) {
+    if (!item || !item.copies || !c.versions || !c.versions.length) return;
+    c.tirages = {};
+    item.copies.forEach(function (x) { var v = x.version || c.versions[0]; c.tirages[v] = (c.tirages[v] || 0) + 1; });
+  }
+  /** Les tirages qu'un objectif demande d'une carte ; null si elle n'en fait pas partie, [] si un seul exemplaire suffit. */
+  function demande(c, cle) {
+    if (!cle) return [];
+    var b = (c.buts || []).find(function (g) { return g.k === cle; });
+    return b ? (b.v || []) : null;
+  }
+  function tiragesManquants(c, cle) {
+    var K = window.KIBOTOS, v = demande(c, cle);
+    if (!v || v.length < 2 || !(c.qty > 0) || (K && K.niveau > 1)) return [];
+    var tenus = tiragesTenus(c, c.qty);
+    return v.filter(function (x) { return !tenus[x]; });
+  }
+  function serieAffichee() { var K = window.KIBOTOS; return K && K.series && K.series[0]; }
+
+  function compterObjectif(but) {
+    var K = window.KIBOTOS, r = { cartes: 0, total: 0, owned: 0 };
+    K.cards.forEach(function (c) {
+      var v = demande(c, but.key);
+      if (!v) return;
+      var n = v.length > 1 && !(K.niveau > 1) ? v.length : 1;
+      r.cartes += 1;
+      r.total += n;
+      if (c.qty > 0) r.owned += n > 1 ? n - tiragesManquants(c, but.key).length : 1;
+    });
+    return {
+      cle: but.key, nom: but.name, court: but.short, note: but.note || null,
+      cartes: r.cartes, total: r.total, owned: r.owned, manque: r.total - r.owned,
+      pct: r.total ? Math.round(r.owned / r.total * 1000) / 10 : 0,
+      actif: (serieAffichee().but || null) === but.key
+    };
+  }
+
+  var rangees = null, rangeesDe = null;
+  var objectifs = {
+    /** Les objectifs de la série affichée, « Toute la série » en tête ; [] si l'administration n'en a pas donné. */
+    liste: function () {
+      var s = serieAffichee();
+      return s && s.buts.length ? [SERIE_ENTIERE].concat(s.buts).map(compterObjectif) : [];
+    },
+    /** Celui qu'on poursuit : { cle, nom, court, note, cartes, total, owned, manque, pct }. cle null = toute la série. */
+    actif: function () {
+      var s = serieAffichee();
+      return compterObjectif((s.but && s.buts.find(function (g) { return g.key === s.but; })) || SERIE_ENTIERE);
+    },
+    /** Les cartes du classeur, dans l'ordre des pochettes : toutes, ou celles de l'objectif. */
+    cartes: function () {
+      var K = window.KIBOTOS, but = serieAffichee().but || null;
+      if (!rangees || rangeesDe !== K.cards || rangees.but !== but) {
+        rangees = { but: but, cartes: but ? K.cards.filter(function (c) { return demande(c, but); }) : K.cards };
+        rangeesDe = K.cards;
+      }
+      return rangees.cartes;
+    },
+    /** La page du classeur où se trouve une carte ; null si l'objectif ne la demande pas. */
+    page: function (index) {
+      var p = positionDe(index), b = serieAffichee().binder;
+      return p < 0 ? null : Math.floor(p / (b.rows * b.cols)) + 1;
+    },
+    /** Les tirages qui manquent à une carte qu'on a déjà : ['Reverse'], ou []. */
+    manque: function (ref) { var c = carte(ref); return c ? tiragesManquants(c, serieAffichee().but || null) : []; },
+    /** Reste-t-il quelque chose à trouver sur cette carte, pour l'objectif poursuivi ? */
+    aTrouver: function (ref) {
+      var c = carte(ref), but = serieAffichee().but || null;
+      return !!c && !!demande(c, but) && (!(c.qty > 0) || tiragesManquants(c, but).length > 0);
+    },
+    /** Les tirages d'une carte et combien j'en ai : [{ nom, n, manque }] ; [] si elle n'en a qu'un. */
+    tirages: function (ref) {
+      var c = carte(ref);
+      if (!c || (c.versions || []).length < 2) return [];
+      var tenus = tiragesTenus(c, Math.max(c.qtyTotale || 0, c.qty || 0)), manquants = objectifs.manque(c);
+      return c.versions.map(function (v) { return { nom: v, n: tenus[v] || 0, manque: manquants.indexOf(v) >= 0 }; });
+    },
+    /** Poursuivre un autre objectif (null : toute la série). L'écran se redessine aussitôt. */
+    choisir: function (cle) {
+      var s = serieAffichee(), avant = pageAffichee();
+      cle = cle || null;
+      if (!s || (s.but || null) === cle) return;
+      s.but = cle;
+      majEtageres(s);
+      sons.jouer('ecran');
+      var envoi = requete('/series/' + s.id, { methode: 'PATCH', corps: { goal: cle } }).catch(echec);
+      redessiner('objectif', avant, envoi);
+    },
+    /**
+     * Un thème donne ici sa façon de se redessiner : fn({ raison: 'objectif' | 'tirage', page }).
+     * `page` est la page du classeur qui montre encore la carte qu'on regardait. Sans fonction,
+     * le noyau recharge le thème.
+     */
+    quandChange: function (fn) { surObjectif.push(fn); }
+  };
+  /** La première carte de la page de classeur affichée, pour ne pas perdre sa place. */
+  function pageAffichee() {
+    var m = location.hash.match(/^#\/classeur\/(\d+)/), s = serieAffichee();
+    if (!m || !s) return null;
+    return objectifs.cartes()[(Number(m[1]) - 1) * s.binder.rows * s.binder.cols] || null;
+  }
+  function redessiner(raison, carteVue, envoi) {
+    if (!surObjectif.length) { envoi.then(function () { location.reload(); }); return; }
+    var page = 1;
+    if (carteVue) {
+      var liste = objectifs.cartes(), i = liste.findIndex(function (c) { return c.index >= carteVue.index; });
+      page = objectifs.page(liste.length ? liste[i < 0 ? liste.length - 1 : i].index : 0) || 1;
+    }
+    surObjectif.forEach(function (fn) { fn({ raison: raison, page: page }); });
+  }
+  /** Les étagères gardent leurs objets : seuls les chiffres de la série affichée changent. */
+  function majEtageres(s) {
+    var K = window.KIBOTOS, frais = construireClasseurs([s], s, K.niveau, false).concat(construireClasseurs([s], s, K.niveau, true));
+    (K.mesSeries || []).concat(K.mesClasseurs || []).forEach(function (c) {
+      var f = frais.find(function (x) { return x.cle === c.cle && x.niveau === c.niveau; });
+      if (f) { c.owned = f.owned; c.total = f.total; c.objectif = f.objectif; }
+    });
   }
 
   function cleSerie() { return CLE.serie + (utilisateur ? utilisateur._id : '') + '.' + (categorieActive || 'tout'); }
@@ -367,6 +520,8 @@
             id: String(c.id), index: c.index, number: c.number, identifier: c.identifier || null, name: c.name,
             rarity: c.rarity || '—', illustrator: c.illustrator || '—',
             price: c.price || 0, image: urlImage(c.image), qty: Math.max(0, c.qty - (niveau - 1)), qtyTotale: c.qty,
+            // Tirages : ceux qui existent, combien j'en ai de chacun, et les objectifs qui les demandent.
+            versions: c.versions || [], tirages: c.held || {}, buts: c.goals || [],
             favorites: c.favorites, firstAt: c.firstAt, lastAt: c.lastAt
           };
         });
@@ -375,6 +530,7 @@
         var ex = cartes.find(function (c) { return c.index === 51; }) || cartes[Math.floor(cartes.length / 2)] || { index: 1, name: '' };
         Object.assign(courante, {
           owned: t.ownedDistinct, ownedQty: t.ownedQty, valueEur: t.valueEur, total: cartes.length, levels: deck.series.levels || courante.levels,
+          buts: deck.series.goals || [], but: deck.series.goal || null,
           dos: deck.series.dos ? urlImage(deck.series.dos) : null,
           // Ce que la caméra lit en bas des cartes : code, langue, total imprimé.
           code: deck.series.code || courante.code, language: deck.series.language || null, printedTotal: deck.series.printedTotal || null
@@ -435,6 +591,7 @@
   function recaler(c, delta) {
     var K = window.KIBOTOS;
     c.qtyTotale = Math.max(0, (c.qtyTotale || 0) + delta);
+    c.tirages = tiragesTenus(c, c.qtyTotale);
     if (K && K.niveau > 1) c.qty = Math.max(0, c.qtyTotale - (K.niveau - 1));
   }
 
@@ -464,6 +621,7 @@
       if (d > 0) sons.jouer('ajout');
       return requete('/collection/cards/' + c.id + '/increment', { methode: 'POST', corps: { delta: d } }).then(function (r) {
         recaler(c, d);
+        relireTirages(c, r);
         return r;
       }).catch(echec);
     },
@@ -642,11 +800,12 @@
 
   function ligneSerie(s, courante) {
     var bt = BINDER_THEMES.find(function (x) { return x.key === s.theme; }) || BINDER_THEMES[0];
-    var pct = s.total ? Math.round(s.owned / s.total * 100) : 0;
+    var av = avancement(s, 1);
+    var pct = av.total ? Math.floor(av.owned / av.total * 100) : 0;
     var l = el('<button type="button" class="serie' + (courante ? ' serie--courante' : '') + '" aria-current="' + (courante ? 'true' : 'false') + '">' +
       '<span class="serie__dos" style="background:linear-gradient(160deg,' + bt.from + ',' + bt.to + ');color:' + bt.ink + '">' + esc(s.code || '') + '</span>' +
       '<span class="serie__texte"><span class="serie__nom">' + esc(s.name) + '</span>' +
-      '<span class="serie__meta">' + s.owned + ' / ' + s.total + ' · ' + pct + ' %' + (s.alias ? ' · « ' + esc(s.alias) + ' »' : '') + '</span></span>' +
+      '<span class="serie__meta">' + av.owned + ' / ' + av.total + ' · ' + pct + ' %' + (av.but ? ' · ' + esc(av.but.short) : '') + (s.alias ? ' · « ' + esc(s.alias) + ' »' : '') + '</span></span>' +
       (courante ? '<span class="pastille">Affichée</span>' : '') + '</button>');
     l.addEventListener('click', function () { fermerFeuille(true); ouvrirSerie(s.id, '#/accueil'); });
     return l;
@@ -714,14 +873,14 @@
       var titre = c.title || titreDe(s, n);
       var voir = {};
       (c.show || DEFAULT_SHOW).forEach(function (k) { voir[k] = true; });
-      var lv = niveauDe(s, n);
-      var pct = s.total ? Math.floor(lv.owned / s.total * 100) : 0;
+      var lv = niveauDe(s, n), av = avancement(s, n);
+      var pct = av.total ? Math.floor(av.owned / av.total * 100) : 0;
       return '<div class="couv-apercu" style="background:' + fondCouverture(t) + ';color:' + t.ink + '" aria-hidden="true">' +
         '<span class="couv-apercu__haut">' + (voir.code ? '<b style="color:' + t.accent + '">' + esc(s.code || '') + '</b>' : '<b></b>') +
         (voir.fois && runs > 1 ? '<i>' + n + '/' + runs + '</i>' : '') + '</span>' +
         '<span class="couv-apercu__titre" style="background:' + (t.light ? 'rgba(255,255,255,.32)' : 'rgba(0,0,0,.2)') + '">' + esc(titre) +
         (voir.serie && titre !== s.name ? '<small>' + esc(s.name) + '</small>' : '') + '</span>' +
-        '<span class="couv-apercu__bas">' + (voir.cartes ? lv.owned + ' / ' + s.total : '') + (voir.pourcentage ? '<b>' + pct + ' %</b>' : '') + '</span>' +
+        '<span class="couv-apercu__bas">' + (voir.cartes ? av.owned + ' / ' + av.total : '') + (voir.pourcentage ? '<b>' + pct + ' %</b>' : '') + '</span>' +
         (voir.valeur ? '<span class="couv-apercu__valeur">' + eur(lv.valueEur || 0) + '</span>' : '') +
         '</div>';
     }
@@ -945,7 +1104,7 @@
           '<button type="button" class="serie__ouvrir">' + apercuCouverture(c) +
           '<span class="serie__texte"><span class="serie__nom">' + esc(c.titre) + (c.courant ? '<span class="pastille pastille--ligne">Affiché</span>' : '') + '</span>' +
           '<span class="serie__meta">' + (c.runs > 1 ? 'Classeur ' + n + ' sur ' + c.runs + ' · ' : '') + (c.titre !== c.serieNom ? esc(c.serieNom) + ' · ' : '') +
-          c.owned + ' / ' + c.total + '</span></span></button>' +
+          c.owned + ' / ' + c.total + (c.objectif ? ' · ' + esc(c.objectif.court) : '') + '</span></span></button>' +
           '<button type="button" class="etoile-seule" aria-pressed="' + prefere + '" aria-label="' + (prefere ? 'Classeur d’accueil' : 'En faire le classeur d’accueil') + ' : ' + esc(c.titre) + '">' + ICONE_ETOILE + '</button></div>');
         ligne.querySelector('.serie__ouvrir').addEventListener('click', function () {
           fermerFeuille(true);
@@ -984,7 +1143,7 @@
     var K = window.KIBOTOS;
     var s = K && K.series && K.series[0];
     if (!s || !s.binder || !s.binder.transparent) return null;
-    var cartes = K.cards, rows = s.binder.rows, cols = s.binder.cols, per = rows * cols;
+    var cartes = objectifs.cartes(), rows = s.binder.rows, cols = s.binder.cols, per = rows * cols;
     var pos = positionDe(index);
     if (pos < 0 || (cartes[pos].qty || 0) > 0) return null;
     var pages = Math.ceil(cartes.length / per);
@@ -1004,11 +1163,11 @@
   }
   var positions = null, positionsDe = null;
   function positionDe(index) {
-    var K = window.KIBOTOS;
-    if (positionsDe !== K.cards) {
+    var liste = objectifs.cartes();
+    if (positionsDe !== liste) {
       positions = {};
-      K.cards.forEach(function (c, i) { positions[c.index] = i; });
-      positionsDe = K.cards;
+      liste.forEach(function (c, i) { positions[c.index] = i; });
+      positionsDe = liste;
     }
     var p = positions[Number(index)];
     return p === undefined ? -1 : p;
@@ -1073,6 +1232,101 @@
     fantomesEnAttente = true;
     requestAnimationFrame(poserFantomes);
   }).observe(document.documentElement, { childList: true, subtree: true });
+
+  /* ───────── Objectifs et tirages : deux feuilles, les mêmes dans les sept thèmes ───────── */
+  var LISTE_PAS = 40;
+
+  /** Choisir son objectif, et voir ce qui manque pour le finir (data-kb="objectifs"). */
+  function feuilleObjectifs() {
+    var K = window.KIBOTOS, s = serieAffichee();
+    if (!s) return;
+    if (!s.buts.length) { toast('Cette série n’a pas d’objectif : elle se suit en entier.'); return; }
+    var corps = el('<div class="reglages"></div>'), montrees = LISTE_PAS;
+    var sChoix = el('<section class="section"><div class="choix-liste" role="radiogroup" aria-label="Mon objectif"></div></section>');
+    var sListe = el('<section class="section"></section>');
+    corps.appendChild(sChoix);
+    corps.appendChild(sListe);
+
+    function dessiner() {
+      var choix = sChoix.firstChild;
+      choix.innerHTML = '';
+      objectifs.liste().forEach(function (o) {
+        var l = el('<button type="button" class="choix-ligne but" role="radio" aria-checked="' + o.actif + '"><span class="choix-ligne__rond" aria-hidden="true"></span>' +
+          '<span class="serie__texte"><span class="but__tete"><span class="serie__nom">' + esc(o.nom) + '</span><b>' + Math.floor(o.pct) + ' %</b></span>' +
+          '<span class="but__barre" aria-hidden="true"><i style="width:' + o.pct + '%"></i></span>' +
+          '<span class="serie__meta">' + fmtNb.format(o.owned) + ' / ' + fmtNb.format(o.total) + (o.manque ? ' · ' + fmtNb.format(o.manque) + ' à trouver' : ' · complet') +
+          (o.note ? '<br>' + esc(o.note) : '') + '</span></span></button>');
+        l.addEventListener('click', function () { objectifs.choisir(o.cle); montrees = LISTE_PAS; dessiner(); });
+        choix.appendChild(l);
+      });
+      var a = objectifs.actif();
+      var manquantes = objectifs.cartes().filter(objectifs.aTrouver);
+      sListe.innerHTML = '<h3>À trouver' + (K.niveau > 1 ? ' · classeur ' + K.niveau : '') + '</h3>';
+      if (!manquantes.length) { sListe.appendChild(el('<p class="discret">Rien : « ' + esc(a.nom) + ' » est complet.</p>')); return; }
+      var liste = el('<div class="series"></div>');
+      manquantes.slice(0, montrees).forEach(function (c) {
+        var t = tiragesManquants(c, a.cle);
+        var l = el('<button type="button" class="serie manquante"><img class="mini-carte" src="' + esc(c.image) + '" alt="" loading="lazy" decoding="async">' +
+          '<span class="serie__texte"><span class="serie__nom">' + esc(c.name) + '</span><span class="serie__meta">n° ' + esc(c.number) + ' · ' + esc(c.rarity) + '</span></span>' +
+          (t.length ? '<span class="pastille pastille--creuse">' + esc(t.join(', ')) + '</span>' : '') + '</button>');
+        l.addEventListener('click', function () { fermerFeuille(true); location.hash = '#/carte/' + c.index; });
+        liste.appendChild(l);
+      });
+      sListe.appendChild(liste);
+      if (manquantes.length > montrees) {
+        var plus = el('<button type="button" class="bouton bouton--large">Voir plus (' + (manquantes.length - montrees) + ')</button>');
+        plus.addEventListener('click', function () { montrees += LISTE_PAS * 3; dessiner(); });
+        sListe.appendChild(plus);
+      }
+    }
+    dessiner();
+    ouvrirFeuille('Mon objectif', corps);
+  }
+
+  /** Les tirages d'une carte : en ajouter un, ou dire que l'un des miens est une reverse (data-kb="tirages:<index>"). */
+  function feuilleTirages(ref) {
+    var c = carte(ref);
+    if (!c || (c.versions || []).length < 2) return;
+    var corps = el('<div class="reglages"></div>');
+    function ecrire(chemin, methode, corpsEnvoye) {
+      var avant = pageAffichee();
+      return requete('/collection/cards/' + c.id + chemin, { methode: methode, corps: corpsEnvoye }).then(function (item) {
+        var ajoutes = (item.quantity || 0) - (c.qtyTotale || 0);
+        relireTirages(c, item);
+        c.qtyTotale = item.quantity || 0;
+        c.qty = Math.max(0, c.qtyTotale - ((window.KIBOTOS.niveau || 1) - 1));
+        if (ajoutes > 0) sons.jouer('ajout');
+        dessiner();
+        redessiner('tirage', avant, Promise.resolve());
+      }, function (err) { toast(err.message, 'erreur'); dessiner(); });
+    }
+    function dessiner() {
+      var tirages = objectifs.tirages(c), premier = tirages[0];
+      corps.innerHTML = '';
+      corps.appendChild(el('<section class="section"><div class="serie serie--fixe"><img class="mini-carte" src="' + esc(c.image) + '" alt="">' +
+        '<span class="serie__texte"><span class="serie__nom">' + esc(c.name) + '</span><span class="serie__meta">n° ' + esc(c.number) + ' · ' + (c.qtyTotale || 0) + ' exemplaire' + (c.qtyTotale > 1 ? 's' : '') + '</span></span></div></section>'));
+      var s = el('<section class="section"><p class="discret">Un exemplaire dont vous ne dites rien compte comme « ' + esc(premier.nom) + ' ».</p></section>');
+      tirages.forEach(function (t, i) {
+        var l = el('<div class="tirage' + (t.n ? ' tirage--la' : '') + '"><div class="tirage__tete"><span class="serie__nom">' + esc(t.nom) + '</span><b>' + (t.n ? '×' + t.n : t.manque ? 'à trouver' : 'aucun') + '</b></div>' +
+          '<div class="tirage__gestes"><button type="button" class="bouton bouton--petit bouton--plein" data-geste="plus">J’en ai un de plus</button>' +
+          (i > 0 && premier.n ? '<button type="button" class="bouton bouton--petit" data-geste="est">C’est l’un de mes ' + premier.n + ' « ' + esc(premier.nom) + ' »</button>' : '') +
+          (i > 0 && t.n ? '<button type="button" class="bouton bouton--petit" data-geste="non">Je me suis trompé</button>' : '') + '</div></div>');
+        l.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-geste]');
+          if (!b) return;
+          [].forEach.call(corps.querySelectorAll('button'), function (x) { x.disabled = true; });
+          var v = {};
+          v[t.nom] = b.dataset.geste === 'est' ? t.n + 1 : t.n - 1;
+          if (b.dataset.geste === 'plus') ecrire('/increment', 'POST', { delta: 1, version: t.nom });
+          else ecrire('', 'PATCH', { versions: v });
+        });
+        s.appendChild(l);
+      });
+      corps.appendChild(s);
+    }
+    dessiner();
+    ouvrirFeuille('Tirages', corps);
+  }
 
   /* ───────── Céder une carte : échange, don, vente, perte ─────────
      Mêmes règles que le web (section 12) : confirmé avant écriture, annulable
@@ -1498,7 +1752,8 @@
                 · "couvertures" (Réglages, couvertures des classeurs) · "couverture:<id>:<n>" (un classeur)
                 · "retour" (de la fiche d'une carte à la page d'où on l'a ouverte, KB.retourFiche())
                 · "reglages-classeur" (format, pochettes vides, accueil) · "choisir-classeur" (accueil)
-                · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements).
+                · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements)
+                · "objectifs" (set principal, master set… et ce qui manque) · "tirages:<index>" (reverse, tampon…).
      Intercepté avant les gestionnaires du thème, qui n'ont rien à en savoir. */
   document.addEventListener('click', function (e) {
     var cible = e.target.closest && e.target.closest('[data-kb]');
@@ -1522,6 +1777,8 @@
     else if (v === 'choisir-classeur') choisirClasseur();
     else if (v.indexOf('ceder:') === 0) ceder(v.slice(6));
     else if (v === 'historique') historique();
+    else if (v === 'objectifs') feuilleObjectifs();
+    else if (v.indexOf('tirages:') === 0) feuilleTirages(v.slice(8));
     else if (v === 'retour') revenir();
   }
 
@@ -1990,6 +2247,8 @@
     /** Échanger, donner, vendre ou déclarer perdue une carte (data-kb="ceder:<index>"). */
     ceder: function (ref) { ceder(ref); },
     historique: historique,
+    /** Set principal, master set, master ultra set : où on en est, quelles cartes, ce qui manque. */
+    objectifs: objectifs,
     /** Ce qu'une pochette vide laisse voir en classeur transparent : { carte, profondeur, face, page } ou null. */
     fantome: fantome,
     /** Le même, en HTML à poser dans la pochette ; le noyau le fait seul sur [data-kb-poche]. */
@@ -2026,8 +2285,8 @@
     },
     /** Ce qu'un lecteur d'écran dit d'un classeur de l'étagère (KIBOTOS.mesSeries, KIBOTOS.mesClasseurs). */
     libelleClasseur: function (c) {
-      var pct = c.total ? Math.round(c.owned / c.total * 100) : 0;
-      return c.titre + (c.serieNom && c.titre !== c.serieNom ? ', série ' + c.serieNom : '') + ', ' + c.code + ', ' + c.owned + ' sur ' + c.total + ', ' + pct + ' %' +
+      var pct = c.total ? Math.floor(c.owned / c.total * 100) : 0;
+      return c.titre + (c.serieNom && c.titre !== c.serieNom ? ', série ' + c.serieNom : '') + ', ' + c.code + ', ' + (c.objectif ? c.objectif.nom + ', ' : '') + c.owned + ' sur ' + c.total + ', ' + pct + ' %' +
         (c.niveau ? (c.runs > 1 ? ', classeur ' + c.niveau + ' sur ' + c.runs : '') : (c.runs > 1 ? ', faite ' + c.runs + ' fois' : '')) +
         (c.demo ? ', série d’exemple' : '') + ' : ouvrir le classeur';
     },
