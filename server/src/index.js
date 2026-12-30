@@ -8,6 +8,7 @@ const { migratePrices } = await import('./migrate-prices.js');
 const { migrateIdentifiers } = await import('./identifiers.js');
 const { migrateBoosters } = await import('./migrate-boosters.js');
 const { migrateCategories } = await import('./migrate-categories.js');
+const { migrateGoals } = await import('./migrate-goals.js');
 const { ensureDefaultCategory, legacyDataReport } = await import('./migrate-multiuser.js');
 
 const PORT = Number(process.env.PORT) || 4000;
@@ -47,6 +48,10 @@ try {
   // Catégories (2.2.0) : l'éditeur de Pokémon, et Yu-Gi-Oh!, Panini, Topps ouvertes. Une fois.
   const categories = await migrateCategories();
   if (categories.creees) console.log(`✔ Catégories ouvertes : ${categories.creees} (Yu-Gi-Oh!, Panini, Topps)`);
+
+  // Objectifs (2.5.0) : set principal, master set et master ultra set de Règne Delta et de 30ᵉ Anniversaire. Une fois.
+  const goals = await migrateGoals();
+  if (goals.series.length) console.log(`✔ Objectifs réglés : ${goals.series.join(', ')}`);
 
   // Données du prototype sans propriétaire : on prévient, sans rien toucher.
   const legacy = await legacyDataReport();
