@@ -97,7 +97,12 @@ router.post('/', asyncRoute(async (req, res) => {
 
   // On retire d'abord : si la collection ne suit pas, rien n'a été ajouté.
   try {
-    await removeCopies(userId, outCard._id, quantity);
+    const { removed } = await removeCopies(userId, outCard._id, quantity);
+    // Les tirages partis, pour qu'une annulation rende la reverse et pas une carte ordinaire.
+    if (removed.some((c) => c.version)) {
+      doc.out.versions = removed.map((c) => c.version ?? null);
+      await col.movements().updateOne({ _id: insertedId, userId }, { $set: { 'out.versions': doc.out.versions } });
+    }
   } catch (err) {
     await col.movements().deleteOne({ _id: insertedId, userId });
     throw err;
@@ -179,7 +184,9 @@ router.delete('/:id', asyncRoute(async (req, res) => {
 
   const outCard = await col.cards().findOne({ _id: movement.out.cardId });
   if (!canSeeCard(outCard, req.user)) throw new HttpError(400, 'La carte cédée n\'existe plus au catalogue');
-  await addCopies(userId, outCard, movement.out.quantity, { acquiredAt: movement.at, movementId: _id });
+  await addCopies(userId, outCard, movement.out.quantity, {
+    acquiredAt: movement.at, movementId: _id, versions: movement.out.versions,
+  });
 
   await col.movements().updateOne({ _id, userId }, { $set: { cancelled: true, cancelledAt: new Date() } });
   await refreshUserSeriesStatsMany(userId, [movement.out.seriesId, movement.in?.seriesId].filter(Boolean));

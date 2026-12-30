@@ -8,7 +8,7 @@ import {
 } from '../access.js';
 import { absoluteImagePath } from '../images.js';
 import { importSeries } from '../import.js';
-import { importCollectionEntries } from '../collection-io.js';
+import { importCollectionEntries, printingsOf } from '../collection-io.js';
 import { USER_SERIES_DEFAULTS, refreshUserSeriesStats, seriesMirror } from '../user-stats.js';
 import { invalidateStats } from '../cache.js';
 import { binderLimitMessage, binderRoom } from '../binder-quota.js';
@@ -19,7 +19,7 @@ import { binderLimitMessage, binderRoom } from '../binder-quota.js';
  * Format `kibotos-binder/1` :
  *   series    → la série visée (catégorie, code, langue, nom)
  *   settings  → réglages du collectionneur (surnom, nombre de fois, noms des
- *               niveaux, pochettes, couleur, notes, suivi)
+ *               niveaux, pochettes, couleur, objectif, notes, suivi)
  *   cards     → cartes possédées, avec leurs exemplaires datés
  *   definition → la série entière, **seulement si elle est privée** : un autre
  *               compte (ou le même, ailleurs) peut la recréer à l'import.
@@ -77,6 +77,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
       runLabels: state?.runLabels ?? {},
       binder: state?.binder ?? null,
       theme: state?.theme ?? null,
+      goal: state?.goal ?? null,
       notes: state?.notes ?? null,
     },
     cards: items.map((it) => ({
@@ -86,6 +87,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
       quantity: it.quantity,
       acquiredAt: (it.copies ?? []).map((c) => c.acquiredAt),
       notes: (it.copies ?? []).map((c) => c.note ?? null),
+      ...printingsOf(it.copies),
       tags: it.tags ?? [],
       favorites: (it.favoriteIds ?? []).map((f) => favName.get(String(f))).filter(Boolean),
     })),
@@ -101,6 +103,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
         language: series.language,
         printedTotal: series.printedTotal,
         booster: series.booster ?? null,
+        goals: series.goals ?? [],
         releaseDate: series.releaseDate,
       },
       cards: await Promise.all(cards.map(async (c) => ({
@@ -224,6 +227,7 @@ router.post('/import', asyncRoute(async (req, res) => {
       quantity: want,
       acquiredAt: dates,
       notes: Array.isArray(c.notes) ? c.notes.slice(-want) : [],
+      versions: Array.isArray(c.versions) ? c.versions.slice(-want) : [],
       tags: Array.isArray(c.tags) ? c.tags.map(String).slice(0, 20) : [],
       favorites: Array.isArray(c.favorites) ? c.favorites.map(String).slice(0, 20) : [],
     });
@@ -274,6 +278,7 @@ router.post('/import', asyncRoute(async (req, res) => {
     };
   }
   if (st.theme && BINDER_THEMES.includes(st.theme)) set.theme = st.theme;
+  if ((series.goals ?? []).some((g) => g.key === st.goal)) set.goal = st.goal;
   if (st.notes) set.notes = String(st.notes).slice(0, 2000);
   if (set.tracked) set.trackedAt = now;
 

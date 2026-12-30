@@ -17,6 +17,11 @@ const MAX_QTY = 999;
 
 /* ------------------------------------------------------------- export */
 
+/** `versions` : le tirage de chaque exemplaire, dans l'ordre des dates ; absent si aucun n'est précisé. */
+export const printingsOf = (copies) => ((copies ?? []).some((c) => c.version)
+  ? { versions: copies.map((c) => c.version ?? null) }
+  : {});
+
 /**
  * Instantané portable de la collection : ce que vous possédez, vos listes de
  * favoris, vos étiquettes et les séries suivies. Les cartes sont désignées par
@@ -65,6 +70,7 @@ export async function exportCollection(user) {
       quantity: i.quantity ?? 0,
       acquiredAt: (i.copies ?? []).map((c) => new Date(c.acquiredAt).toISOString()),
       notes: (i.copies ?? []).map((c) => c.note ?? null),
+      ...printingsOf(i.copies),
       tags: i.tags ?? [],
       favorites: (i.favoriteIds ?? []).map((id) => favName.get(String(id))).filter(Boolean),
       note: i.note ?? null,
@@ -230,6 +236,8 @@ export async function importCollectionEntries(entries, {
       ? r.acquiredAt.map((d) => new Date(d)).filter((d) => !Number.isNaN(d.getTime()))
       : [];
     const notes = Array.isArray(r.notes) ? r.notes : [];
+    // Un tirage que la carte n'a pas (ou plus) entre comme « non précisé ».
+    const versions = Array.isArray(r.versions) ? r.versions : [];
     const lineId = new ObjectId();
 
     const fresh = Array.from({ length: qty }, (_, k) => ({
@@ -238,6 +246,7 @@ export async function importCollectionEntries(entries, {
       note: notes[k] ?? null,
       batchId,
       lineId,
+      ...((r.card.versions ?? []).includes(versions[k]) ? { version: versions[k] } : {}),
     }));
 
     const prev = byCard.get(String(r.card._id));
@@ -417,6 +426,9 @@ export function validateCollectionPayload(payload) {
         errors.push(`${at} (${ref}) : « ${key} » doit être un tableau de textes (${label}).`);
       }
     }
+    if (raw.versions != null && (!Array.isArray(raw.versions) || raw.versions.some((x) => x !== null && typeof x !== 'string'))) {
+      errors.push(`${at} (${ref}) : « versions » doit être un tableau, un tirage (ou null) par exemplaire.`);
+    }
     if (raw.note != null && typeof raw.note !== 'string') {
       errors.push(`${at} (${ref}) : « note » doit être un texte.`);
     }
@@ -435,6 +447,7 @@ export function validateCollectionPayload(payload) {
       quantity,
       acquiredAt,
       notes: Array.isArray(raw.notes) ? raw.notes : undefined,
+      versions: Array.isArray(raw.versions) ? raw.versions : undefined,
       tags: Array.isArray(raw.tags) ? raw.tags.map(String).slice(0, 20) : undefined,
       favorites: Array.isArray(raw.favorites) ? raw.favorites.map(String) : undefined,
       note: typeof raw.note === 'string' ? raw.note : undefined,

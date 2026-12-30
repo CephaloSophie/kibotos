@@ -13,7 +13,7 @@ import {
   importCollectionPayload, parseBulkText,
 } from '../collection-io.js';
 import {
-  addCopies, findItem, loadCard, persist, recompute, removeCopiesOfLine, toDate,
+  addCopies, assignVersions, findItem, loadCard, parseVersion, persist, recompute, removeCopiesOfLine, splitCopies, toDate,
 } from '../collection-write.js';
 import { cached, userKey } from '../cache.js';
 
@@ -414,16 +414,18 @@ router.post('/batches', asyncRoute(async (req, res) => {
   const planned = [];
   for (const raw of rawLines) {
     const card = await loadCard(raw.cardId, req.user);
-    planned.push({ raw, card, quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)) });
+    planned.push({
+      raw, card, version: parseVersion(raw.version, card), quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)),
+    });
   }
   await checkBoosters(planned);
 
-  for (const { raw, card, quantity } of planned) {
+  for (const { raw, card, version, quantity } of planned) {
     const lineId = new ObjectId();
     const acquiredAt = toDate(raw.acquiredAt);
 
     const { previousQuantity } = await addCopies(userId, card, quantity, {
-      acquiredAt, note: raw.note ?? null, batchId, lineId,
+      acquiredAt, note: raw.note ?? null, batchId, lineId, version,
     });
 
     const tags = Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).slice(0, 40)).slice(0, 20) : [];
@@ -550,8 +552,10 @@ router.patch('/batches/:id/lines/:lineId', asyncRoute(async (req, res) => {
   );
 
   // On défait la contribution d'origine, puis on réapplique la version corrigée.
-  await removeCopiesOfLine(userId, line.cardId, batchId, lineId);
-  const { previousQuantity } = await addCopies(userId, card, quantity, { acquiredAt, note, batchId, lineId });
+  const undone = await removeCopiesOfLine(userId, line.cardId, batchId, lineId);
+  const { previousQuantity } = await addCopies(userId, card, quantity, {
+    acquiredAt, note, batchId, lineId, versions: replacing ? [] : undone.map((c) => c.version),
+  });
 
   const nextLine = {
     ...line,
@@ -642,7 +646,7 @@ router.get('/cards/:cardId', asyncRoute(async (req, res) => {
   });
 }));
 
-/** Quantité, tags, favoris et note d'une carte de la collection. */
+/** Quantité, tirages, tags, favoris et note d'une carte de la collection. */
 router.patch('/cards/:cardId', asyncRoute(async (req, res) => {
   const userId = req.user._id;
   const card = await loadCard(req.params.cardId, req.user);
@@ -665,9 +669,11 @@ router.patch('/cards/:cardId', asyncRoute(async (req, res) => {
         _id: new ObjectId(), acquiredAt: date, note: null, batchId: null, lineId: null,
       }))];
     } else if (target < copies.length) {
-      copies = copies.slice().sort((a, b) => a.acquiredAt - b.acquiredAt).slice(0, target);
+      copies = splitCopies(copies, card.versions, copies.length - target).kept;
     }
   }
+  // Combien de ces exemplaires sont des reverses, des tampons… : { Reverse: 1 }.
+  if (req.body.versions !== undefined) copies = assignVersions(copies, card, req.body.versions);
 
   if (Array.isArray(req.body.tags)) {
     set.tags = [...new Set(req.body.tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
@@ -701,10 +707,12 @@ router.post('/cards/:cardId/increment', asyncRoute(async (req, res) => {
   const item = await findItem(userId, card._id);
 
   if (delta > 0) {
-    await addCopies(userId, card, delta, { acquiredAt: req.body?.acquiredAt, note: req.body?.note ?? null });
+    await addCopies(userId, card, delta, {
+      acquiredAt: req.body?.acquiredAt, note: req.body?.note ?? null, version: req.body?.version,
+    });
   } else if (item) {
-    const copies = (item.copies ?? []).slice().sort((a, b) => a.acquiredAt - b.acquiredAt);
-    const result = await persist({ ...item, copies: copies.slice(0, Math.max(0, copies.length + delta)) });
+    const { kept } = splitCopies(item.copies, card.versions, -delta);
+    const result = await persist({ ...item, copies: kept });
     if (!result) {
       await refreshUserSeriesStats(userId, card.seriesId);
       return res.json({ removed: true, cardId: card._id, quantity: 0 });
@@ -740,7 +748,7 @@ router.patch('/cards/:cardId/copies/:copyId', asyncRoute(async (req, res) => {
       acquiredAt: req.body.acquiredAt !== undefined ? toDate(req.body.acquiredAt) : c.acquiredAt,
       note: req.body.note !== undefined ? (req.body.note ?? null) : c.note,
       condition: req.body.condition !== undefined ? (req.body.condition ?? null) : (c.condition ?? null),
-      version: req.body.version !== undefined ? (req.body.version ?? null) : (c.version ?? null),
+      version: req.body.version !== undefined ? parseVersion(req.body.version, card) : (c.version ?? null),
     }
     : c));
 
