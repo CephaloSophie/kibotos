@@ -1,8 +1,9 @@
 /* Kibôtos mobile — le lecteur de cartes par la caméra.
  *
  * Un viseur plein écran, le cadre d'une carte au milieu. Dès qu'une carte y entre, même mal
- * posée, une rafale de 6 images est prise en une seconde ; l'utilisateur peut alors relâcher,
- * les images sont lues pendant qu'une barre balaie la carte. La carte reconnue entre aussitôt
+ * posée, une rafale de 6 images est prise en une seconde ; un déclic, une petite vibration, et
+ * un rideau aux couleurs du thème tombe sur la caméra : l'utilisateur peut relâcher, les images
+ * se lisent derrière (themes/<id>/analyse.js, voir « Le rideau »). La carte reconnue entre aussitôt
  * dans le lot (« +1 » en vert) et s'affiche en grand : « Confirmer » la garde, « Annuler »
  * la retire ; puis la carte suivante. Les consignes passent par des couleurs et des gestes,
  * pas par des phrases : on ne lit pas en visant. Architecture : mobile/LECTEUR.md, section 17.
@@ -49,6 +50,10 @@
   var PAUSE_MS = 120000;                 // la batterie compte (et la chaleur : section 16)
   var BULLE_MS = 2600;
   var RETOUR_MS = 1300;                  // un signal (illisible, floue) reste affiché
+  var RIDEAU_MIN = 700;                  // le rideau reste au moins ce temps : plus court, il ferait un éclair
+  var RIDEAU_TROUVEE = 280, RIDEAU_RIEN = 420; // sa fin : la carte arrive, ou c'est à refaire
+  var RIDEAU_MAX = 9000;                 // sans réponse du moteur, il se relève de lui-même
+  var CLICHES_N = 3, CLICHES_MS = 140;   // la rafale du navigateur : trois images de plus, puis le rideau
   var CLE_CAMERA = 'kb.lecteur.camera';
   var LANGUES = ['FR', 'EN', 'DE', 'IT', 'ES', 'PT', 'NL', 'PL', 'RU', 'JA', 'JP', 'KO', 'ZH', 'CN', 'TW', 'ID', 'TH'];
 
@@ -739,6 +744,18 @@
     '.valider{min-height:48px;padding:0 16px;border-radius:calc(var(--r) * .7 + 4px);background:var(--b);color:var(--be);font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:6px}',
     '.valider svg{width:20px;height:20px}',
     '.valider:disabled{opacity:.45}',
+    /* Le rideau : il couvre la caméra, son décor est celui du thème. */
+    '.rideau{position:absolute;inset:0;z-index:4;overflow:hidden;background:var(--f);animation:tombe .34s cubic-bezier(.2,.8,.2,1)}',
+    '.rideau.leve{animation:leve .26s ease-in forwards;pointer-events:none}',
+    '.decor{position:absolute;inset:0;display:block}',
+    '@keyframes tombe{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}',
+    '@keyframes leve{to{opacity:0;transform:translateY(-4%)}}',
+    '.viseur[data-rideau="analyse"] .haut{z-index:5}',
+    '.viseur[data-rideau] .serie,.viseur[data-rideau] .lampe{visibility:hidden}',
+    '.viseur[data-rideau] .pastille{display:none}',
+    /* La carte reconnue s'affiche sur le décor du thème ; le flou coûterait cher sur un fond qui bouge. */
+    '.viseur[data-rideau] .confirmation{background:rgba(4,6,10,.72);backdrop-filter:none;-webkit-backdrop-filter:none}',
+    '.dit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
     /* La carte reconnue, en grand : confirmer ou annuler. */
     '.confirmation{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:calc(var(--haut) + 56px) 16px calc(var(--bas) + 14px);',
     'background:rgba(4,6,10,.64);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:voile .25s ease-out}',
@@ -767,7 +784,7 @@
     '.second svg{width:20px;height:20px}',
     '.roue{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--a);animation:roue .9s linear infinite}',
     '@keyframes roue{to{transform:rotate(360deg)}}',
-    '@media (prefers-reduced-motion:reduce){.coin,.cadre,.balayage,.sortie,.pastille svg,.roue,.bulle,.grande img,.grande b,.actions,.vignette,.confirmation{animation:none!important}}'
+    '@media (prefers-reduced-motion:reduce){.coin,.cadre,.balayage,.sortie,.pastille svg,.roue,.bulle,.grande img,.grande b,.actions,.vignette,.confirmation,.rideau{animation:none!important}.rideau.leve{opacity:0}}'
   ].join('');
 
   function construire(natif) {
@@ -790,6 +807,7 @@
           '<div class="lot"><span class="compte"></span>' +
             '<button type="button" class="valider valider-lot" disabled>' + ICONES.valider + 'Valider</button></div>' +
         '</div>' +
+        '<div class="rideau" hidden><div class="decor" aria-hidden="true"></div></div><p class="dit" role="status" aria-live="assertive"></p>' +
         '<div class="confirmation" hidden>' +
           '<div class="grande"><img alt=""><b></b></div>' +
           '<p class="legende"><strong></strong><span></span><em hidden></em></p>' +
@@ -809,6 +827,7 @@
     return {
       hote: hote, ombre: ombre, viseur: $('.viseur'), scene: $('.scene'), video: $('video'), cadre: $('.cadre'), pastille: $('.pastille'),
       serie: $('.serie'), lampe: $('.lampe'), vignettes: $('.vignettes'), compte: $('.compte'), validerLot: $('.valider-lot'),
+      rideau: $('.rideau'), decor: $('.decor'), dit: $('.dit'),
       confirmation: $('.confirmation'), grande: $('.grande'), legende: $('.legende'),
       prepa: $('.prepa'), refus: $('.refus'), refusTxt: $('.refus-txt'), pause: $('.pause'), $: $
     };
@@ -857,7 +876,107 @@
     e.tenuJusqua = Date.now() + RETOUR_MS;
   }
   function signalTenu() { return etat && etat.tenuJusqua && Date.now() < etat.tenuJusqua; }
-  function vibrer(motif) { if (navigator.vibrate) { try { navigator.vibrate(motif); } catch (x) { /* rien */ } } }
+  function vibrer(motif) { KB.vibrer(motif); }
+
+  /* ───────── Le rideau : les photos sont prises, on peut relâcher ─────────
+   * Chaque thème le dessine dans themes/<id>/analyse.js, chargé à l'ouverture du viseur :
+   *
+   *   window.KBAnalyse = {
+   *     style: '…',   // CSS, seul dans son Shadow DOM : aucun style du thème n'y entre, aucun n'en sort
+   *     html: '…',    // le décor, avec [data-mot="relachez"] et [data-mot="analyse"], que le lecteur remplit
+   *     phase: function (racine, phase) {}   // facultatif : un décor animé par du code
+   *   };
+   *
+   * :host occupe tout l'écran, opaque. Il porte data-phase :
+   *   « analyse »  les images se lisent (0,7 s au moins) : le décor montre que ça travaille ;
+   *   « trouvee »  la carte arrive en grand par-dessus : en 0,28 s le milieu se vide, plus rien ne tourne ;
+   *   « rien »     illisible, ou d'une autre série : le décor dit non, puis la caméra revient.
+   * et --lu, de 0 à 1 : la part des images déjà lues. Les variables --lecteur-* du thème y valent.
+   * Les mots sont les mêmes dans les sept thèmes : pendant un geste, on ne déchiffre pas. */
+  var MOTS_RIDEAU = { relachez: 'C’est bon, relâchez', analyse: 'Analyse de la carte…' };
+  var DECOR = {
+    style: ':host{display:grid;place-content:center;justify-items:center;gap:26px;background:var(--f);color:var(--e);text-align:center}' +
+      '.carte{position:relative;width:min(44vw,190px);aspect-ratio:63/88;border-radius:12px;border:3px solid var(--a);overflow:hidden;transition:opacity .25s,transform .3s}' +
+      '.carte i{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--a));border-bottom:3px solid var(--a);animation:lit 1.1s ease-in-out infinite alternate}' +
+      '@keyframes lit{from{transform:translateY(-90%)}}' +
+      'p{margin:0}strong{display:block;font-size:24px;font-weight:800}span{display:block;margin-top:6px;font-size:15px;opacity:.85}' +
+      ':host([data-phase="trouvee"]) .carte,:host([data-phase="trouvee"]) p{opacity:0;transform:scale(1.2)}' +
+      ':host([data-phase="trouvee"]) i,:host([data-phase="rien"]) i{animation:none}' +
+      '@media (prefers-reduced-motion:reduce){.carte i{animation:none}}',
+    html: '<div class="carte"><i></i></div><p><strong data-mot="relachez"></strong><span data-mot="analyse"></span></p>'
+  };
+  var decorTheme = null;
+  /** Le décor du thème, une fois pour toutes ; sans fichier, ou s'il est cassé, celui du noyau. */
+  function chargerDecor() {
+    if (!decorTheme) {
+      decorTheme = new Promise(function (ok) {
+        if (window.KBAnalyse) { ok(window.KBAnalyse); return; }
+        var s = document.createElement('script');
+        s.src = 'analyse.js';
+        s.onload = s.onerror = function () { ok(window.KBAnalyse || DECOR); };
+        document.head.appendChild(s);
+      });
+    }
+    return decorTheme;
+  }
+  function poserDecor(e, decor) {
+    var racine = e.ui.decor.shadowRoot || e.ui.decor.attachShadow({ mode: 'open' });
+    e.decor = decor;
+    racine.innerHTML = '<style>*{box-sizing:border-box}' + decor.style + '</style>' + decor.html;
+    Object.keys(MOTS_RIDEAU).forEach(function (m) {
+      [].forEach.call(racine.querySelectorAll('[data-mot="' + m + '"]'), function (x) { x.textContent = MOTS_RIDEAU[m]; });
+    });
+  }
+  function phaseRideau(e, phase) {
+    e.ui.viseur.setAttribute('data-rideau', phase);
+    e.ui.decor.setAttribute('data-phase', phase);
+    if (e.decor && e.decor.phase) { try { e.decor.phase(e.ui.decor.shadowRoot, phase); } catch (x) { signaler('erreur', { erreur: 'décor : ' + x.message }); } }
+  }
+  /** Les photos sont prises : un déclic, une petite vibration, et le décor du thème cache la caméra. */
+  function baisserRideau(e) {
+    if (e.rideau) return;
+    e.rideau = Date.now();
+    e.ui.rideau.classList.remove('leve');
+    e.ui.rideau.hidden = false;
+    avancerRideau(e, 0);
+    phaseRideau(e, 'analyse');
+    e.ui.dit.textContent = MOTS_RIDEAU.relachez + '. ' + MOTS_RIDEAU.analyse;
+    KB.effet('prise');
+    clearTimeout(e.minuteurRideau);
+    e.minuteurRideau = setTimeout(function () { signaler('erreur', { erreur: 'aucune réponse du moteur' }); sansReponse(e); }, RIDEAU_MAX);
+  }
+  function avancerRideau(e, part) { if (e.rideau) e.ui.decor.style.setProperty('--lu', Math.min(1, part).toFixed(2)); }
+  /**
+   * La lecture est finie. Trouvée : la carte s'affiche sur le décor, qui reste jusqu'à la réponse.
+   * Rien : le décor le dit, puis la caméra revient avec sa consigne. Sans rideau, tout de suite.
+   */
+  function finirRideau(e, trouvee, suite) {
+    if (!e.rideau) { suite(); return; }
+    clearTimeout(e.minuteurRideau);
+    e.minuteurRideau = setTimeout(function () {
+      if (etat !== e) return;
+      avancerRideau(e, 1);
+      phaseRideau(e, trouvee ? 'trouvee' : 'rien');
+      e.minuteurRideau = setTimeout(function () {
+        if (etat !== e) return;
+        if (!trouvee) leverRideau(e);
+        suite();
+      }, trouvee ? RIDEAU_TROUVEE : RIDEAU_RIEN);
+    }, Math.max(0, RIDEAU_MIN - (Date.now() - e.rideau)));
+  }
+  function leverRideau(e) {
+    clearTimeout(e.minuteurRideau);
+    if (!e.rideau) return;
+    e.rideau = null;
+    e.ui.dit.textContent = '';
+    e.ui.viseur.removeAttribute('data-rideau');
+    e.ui.rideau.classList.add('leve');
+    e.minuteurRideau = setTimeout(function () {
+      e.ui.rideau.hidden = true;
+      // Rien ne tourne derrière la caméra : le décor revient à neuf la prochaine fois.
+      if (e.decor) poserDecor(e, e.decor);
+    }, 280);
+  }
 
   /** La bulle : « +1 Giratina », en vert ; une nouvelle remplace l'ancienne. */
   function bulle(nombre, texte, neutre) {
@@ -1096,13 +1215,17 @@
     if (d.rafale !== e.rafale) return;
     if (type === 'prise') {
       // Les images sont prises : l'utilisateur peut relâcher, la lecture continue sans lui.
+      // Reconnue avant la fin de la rafale : la carte s'affiche déjà, sans rideau.
+      if (e.phase !== 'rafale') return;
       e.mesures.prise = d.ms;
       poser('analyse');
-      vibrer(12);
+      baisserRideau(e);
+      avancerRideau(e, e.lectures.length / RAFALE_N);
       signaler('prise', { ms: d.ms, n: d.n });
     } else if (type === 'lecture') {
       if (e.phase !== 'rafale') return;
       e.lectures.push(d);
+      avancerRideau(e, e.lectures.length / RAFALE_N);
       e.mesures.lecture = d.ms;
       e.mesures.nettete = d.nettete;
       var id = identifier(e.lectures, e.savoir, false);
@@ -1124,22 +1247,31 @@
 
   /** Une rafale finie (ou arrêtée tôt) : la carte, ou un signal, et la veille reprend. */
   function conclure(e, id) {
-    e.phase = 'veille';
+    e.phase = 'conclusion';
     e.presents = 0;
     var nets = e.lectures.map(function (d) { return d.nettete || 0; }).sort(function (a, b) { return a - b; });
     var lignes = Math.max.apply(null, e.lectures.map(function (d) { return (d.lignes || []).length; }).concat([0]));
     signaler('rafale', { decision: id && (id.carte ? id.carte.number : id.autre), mode: id && id.mode, lues: e.lectures.length, nettete: nets[nets.length - 1] || 0, lignes: lignes });
-    if (id && id.carte) {
-      e.motsDepart = e.motsVeille;
-      reconnue(id.carte, { mode: id.mode, moteur: 'mlkit' });
-      return;
-    }
-    natifMode(e, 'veille');
-    if (id && id.autre) { e.attenteDepart = id.autre; e.motsDepart = e.motsVeille; autreSerie(id.autre); return; }
-    if (nets.length && nets[nets.length - 1] < SEUIL_FLOU_NATIF) { signalerUnMoment('floue'); vibrer([20, 60, 20]); return; }
-    // Du texte, mais ni numéro ni nom : on le dit, et on recommence seul.
-    if (lignes >= PRESENCE_LIGNES) { signalerUnMoment('illisible'); vibrer([20, 60, 20]); return; }
-    poser('cherche');
+    finirRideau(e, !!(id && id.carte), function () {
+      e.phase = 'veille';
+      if (id && id.carte) {
+        e.motsDepart = e.motsVeille;
+        reconnue(id.carte, { mode: id.mode, moteur: 'mlkit' });
+        return;
+      }
+      natifMode(e, 'veille');
+      if (id && id.autre) { e.attenteDepart = id.autre; e.motsDepart = e.motsVeille; autreSerie(id.autre); return; }
+      if (nets.length && nets[nets.length - 1] < SEUIL_FLOU_NATIF) { signalerUnMoment('floue'); vibrer([20, 60, 20]); return; }
+      // Du texte, mais ni numéro ni nom : on le dit, et on recommence seul.
+      if (lignes >= PRESENCE_LIGNES) { signalerUnMoment('illisible'); vibrer([20, 60, 20]); return; }
+      poser('cherche');
+    });
+  }
+  /** Le moteur ne répond plus (ou, dans un navigateur, les clichés n'ont rien donné) : on recommence. */
+  function sansReponse(e) {
+    if (e.natif) { plugin().stop().catch(function () {}); conclure(e, null); return; }
+    e.cliches = null;
+    finirRideau(e, false, function () { signalerUnMoment('illisible'); vibrer([20, 60, 20]); });
   }
 
   /** La veille : y a-t-il une carte dans le cadre ? Si oui, deux fois de suite, la rafale. */
@@ -1343,37 +1475,72 @@
     if (etat !== e || e.enPause || jeton !== e.jeton) return;
     var suite = function (ms) { e.minuteur = setTimeout(function () { boucle(e, jeton); }, ms); };
     var v = e.ui.video;
-    if (e.occupe || v.readyState < 2 || !v.videoWidth) { suite(120); return; }
+    if (e.occupe || e.enCliches || v.readyState < 2 || !v.videoWidth) { suite(120); return; }
     if (Date.now() - e.derniereLecture > PAUSE_MS) { mettreEnPause(); return; }
-    if (!e.ui.confirmation.hidden) { suite(250); return; }
+    // Le rideau finit de tomber ou de se lever : rien à lire.
+    if (e.rideau && !e.cliches) { suite(120); return; }
 
-    var debutCapture = performance.now();
-    var vue = empreinte(e), emp = vue.sig;
-    // Quatre façons de lire, à tour de rôle : clair sur sombre ou l'inverse, et deux bandes
-    // (la carte n'est jamais posée au millimètre dans le cadre).
-    var tour = e.tour++, inverser = tour % 2 === 1, variante = (tour >> 1) % BANDES.length;
-    var cadre = vue.cadre, zone = BANDES[variante];
-    var toile = bande(v, {
-      x: cadre.x + zone.x0 * cadre.w, y: cadre.y + zone.y0 * cadre.h,
-      w: (zone.x1 - zone.x0) * cadre.w, h: (zone.y1 - zone.y0) * cadre.h
-    }, e.toileBande, inverser, { min: HAUTEUR_BANDE_MIN, max: HAUTEUR_BANDE_MAX });
-    var mesure = { capture: Math.round(performance.now() - debutCapture), nettete: toile.nettete };
-    e.mesures.capture = mesure.capture;
-    e.mesures.nettete = mesure.nettete;
+    // Derrière le rideau, on lit les clichés ; sinon, ce que voit la caméra, quatre façons à tour
+    // de rôle : clair sur sombre ou l'inverse, et deux bandes (la carte n'est jamais posée au
+    // millimètre dans le cadre).
+    var c;
+    if (e.cliches) {
+      if (!e.cliches.length) { sansReponse(e); suite(120); return; }
+      c = e.cliches.shift();
+    } else {
+      var tour = e.tour++;
+      c = cliche(e, tour % 2 === 1, (tour >> 1) % BANDES.length, e.toileBande);
+    }
+    e.mesures.capture = c.mesure.capture;
+    e.mesures.nettete = c.mesure.nettete;
     e.occupe = true;
     var debut = Date.now();
-    e.moteur.recognize(toile).then(function (r) {
+    e.moteur.recognize(c.toile).then(function (r) {
       if (etat !== e) return;
       e.occupe = false;
       e.mesures.lecture = Date.now() - debut;
       if (e.enPause || jeton !== e.jeton) return;
-      traiter(e, r.data.text, emp, Date.now() - debut, (inverser ? 'i' : 'n') + variante, mesure);
+      if (e.cliches) avancerRideau(e, 1 - e.cliches.length / CLICHES_N);
+      traiter(e, r.data.text, c.emp, Date.now() - debut, c, c.mesure);
       suite(40);
     }, function () {
       if (etat !== e) return;
       e.occupe = false;
       suite(400);
     });
+  }
+
+  /** Une image de la caméra, prête à lire : la bande de la référence, et l'empreinte de l'illustration. */
+  function cliche(e, inverser, variante, toile) {
+    var debut = performance.now(), vue = empreinte(e), cadre = vue.cadre, zone = BANDES[variante];
+    bande(e.ui.video, {
+      x: cadre.x + zone.x0 * cadre.w, y: cadre.y + zone.y0 * cadre.h,
+      w: (zone.x1 - zone.x0) * cadre.w, h: (zone.y1 - zone.y0) * cadre.h
+    }, toile, inverser, { min: HAUTEUR_BANDE_MIN, max: HAUTEUR_BANDE_MAX });
+    return {
+      toile: toile, emp: vue.sig, inverser: inverser, variante: variante,
+      mesure: { capture: Math.round(performance.now() - debut), nettete: toile.nettete }
+    };
+  }
+  /**
+   * Une première lecture a donné une carte : encore trois images, puis le rideau. La lecture qui
+   * a réussi montre la bonne façon de lire (sens et bande) : on la garde, et on tente l'inverse
+   * entre les deux. Ces images suffisent à confirmer ; l'utilisateur n'a plus à tenir la carte.
+   */
+  function prendreCliches(e, passe) {
+    var pris = [];
+    e.enCliches = true;
+    poser('vise');
+    (function suivant() {
+      if (etat !== e || e.enPause || !e.enCliches) { e.enCliches = false; return; }
+      pris.push(cliche(e, pris.length === 1 ? !passe.inverser : passe.inverser, passe.variante, document.createElement('canvas')));
+      if (pris.length < CLICHES_N) { setTimeout(suivant, CLICHES_MS); return; }
+      e.enCliches = false;
+      e.cliches = pris;
+      poser('analyse');
+      baisserRideau(e);
+      signaler('prise', { n: pris.length });
+    })();
   }
 
   /** 2 décisions sur les 3 dernières ; le texte seul, sans image pour confirmer, 3 sur 3. */
@@ -1398,7 +1565,7 @@
     while (e.exactesVues.length > 4) e.exactesVues.shift();
     var arrondi = function (x) { return typeof x === 'number' ? Math.round(x * 1000) / 1000 : null; };
     signaler('lecture', {
-      texte: brut, vote: vote, ms: duree, passe: passe, moteur: 'tesseract',
+      texte: brut, vote: vote, ms: duree, passe: (passe.inverser ? 'i' : 'n') + passe.variante, moteur: 'tesseract',
       capture: mesure && mesure.capture, nettete: mesure && mesure.nettete,
       candidats: lu.candidats.map(function (x) { return x.carte.number; }), exactes: lu.exactes.map(function (c) { return c.number; }),
       mode: choix && choix.mode, score: choix && arrondi(choix.s), marge: choix && arrondi(choix.marge)
@@ -1414,7 +1581,11 @@
     var stable = majoritaire(e.votes);
     var carte = null, mode = null;
     if (stable && stable.indexOf('a:') === 0) {
-      if (stable !== e.bloque) { e.bloque = stable; e.reference = emp; e.ecarts = 0; e.votes = []; autreSerie(stable.slice(2)); }
+      if (stable !== e.bloque) {
+        e.bloque = stable; e.reference = emp; e.ecarts = 0; e.votes = [];
+        e.cliches = null;
+        finirRideau(e, false, function () { autreSerie(stable.slice(2)); });
+      }
       return;
     }
     if (stable) { carte = e.savoir.parId.get(stable.slice(2)); mode = choix && choix.mode; }
@@ -1427,9 +1598,12 @@
     if (carte && !(e.bloque && e.bloque.slice(2) === String(carte.id))) {
       e.votes = []; e.exactesVues = [];
       e.reference = emp;
-      reconnue(carte, { mode: mode, moteur: 'tesseract' });
+      e.cliches = null;
+      finirRideau(e, true, function () { reconnue(carte, { mode: mode, moteur: 'tesseract' }); });
       return;
     }
+    if (e.rideau) return;
+    if (!e.bloque && (vote || lu.exactes.length === 1)) { prendreCliches(e, passe); return; }
     if (signalTenu()) return;
     if (e.bloque) { poser('suivante'); return; }
     if (e.flous >= 3) { signalerUnMoment('floue'); e.flous = 0; return; }
@@ -1440,6 +1614,7 @@
   function webPause(e) { e.enConfirmation = true; }
   function webReprendre(e, carte) {
     e.enConfirmation = false;
+    e.cliches = null;
     e.tenuJusqua = 0;
     e.votes = []; e.exactesVues = [];
     e.derniereLecture = Date.now();
@@ -1454,7 +1629,7 @@
 
   /* ───────── Le cycle ───────── */
   function pauseLecture(e) { if (e.natif) natifPause(e); else webPause(e); }
-  function reprendreLecture(e, carte) { if (e.natif) natifReprendre(e, carte); else webReprendre(e, carte); }
+  function reprendreLecture(e, carte) { leverRideau(e); if (e.natif) natifReprendre(e, carte); else webReprendre(e, carte); }
 
   function lancer() {
     var e = etat;
@@ -1496,6 +1671,9 @@
     var e = etat;
     if (!e || e.enPause) return;
     e.enPause = true;
+    e.enCliches = false;
+    e.cliches = null;
+    leverRideau(e);
     if (e.natif) arreterNatif(e); else arreterCamera(e);
     e.ui.pause.hidden = false;
     poser('pause');
@@ -1541,6 +1719,8 @@
     var s = savoir.serie;
     ui.serie.textContent = [s.name, s.code, savoir.langue].filter(Boolean).join(' · ');
     document.body.appendChild(ui.hote);
+    poserDecor(etat, DECOR);
+    chargerDecor().then(function (d) { var e = etat; if (e && e.ui === ui && !e.rideau) poserDecor(e, d); });
     document.documentElement.classList.add('kb-scan');
     rendrePlateau(null);
 
@@ -1574,6 +1754,7 @@
     if (!versClavier && !e.ui.confirmation.hidden) { repondre(true); return true; }
     if (e.natif) arreterNatif(e); else arreterCamera(e);
     clearTimeout(e.minuteurBulle);
+    clearTimeout(e.minuteurRideau);
     clearInterval(e.surveillance);
     window.removeEventListener('resize', e.auRedimensionnement);
     document.removeEventListener('visibilitychange', quandCache);
@@ -1613,6 +1794,17 @@
         confirmation: !e.ui.confirmation.hidden,
         reglages: lire('getSettings'), capacites: lire('getCapabilities')
       };
+    },
+    /** Pour les essais : fige le rideau dans une phase (« analyse », « trouvee », « rien ») ; null le lève. */
+    rideau: function (phase, lu) {
+      var e = etat;
+      if (!e) return false;
+      if (!phase) { leverRideau(e); return true; }
+      baisserRideau(e);
+      clearTimeout(e.minuteurRideau);
+      avancerRideau(e, lu === undefined ? 0.5 : lu);
+      phaseRideau(e, phase);
+      return true;
     },
     /** Pour les essais : répondre à la carte affichée en grand, comme d'un toucher. */
     repondre: function (oui) { return repondre(!!oui); },
