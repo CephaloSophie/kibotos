@@ -344,6 +344,20 @@ router.post('/:id/publish', asyncRoute(async (req, res) => {
 
 /* --------------------------------------------------------------- cartes */
 
+/** Toutes les cartes de la série, réduites à ce qu'il faut pour composer ses objectifs. */
+router.get('/:id/goals', asyncRoute(async (req, res) => {
+  const series = await loadSeries(req.params.id);
+  const cards = await col.cards()
+    .find({ seriesId: series._id }, { projection: { _id: 0, index: 1, number: 1, name: 1, rarity: 1, versions: 1 } })
+    .sort({ index: 1 })
+    .toArray();
+  res.json({
+    goals: series.goals ?? [],
+    counts: series.goalCounts ?? {},
+    cards: cards.map((c) => ({ ...c, versions: c.versions ?? [] })),
+  });
+}));
+
 router.get('/:id/cards', asyncRoute(async (req, res) => {
   const series = await loadSeries(req.params.id);
   const page = pagination(req.query, { defaultLimit: 25, maxLimit: 200 });

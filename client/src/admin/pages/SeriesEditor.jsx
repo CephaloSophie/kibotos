@@ -13,6 +13,8 @@ import { ACTIONS, FIELD_LABELS, adminApi, fileToDataUrl } from '../adminApi.js';
 import { CategoryLabel, Panel, Signature, StatusBadge } from '../common.jsx';
 import { SubmitModal } from '../SubmitModal.jsx';
 import { useAdminCategories } from './SeriesAdmin.jsx';
+import GoalsPanel from './GoalsPanel.jsx';
+import { GOALS } from '../../goals.js';
 
 const BOOSTER_MAX = 50;
 
@@ -137,12 +139,13 @@ export default function SeriesEditor() {
       </section>
 
       <div className="flex gap-1.5">
-        {[['cards', 'Cartes'], ['details', 'Fiche'], ['history', 'Historique']].map(([k, l]) => (
+        {[['cards', 'Cartes'], ['goals', 'Objectifs'], ['details', 'Fiche'], ['history', 'Historique']].map(([k, l]) => (
           <Chip key={k} active={tab === k} onClick={() => setParams({ tab: k })}>{l}</Chip>
         ))}
       </div>
 
       {tab === 'cards' && <CardsPanel series={series} />}
+      {tab === 'goals' && <GoalsPanel series={series} onSaved={refresh} />}
       {tab === 'details' && <DetailsPanel series={series} onSaved={refresh} />}
       {tab === 'history' && <HistoryPanel seriesId={id} />}
 
@@ -525,9 +528,14 @@ function HistoryPanel({ seriesId }) {
   );
 }
 
+const showGoal = ({ key, cards, versions }) => {
+  const which = versions === '*' ? ', tous tirages' : versions ? `, ${versions.join(' + ')}` : '';
+  return `${GOALS.find((g) => g.key === key)?.name ?? key} (${cards === '*' ? 'toutes' : cards}${which})`;
+};
+
 const show = (v) => {
   if (v === null || v === undefined || v === '') return '∅';
-  if (Array.isArray(v)) return v.join(', ') || '∅';
+  if (Array.isArray(v)) return v.map((x) => (x?.key ? showGoal(x) : x)).join(', ') || '∅';
   if (typeof v === 'object' && 'size' in v) return `${v.size} ${v.countRepeats ? 'exemplaires' : 'cartes différentes'}`;
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(v).toLocaleDateString('fr-FR');
   return String(v);

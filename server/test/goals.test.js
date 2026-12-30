@@ -82,6 +82,12 @@ describe('objectifs d\'une série', () => {
     assert.deepEqual(ok.data.goalCounts, { principal: { cards: 4, total: 4 }, master: { cards: 6, total: 8 }, ultra: { cards: 6, total: 9 } });
     const log = await col.auditLogs().find({ action: 'series.update' }).sort({ _id: -1 }).limit(1).next();
     assert.ok(log.changes.some((c) => c.field === 'goals'));
+
+    // L'éditeur de l'administration reçoit toutes les cartes en bref, tirages compris.
+    const pour = (await chef.client.get(`/api/admin/series/${serie}/goals`)).data;
+    assert.deepEqual([pour.goals.length, pour.counts.master, pour.cards.length], [3, { cards: 6, total: 8 }, 6]);
+    assert.deepEqual(pour.cards[1], { index: 2, number: '002/004', name: 'Carte 2', rarity: null, versions: VERSIONS[1] });
+    assert.equal((await alice.client.get(`/api/admin/series/${serie}/goals`)).status, 403);
   });
 
   it('compte la progression de chacun, sans toucher aux compteurs de la série', async () => {

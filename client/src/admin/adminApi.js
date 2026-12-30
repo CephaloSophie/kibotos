@@ -16,6 +16,8 @@ export const adminApi = {
     withdraw: (id) => request(`/admin/series/${id}/withdraw`, { method: 'POST' }),
     publish: (id) => request(`/admin/series/${id}/publish`, { method: 'POST' }),
     cards: (id, params) => request(`/admin/series/${id}/cards${qs(params)}`),
+    /** Toutes les cartes en bref, pour composer les objectifs. */
+    goalCards: (id) => request(`/admin/series/${id}/goals`),
     addCard: (id, body) => request(`/admin/series/${id}/cards`, { method: 'POST', body }),
     updateCard: (cardId, body) => request(`/admin/series/cards/${cardId}`, { method: 'PATCH', body }),
     removeCard: (cardId) => request(`/admin/series/cards/${cardId}`, { method: 'DELETE' }),
@@ -102,7 +104,7 @@ export const ACTIONS = {
 
 export const FIELD_LABELS = {
   name: 'nom', code: 'code', setNumber: 'numéro de série', language: 'langue', categoryId: 'catégorie',
-  releaseDate: 'date de sortie', printedTotal: 'total imprimé', booster: 'booster', source: 'source', priceSource: 'source des prix',
+  releaseDate: 'date de sortie', printedTotal: 'total imprimé', booster: 'booster', goals: 'objectifs', source: 'source', priceSource: 'source des prix',
   notes: 'notes', index: 'position', number: 'numéro', rarity: 'rareté', illustrator: 'illustrateur',
   basePriceEur: 'prix source', versions: 'versions', image: 'visuel', role: 'rôle', status: 'statut',
   displayName: 'nom affiché', maxBinders: 'limite de classeurs', slug: 'identifiant', description: 'description', icon: 'icône', color: 'couleur', order: 'ordre',
