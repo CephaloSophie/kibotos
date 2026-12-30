@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { imageUrl, money } from '../api.js';
 import { Badge, cx } from './ui.jsx';
+import { missingPrintings } from './GoalPicker.jsx';
 
 /**
  * Visuel seul, réutilisé dans la grille, le classeur, la fenêtre d'ajout et le
@@ -136,6 +137,8 @@ export const CardTile = memo(function CardTile({
     .map((id) => favorites.find((f) => f._id === String(id)))
     .filter(Boolean);
 
+  // La carte est là, mais pas tous les tirages que l'objectif demande.
+  const printings = missingPrintings(card);
   const copiesTitle = level > 1
     ? `${quantity} exemplaire${quantity > 1 ? 's' : ''} au total — ${available} à partir de la ${level}ᵉ fois`
     : `${quantity} exemplaire${quantity > 1 ? 's' : ''}`;
@@ -224,6 +227,12 @@ export const CardTile = memo(function CardTile({
           <h3 className={cx('truncate font-medium leading-tight', dense ? 'text-[0.8rem]' : 'text-[0.88rem]')} title={card.name}>
             {card.name}
           </h3>
+
+          {printings && (
+            <div className="truncate text-[0.74rem] font-semibold text-rose" title={`À trouver pour l'objectif : ${printings}`}>
+              {printings} à trouver
+            </div>
+          )}
 
           {/* Valeur cumulée quand la carte est détenue plusieurs fois. */}
           {quantity > 1 && card.priceEur != null && (

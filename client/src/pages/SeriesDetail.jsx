@@ -5,7 +5,7 @@ import {
   LayoutGrid, Pencil, Plus, Scan, Sparkles, SquareStack, Trash2,
 } from 'lucide-react';
 import {
-  api, count, dateShort, levelName, levelStats, levelsAvailable, money, moneyShort, nickname,
+  api, count, dateShort, levelName, levelsAvailable, money, moneyShort, nickname,
 } from '../api.js';
 import {
   useCollectionMutations, useFavorites, useQueryState, useSeries, useSeriesCards,
@@ -19,8 +19,10 @@ import { AddCardsModal } from '../components/AddCardsModal.jsx';
 import { CheckCardModal } from '../components/CheckCardModal.jsx';
 import { Binder } from '../components/Binder.jsx';
 import { Board } from '../components/Board.jsx';
+import { GoalPicker } from '../components/GoalPicker.jsx';
 import { SeriesSettings } from '../components/SeriesSettings.jsx';
 import { NewCardModal } from '../components/NewCardModal.jsx';
+import { goalOf, progressOf } from '../goals.js';
 
 export default function SeriesDetail() {
   const { id } = useParams();
@@ -40,8 +42,10 @@ export default function SeriesDetail() {
   const boardView = query.vue === 'tableau';
 
   const { data: series, isLoading: loadingSeries } = useSeries(id);
-  const { data: counts } = useSeriesCounts(id, { level });
-  const { data: cards, isFetching } = useSeriesCards(id, query);
+  // L'objectif poursuivi vient du compte : la liste, les compteurs et le classeur le suivent.
+  const goal = goalOf(series);
+  const { data: counts } = useSeriesCounts(id, { level, goal: goal?.key });
+  const { data: cards, isFetching } = useSeriesCards(id, { ...query, goal: goal?.key });
   const { data: favData } = useFavorites();
   const { data: tagData } = useTags();
   const m = useCollectionMutations();
@@ -57,21 +61,31 @@ export default function SeriesDetail() {
   }
 
   const st = series.stats ?? {};
-  const lvl = levelStats(series, level);
+  const lvl = progressOf(series, level);
   const runs = Math.max(1, series.runs ?? 1);
   const available = levelsAvailable(series);
   const levelLabel = (series.runLabels ?? {})[level] ?? (series.runLabels ?? {})[String(level)] ?? null;
-  const total = series.totalCards ?? counts?.all ?? 0;
+  const total = goal ? goal.cards : series.totalCards ?? counts?.all ?? 0;
 
   /* Les mesures suivent le niveau regardé : au niveau 2, « garnies » compte
      les cartes détenues au moins deux fois. */
   const owned = counts?.owned ?? lvl.owned;
-  const missing = counts?.missing ?? lvl.missing;
+  // Avec un objectif, ce qui manque se compte en exemplaires à trouver : la reverse d'une carte détenue en est un.
+  const missing = goal ? lvl.missing : counts?.missing ?? lvl.missing;
   const copies = counts?.copies ?? st.ownedQty ?? 0;
   const singles = counts?.singles ?? st.singles ?? 0;
   const duplicatedCopies = counts?.duplicatedCopies ?? st.duplicatedCopies ?? 0;
   const duplicatedCards = counts?.duplicates ?? st.duplicatedCards ?? 0;
-  const completion = total ? Math.round((owned / total) * 1000) / 10 : 0;
+  const completion = goal ? lvl.completion : total ? Math.round((owned / total) * 1000) / 10 : 0;
+
+  const chooseGoal = async (key) => {
+    try {
+      await m.updateSeries.mutateAsync({ seriesId: series._id, goal: key });
+      setQuery({ page: 1 });
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
 
   const setDensityAndStore = (d) => { setDensity(d); localStorage.setItem('density', d); };
 
@@ -98,10 +112,10 @@ export default function SeriesDetail() {
             <ProgressRing value={completion} size={78} stroke={7}>
               <div className="text-center">
                 <div className="tabular font-display text-[0.95rem] font-semibold leading-none">
-                  {Math.round(completion)}%
+                  {Math.floor(completion)}%
                 </div>
                 <div className="text-[0.52rem] uppercase tracking-wide text-faint">
-                  {level > 1 ? levelName(level) : 'complétée'}
+                  {level > 1 ? levelName(level) : goal?.short ?? 'complétée'}
                 </div>
               </div>
             </ProgressRing>
@@ -208,13 +222,15 @@ export default function SeriesDetail() {
           </div>
         </div>
 
+        <GoalPicker series={series} level={level} onChoose={chooseGoal} busy={m.updateSeries.isPending} />
+
         {/* ------------------------------------------- niveaux de la série */}
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] bg-[var(--surface-2)]/40 px-4 py-3 sm:px-6">
           <span className="text-[0.72rem] uppercase tracking-wide text-faint">Je fais cette série</span>
           <div className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 hide-scrollbar">
             {Array.from({ length: available }).map((_, i) => {
               const n = i + 1;
-              const s = levelStats(series, n);
+              const s = progressOf(series, n);
               const label = nickname(series, n);
               const beyond = n > runs;
               return (
@@ -224,7 +240,7 @@ export default function SeriesDetail() {
                   onClick={() => setQuery({ level: n === 1 ? undefined : n, page: 1 })}
                   title={beyond
                     ? `Vous avez de quoi faire la série une ${n}ᵉ fois (${s.owned} cartes) — déclarez-le dans les réglages`
-                    : `${s.owned} / ${count(total)} cartes garnies`}
+                    : `${s.owned} / ${count(s.total)} cartes garnies`}
                   className={cx(
                     'tabular shrink-0 rounded-xl border px-3 py-1.5 text-left text-[0.78rem] transition-all',
                     level === n
@@ -238,7 +254,7 @@ export default function SeriesDetail() {
                     {label ?? levelName(n)}
                   </span>
                   <span className="block text-[0.7rem] opacity-70">
-                    {count(s.owned)} / {count(total)}
+                    {count(s.owned)} / {count(s.total)}
                   </span>
                 </button>
               );
@@ -266,7 +282,7 @@ export default function SeriesDetail() {
             icon={Sparkles}
             label={level > 1 ? `Garnies pour la ${level}ᵉ fois` : 'Cartes différentes'}
             value={`${count(owned)} / ${count(total)}`}
-            detail={`${Math.round(completion)} % de la série`}
+            detail={goal ? (lvl.total === total ? goal.name : `${count(lvl.owned)} / ${count(lvl.total)} avec les tirages`) : `${Math.round(completion)} % de la série`}
             tone="mint"
           />
           <Measure
@@ -286,7 +302,7 @@ export default function SeriesDetail() {
             icon={CircleSlash}
             label="Manquantes"
             value={count(missing)}
-            detail={level > 1 ? `pour la ${level}ᵉ fois` : `à trouver sur ${count(total)}`}
+            detail={level > 1 ? `pour la ${level}ᵉ fois` : `à trouver sur ${count(lvl.total)}`}
             tone="rose"
           />
         </div>
@@ -373,7 +389,7 @@ export default function SeriesDetail() {
             emptyHint={query.filter === 'missing'
               ? level > 1
                 ? `Vous possédez ${level} exemplaires de chaque carte de cette série.`
-                : 'Vous possédez toutes les cartes de cette série.'
+                : goal ? `${goal.name} : vous avez tout.` : 'Vous possédez toutes les cartes de cette série.'
               : 'Ajustez les filtres ou la recherche.'}
             header={
               cards?.selectionValueEur ? (

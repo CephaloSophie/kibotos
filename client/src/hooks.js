@@ -169,7 +169,7 @@ export function useCollectionMutations() {
 
   return {
     increment: useMutation({
-      mutationFn: ({ cardId, delta = 1, acquiredAt }) => api.collection.increment(cardId, delta, { acquiredAt }),
+      mutationFn: ({ cardId, delta = 1, acquiredAt, version }) => api.collection.increment(cardId, delta, { acquiredAt, version }),
       ...opts,
     }),
     updateCard: useMutation({

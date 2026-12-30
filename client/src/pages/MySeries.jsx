@@ -4,7 +4,8 @@ import {
   BookOpen, Boxes, ChevronDown, ChevronRight, Copy, Download, LayoutGrid, Layers, LibraryBig, List,
   Plus, Search, X,
 } from 'lucide-react';
-import { count, levelName, levelStats, levelsAvailable, moneyShort, nickname } from '../api.js';
+import { count, levelName, levelsAvailable, moneyShort, nickname } from '../api.js';
+import { progressOf } from '../goals.js';
 import { useBinderLimits, useCollectionMutations, useQueryState, useSeriesList } from '../hooks.js';
 import {
   Button, Chip, EmptyState, Field, Input, Modal, Pagination, ProgressBar, Select, Spinner, cx, useToast,
@@ -169,7 +170,7 @@ export default function MySeries() {
  */
 function ShelfBinder({ series, level }) {
   const n = level ?? 1;
-  const st = levelStats(series, n);
+  const st = progressOf(series, n);
   const runs = Math.max(1, series.runs ?? 1);
   const missing = st.missing ?? 0;
   const at = n > 1 ? `&level=${n}` : '';
@@ -186,7 +187,7 @@ function ShelfBinder({ series, level }) {
           level={n}
           stats={{
             owned: st.owned,
-            total: series.totalCards ?? 0,
+            total: st.total,
             runs,
             ...(level ? { level } : {}),
             valueEur: level ? st.valueEur : series.stats?.valueEur,
@@ -195,7 +196,8 @@ function ShelfBinder({ series, level }) {
       </Link>
       <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
         <span className="tabular min-w-0 truncate text-[0.74rem] text-muted" title={moneyShort(level ? st.valueEur : series.stats?.valueEur)}>
-          {missing > 0 ? `${count(missing)} manquante${missing > 1 ? 's' : ''}` : 'Rien ne manque'}
+          {st.goal && <span className="font-semibold text-[var(--text-2)]">{st.goal.short} · </span>}
+          {missing > 0 ? `${count(missing)} ${st.goal ? 'à trouver' : `manquante${missing > 1 ? 's' : ''}`}` : 'Rien ne manque'}
         </span>
         <Link
           to={`/series/${series._id}${n > 1 ? `?level=${n}` : ''}`}
@@ -213,8 +215,7 @@ function SeriesRow({ series, expand }) {
   const runs = Math.max(1, series.runs ?? 1);
   const available = levelsAvailable(series);
   const st = series.stats ?? {};
-  const first = levelStats(series, 1);
-  const total = series.totalCards ?? 0;
+  const first = progressOf(series, 1);
   const alias = series.alias ?? null;
 
   return (
@@ -248,7 +249,8 @@ function SeriesRow({ series, expand }) {
           {alias && <p className="mt-0.5 truncate text-[0.8rem] text-accent">« {alias} »</p>}
 
           <div className="tabular mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.76rem]">
-            <span className="text-muted">{count(first.owned)} / {count(total)} cartes</span>
+            {first.goal && <span className="font-semibold text-accent">{first.goal.name}</span>}
+            <span className="text-muted">{count(first.owned)} / {count(first.total)} cartes</span>
             <span className="text-muted">{count(st.ownedQty ?? 0)} exemplaires</span>
             <span className="text-rose">{count(first.missing)} manquantes</span>
             {(st.duplicatedCopies ?? 0) > 0 && (
@@ -301,7 +303,7 @@ function SeriesRow({ series, expand }) {
         <div className="divide-y divide-[var(--line)] border-t border-[var(--line)] bg-[var(--surface-2)]/40">
           {Array.from({ length: available }).map((_, i) => {
             const n = i + 1;
-            const s = levelStats(series, n);
+            const s = progressOf(series, n);
             const label = nickname(series, n);
             const beyond = n > runs;
             return (
@@ -313,7 +315,7 @@ function SeriesRow({ series, expand }) {
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <ProgressBar value={s.completion} tone={s.completion >= 100 ? 'mint' : 'volt'} className="flex-1" />
                   <span className="tabular w-24 shrink-0 text-right text-[0.76rem] text-muted">
-                    {count(s.owned)} / {count(total)}
+                    {count(s.owned)} / {count(s.total)}
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">

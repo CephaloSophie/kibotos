@@ -12,6 +12,8 @@ import { CardZoom } from './CardZoom.jsx';
 import { CardBack } from './CardBack.jsx';
 import { coverStyle } from './BinderBook.jsx';
 import { coverOf } from '../binderThemes.js';
+import { goalOf } from '../goals.js';
+import { missingPrintings } from './GoalPicker.jsx';
 
 /** Formats de pochettes courants, du plus répandu au plus large. */
 export const BINDER_FORMATS = [
@@ -62,6 +64,8 @@ function readLayout(seriesId, fallback) {
  */
 export function Binder({ series, level = 1, onOpenCard }) {
   const seriesId = series?._id;
+  // Le classeur n'a que les pochettes de l'objectif poursuivi.
+  const goal = goalOf(series);
   const shellRef = useRef(null);
 
   const [layout, setLayout] = useState(() => readLayout(seriesId, {
@@ -98,7 +102,7 @@ export function Binder({ series, level = 1, onOpenCard }) {
 
   /* Changer de format ou de niveau ramène au début : les pages n'ont plus
      la même contenance, donc l'ancien numéro ne veut plus rien dire. */
-  useEffect(() => { setRequest({ page: 1 }); }, [layout.rows, layout.cols, level]);
+  useEffect(() => { setRequest({ page: 1 }); }, [layout.rows, layout.cols, level, goal?.key]);
 
   const params = useMemo(() => ({
     rows: layout.rows,
@@ -106,12 +110,13 @@ export function Binder({ series, level = 1, onOpenCard }) {
     spread,
     transparent: layout.transparent ? 1 : undefined,
     level: level > 1 ? level : undefined,
+    goal: series?.goals?.length ? goal?.key ?? 'all' : undefined,
     page: request.page,
     find: request.find,
     seek: request.seek,
     dir: request.dir,
     from: request.from,
-  }), [layout, level, request, spread]);
+  }), [layout, level, request, spread, goal?.key, series?.goals?.length]);
 
   const { data, isFetching } = useBinder(seriesId, params);
 
@@ -239,7 +244,7 @@ export function Binder({ series, level = 1, onOpenCard }) {
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-display text-[0.98rem] font-semibold sm:text-lg">{series?.name}</h2>
             <p className="tabular truncate text-[0.74rem] text-muted">
-              {[pageLabel, level > 1 ? levelName(level) : null].filter(Boolean).join(' · ')}
+              {[pageLabel, goal?.name, level > 1 ? levelName(level) : null].filter(Boolean).join(' · ')}
             </p>
           </div>
 
@@ -569,6 +574,7 @@ export function Binder({ series, level = 1, onOpenCard }) {
         <p className="tabular text-[0.84rem]">
           <span className="font-semibold">{pageLabel}</span>
           <span className="text-muted"> sur {count(data.pages)} · {data.pageSize} pochettes</span>
+          {goal && <span className="text-accent"> · {goal.name}</span>}
           {level > 1 && <span className="text-accent"> · {levelName(level)}</span>}
         </p>
 
@@ -1093,6 +1099,7 @@ function Pocket({
   const quantity = card.quantity ?? 0;
   const available = card.levelQty ?? atLevel(quantity, level);
   const owned = available > 0;
+  const printings = missingPrintings(card);
 
   /*
    * Pochette vide et classeur transparent : on montre ce que le plastique
@@ -1177,7 +1184,7 @@ function Pocket({
         type="button"
         onClick={() => onOpenCard?.(card)}
         className="block w-full text-left"
-        title={`${card.number} — ${card.name}${owned ? ` · ${quantity} ex.` : ' · manquante'}`}
+        title={`${card.number} — ${card.name}${owned ? ` · ${quantity} ex.` : ' · manquante'}${printings ? ` · à trouver : ${printings}` : ''}`}
       >
         <CardVisual card={card} owned={owned} fit="contain" ratio={!immersive} />
 
@@ -1200,7 +1207,9 @@ function Pocket({
 
         <span className="tabular absolute inset-x-0 bottom-0 truncate bg-ink-950/75 px-1.5 py-0.5 text-center text-[0.62rem] font-semibold text-white/85 backdrop-blur-sm">
           {card.number}
-          {card.priceEur != null && <span className="ml-1 text-white/45">{money(card.priceEur)}</span>}
+          {printings
+            ? <span className="ml-1 text-volt-300">+ {printings}</span>
+            : card.priceEur != null && <span className="ml-1 text-white/45">{money(card.priceEur)}</span>}
         </span>
       </button>
 
