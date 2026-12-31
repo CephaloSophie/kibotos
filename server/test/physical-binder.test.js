@@ -152,4 +152,20 @@ describe('le classeur physique', () => {
     assert.equal((await alice.client.get(`/api/series/${serie}`)).data.binder.place, 'Grenier');
     assert.equal((await regler({ binders: [{ id: 'a'.repeat(24) }], binder: { place: 'x' } })).status, 404);
   });
+
+  it('revient avec la sauvegarde de la collection, sans défaire un rangement fait depuis', async () => {
+    const sauvegarde = (await alice.client.get('/api/collection/export')).data;
+    const dana = await app.makeUser('dana');
+    const recharge = async (mode) => {
+      assert.equal((await dana.client.post('/api/collection/import', { payload: sauvegarde, mode })).status, 200);
+      return (await dana.client.get(`/api/series/${serie}`)).data;
+    };
+    const s = await recharge('merge');
+    assert.deepEqual([s.tracked, s.runs, s.binder.place, s.binders[2].rows, s.theme], [true, 2, 'Grenier', 4, '#c0392b']);
+    assert.equal(cles(await classeur('spread=1', dana)), cles(await classeur('spread=1')));
+
+    await dana.client.patch(`/api/series/${serie}`, { binder: { place: 'Chez Dana' } });
+    assert.equal((await recharge('merge')).binder.place, 'Chez Dana');
+    assert.equal((await recharge('replace')).binder.place, 'Grenier');
+  });
 });

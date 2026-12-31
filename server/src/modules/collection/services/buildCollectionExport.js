@@ -1,18 +1,20 @@
 import { col } from '../../../core/database/collections.js';
+import { exportedSettings } from '../../binders/domain/binderSettings.js';
 import { categoriesById } from '../../categories/services/categoriesCache.js';
 import { COLLECTION_FORMAT } from '../domain/collectionFormat.js';
 import { exportedPrintings } from '../domain/printings.js';
 
 /**
  * Instantané portable de la collection : ce que vous possédez, vos listes de
- * favoris, vos étiquettes et les séries suivies. Les cartes sont désignées par
+ * favoris, vos étiquettes, les séries suivies et vos classeurs — leur format,
+ * leur couverture, les cartes rangées à la main. Les cartes sont désignées par
  * leur référence lisible (« 001/103 »), jamais par un identifiant de base, pour
  * qu'un export reste valable après un réimport des séries.
  */
 export async function exportCollection(user) {
   const userId = user._id;
   const [states, favorites, items, categories] = await Promise.all([
-    col.userSeries().find({ userId }, { projection: { setNumber: 1, name: 1, language: 1, tracked: 1, categoryId: 1 } }).toArray(),
+    col.userSeries().find({ userId }, { projection: { stats: 0 } }).toArray(),
     col.favorites().find({ userId }).sort({ createdAt: 1 }).toArray(),
     col.items().find({ userId }).sort({ setNumber: 1, 'card.index': 1 }).toArray(),
     categoriesById(),
@@ -35,6 +37,7 @@ export async function exportCollection(user) {
       language: s.language ?? 'FR',
       category: slugOf(s.categoryId),
       tracked: !!s.tracked,
+      settings: exportedSettings(s),
     })),
     favorites: favorites.map((f) => ({
       name: f.name, emoji: f.emoji ?? null, color: f.color ?? null,

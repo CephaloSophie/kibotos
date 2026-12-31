@@ -37,3 +37,18 @@ export function binderSettings(settings, series) {
     ...(notes ? { notes: String(notes).slice(0, 2000) } : {}),
   };
 }
+
+/** Les réglages d'une série tels qu'un fichier les emporte : ce que `binderSettings` relit. */
+export const exportedSettings = (state) => ({
+  tracked: !!state?.tracked,
+  alias: state?.alias ?? null,
+  runs: state?.runs ?? 1,
+  runLabels: state?.runLabels ?? {},
+  binder: state?.binder ?? null,
+  binders: state?.binders ?? {},
+  covers: state?.covers ?? {},
+  theme: state?.theme ?? null,
+  goal: state?.goal ?? null,
+  starred: state?.starred ?? [],
+  notes: state?.notes ?? null,
+});
