@@ -519,6 +519,7 @@
           <h1 class="title title--cl">${esc(SERIE.name)}</h1>
         </div>
         <span class="cl-actions">
+          <button type="button" class="icon-btn ch" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">${icon('i-couche')}</button>
           <button type="button" class="icon-btn ch" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">${icon('i-palette')}</button>
           <button type="button" class="icon-btn ch" data-act="reglages" aria-label="Les pages du classeur" aria-expanded="${S.reglages}" aria-controls="reglages">${icon('i-reglages')}</button>
         </span>

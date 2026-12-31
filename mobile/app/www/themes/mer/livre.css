@@ -1,0 +1,26 @@
+/* Kibôtos · La plongée — le grand classeur : la lumière descend en nappes, la reliure est de bronze, et les
+   bulles montent quand la page passe. */
+.livre {
+  --fond: #042342; --encre: #f3fbf9; --encre-2: #b9dbe0; --accent: #7ef0e2; --sur-accent: #042342; --surface: #073d62; --filet: #5f9fb8;
+  --la: #7ef0e2; --manque: #ffb3a4; --page: #0a4668; --page-encre: #f3fbf9; --rayon: 9px; --reliure: 26px; --duree: 680;
+  --texte: 'Sora', system-ui, sans-serif; --titre: 'DM Serif Display', Georgia, serif; --chiffre: 'DM Serif Display', Georgia, serif;
+}
+.decor { background: linear-gradient(#0f7390, #073d62 34%, #042342 72%, #020b1c); }
+.livre { background: #073d62; }
+.decor::before { content: ''; position: absolute; inset: -20% -10%; background: repeating-linear-gradient(101deg, transparent 0 46px, rgba(189, 237, 231, .1) 60px 74px, transparent 96px 150px); -webkit-mask: linear-gradient(#000, transparent 76%); mask: linear-gradient(#000, transparent 76%); animation: houle 9s ease-in-out infinite alternate; }
+@keyframes houle { to { transform: translateX(6%) skewX(-3deg); } }
+.bt { font-size: 11px; border-radius: 99px; } .rail .bt--prec svg, .rail .bt--suiv svg { stroke-width: 1.5; }
+.album { border-radius: 16px; box-shadow: 0 0 0 3px #8c6a38, 0 0 0 5px #d2b07a, 0 26px 50px rgba(2, 11, 28, .8); }
+.page { background-image: radial-gradient(ellipse 60% 40% at 30% 0, rgba(189, 237, 231, .16), transparent), radial-gradient(ellipse 50% 40% at 90% 100%, rgba(2, 11, 28, .4), transparent); }
+.po__num { font-weight: 400; font-size: calc(var(--cw) * .32); } .po__n { background: #f3fbf9; color: #062b40; }
+.po__reste { background: #a83018; }
+.reliure { background: linear-gradient(90deg, #020b1c, #0b5a7e 50%, #020b1c); }
+.reliure i { height: 12px; background: linear-gradient(#f0dcb2, #d2b07a 34%, #8c6a38 74%, #4e3719); }
+.reliure::before, .reliure::after { content: ''; position: absolute; z-index: 5; left: 40%; bottom: 0; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #bdede7; opacity: 0; }
+.reliure::after { left: 70%; width: 11px; height: 11px; }
+.album--tourne .reliure::before { animation: bulle .9s ease-in infinite; } .album--tourne .reliure::after { animation: bulle 1.2s .15s ease-in infinite; }
+@keyframes bulle { 0% { opacity: .9; } 100% { opacity: 0; transform: translate(9px, -300px) scale(1.7); } }
+.page--carton h2 { font-weight: 400; font-size: 27px; } .main__infos h2, .volet__tete h2 { font-weight: 400; font-size: 25px; } .volet h3 { font-weight: 400; font-size: 18px; }
+.main__n b { font-weight: 400; font-size: 58px; } .rep b { font-weight: 400; font-size: 24px; } .livre[data-pose="couche"] .rep b { font-size: 19px; }
+.trouve__n, .plan__page b { font-weight: 400; font-size: 19px; } .geste { border-radius: 18px; font-size: 11px; } .geste b { font-weight: 400; font-size: 22px; }
+.vues button, .barre-ranger button { border-radius: 99px; font-size: 11px; } .barre-ranger { border-radius: 26px; }

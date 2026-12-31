@@ -429,6 +429,7 @@
           ? `<button class="bh-id" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="${esc(S.name)}. Objectif : ${esc(vise.nom)}, ${pct(vise)} %. En changer">${ident}</button>`
           : `<div class="bh-id">${ident}</div>`}
         <span class="bh-actions">
+          <button class="btn-set carre" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">${icon('i-couche')}</button>
           <button class="btn-set carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">${icon('i-palette')}</button>
           <button class="btn-set" type="button" data-act="settings" aria-haspopup="dialog">${icon('i-sliders')}Pages</button>
         </span>

@@ -1,0 +1,30 @@
+/* Kibôtos · La borne — le grand classeur : l'écran cathodique, des anneaux de pixels, et des pages qui
+   passent en sept images. */
+.livre {
+  --fond: #050409; --encre: #f4f0ff; --encre-2: #c3bde6; --accent: #ffd23f; --sur-accent: #17102b; --surface: #151933; --filet: #6d72b4;
+  --la: #52e5ff; --manque: #ff8ad9; --page: #0d1022; --page-encre: #f4f0ff; --rayon: 0px; --reliure: 26px; --duree: 420; --pas: 7;
+  --texte: 'Pixelify Sans', ui-monospace, monospace; --titre: 'Press Start 2P', ui-monospace, monospace; --chiffre: 'VT323', ui-monospace, monospace;
+}
+.decor { background: radial-gradient(ellipse 90% 80% at 50% 50%, #1c1f4a, #0b0b1e 58%, #050409); }
+.decor::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, .34) 3px 4px); }
+.decor::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 90px 20px #000; }
+.bt, .geste, .cherche, .vues button, .plan__page, .gestes-volet button, .choix button, .barre-ranger, .barre-ranger button { border-radius: 0; }
+.bt { font-size: 12px; }
+.livre svg { stroke-linecap: square; stroke-linejoin: miter; stroke-width: 2; }
+.bt--actif, .geste--plus, .barre-ranger .plein { box-shadow: 0 4px 0 #a57f00; }
+.rep b { font-size: 28px; } .livre[data-pose="couche"] .rep b { font-size: 25px; }
+.rep__reste { color: var(--manque); }
+.album { border-radius: 0; box-shadow: 0 0 0 3px #050409, 0 0 0 6px #ff5ccf, 0 0 34px rgba(255, 92, 207, .45); }
+.po { border-radius: 0; }
+.po--la { box-shadow: 0 0 0 1px #52e5ff; }
+.po--manque, .po--rien { background: repeating-conic-gradient(#151933 0 25%, #11142a 0 50%) 0 0 / 12px 12px; }
+.livre[data-teinte] .po--manque, .livre[data-teinte] .po--rien { background: color-mix(in srgb, var(--page-encre) 9%, var(--page)); }
+.po__num { font-size: calc(var(--cw) * .38); } .po__n { border-radius: 0; background: #050409; color: #ffd23f; font-size: 17px; line-height: 1; }
+.po__tirage, .po__reste { border-radius: 0; }
+.reliure { background: #050409; }
+.reliure i { width: calc(100% + 12px); height: 10px; border-radius: 0; background: linear-gradient(90deg, #ff5ccf 0 25%, #ffd23f 25% 50%, #52e5ff 50% 75%, #ff5ccf 75%); box-shadow: 0 3px 0 #000; }
+.page--carton h2, .volet h2, .main__infos h2 { font-size: 14px; line-height: 1.5; }
+.main__face { border-radius: 0; box-shadow: 0 0 0 4px #050409, 0 0 0 7px #52e5ff; } .main__reflet { border-radius: 0; }
+.main__n b { font-size: 62px; } .trouve__n { font-size: 24px; } .trouve__n--manque { font-size: 19px; } .plan__page b { font-size: 24px; } .geste b { font-size: 25px; line-height: .9; }
+.livre[data-pose="debout"] .volet { border-radius: 0; border-top: 4px solid #ff5ccf; } .livre[data-pose="couche"] .volet { border-left: 4px solid #ff5ccf; }
+.page__pied i { font-size: 12px; } .livre[data-pose="debout"] .page__pied i { font-size: 14px; }

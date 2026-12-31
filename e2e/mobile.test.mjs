@@ -1,52 +1,21 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { startServer } from '../server/test/helpers.js';
-import { openBrowser, PHONE } from './support/browser.mjs';
-import { fakeNativeCamera, overflow, themeReady } from './support/phone.mjs';
+import { openBrowser } from './support/browser.mjs';
+import { openCollector } from './support/collector.mjs';
+import { fakeNativeCamera, overflow, THEMES } from './support/phone.mjs';
 
-const THEMES = ['arcade', 'craft', 'electrique', 'feu', 'mer', 'plante', 'sable'];
 const ECRANS = ['accueil', 'series', 'classeurs', 'classeur/1', 'cartes', 'carte/1', 'ajout'];
-
-const NOMS = ['Aube', 'Brume', 'Cendre', 'Dune', 'Écume', 'Fougère', 'Givre', 'Houle', 'Ivoire', 'Jade', 'Kaolin', 'Lagune'];
-const SERIE = {
-  series: { name: 'Série d’essai', code: 'ESS', setNumber: '012', totalCards: 12, goals: [{ key: 'principal', cards: '1-10' }, { key: 'master', cards: '*', versions: ['Standard', 'Reverse'] }] },
-  cards: NOMS.map((name, i) => ({ number: `${String(i + 1).padStart(3, '0')}/012`, name, priceEur: 1, versions: ['Standard', 'Reverse'] })),
-};
 
 let kibotos;
 let browser;
 before(async () => { kibotos = await startServer(); browser = await openBrowser(); });
 after(async () => { await browser?.close(); await kibotos?.stop(); });
 
-/** Un collectionneur neuf, sa série, et le thème ouvert sur elle. */
-async function ouvrir(theme) {
-  const { client, password } = await kibotos.makeUser(`joueur-${theme}`);
-  const importee = await client.post('/api/series/import', SERIE);
-  assert.equal(importee.status, 201, importee.text);
-  const serie = importee.data.series._id;
-  assert.equal((await client.patch(`/api/series/${serie}`, { tracked: true, runs: 2, goal: 'master' })).status, 200);
-
-  const { page, context, errors } = await browser.page(kibotos.base, PHONE);
-  await context.request.post('/api/auth/login', { data: { username: `joueur-${theme}`, password }, headers: { origin: kibotos.base } });
-  await page.goto(`/mobile/themes/${theme}/index.html#/accueil`);
-  await themeReady(page);
-
-  const carte = async (position) => {
-    const { data } = await client.get(`/api/series/${serie}/deck`);
-    const c = data.cards.find((x) => x.index === position);
-    return { quantite: c.qty, tirages: c.held ?? {} };
-  };
-  const aller = async (ecran) => {
-    await page.evaluate((hash) => { window.location.hash = hash; }, `#/${ecran}`);
-    await page.waitForTimeout(250);
-  };
-  return { page, context, errors, carte, aller };
-}
-
 describe('l’application mobile', { concurrency: 3 }, () => {
   for (const theme of THEMES) describe(`le thème ${theme}`, { concurrency: false }, () => {
     let t;
-    before(async () => { t = await ouvrir(theme); });
+    before(async () => { t = await openCollector({ kibotos, browser, theme }); });
     after(() => t?.context.close());
 
     it('ouvre chaque écran sans erreur ni débordement', async () => {

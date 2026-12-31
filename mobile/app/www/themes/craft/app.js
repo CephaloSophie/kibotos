@@ -436,7 +436,7 @@
         '<header class="tete tete--classeur">' +
           '<div><h1 class="titre">' + esc(SERIE.name) + '</h1>' +
           '<p class="sous"><span class="etiq">' + esc(SERIE.code) + ' · série ' + esc(SERIE.setNumber || SERIE.code) + '</span>' + (rubanObjectif(true) || '<span class="main">classeur ' + ROWS + ' × ' + COLS + '</span>') + '</p></div>' +
-          '<span class="tete-actions"><button class="btn btn-reglages carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ico('palette') + '</button>' +
+          '<span class="tete-actions"><button class="btn btn-reglages carre" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">' + ico('couche') + '</button><button class="btn btn-reglages carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ico('palette') + '</button>' +
           '<button class="btn btn-reglages" type="button" data-action="reglages" aria-label="Les pages du classeur">' + ico('reglages') + '<span>Pages</span></button></span>' +
         '</header>' +
         '<div class="album-cadre" style="--ratio:' + (COLS * 63 / (ROWS * 88)).toFixed(3) + '"><div class="album" id="album">' +

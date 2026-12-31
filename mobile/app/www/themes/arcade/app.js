@@ -109,6 +109,11 @@
      '#' = trait (couleur courante) · '+' = ombre (40 %) · '*' = accent (--ic2)
      ================================================================ */
   var PIX = {
+    couche: [
+      '................', '.....#####..#...', '...##.....#.#...', '..#........##...',
+      '..........###...', '................', '################', '#++++++##******#',
+      '#+.##.+##*.##.*#', '#+.##.+##*.##.*#', '#++++++##******#', '#+.##.+##*.##.*#',
+      '#+.##.+##*.##.*#', '#++++++##******#', '################', '................'],
     palette: [
       '................', '.....######.....', '...##......##...', '..#..**..++..#..',
       '.#...**..++...#.', '.#.............#', '#..++..........#', '#..++.....###..#',
@@ -719,7 +724,7 @@
       '<div class="binder">' +
         '<header class="b-head">' +
           titreClasseur() +
-          '<span class="b-actions"><button class="svc carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic('palette') + '</button>' +
+          '<span class="b-actions"><button class="svc carre" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">' + ic('couche') + '</button><button class="svc carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic('palette') + '</button>' +
           '<button class="svc" type="button" data-act="reglages" aria-label="Les pages du classeur (mode service)">' + ic('dip') + '<span>Pages</span></button></span>' +
         '</header>' +
         '<div class="b-stage" id="bStage"><div class="pockets" id="pockets" style="--rows:' + ROWS + ';--cols:' + COLS + '"></div></div>' +

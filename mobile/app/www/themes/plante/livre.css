@@ -1,0 +1,26 @@
+/* Kibôtos · L'herbier — le grand classeur : la planche sur son papier vergé, cousue de lin, sous le jour du nord. */
+.livre {
+  --fond: #f4eddb; --encre: #2f2418; --encre-2: #5c4835; --accent: #94401d; --sur-accent: #fbf8ee; --surface: #fbf8ee; --filet: #857a6b;
+  --la: #2d4d29; --manque: #94401d; --page: #fbf8ee; --page-encre: #2f2418; --rayon: 4px; --reliure: 24px; --marge: 12px; --duree: 640;
+  --texte: 'Manrope', system-ui, sans-serif; --titre: 'Fraunces', Georgia, serif; --chiffre: 'Fraunces', Georgia, serif;
+}
+.decor { background: repeating-linear-gradient(90deg, rgba(133, 122, 107, .09) 0 1px, transparent 1px 5px), radial-gradient(ellipse 70% 90% at 20% 0, #fffaf0, transparent), #ede3ca; }
+/* L'ombre d'un feuillage derrière la fenêtre, qui bouge à peine. */
+.decor::before { content: ''; position: absolute; inset: -12%; opacity: .2; filter: blur(9px); background:
+  radial-gradient(ellipse 60px 16px at 14% 18%, #3e6837, transparent 72%), radial-gradient(ellipse 80px 20px at 26% 34%, #3e6837, transparent 72%), radial-gradient(ellipse 50px 14px at 9% 46%, #3e6837, transparent 72%),
+  radial-gradient(ellipse 90px 22px at 88% 70%, #3e6837, transparent 72%), radial-gradient(ellipse 60px 16px at 78% 88%, #3e6837, transparent 72%), radial-gradient(ellipse 46px 14px at 95% 52%, #3e6837, transparent 72%); animation: feuillage 8s ease-in-out infinite alternate; }
+@keyframes feuillage { to { transform: rotate(2.4deg) translateX(10px); } }
+.bt--actif, .geste--plus, .barre-ranger .plein { background: #2d4d29; border-color: #2d4d29; color: #fbf8ee; }
+.album { border-radius: 6px; box-shadow: 0 1px 0 #fffaf0, 0 14px 30px rgba(47, 36, 24, .38); }
+.page { background-image: repeating-linear-gradient(0deg, rgba(133, 122, 107, .08) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px rgba(133, 122, 107, .4); }
+/* Les cartes sont tenues par deux bandes gommées, comme une feuille séchée. */
+.po--la { box-shadow: 0 1px 3px rgba(47, 36, 24, .45); }
+.po--la::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(135deg, rgba(244, 236, 214, .92) 9%, transparent 9.4%), linear-gradient(-45deg, rgba(244, 236, 214, .92) 9%, transparent 9.4%); }
+.po--manque, .po--rien { background: transparent; box-shadow: none; outline: 1.3px dashed color-mix(in srgb, var(--page-encre) 45%, transparent); outline-offset: -1px; }
+.po__num { font-weight: 500; font-style: italic; } .po__nom { font: italic 500 12px/1.1 'Fraunces', Georgia, serif; } .po__n { background: #2d4d29; color: #fbf8ee; }
+.po__reste { background: #94401d; }
+.reliure { background: linear-gradient(90deg, rgba(47, 36, 24, .4), transparent 50%, rgba(47, 36, 24, .4)), #a9b98a; }
+.reliure i { width: calc(100% + 8px); height: 5px; border-radius: 5px; background: repeating-linear-gradient(90deg, #e9dcbb 0 3px, #bda878 3px 5px); box-shadow: 0 1px 2px rgba(47, 36, 24, .6); }
+.reliure i::after { content: ''; position: absolute; inset: 7px 0 auto; height: 5px; border-radius: 5px; background: inherit; box-shadow: inherit; }
+.page--carton h2 { font-weight: 500; font-size: 27px; } .main__infos h2, .volet__tete h2 { font-weight: 550; font-size: 24px; } .main__n b { font-weight: 550; }
+.main__face { box-shadow: 0 0 0 8px #fbf8ee, 0 18px 34px rgba(47, 36, 24, .42); }

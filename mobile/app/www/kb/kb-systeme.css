@@ -64,7 +64,7 @@ button, input, a { font: inherit; color: inherit; }
 
 /* ── Feuilles : montent du bas, à portée du pouce ── */
 .feuille-fond {
-  position: fixed; inset: 0; z-index: 2147483100;
+  position: fixed; inset: 0; z-index: 2147483100; pointer-events: auto;
   display: flex; align-items: flex-end; justify-content: center;
   background: rgba(5, 6, 10, 0); transition: background .26s ease;
 }

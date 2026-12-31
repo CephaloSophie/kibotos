@@ -1,0 +1,232 @@
+/* Kibôtos mobile — le grand classeur : ce qui est commun aux sept habillages.
+   Un thème (themes/<id>/livre.css) ne change que des variables, la matière et la reliure. Tout ce qui
+   dépend de la pose se lit sur .livre[data-pose] et .livre[data-pages], jamais par une media query :
+   le classeur peut s'être tourné sans que l'écran l'ait fait. */
+:host { all: initial; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+h2, h3, p, ul, ol { margin: 0; padding: 0; list-style: none; }
+
+.livre {
+  /* — ce qu'un thème choisit — */
+  --fond: #14161d; --encre: #f2efe8; --encre-2: #b9bdc9; --accent: #f5b83d; --sur-accent: #1a1205;
+  --surface: #1f232d; --filet: #565d6e; --la: #7fe0a2; --manque: #ff9d8f;
+  --page: #1b1e27; --page-encre: #ffffff; --couverture: #30384a; --couverture-encre: #ffffff;
+  --marge: 10px; --jeu: 6px; --reliure: 24px; --bord-couv: 7px; --rayon: 6px; --duree: 520;
+  --texte: system-ui, sans-serif; --titre: var(--texte); --chiffre: var(--texte);
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0;
+  display: grid; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  background: var(--fond); color: var(--encre); font: 500 14px/1.25 var(--texte);
+}
+.livre:not(.livre--pret) { visibility: hidden; }
+.decor { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.livre :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ── La table : le classeur au milieu, les commandes sous les pouces ── */
+.rail { display: contents; }
+.livre[data-pose="couche"] {
+  grid-template: "fermer scene pose" 56px "filtre scene rep" auto "prec scene suiv" 1fr "trouver scene saut" auto "plan scene plus" auto / 68px 1fr 68px;
+  padding: max(8px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+}
+.livre[data-pose="debout"] {
+  grid-template: "fermer rep rep rep rep rep pose" 56px "scene scene scene scene scene scene scene" 1fr "prec filtre trouver plan saut plus suiv" auto / 46px auto auto auto auto auto 46px;
+  padding: env(safe-area-inset-top) 4px calc(env(safe-area-inset-bottom) + 6px);
+}
+.bt--fermer { grid-area: fermer; } .bt--filtre { grid-area: filtre; } .bt--prec { grid-area: prec; } .bt--trouver { grid-area: trouver; }
+.bt--plan { grid-area: plan; } .bt--pose { grid-area: pose; } .rep { grid-area: rep; } .bt--suiv { grid-area: suiv; } .bt--saut { grid-area: saut; }
+.bt--plus { grid-area: plus; } .scene { grid-area: scene; }
+
+.bt {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 46px; margin: 1px; padding: 3px 0;
+  border: 0; border-radius: 12px; background: none; color: var(--encre); font: 600 11px/1.15 var(--texte); cursor: pointer; transition: opacity .2s, background .2s, transform .12s;
+}
+.bt svg { width: 24px; height: 24px; }
+.livre svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bt span { white-space: nowrap; }
+.bt:active { transform: scale(.93); }
+.bt:disabled { opacity: .3; }
+.bt--actif { background: var(--accent); color: var(--sur-accent); }
+.bt--prec svg, .bt--suiv svg { width: 34px; height: 34px; }
+.bt--invite::after { content: ''; position: absolute; inset: 2px; border-radius: inherit; border: 2px solid var(--accent); animation: invite 1.3s ease-in-out infinite; }
+@keyframes invite { 0%, 100% { opacity: .15; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.03); } }
+
+.rep { position: relative; align-self: center; justify-self: center; display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 6px; text-align: center; font-size: 12px; color: var(--encre-2); }
+.rep b { font: 700 19px/1.1 var(--chiffre); color: var(--encre); white-space: nowrap; }
+.rep__reste { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.livre[data-pose="couche"] .rep { flex-direction: column; align-items: center; gap: 1px; font-size: 11px; }
+.livre[data-pose="couche"] .rep b { font-size: 16px; }
+.livre[data-pose="couche"] .rep__reste { max-width: 64px; white-space: normal; }
+/* Toucher à côté du classeur : il ne reste que lui. */
+.livre[data-nu] .bt, .livre[data-nu] .rep { opacity: 0; pointer-events: none; }
+
+/* ── Le classeur ── */
+.scene { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; touch-action: none; }
+.album {
+  position: relative; display: flex; perspective: 2400px; padding: var(--bord-couv); border-radius: calc(var(--rayon) + 4px);
+  background: var(--couverture); box-shadow: 0 2px 3px rgba(0, 0, 0, .3), 0 18px 40px rgba(0, 0, 0, .42);
+}
+.album--tourne { will-change: transform; }
+.cote { position: relative; display: flex; }
+.livre[data-pages="1"] .cote--g, .livre[data-pages="1"] .reliure { display: none; }
+.page {
+  --cote: calc(var(--cw) * var(--cols) + var(--jeu) * (var(--cols) - 1) + 2 * var(--marge));
+  position: relative; width: var(--cote); padding: var(--marge); background: var(--page); color: var(--page-encre);
+  border-radius: var(--rayon); overflow: hidden;
+}
+.page--g { border-radius: var(--rayon) 2px 2px var(--rayon); }
+.page--d { border-radius: 2px var(--rayon) var(--rayon) 2px; }
+/* La page se courbe vers la reliure. */
+.page::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.page--g::after { background: linear-gradient(270deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, .06) 9%, transparent 22%); }
+.page--d::after, .page--seule::after { background: linear-gradient(90deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, .06) 9%, transparent 22%); }
+.page__poches { display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); gap: var(--jeu); }
+.page__pied { position: absolute; left: 0; right: 0; bottom: 0; height: var(--marge); display: grid; place-items: center; }
+.page__pied i { font: 600 9px/1 var(--chiffre); opacity: .55; }
+.livre[data-pose="debout"] .page__pied i { font-size: 11px; }
+.page--complete .page__pied i { opacity: 1; color: var(--la); }
+.page--carton, .page--envers { align-self: stretch; }
+.page--carton { display: grid; align-content: center; justify-items: center; gap: 8px; text-align: center; background: var(--couverture); color: var(--couverture-encre); font-size: 13px; }
+.page--carton h2 { font: 700 21px/1.15 var(--titre); overflow-wrap: anywhere; }
+.carton__code { font: 600 12px/1 var(--chiffre); letter-spacing: .12em; opacity: .8; }
+.carton__lieu { padding: 4px 10px; border: 1px solid currentColor; border-radius: 99px; }
+.page--envers { height: 100%; background: linear-gradient(90deg, rgba(0, 0, 0, .1), rgba(0, 0, 0, .3)), var(--page); }
+
+.reliure { position: relative; width: var(--reliure); display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; background: linear-gradient(90deg, rgba(0, 0, 0, .5), rgba(255, 255, 255, .08) 50%, rgba(0, 0, 0, .5)), var(--couverture); }
+.reliure i { position: relative; z-index: 3; width: calc(100% + 14px); height: 9px; border-radius: 9px; background: linear-gradient(#f4f6f9, #9aa2ae 45%, #5b6370 80%, #aab2bd); box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+.album[data-reliure="sewn"] .reliure i { width: 2px; height: 14%; border-radius: 2px; background: currentColor; opacity: .5; box-shadow: none; }
+
+/* ── Une pochette ── */
+.po {
+  position: relative; width: var(--cw); aspect-ratio: 63 / 88; padding: 0; border: 0; border-radius: max(3px, calc(var(--cw) * .045)); overflow: hidden;
+  background: color-mix(in srgb, var(--page-encre) 7%, var(--page)); color: inherit; cursor: pointer;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--page-encre) 18%, transparent); font: 600 11px/1.15 var(--texte); text-align: center; transition: opacity .25s, filter .25s, transform .2s, box-shadow .2s;
+}
+.po > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+/* Le reflet du plastique : une seule lueur, jamais sur le texte de la carte. */
+.po--la::after { content: ''; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255, 255, 255, .2), transparent 26%); pointer-events: none; }
+.po--manque, .po--rien { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--page-encre) 26%, transparent), inset 0 3px 9px rgba(0, 0, 0, .3); }
+.po--rien { cursor: default; opacity: .6; }
+.po__num { position: absolute; z-index: 3; left: 0; right: 0; top: 50%; transform: translateY(-50%); font: 700 calc(var(--cw) * .27)/1 var(--chiffre); color: var(--page-encre); text-shadow: 0 0 6px var(--page), 0 0 2px var(--page); }
+.po__nom { position: absolute; z-index: 3; left: 3px; right: 3px; bottom: 5px; max-height: 2.4em; overflow: hidden; color: var(--page-encre); text-shadow: 0 0 5px var(--page), 0 0 2px var(--page); overflow-wrap: anywhere; hyphens: auto; }
+.po__n { position: absolute; z-index: 4; right: 3px; bottom: 3px; min-width: 24px; padding: 2px 5px; border-radius: 99px; background: rgba(9, 11, 17, .88); color: #fff; font: 700 12px/1.25 var(--chiffre); }
+.po__n--trop { background: var(--accent); color: var(--sur-accent); }
+.po__tirage, .po__reste { position: absolute; z-index: 4; left: 3px; top: 3px; max-width: calc(100% - 6px); padding: 1px 5px; border-radius: 99px; background: rgba(9, 11, 17, .86); color: #fff; font: 700 11px/1.35 var(--texte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po__reste { background: #b3261e; }
+.po__tirage + .po__reste { display: none; }
+/* Petite pochette : le signe suffit, la carte en main dit lequel manque. */
+.livre[data-petit] .po__reste { width: 17px; padding: 0; text-align: center; }
+.livre[data-petit] .po__reste span { display: none; }
+/* Une manquante seule sur la page se voit : le reste s'éteint. */
+.po--efface { opacity: .2; filter: grayscale(.8); }
+.po--manque:not(.po--efface) { opacity: 1; }
+.livre[data-serre] .po__nom, .livre[data-serre] .po__reste, .livre[data-serre] .po__tirage, .livre[data-serre] .kb-fantome__source { display: none; }
+.livre .kb-fantome__source { display: none; }
+.po--trouvee { z-index: 5; animation: trouvee .6s ease-in-out 4 alternate; }
+@keyframes trouvee { from { box-shadow: 0 0 0 2px var(--accent); transform: scale(1); } to { box-shadow: 0 0 0 5px var(--accent), 0 0 26px 8px var(--accent); transform: scale(1.07); } }
+
+/* ── La feuille qui tourne ── */
+.feuille { position: absolute; z-index: 6; top: var(--bord-couv); right: var(--bord-couv); bottom: var(--bord-couv); display: flex; transform-style: preserve-3d; transform-origin: calc(var(--reliure) / -2) 50%; will-change: transform; }
+.livre[data-pages="1"] .feuille { transform-origin: 0 50%; }
+.feuille__face { position: relative; display: flex; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.feuille__face--verso { position: absolute; inset: 0; transform: rotateY(180deg); }
+.feuille__face::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: var(--rayon); }
+.feuille__face--recto::after { background: linear-gradient(90deg, rgba(0, 0, 0, .3), rgba(255, 255, 255, .16) 55%, rgba(0, 0, 0, .22)); opacity: calc(var(--tour) * 1.7); }
+.feuille__face--verso::after { background: linear-gradient(270deg, rgba(0, 0, 0, .3), rgba(255, 255, 255, .16) 55%, rgba(0, 0, 0, .26)); opacity: calc((1 - var(--tour)) * 1.7); }
+/* L'ombre qu'elle jette sur les deux pages. */
+.album--tourne .cote::after { content: ''; position: absolute; inset: 0; background: #000; opacity: calc(var(--ombre, 0) * .3); pointer-events: none; }
+
+/* ── Une carte en main ── */
+.avant { position: absolute; inset: 0; z-index: 20; }
+.avant::before { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--fond) 93%, transparent); animation: parait .22s ease-out; }
+.avant--part::before { opacity: 0; transition: opacity .18s; }
+.avant--part .main__infos, .avant--part .main__fermer { opacity: 0; }
+@keyframes parait { from { opacity: 0; } }
+.main { position: absolute; inset: 0; display: grid; align-items: center; justify-items: center; }
+.livre[data-pose="couche"] .main { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); padding: 14px max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left)); gap: 26px; }
+.livre[data-pose="debout"] .main { grid-template-rows: minmax(0, 1fr) auto; padding: calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 18px); gap: 16px; }
+.main__scene { width: 100%; height: 100%; display: grid; place-items: center; touch-action: none; min-height: 0; perspective: 1100px; cursor: grab; }
+.livre[data-pose="couche"] .main__scene { justify-items: end; }
+.main__carte { height: 100%; max-height: min(100%, calc(100vmax * .52)); aspect-ratio: 63 / 88; max-width: 100%; }
+.main__carte--vient { animation: vient .24s ease-out; }
+@keyframes vient { from { opacity: 0; transform: translateX(calc(var(--sens) * 90px)) rotate(calc(var(--sens) * 3deg)); } }
+.main__objet { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2, .9, .25, 1.15); }
+.main__objet--tenu { transition: none; }
+.main__face { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4.4% / 3.2%; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 16px 34px rgba(0, 0, 0, .5); object-fit: cover; }
+.main__face--dos { transform: rotateY(180deg); }
+.main__reflet { position: absolute; inset: 0; border-radius: 4.4% / 3.2%; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), rgba(255, 255, 255, .42), transparent 46%); mix-blend-mode: soft-light; pointer-events: none; }
+.main__fermer { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: max(8px, env(safe-area-inset-right)); background: var(--surface); }
+.main__infos { position: relative; width: 100%; max-width: 400px; display: grid; gap: 7px; transition: opacity .15s; }
+.main__n { display: flex; align-items: baseline; gap: 10px; }
+.main__n b { font: 800 46px/1 var(--chiffre); color: var(--la); }
+.main__infos[data-etat="manque"] .main__n b, .main__infos[data-etat="manque"] .main__n span { color: var(--manque); }
+.main__n em { font-style: normal; font-weight: 700; color: var(--accent); }
+.main__infos h2 { font: 700 21px/1.15 var(--titre); padding-right: 40px; overflow-wrap: anywhere; }
+.main__meta, .main__place { color: var(--encre-2); font-size: 13px; }
+.main__tirages { display: flex; flex-wrap: wrap; gap: 6px; }
+.main__tirages li { padding: 3px 9px; border: 1px solid var(--filet); border-radius: 99px; font-size: 12px; color: var(--encre-2); }
+.main__tirages .est-la b { color: var(--la); } .main__tirages .est-manque b { color: var(--manque); }
+.main__gestes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 4px; }
+.geste { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 4px; border: 1px solid var(--filet); border-radius: 12px; background: var(--surface); color: var(--encre); font: 600 12px/1.15 var(--texte); cursor: pointer; }
+.geste svg { width: 22px; height: 22px; } .geste b { font: 800 18px/1.2 var(--chiffre); }
+.geste--plus { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+.geste[aria-pressed="true"] svg { fill: currentColor; color: #ff5b78; }
+.geste:active { transform: scale(.96); }
+
+/* ── Les volets : de côté quand on est couché, en bas quand on est debout ── */
+.volet { position: absolute; display: flex; flex-direction: column; background: var(--surface); color: var(--encre); box-shadow: 0 0 40px rgba(0, 0, 0, .5); animation: entre .26s cubic-bezier(.2, .85, .2, 1); outline: none; }
+.livre[data-pose="couche"] .volet { top: 0; bottom: 0; right: 0; width: min(56%, 460px); --entre: translateX(100%); padding-right: env(safe-area-inset-right); }
+.livre[data-pose="debout"] .volet { left: 0; right: 0; bottom: 0; max-height: 82%; --entre: translateY(100%); border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+@keyframes entre { from { transform: var(--entre); } }
+.volet__tete { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 4px 18px; }
+.volet__tete h2 { font: 700 18px/1.2 var(--titre); }
+.volet__corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 18px; }
+.volet h3 { margin: 16px 0 8px; font: 700 14px/1.2 var(--titre); }
+.cherche { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border: 1.5px solid var(--filet); border-radius: 12px; }
+.cherche svg { width: 20px; height: 20px; flex: none; }
+.cherche input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 16px; user-select: text; -webkit-user-select: text; }
+.cherche:focus-within { border-color: var(--accent); }
+.cherche input::placeholder { color: var(--encre-2); opacity: 1; }
+.vues { position: sticky; top: -4px; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 0; background: var(--surface); }
+.vues button { min-height: 42px; border: 1px solid var(--filet); border-radius: 10px; background: none; font: 600 12px/1.15 var(--texte); cursor: pointer; }
+.vues [aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+.trouves button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 6px 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--filet) 45%, transparent); background: none; text-align: left; cursor: pointer; }
+.trouves img { width: 38px; aspect-ratio: 63 / 88; border-radius: 3px; object-fit: cover; }
+.trouves .absente { filter: grayscale(1) brightness(.62); }
+.trouve__texte { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.trouve__texte b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trouve__texte small { font-size: 12px; color: var(--encre-2); }
+.trouve__n { flex: none; font: 800 17px/1 var(--chiffre); color: var(--la); }
+.trouve__n--manque { font-size: 13px; color: var(--manque); }
+.trouves__suite { padding: 16px 4px; color: var(--encre-2); }
+.plan { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 7px; }
+.plan__bilan { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 12px; font-size: 13px; color: var(--encre-2); }
+.plan__bilan .est-complete { color: var(--la); }
+.plan__page { position: relative; min-height: 56px; display: grid; align-content: center; justify-items: center; gap: 1px; border: 1px solid var(--filet); border-radius: 8px; background: linear-gradient(0deg, color-mix(in srgb, var(--la) 26%, transparent) var(--p), transparent var(--p)); cursor: pointer; }
+.plan__page b { font: 700 16px/1.1 var(--chiffre); } .plan__page small { font-size: 12px; color: var(--encre-2); }
+.plan__page--complete { border-color: var(--la); } .plan__page--complete small { color: var(--la); }
+.plan__page--blanche { opacity: .5; }
+.plan__page.est-ouverte { outline: 3px solid var(--accent); outline-offset: 1px; }
+.gestes-volet { display: grid; gap: 8px; }
+.gestes-volet button, .choix button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 14px; border: 1px solid var(--filet); border-radius: 12px; background: none; text-align: left; cursor: pointer; }
+.gestes-volet svg { flex: none; width: 26px; height: 26px; color: var(--accent); }
+.volet button span b { display: block; font-size: 15px; } .volet button span small { font-size: 12px; color: var(--encre-2); }
+.choix { display: grid; gap: 6px; }
+.choix i { flex: none; width: 20px; height: 20px; border: 2px solid var(--filet); border-radius: 50%; }
+.choix [aria-checked="true"] { border-color: var(--accent); } .choix [aria-checked="true"] i { border: 6px solid var(--accent); }
+
+/* ── Ranger à la main ── */
+.livre[data-ranger] .po:not(.po--rien) { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent); }
+.livre[data-ranger] .po--rien { cursor: pointer; opacity: 1; }
+.po.po--tenue { z-index: 5; transform: translateY(-4px) scale(1.06); box-shadow: 0 0 0 3px var(--accent), 0 10px 20px rgba(0, 0, 0, .5) !important; }
+.po.po--visee { box-shadow: 0 0 0 3px var(--accent), inset 0 0 0 99px color-mix(in srgb, var(--accent) 34%, transparent) !important; }
+.porteuse { position: absolute; z-index: 30; left: 0; top: 0; width: calc(var(--cw) * 1.12); aspect-ratio: 63 / 88; border-radius: 5px; pointer-events: none; opacity: .94; box-shadow: 0 16px 30px rgba(0, 0, 0, .55); }
+.barre-ranger { position: absolute; z-index: 10; left: 50%; transform: translateX(-50%); display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: calc(100% - 12px); padding: 7px 8px 7px 14px; border-radius: 16px; background: var(--surface); box-shadow: 0 8px 26px rgba(0, 0, 0, .5), 0 0 0 1px var(--filet); }
+.livre[data-pose="couche"] .barre-ranger { bottom: max(6px, env(safe-area-inset-bottom)); flex-wrap: nowrap; }
+.livre[data-pose="debout"] .barre-ranger { bottom: calc(env(safe-area-inset-bottom) + 64px); width: max-content; flex-wrap: nowrap; }
+.barre-ranger svg { width: 20px; height: 20px; }
+.barre-ranger p { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding-right: 6px; }
+.barre-ranger button { min-height: 42px; padding: 4px 12px; border: 1px solid var(--filet); border-radius: 10px; background: none; font: 600 13px/1.1 var(--texte); white-space: nowrap; cursor: pointer; }
+.barre-ranger .plein { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+
+@media (prefers-reduced-motion: reduce) { .livre *, .livre *::before, .livre *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

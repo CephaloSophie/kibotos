@@ -445,7 +445,7 @@
       '<header class="tete-classeur"><div>' +
       (choixObjectif() || '<p class="heure-k"><span class="num">III</span>Classeur</p>') +
       '<h1 class="titre">' + esc(SERIE.name) + '</h1><ol class="folio-points" id="points" aria-hidden="true"></ol></div>' +
-      '<span class="tete-actions"><button class="rond" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic('palette') + '</button>' +
+      '<span class="tete-actions"><button class="rond" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">' + ic('couche') + '</button><button class="rond" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic('palette') + '</button>' +
       '<button class="rond rond--texte" type="button" data-action="revers" aria-expanded="false" aria-label="Les pages : retourner la tablette">' + ic('revers') + '<span aria-hidden="true">Pages</span></button></span></header>' +
       '<div class="scene-tablette"><div class="tablette" id="tablette" style="--ratio:' + (SERIE.binder.cols * 63 / (SERIE.binder.rows * 88)).toFixed(3) + '">' +
       '<div class="face face-avant" id="avant"><div class="linteau"><p class="folio-txt" id="folio" aria-live="polite"></p><span id="plage"></span><span class="sceau-place" id="sceau-place"></span></div>' +

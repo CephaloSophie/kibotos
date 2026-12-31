@@ -187,6 +187,9 @@
     etat: etat,
     dos: dos,
     auTravers: auTravers,
+    htmlAuTravers: htmlAuTravers,
+    /** Le style de ce qu'on voit au travers, pour qui le dessine dans son propre Shadow DOM. */
+    style: STYLE,
     /** À poser sur une pochette où il n'y a pas de carte à montrer : le noyau y glisse ce qu'on voit au travers. */
     poche: function (p, i) { return ' data-kb-poche="' + ((p - 1) * plan().taille + i) + '"'; },
     /** « Reverse », sur une pochette qui ne tient que ce tirage ; '' sinon. */

@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Le lecteur de cartes natif (caméra et lecture du texte) : avant super.onCreate, qui monte le pont.
         registerPlugin(KbCameraPlugin.class);
+        registerPlugin(KbPosePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (Build.VERSION.SDK_INT >= 37 && checkSelfPermission(RESEAU_LOCAL) != PackageManager.PERMISSION_GRANTED) {

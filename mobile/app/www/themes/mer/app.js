@@ -674,7 +674,7 @@
   function ecranClasseur(el, r, calque) {
     var pages = nbPages(), page = clamp(r.param || 1, 1, pages);
     var tour = null;
-    el.innerHTML = tete('classeur', '<button type="button" class="bouton-rond" data-kb="reglages-classeur" aria-label="Ce classeur : couverture, format, pochettes vides" aria-haspopup="dialog">' + ico('i-palette') + '</button>' +
+    el.innerHTML = tete('classeur', '<button class="bouton-rond" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">' + ico('i-couche') + '</button><button type="button" class="bouton-rond" data-kb="reglages-classeur" aria-label="Ce classeur : couverture, format, pochettes vides" aria-haspopup="dialog">' + ico('i-palette') + '</button>' +
       '<button type="button" class="bouton-rond bouton-rond--texte" data-act="reglages" aria-label="Les pages du classeur" aria-haspopup="dialog">' + ico('i-gouvernail') + '<span>Pages</span></button>', true) +
       '<div class="classeur-tete"><div class="titre">' + (fiole() || '<p class="kicker">Les abysses · ' + fmtProf(200) + '</p>') + '<h1>' + esc(serieReelle.name) + '</h1>' +
       '<p class="sous">Classeur · ' + serieReelle.code + ' · ' + ROWS + ' × ' + COLS + ' pochettes</p></div></div>' +

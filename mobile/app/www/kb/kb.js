@@ -1382,7 +1382,9 @@
   }
 
   /** Changer le classeur de l'accueil d'un toucher, et choisir celui qu'on préfère. */
-  function choisirClasseur() {
+  /** `vers` : l'écran où montrer le classeur choisi (l'accueil si rien n'est dit). */
+  function choisirClasseur(vers) {
+    vers = vers || '#/accueil';
     var K = window.KIBOTOS;
     if (!K) return;
     var corps = el('<div class="reglages"></div>');
@@ -1403,8 +1405,8 @@
           '<button type="button" class="etoile-seule" aria-pressed="' + prefere + '" aria-label="' + (prefere ? 'Classeur d’accueil' : 'En faire le classeur d’accueil') + ' : ' + esc(c.titre) + '">' + ICONE_ETOILE + '</button></div>');
         ligne.querySelector('.serie__ouvrir').addEventListener('click', function () {
           fermerFeuille(true);
-          if (c.courant) { location.hash = '#/accueil'; return; }
-          ouvrirClasseur(c.id, n, '#/accueil');
+          if (c.courant) { location.hash = vers; return; }
+          ouvrirClasseur(c.id, n, vers);
         });
         ligne.querySelector('.etoile-seule').addEventListener('click', function (e) {
           var bt = e.currentTarget;
@@ -1867,6 +1869,16 @@
     sSons.appendChild(blocSons());
     corps.appendChild(sSons);
 
+    var sPose = el('<section class="section"><h3>Quand je tourne le téléphone</h3><p class="discret">Devant un classeur : couché, deux pages ; debout, une page. L’icône du classeur passe de l’un à l’autre à tout moment.</p><div class="puces" role="radiogroup" aria-label="Quand je tourne le téléphone"></div></section>');
+    [['auto', 'Suivre le téléphone'], ['couche', 'Toujours deux pages'], ['debout', 'Toujours une page']].forEach(function (o) {
+      var p = el('<button type="button" class="puce" role="radio">' + o[1] + '</button>');
+      p.addEventListener('click', function () { window.KB.pose.preferer(o[0]); majPose(); });
+      sPose.lastChild.appendChild(p);
+      p.dataset.v = o[0];
+    });
+    function majPose() { [].forEach.call(sPose.lastChild.children, function (p) { p.setAttribute('aria-checked', String(p.dataset.v === window.KB.pose.preference())); }); }
+    if (window.KB.pose) { majPose(); corps.appendChild(sPose); }
+
     if (lecteur.natif()) {
       var sLecteur = el('<section class="section" id="kb-lecteur"><h3>Lecteur de cartes</h3></section>');
       corps.appendChild(sLecteur);
@@ -1981,7 +1993,7 @@
       var rate = 'L’application n’a pas pu se charger';
       Promise.all([moi(), chargerPartie('regles', rate)]).then(function (r) {
         if (!(r[0].categoryIds || []).length) { location.replace(RACINE + 'index.html'); return null; }
-        return Promise.all([chargerDonnees(), chargerPartie('classeur', rate)]).then(function (x) { return x[0]; });
+        return Promise.all([chargerDonnees(), chargerPartie('classeur', rate), chargerPartie('livre/pose', rate)]).then(function (x) { return x[0]; });
       }).then(function (r) {
         if (!r) return;
         if (r.vide) {
@@ -1993,7 +2005,7 @@
         window.KIBOTOS = r.kibotos;
         var s = document.createElement('script');
         s.src = 'app.js';
-        s.onload = function () { cacherVoile(); bandeauNiveau(r.kibotos); connexionDuJour(); };
+        s.onload = function () { cacherVoile(); bandeauNiveau(r.kibotos); connexionDuJour(); window.dispatchEvent(new Event('kb-theme-pret')); };
         s.onerror = function () { voileErreur('Le thème n’a pas pu se charger.', function () { location.reload(); }); };
         document.body.appendChild(s);
       }).catch(function (err) {
@@ -2009,6 +2021,7 @@
        data-kb="reglages" · "catalogue" · "serie:<id>" · "classeur:<id>:<n>" · "indispo:<nom>"
                 · "couvertures" (Réglages, couvertures des classeurs) · "couverture:<id>:<n>" (un classeur)
                 · "retour" (de la fiche d'une carte à la page d'où on l'a ouverte, KB.retourFiche())
+                · "livre" (le grand classeur, deux pages, téléphone couché)
                 · "reglages-classeur" (format, pochettes vides, accueil) · "choisir-classeur" (accueil)
                 · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements)
                 · "boutique" (diamants, VIP, scans, classeurs)
@@ -2039,6 +2052,7 @@
     else if (v.indexOf('indispo:') === 0) indisponible(v.slice(8));
     else if (v === 'reglages-classeur') reglagesClasseur();
     else if (v === 'choisir-classeur') choisirClasseur();
+    else if (v === 'livre') livre.ouvrir({ seul: true, pose: 'couche' });
     else if (v.indexOf('ceder:') === 0) ceder(v.slice(6));
     else if (v === 'historique') historique();
     else if (v === 'boutique') boutique();
@@ -2047,6 +2061,29 @@
     else if (v.indexOf('tirages:') === 0) feuilleTirages(v.slice(8));
     else if (v.indexOf('tirage-lot:') === 0) { var l = lotTirages.ligne(carte(v.slice(11))); if (l) lotTirages.suivant(l); }
     else if (v === 'retour') revenir();
+  }
+
+  /* — Le grand classeur (kb/livre/) : pose.js vient avec le thème, le reste à la première ouverture. — */
+  var livre = {
+    /** { seul : se referme quand le téléphone se redresse, pose : 'couche' | 'debout', page, ranger } */
+    ouvrir: function (options) {
+      if (!window.KIBOTOS || livre.ouvert()) return Promise.resolve();
+      return Promise.all(['tourner', 'carte', 'volets', 'ranger', 'livre'].map(function (n) { return chargerPartie('livre/' + n, 'Le grand classeur n’a pas pu se charger'); }))
+        .then(function () { window.KBLivre.ouvrir(options); }).catch(function (e) { toast(e.message, 'erreur'); });
+    },
+    ouvert: function () { return !!window.KBLivre && window.KBLivre.ouvert(); },
+    retour: function () { return !!window.KBLivre && window.KBLivre.retour(); }
+  };
+  /** Les barres du système s'effacent devant un classeur couché. */
+  function barres(visibles) {
+    if (!Barres || !Barres.show) return;
+    Barres[visibles ? 'show' : 'hide']({}).catch(function () {});
+    ajusterBarres(livre.ouvert() ? 'DARK' : undefined);
+  }
+  /** Les feuilles du noyau suivent le grand classeur quand il s'est tourné sans l'écran. */
+  function tournerSysteme(angle, L, H) {
+    couche();
+    hote.style.cssText = angle ? 'position:fixed;left:0;top:0;z-index:2147483000;transform-origin:0 0;width:' + L + 'px;height:' + H + 'px;transform:' + window.KB.pose.tourne(L, H) + ';pointer-events:none' : '';
   }
 
   /* — Lecteur de cartes par la caméra (mobile/LECTEUR.md) —
@@ -2495,6 +2532,7 @@
     App.addListener('backButton', function () {
       if (lecteur.fermer()) return;
       if (fermerFeuille()) return;
+      if (livre.retour()) return;
       var accueil = !location.hash || location.hash === '#/accueil' || location.hash === '#/';
       if (accueil) { App.exitApp(); return; }
       // canGoBack du WebView ignore les changements d'ancre : on tente le
@@ -2541,6 +2579,16 @@
     boutonsClasseur: function (s, n) { return [boutonAccueil(s, n), boutonFavori(s, n)]; },
     /** Le classeur affiché à l'accueil, et l'étoile du classeur d'accueil (data-kb="choisir-classeur"). */
     choisirClasseur: choisirClasseur,
+    /** Le grand classeur, plein écran : une ou deux pages selon la pose du téléphone (data-kb="livre"). */
+    livre: livre,
+    barres: barres,
+    tourner: tournerSysteme,
+    /** Le thème se redessine à cette page (KB.objectifs.quandChange). */
+    redessinerTheme: function (raison, page) {
+      if (surObjectif.length) surObjectif.forEach(function (fn) { fn({ raison: raison, page: page }); });
+      else location.reload();
+    },
+    feuilleOuverte: function () { return !!feuilleOuverte; },
     /** Échanger, donner, vendre ou déclarer perdue une carte (data-kb="ceder:<index>"). */
     ceder: function (ref) { ceder(ref); },
     historique: historique,

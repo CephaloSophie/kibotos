@@ -1,0 +1,23 @@
+/* Kibôtos · Les dunes — le grand classeur : deux tablettes de grès sous le soleil bas, tenues par des barres de terre cuite. */
+.livre {
+  --fond: #f4ecdf; --encre: #2a1c12; --encre-2: #5e4838; --accent: #8a3313; --sur-accent: #fff5ea; --surface: #fbf7f0; --filet: #8a6c50;
+  --la: #1e2759; --manque: #8a3313; --page: #e4c9ab; --page-encre: #3d1c0c; --rayon: 5px; --reliure: 24px; --marge: 12px; --duree: 600;
+  --texte: 'Syne', 'Trebuchet MS', sans-serif; --titre: 'Instrument Serif', Georgia, serif; --chiffre: 'Instrument Serif', Georgia, serif;
+}
+.decor { background: radial-gradient(circle at 82% 16%, #fffaf0 0 34px, rgba(255, 245, 225, .6) 36px, transparent 150px), linear-gradient(#f4ecdf, #ede2cf 56%, #e4d3b8); }
+.decor::before, .decor::after { content: ''; position: absolute; left: -12%; right: -12%; bottom: -34%; height: 72%; border-radius: 50% 50% 0 0 / 34% 62% 0 0; background: repeating-linear-gradient(176deg, rgba(138, 108, 80, .13) 0 1px, transparent 1px 9px), linear-gradient(#e4d3b8, #d8c29f); }
+.decor::after { left: 30%; right: -40%; bottom: -44%; border-radius: 50% 50% 0 0 / 66% 28% 0 0; background: repeating-linear-gradient(184deg, rgba(138, 108, 80, .16) 0 1px, transparent 1px 8px), linear-gradient(#dcc8a5, #cdb48c); }
+.bt--actif { background: #1e2759; color: #f4ecdf; }
+.album { border-radius: 8px; box-shadow: 0 2px 0 rgba(255, 250, 240, .7), 26px 30px 34px rgba(38, 26, 54, .34); }
+.page { background-image: radial-gradient(rgba(78, 36, 16, .13) .8px, transparent 1.2px), linear-gradient(160deg, rgba(255, 245, 225, .5), transparent 46%); background-size: 7px 7px, 100% 100%; }
+/* Des niches taillées : l'ombre tombe toujours du même côté. */
+.po { border-radius: 4px; box-shadow: inset 3px 4px 7px rgba(78, 36, 16, .5), 0 1px 0 rgba(255, 250, 240, .8); }
+.po--la { box-shadow: 0 0 0 2px color-mix(in srgb, var(--page) 80%, #000), 2px 3px 6px rgba(38, 26, 54, .4); }
+.po--manque, .po--rien { background: color-mix(in srgb, var(--page-encre) 17%, var(--page)); box-shadow: inset 3px 4px 7px rgba(78, 36, 16, .5), 0 1px 0 rgba(255, 250, 240, .6); }
+.po__num { font-weight: 400; font-size: calc(var(--cw) * .36); } .po__n { background: #1e2759; color: #f4ecdf; } .po__reste { background: #8a3313; }
+.reliure { background: linear-gradient(90deg, rgba(38, 26, 54, .42), transparent 50%, rgba(38, 26, 54, .42)), #cb9871; }
+.reliure i { height: 15px; border-radius: 4px; background: linear-gradient(#c9633a, #a8441d 40%, #7c2c0f); box-shadow: 1px 3px 4px rgba(38, 26, 54, .5); }
+.rep b { font-weight: 400; font-size: 26px; } .livre[data-pose="couche"] .rep b { font-size: 22px; }
+.page--carton h2 { font-weight: 400; font-size: 33px; line-height: 1; } .main__infos h2, .volet__tete h2 { font-weight: 400; font-size: 29px; line-height: 1; } .volet h3 { font-weight: 400; font-size: 20px; }
+.main__n b { font-weight: 400; font-size: 66px; line-height: .9; } .trouve__n, .plan__page b { font-weight: 400; font-size: 22px; } .trouve__n--manque { font-size: 17px; } .geste b { font-weight: 400; font-size: 25px; line-height: 1; }
+.main__face { box-shadow: 18px 22px 30px rgba(38, 26, 54, .4); }
