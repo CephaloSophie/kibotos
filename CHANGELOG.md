@@ -5,10 +5,10 @@ Une entrée par version de Kibôtos. La version est une seule, partout : celle d
 
 ## 2.7.0 — 31 décembre 2026
 
-### Finir une série : set principal, master set, master ultra set
+Version mineure : trois fonctions nouvelles, écrites dans l'architecture de la
+2.6.0 ; les données s'enrichissent sans rien changer de ce qui existe.
 
-Version mineure : trois fonctions nouvelles ; les données s'enrichissent sans
-rien changer de ce qui existe.
+### Finir une série : set principal, master set, master ultra set
 
 - **Trois objectifs par série**, réglés dans le back-office (fiche d'une
   série, onglet « Objectifs ») : quelles cartes, quels tirages, combien. Chaque
@@ -22,6 +22,9 @@ rien changer de ce qui existe.
 - **Règne Delta** : 103, 228 (141 cartes et 87 reverses), 234.
   **30ᵉ Anniversaire** : 128, 158, 191. Sources et réserves dans
   `docs/regles-metier.md`. Dates de sortie et trois illustrateurs complétés.
+- Une page du classeur est « Complète » quand plus aucun tirage demandé n'y
+  manque.
+- Une carte cédée ou perdue, puis rendue par une annulation, garde son tirage.
 - Les compteurs de toujours (exemplaires, doublons, valeur…) ne changent pas.
 
 ### Une bibliothèque qui défile

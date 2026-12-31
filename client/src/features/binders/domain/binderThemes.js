@@ -2,7 +2,7 @@
  * Couvertures de classeur : une par niveau d'une série (section 7 de CLAUDE.md).
  *
  * La liste des clés doit rester identique à BINDER_THEMES dans
- * server/src/lib.js, qui refuse toute autre valeur, et à celle de
+ * server/src/modules/binders/domain/covers.js, qui refuse toute autre valeur, et à celle de
  * mobile/app/www/kb/kb.js : server/test/binder-themes.test.js le vérifie.
  *
  * Chaque couverture est un dégradé `from` → `to`, sous un grain discret, et

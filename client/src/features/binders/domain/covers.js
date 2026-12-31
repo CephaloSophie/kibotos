@@ -1,6 +1,6 @@
 import { binderTheme } from './binderThemes.js';
 
-/** Ce qui peut s'afficher sur une couverture, et la mise en page. Mêmes clés que server/src/lib.js. */
+/** Ce qui peut s'afficher sur une couverture, et la mise en page. Mêmes clés que server/src/modules/binders/domain/covers.js. */
 export const COVER_LAYOUTS = [
   { key: 'classique', label: 'Classique', hint: 'Étiquette en bas, jauge dessous' },
   { key: 'bandeau', label: 'Bandeau', hint: 'Titre sur une bande en travers' },
