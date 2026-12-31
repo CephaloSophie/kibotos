@@ -33,12 +33,16 @@ export async function createBatch({ user, body }) {
   for (const raw of rawLines) {
     const card = await loadCard(raw.cardId, user);
     planned.push({
-      raw, card, version: parseVersion(raw.version, card), quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)),
+      raw,
+      card,
+      version: parseVersion(raw.version, card),
+      quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)),
+      favoriteIds: (Array.isArray(raw.favoriteIds) ? raw.favoriteIds : []).map((f) => oid(f, 'favori')).filter((f) => ownFavs.has(String(f))),
     });
   }
   await checkBoosters(planned);
 
-  for (const { raw, card, version, quantity } of planned) {
+  for (const { raw, card, version, quantity, favoriteIds } of planned) {
     const lineId = new ObjectId();
     const acquiredAt = toDate(raw.acquiredAt);
 
@@ -47,9 +51,6 @@ export async function createBatch({ user, body }) {
     });
 
     const tags = Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).slice(0, 40)).slice(0, 20) : [];
-    const favoriteIds = Array.isArray(raw.favoriteIds)
-      ? raw.favoriteIds.map((f) => oid(f, 'favori')).filter((f) => ownFavs.has(String(f)))
-      : [];
     if (tags.length || favoriteIds.length) {
       await col.items().updateOne(
         { userId, cardId: card._id },

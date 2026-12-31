@@ -64,9 +64,13 @@ application séparée : aucune adresse publique de Kibôtos n'administre.
 - **Pas de transactions** (MongoDB standalone) : une écriture en plusieurs
   temps interrompue peut laisser un état partiel ; `POST /api/stats/recompute`
   remet les compteurs d'un compte à plat.
-- **Une seule instance** : la session en cache, le limiteur de connexion et
-  le cache des catégories vivent en mémoire du processus. Plusieurs instances
-  demanderaient un stockage partagé.
+- **Les écritures d'un compte passent l'une après l'autre** (`inTurn`,
+  appelé par `respond`) : relire, modifier, réécrire est alors sûr. Sans cela,
+  seize « + » d'un coup n'enregistraient que huit exemplaires (jusqu'à la
+  2.7.0). Les lectures n'attendent pas, deux comptes non plus.
+- **Une seule instance** : cette file, la session en cache, le limiteur de
+  connexion et le cache des catégories vivent en mémoire du processus.
+  Plusieurs instances demanderaient un stockage partagé.
 
 Détail des modules : [serveur.md](serveur.md). Routes : [api.md](api.md).
 

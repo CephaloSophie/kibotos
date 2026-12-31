@@ -94,7 +94,8 @@ export const KINDS = { trade: { label: 'Échange', needsIn: true }, … };
 
 - **`respond(casDUsage, statut)`** (`core/http/respond.js`) donne au cas
   d'usage `{ user, session, scope, params, query, body, files }` et envoie ce
-  qu'il rend. Une exception rejoint `apiErrors`.
+  qu'il rend. Une exception rejoint `apiErrors`. Les écritures d'un même compte
+  y passent l'une après l'autre (`core/http/inTurn.js`).
 - Un cas d'usage qui doit poser un cookie, un autre code ou un fichier à
   télécharger rend un **`Reply`** (`core/http/Reply.js`).
 - Un cas d'usage se lit donc sans connaître Express, et s'appelle aussi bien
@@ -111,7 +112,7 @@ export const KINDS = { trade: { label: 'Échange', needsIn: true }, … };
 | `core/database/indexes.js` | `ensureIndexes()` : tous les index |
 | `core/database/objectId.js` · `bulkWrite.js` | `oid(valeur, 'libellé')` ; écritures en masse par paquets |
 | `core/http/HttpError.js` · `apiErrors.js` | l'erreur prévue ; sa traduction en réponse |
-| `core/http/respond.js` · `Reply.js` · `asyncRoute.js` | d'une route à un cas d'usage |
+| `core/http/respond.js` · `inTurn.js` · `Reply.js` · `asyncRoute.js` | d'une route à un cas d'usage |
 | `core/http/pagination.js` | `pagination()`, `pageMeta()` |
 | `core/http/securityHeaders.js` · `appCors.js` · `rateLimiter.js` · `bodyParsers.js` · `seriesUpload.js` | les défenses et les limites de taille |
 | `core/cache/statsCache.js` | `cached(clé, calcul)`, `userKey(userId, …)`, `invalidateStats(userId?)` : 20 s |
