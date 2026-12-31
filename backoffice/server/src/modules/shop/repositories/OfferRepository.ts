@@ -1,11 +1,11 @@
-import type { FilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import { OfferStatus } from '../enums/OfferStatus.js';
 import { OfferModel } from '../models/OfferModel.js';
 import type { OfferDocument } from '../types/OfferDocument.js';
 
 export class OfferRepository {
   list(status: OfferStatus | null, limit: number): Promise<OfferDocument[]> {
-    const filter: FilterQuery<OfferDocument> = status ? { status } : { status: { $ne: OfferStatus.Archived } };
+    const filter: QueryFilter<OfferDocument> = status ? { status } : { status: { $ne: OfferStatus.Archived } };
     return OfferModel.find(filter).sort({ order: 1, _id: 1 }).limit(limit).lean().exec();
   }
 
