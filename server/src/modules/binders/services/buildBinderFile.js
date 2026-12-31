@@ -38,6 +38,8 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
       runs: state?.runs ?? 1,
       runLabels: state?.runLabels ?? {},
       binder: state?.binder ?? null,
+      binders: state?.binders ?? {},
+      covers: state?.covers ?? {},
       theme: state?.theme ?? null,
       goal: state?.goal ?? null,
       starred: state?.starred ?? [],

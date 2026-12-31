@@ -1,6 +1,6 @@
 import { HttpError } from '../../../core/http/HttpError.js';
-import { normalizeBinder } from '../../binders/domain/binderLayout.js';
 import { parseCovers } from '../../binders/domain/covers.js';
+import { binderAtLevel, mergeBinder } from '../../binders/domain/physicalBinder.js';
 import { parseTheme } from '../../binders/domain/theme.js';
 import { parseGoalKey, parseGoals } from './goals.js';
 import { MAX_LEVELS } from './levels.js';
@@ -53,11 +53,29 @@ function parseBinderCovers(raw) {
 }
 
 /**
+ * Le classeur physique de chaque niveau : `{ 2: { rows, cols, sheets… } }`. Seuls les
+ * niveaux cités changent ; `null` rend le classeur n semblable au premier.
+ */
+function parseBinders(raw, state) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new HttpError(400, '« binders » doit être un objet { niveau: classeur }');
+  }
+  const binders = { ...state?.binders };
+  for (const [key, value] of Object.entries(raw)) {
+    const level = levelOf(key);
+    if (!level || level < 2) throw new HttpError(400, `Classeur inconnu « ${key.slice(0, 10)} » : de 2 à ${MAX_LEVELS}`);
+    if (value === null) delete binders[level];
+    else binders[level] = mergeBinder(binders[level] ?? binderAtLevel(state, level), value);
+  }
+  return binders;
+}
+
+/**
  * Ce qu'un collectionneur règle **pour lui seul** : suivi, surnom, nombre de
  * fois, nom de chaque niveau, classeur, couvertures, favoris, objectif poursuivi.
- * Seuls les champs présents dans la demande sortent d'ici.
+ * Seuls les champs présents dans la demande sortent d'ici ; `state` est ce qui est déjà réglé.
  */
-export function parseSeriesSettings(body, series) {
+export function parseSeriesSettings(body, series, state) {
   const given = (key) => body[key] !== undefined;
   return {
     ...(given('tracked') ? { tracked: Boolean(body.tracked), trackedAt: body.tracked ? new Date() : null } : {}),
@@ -65,7 +83,8 @@ export function parseSeriesSettings(body, series) {
     ...(given('alias') ? { alias: String(body.alias ?? '').trim().slice(0, 80) || null } : {}),
     ...(given('runs') ? { runs: parseRuns(body.runs) } : {}),
     ...(given('runLabels') ? { runLabels: parseRunLabels(body.runLabels) } : {}),
-    ...(given('binder') ? { binder: normalizeBinder(body.binder) } : {}),
+    ...(given('binder') ? { binder: mergeBinder(state?.binder, body.binder) } : {}),
+    ...(given('binders') ? { binders: parseBinders(body.binders, state) } : {}),
     ...(given('accueil') ? { accueil: parseHome(body.accueil) } : {}),
     ...(given('starred') ? { starred: parseStarred(body.starred) } : {}),
     ...(given('theme') ? { theme: parseTheme(body.theme) } : {}),

@@ -1,6 +1,7 @@
 import express from 'express';
 import { respond } from '../../core/http/respond.js';
 import { upload } from '../../core/http/seriesUpload.js';
+import { arrangeBinder } from '../binders/services/arrangeBinder.js';
 import { getBinderLimits } from '../binders/services/getBinderLimits.js';
 import { viewBinder } from '../binders/services/viewBinder.js';
 import { searchCards } from '../cards/services/searchCards.js';
@@ -35,4 +36,5 @@ seriesRoutes.get('/:id/cards', respond(listSeriesCards));
 seriesRoutes.get('/:id/counts', respond(countSeriesCards));
 seriesRoutes.post('/:id/refresh-stats', respond(refreshStats));
 seriesRoutes.get('/:id/binder', respond(viewBinder));
+seriesRoutes.post('/:id/binder/arrange', respond(arrangeBinder));
 seriesRoutes.get('/:id/export', respond(exportSeries));

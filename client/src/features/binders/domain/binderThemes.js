@@ -1,3 +1,5 @@
+import { freeCover, isFreeColor } from './freeCover.js';
+
 /*
  * Couvertures de classeur : une par niveau d'une série (section 7 de CLAUDE.md).
  *
@@ -86,6 +88,9 @@ export const LABEL_OVERLAYS = { light: ['#ffffff', 0.32], dark: ['#000000', 0.2]
 
 const BY_KEY = Object.fromEntries(BINDER_THEMES.map((t) => [t.key, t]));
 
+/** Une couverture de la liste, ou celle d'une couleur libre (`#c0392b`) ; `null` si la clé ne dit rien. */
+export const themeByKey = (key) => BY_KEY[key] ?? (isFreeColor(key) ? freeCover(key) : null);
+
 /**
  * Couleur d'une série qui n'en a pas choisi : stable (toujours la même pour
  * la même série) et variée d'une série à l'autre, pour qu'une étagère ne soit
@@ -111,16 +116,12 @@ export function coverThemeKey(series, level = 1) {
   const base = series?.theme ?? autoThemeKey(series);
   if (level <= 1) return base;
   const chosen = (series?.covers?.[level] ?? series?.covers?.[String(level)])?.theme;
-  if (chosen && BY_KEY[chosen]) return chosen;
+  if (chosen && themeByKey(chosen)) return chosen;
   const i = Math.max(0, AUTO.findIndex((t) => t.key === base));
   return AUTO[(i + (level - 1) * 5) % AUTO.length].key;
 }
 
 /** La couleur retenue pour une série : la sienne, sinon l'automatique. */
 export function binderTheme(series, level = 1) {
-  return BY_KEY[coverThemeKey(series, level)] ?? BY_KEY[autoThemeKey(series)];
-}
-
-export function themeByKey(key) {
-  return BY_KEY[key] ?? null;
+  return themeByKey(coverThemeKey(series, level)) ?? BY_KEY[autoThemeKey(series)];
 }

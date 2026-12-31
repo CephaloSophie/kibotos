@@ -1,11 +1,13 @@
 import { HttpError } from '../../../core/http/HttpError.js';
 import { MAX_LEVELS } from '../../series/domain/levels.js';
+import { parseColor } from './physicalBinder.js';
 
 /*
- * Couleurs de catalogue qu'on peut donner à une série : la couverture de son
- * classeur. Le serveur ne connaît que les clés — les couleurs elles-mêmes sont
- * décrites côté client (client/src/binderThemes.js), qui doit garder la même
- * liste.
+ * Couvertures qu'on peut donner à un classeur. Le serveur ne connaît que les
+ * clés — les couleurs elles-mêmes sont décrites côté client
+ * (client/src/features/binders/domain/binderThemes.js), qui doit garder la même
+ * liste — et la couleur libre, `#c0392b` : celle du vrai classeur, quand aucune
+ * des vingt-quatre ne lui ressemble.
  */
 export const BINDER_THEMES = [
   'classique', 'ecarlate', 'ocean', 'foret', 'soleil', 'amethyste',
@@ -13,6 +15,8 @@ export const BINDER_THEMES = [
   'bordeaux', 'lagon', 'menthe', 'lavande', 'or', 'argent',
   'cuir', 'kraft', 'carbone', 'holo', 'denim', 'marbre',
 ];
+
+export const isCoverTheme = (key) => BINDER_THEMES.includes(key) || (typeof key === 'string' && parseColor(key) === key);
 
 /**
  * La couverture de chaque classeur d'une série (un classeur par niveau),
@@ -40,8 +44,9 @@ export function parseCovers(raw) {
     if (typeof value !== 'object' || Array.isArray(value)) throw new HttpError(400, `Couverture du classeur ${level} invalide`);
     const cover = {};
     if (value.theme !== undefined && value.theme !== null && value.theme !== '') {
-      if (!BINDER_THEMES.includes(String(value.theme))) throw new HttpError(400, `Couverture inconnue « ${String(value.theme).slice(0, 30)} »`);
-      cover.theme = String(value.theme);
+      const theme = String(value.theme).toLowerCase();
+      if (!isCoverTheme(theme)) throw new HttpError(400, `Couverture inconnue « ${theme.slice(0, 30)} »`);
+      cover.theme = theme;
     }
     if (value.layout !== undefined && value.layout !== null && value.layout !== '') {
       if (!COVER_LAYOUTS.includes(String(value.layout))) throw new HttpError(400, `Mise en page inconnue « ${String(value.layout).slice(0, 30)} »`);
