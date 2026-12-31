@@ -3,10 +3,11 @@ import { dateInput } from '../../../../shared/format/dates.js';
 import { useCopyMutations } from '../../copyMutations.js';
 import { DetailSection } from './DetailSection.jsx';
 
-/** Les exemplaires possédés, chacun avec sa date d'obtention, modifiable. */
+/** Les exemplaires possédés, chacun avec sa date d'obtention et son tirage, modifiables. */
 export function CardCopies({ card }) {
   const { updateCopy, removeCopy } = useCopyMutations();
   const copies = card.copies ?? [];
+  const versions = card.versions ?? [];
 
   return (
     <DetailSection icon={Layers} title={<>Exemplaires ({copies.length})</>}>
@@ -24,6 +25,16 @@ export function CardCopies({ card }) {
               onChange={(e) => updateCopy.mutateAsync({ cardId: card._id, copyId: copy._id, acquiredAt: e.target.value })}
               className="min-w-0 flex-1 bg-transparent text-[0.8rem] outline-none"
             />
+            {versions.length > 1 && (
+              <select
+                aria-label={`Tirage de l'exemplaire ${i + 1}`}
+                value={copy.version ?? versions[0]}
+                onChange={(e) => updateCopy.mutateAsync({ cardId: card._id, copyId: copy._id, version: e.target.value })}
+                className="h-9 max-w-[9rem] rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-1.5 text-[0.78rem]"
+              >
+                {versions.map((version) => <option key={version} value={version}>{version}</option>)}
+              </select>
+            )}
             <button
               type="button"
               onClick={() => removeCopy.mutateAsync({ cardId: card._id, copyId: copy._id })}

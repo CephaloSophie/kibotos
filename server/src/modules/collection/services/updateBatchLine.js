@@ -32,8 +32,10 @@ export async function updateBatchLine({ user, params, body }) {
   );
 
   // On défait la contribution d'origine, puis on réapplique la version corrigée.
-  await removeCopiesOfLine(userId, line.cardId, batchId, lineId);
-  const { previousQuantity } = await addCopies(userId, card, quantity, { acquiredAt, note, batchId, lineId });
+  const undone = await removeCopiesOfLine(userId, line.cardId, batchId, lineId);
+  const { previousQuantity } = await addCopies(userId, card, quantity, {
+    acquiredAt, note, batchId, lineId, versions: replacing ? [] : undone.map((c) => c.version),
+  });
 
   const nextLine = {
     ...line,

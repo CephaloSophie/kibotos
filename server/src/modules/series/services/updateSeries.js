@@ -45,7 +45,7 @@ async function keepOneHome(userId, series, settings, state) {
 export async function updateSeries({ user, params, body }) {
   const userId = user._id;
   const series = await loadVisibleSeries(params.id, user);
-  const settings = parseSeriesSettings(body);
+  const settings = parseSeriesSettings(body, series);
   await assertAllowed(user, series._id, settings);
   Object.assign(series, await editOwnSeries(series, user, body));
 

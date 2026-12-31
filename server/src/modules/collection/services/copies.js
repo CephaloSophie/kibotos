@@ -4,6 +4,7 @@ import { oid } from '../../../core/database/objectId.js';
 import { HttpError } from '../../../core/http/HttpError.js';
 import { cardSnapshot } from '../../cards/domain/cardSnapshot.js';
 import { canSeeCard } from '../../series/domain/visibility.js';
+import { knownPrinting, parseVersion, splitCopies } from '../domain/printings.js';
 
 /**
  * Primitives d'écriture de la collection.
@@ -53,17 +54,25 @@ export async function loadCard(cardId, user) {
 
 export const findItem = (userId, cardId) => col.items().findOne({ userId, cardId });
 
-/** Ajoute `quantity` exemplaires d'une carte, en créant la ligne au besoin. */
-export async function addCopies(userId, card, quantity, { acquiredAt, note, batchId, lineId, movementId } = {}) {
+/**
+ * Ajoute `quantity` exemplaires d'une carte, en créant la ligne au besoin.
+ * `version` : leur tirage à tous ; `versions` : un par un, quand on remet des
+ * exemplaires qu'on avait retirés (un tirage disparu depuis redevient non précisé).
+ */
+export async function addCopies(userId, card, quantity, {
+  acquiredAt, note, batchId, lineId, movementId, version, versions,
+} = {}) {
   const qty = Math.max(1, Math.min(999, Number(quantity) || 1));
   const date = toDate(acquiredAt);
-  const copies = Array.from({ length: qty }, () => ({
+  const printing = parseVersion(version, card);
+  const copies = Array.from({ length: qty }, (_, k) => ({
     _id: new ObjectId(),
     acquiredAt: date,
     note: note ?? null,
     batchId: batchId ?? null,
     lineId: lineId ?? null,
     movementId: movementId ?? null,
+    ...knownPrinting(printing ?? versions?.[k], card.versions),
   }));
 
   const existing = await findItem(userId, card._id);
@@ -92,21 +101,19 @@ export async function addCopies(userId, card, quantity, { acquiredAt, note, batc
   return { item: { _id: insertedId, ...doc }, created: true, previousQuantity: 0 };
 }
 
-/** Retire les exemplaires issus d'une ligne de lot donnée. */
+/** Retire les exemplaires issus d'une ligne de lot donnée, et les rend. */
 export async function removeCopiesOfLine(userId, cardId, batchId, lineId) {
   const item = await findItem(userId, cardId);
-  if (!item) return null;
-  const kept = (item.copies ?? []).filter(
-    (c) => !(String(c.batchId) === String(batchId) && String(c.lineId) === String(lineId)),
-  );
-  const removed = (item.copies?.length ?? 0) - kept.length;
-  if (!removed) return item;
-  return persist({ ...item, copies: kept });
+  if (!item) return [];
+  const ofLine = (c) => String(c.batchId) === String(batchId) && String(c.lineId) === String(lineId);
+  const removed = (item.copies ?? []).filter(ofLine);
+  if (removed.length) await persist({ ...item, copies: item.copies.filter((c) => !ofLine(c)) });
+  return removed;
 }
 
 /**
  * Retire `quantity` exemplaires d'une carte, **en commençant par les plus
- * récents**.
+ * récents** (`splitCopies`).
  *
  * C'est l'ordre naturel : le premier exemplaire obtenu est celui qui garnit le
  * classeur, les suivants sont les doubles dont on se sépare. Céder une carte
@@ -121,10 +128,7 @@ export async function removeCopies(userId, cardId, quantity = 1) {
     throw new HttpError(400, `Vous n'avez que ${item.quantity} exemplaire(s) de cette carte`);
   }
 
-  const ordered = (item.copies ?? []).slice().sort((a, b) => a.acquiredAt - b.acquiredAt);
-  const removed = ordered.slice(ordered.length - qty);
-  const kept = ordered.slice(0, ordered.length - qty);
-
+  const { kept, removed } = splitCopies(item.copies, item.card?.versions, qty);
   const saved = await persist({ ...item, copies: kept });
   return { item: saved, removed, previousQuantity: item.quantity, snapshot: item.card };
 }

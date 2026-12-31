@@ -31,6 +31,7 @@ const exportedSeries = (series, category, totalCards) => ({
   printedTotal: series.printedTotal,
   totalCards,
   booster: series.booster ?? null,
+  goals: series.goals ?? [],
   releaseDate: series.releaseDate,
   imageBaseDir: series.imageBaseDir,
   priceSource: series.priceSource,

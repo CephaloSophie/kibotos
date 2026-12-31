@@ -1,18 +1,21 @@
 import { ObjectId } from 'mongodb';
 import { cardSnapshot } from '../../cards/domain/cardSnapshot.js';
 import { MAX_QTY } from './collectionFormat.js';
+import { knownPrinting } from './printings.js';
 
 /** Les exemplaires qu'une ligne d'import apporte, un par un, datés ; le dernier jour connu sert aux suivants. */
 function newCopies(entry, quantity, { now, batchId, lineId }) {
   const dates = (Array.isArray(entry.acquiredAt) ? entry.acquiredAt : [])
     .map((d) => new Date(d)).filter((d) => !Number.isNaN(d.getTime()));
   const notes = Array.isArray(entry.notes) ? entry.notes : [];
+  const versions = Array.isArray(entry.versions) ? entry.versions : [];
   return Array.from({ length: quantity }, (_, k) => ({
     _id: new ObjectId(),
     acquiredAt: dates[k] ?? dates.at(-1) ?? now,
     note: notes[k] ?? null,
     batchId,
     lineId,
+    ...knownPrinting(versions[k], entry.card.versions),
   }));
 }
 

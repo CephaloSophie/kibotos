@@ -7,10 +7,11 @@ import { refreshUserSeriesStatsMany } from '../../series/services/userStats.js';
 import { checkBoosters } from './checkBoosters.js';
 import { addCopies, loadCard, toDate } from './copies.js';
 import { linesValue } from '../domain/batchValue.js';
+import { parseVersion } from '../domain/printings.js';
 
 /**
  * POST /api/collection/batches
- * body : { lines: [{ cardId, quantity, acquiredAt, note, tags, favoriteIds }], note }
+ * body : { lines: [{ cardId, quantity, version, acquiredAt, note, tags, favoriteIds }], note }
  * Un lot = une validation de la fenêtre d'ajout ; il reste consultable
  * et modifiable après coup (correction, remplacement, suppression).
  */
@@ -31,16 +32,18 @@ export async function createBatch({ user, body }) {
   const planned = [];
   for (const raw of rawLines) {
     const card = await loadCard(raw.cardId, user);
-    planned.push({ raw, card, quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)) });
+    planned.push({
+      raw, card, version: parseVersion(raw.version, card), quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)),
+    });
   }
   await checkBoosters(planned);
 
-  for (const { raw, card, quantity } of planned) {
+  for (const { raw, card, version, quantity } of planned) {
     const lineId = new ObjectId();
     const acquiredAt = toDate(raw.acquiredAt);
 
     const { previousQuantity } = await addCopies(userId, card, quantity, {
-      acquiredAt, note: raw.note ?? null, batchId, lineId,
+      acquiredAt, note: raw.note ?? null, batchId, lineId, version,
     });
 
     const tags = Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).slice(0, 40)).slice(0, 20) : [];

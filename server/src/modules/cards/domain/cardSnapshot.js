@@ -18,5 +18,6 @@ export function cardSnapshot(card) {
     seriesCode: card.seriesCode ?? null,
     seriesName: card.seriesName ?? null,
     categoryId: card.categoryId ?? null,
+    goals: card.goals ?? [],
   };
 }

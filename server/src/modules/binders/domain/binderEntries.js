@@ -30,6 +30,7 @@ export function binderEntries(fileCards, { cards, quantityOf, mode, setNumber })
       // Les dates les plus récentes du classeur vont aux exemplaires qu'on ajoute.
       acquiredAt: lastOnes(asked.acquiredAt, quantity),
       notes: lastOnes(asked.notes, quantity),
+      versions: lastOnes(asked.versions, quantity),
       tags: texts(asked.tags),
       favorites: texts(asked.favorites),
     });

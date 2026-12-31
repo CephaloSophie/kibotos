@@ -5,12 +5,14 @@ import { useTags } from '../../collection/collectionQueries.js';
 import { FilterBar } from '../../collection/components/FilterBar.jsx';
 import { useQuantitySteps } from '../../collection/hooks/useQuantitySteps.js';
 import { useFavorites } from '../../favorites/favoriteQueries.js';
+import { goalOf } from '../domain/goals.js';
 import { useSeriesCards } from '../seriesQueries.js';
 
-/** Les cartes de la série en grille, filtrables, avec + et − sous chacune. */
+/** Les cartes de la série — ou de l'objectif poursuivi — en grille, filtrables, avec + et − sous chacune. */
 export function SeriesCards({ series, counts, level, query, setQuery, onOpen }) {
   const [density, setDensity] = useDensity();
-  const { data: cards, isFetching } = useSeriesCards(series._id, query);
+  const goal = goalOf(series);
+  const { data: cards, isFetching } = useSeriesCards(series._id, { ...query, goal: goal?.key });
   const { data: favorites } = useFavorites();
   const { data: tags } = useTags();
   const { addCopy, removeCopy } = useQuantitySteps();
@@ -44,7 +46,7 @@ export function SeriesCards({ series, counts, level, query, setQuery, onOpen }) 
         emptyHint={onlyMissing
           ? level > 1
             ? `Vous possédez ${level} exemplaires de chaque carte de cette série.`
-            : 'Vous possédez toutes les cartes de cette série.'
+            : goal ? `${goal.name} : vous avez tout.` : 'Vous possédez toutes les cartes de cette série.'
           : 'Ajustez les filtres ou la recherche.'}
         header={
           cards?.selectionValueEur ? (

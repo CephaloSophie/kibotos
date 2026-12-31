@@ -4,15 +4,15 @@ import { levelName } from '../../series/domain/levels.js';
 
 /**
  * En plein écran, le reste de l'application disparaît : on redit ici de quelle
- * série et de quelle fois il s'agit.
+ * série, de quel objectif et de quelle fois il s'agit.
  */
-export function ImmersiveHeader({ name, pageLabel, level, onSeek, onLeave }) {
+export function ImmersiveHeader({ name, pageLabel, goal, level, onSeek, onLeave }) {
   return (
     <div className="flex shrink-0 items-center gap-2 px-1">
       <div className="min-w-0 flex-1">
         <h2 className="truncate font-display text-[0.98rem] font-semibold sm:text-lg">{name}</h2>
         <p className="tabular truncate text-[0.74rem] text-muted">
-          {[pageLabel, level > 1 ? levelName(level) : null].filter(Boolean).join(' · ')}
+          {[pageLabel, goal?.name, level > 1 ? levelName(level) : null].filter(Boolean).join(' · ')}
         </p>
       </div>
 

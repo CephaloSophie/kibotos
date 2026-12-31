@@ -12,6 +12,7 @@ import { indexZip } from '../domain/zipImages.js';
 import { refreshSeriesCatalog } from './catalogStats.js';
 import { importImages, importLogo } from './importImages.js';
 import { removeAbsentCards } from './removeAbsentCards.js';
+import { readGoals } from './seriesGoals.js';
 
 async function assertPrivateSeriesRoom(ownerId) {
   const owned = await col.series().countDocuments({ ownerId });
@@ -44,6 +45,7 @@ export async function importSeries(payload, zipBuffer = null, mode = 'merge', op
   const key = { ownerId, categoryId, setNumber, language };
   const existing = await col.series().findOne(key);
   if (guard) await guard(existing);
+  const goals = meta.goals !== undefined ? await readGoals(meta.goals, existing?._id, cards) : null;
   if (!existing && ownerId) await assertPrivateSeriesRoom(ownerId);
 
   // L'identifiant d'abord : les visuels vont dans le dossier de leur série.
@@ -60,7 +62,7 @@ export async function importSeries(payload, zipBuffer = null, mode = 'merge', op
   const series = await col.series().findOneAndUpdate(
     { _id: seriesId },
     {
-      $set: importedSeries(meta, { setNumber, cardCount: cards.length, logo, now, signature }),
+      $set: importedSeries(meta, { setNumber, cardCount: cards.length, goals, logo, now, signature }),
       $setOnInsert: {
         ...key,
         imageBaseDir,

@@ -5,12 +5,13 @@ import { cx } from '../../../shared/ui/cx.js';
 import { levelName } from '../../series/domain/levels.js';
 
 /** Où l'on est dans le classeur, et les sauts vers une page qui a encore un trou. */
-export function BinderLandmarks({ pageLabel, pages, pageSize, level, onSeek, hidden }) {
+export function BinderLandmarks({ pageLabel, pages, pageSize, goal, level, onSeek, hidden }) {
   return (
     <div className={cx('flex flex-wrap items-center justify-between gap-2', hidden && 'hidden')}>
       <p className="tabular text-[0.84rem]">
         <span className="font-semibold">{pageLabel}</span>
         <span className="text-muted"> sur {count(pages)} · {pageSize} pochettes</span>
+        {goal && <span className="text-accent"> · {goal.name}</span>}
         {level > 1 && <span className="text-accent"> · {levelName(level)}</span>}
       </p>
 

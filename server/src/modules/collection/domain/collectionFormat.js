@@ -64,11 +64,13 @@ function datesProblem(dates) {
   return `date illisible ${String(JSON.stringify(bad)).slice(0, 30)} — attendu "2026-12-13" ou ISO complet.`;
 }
 
+const isPrintingList = (value) => Array.isArray(value) && value.every((v) => v === null || typeof v === 'string');
 const TEXT_LISTS = { tags: 'étiquettes', favorites: 'listes de favoris' };
 const textProblems = (raw) => [
   ...Object.entries(TEXT_LISTS)
     .filter(([key]) => raw[key] != null && !isTextList(raw[key]))
     .map(([key, label]) => `« ${key} » doit être un tableau de textes (${label}).`),
+  ...(raw.versions != null && !isPrintingList(raw.versions) ? ['« versions » doit être un tableau, un tirage (ou null) par exemplaire.'] : []),
   ...(raw.note != null && typeof raw.note !== 'string' ? ['« note » doit être un texte.'] : []),
 ];
 
@@ -96,6 +98,7 @@ function readCard(raw) {
       quantity,
       acquiredAt: tooManyDates ? raw.acquiredAt.slice(0, quantity) : raw.acquiredAt,
       notes: Array.isArray(raw.notes) ? raw.notes : undefined,
+      versions: Array.isArray(raw.versions) ? raw.versions : undefined,
       tags: Array.isArray(raw.tags) ? raw.tags.map(String).slice(0, 20) : undefined,
       favorites: Array.isArray(raw.favorites) ? raw.favorites.map(String) : undefined,
       note: text(raw.note),

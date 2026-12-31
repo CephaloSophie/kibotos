@@ -4,6 +4,7 @@ import { actorOf, audit, diff } from '../../../audit/services/audit.js';
 import { assertCanEditSeries } from '../../../review/domain/editRights.js';
 import { parseBooster } from '../../../series/domain/booster.js';
 import { refreshSeriesCatalog } from '../../../series/services/catalogStats.js';
+import { readGoals } from '../../../series/services/seriesGoals.js';
 import { rightsOn } from '../domain/seriesRights.js';
 import { loadSeries } from './loadCatalogSeries.js';
 import { publishedCategoryId } from './publishedCategoryId.js';
@@ -32,6 +33,8 @@ export async function updateCatalogSeries({ user, params, body }) {
   if (b.printedTotal !== undefined) next.printedTotal = Math.max(0, Number.parseInt(b.printedTotal, 10) || 0);
   // Le booster : combien de cartes un lot d'ajout accepte pour cette série (null : 50, répétitions non comptées).
   if (b.booster !== undefined) next.booster = parseBooster(b.booster);
+  // Les objectifs : quelles cartes font le set principal, le master set, le master ultra set.
+  if (b.goals !== undefined) next.goals = await readGoals(b.goals, series._id);
   for (const f of ['source', 'priceSource', 'notes']) {
     if (b[f] !== undefined) next[f] = b[f] ? String(b[f]).slice(0, f === 'notes' ? 2000 : 300) : null;
   }
@@ -70,12 +73,12 @@ export async function updateCatalogSeries({ user, params, body }) {
       },
     });
     await col.movements().updateMany({ 'out.seriesId': series._id }, { $set: { categoryId: fresh.categoryId } });
-    await refreshSeriesCatalog(series._id);
   }
+  if (mirrored || changes.some((c) => c.field === 'goals')) await refreshSeriesCatalog(series._id);
 
   await audit(user, 'series.update', { type: 'series', id: series._id, label: next.name ?? series.name }, { changes });
   const fresh = await col.series().findOne({ _id: series._id });
   return { ...fresh, rights: rightsOn(user, fresh) };
 }
 
-const SERIES_FIELDS = ['name', 'code', 'setNumber', 'language', 'categoryId', 'releaseDate', 'printedTotal', 'booster', 'source', 'priceSource', 'notes'];
+const SERIES_FIELDS = ['name', 'code', 'setNumber', 'language', 'categoryId', 'releaseDate', 'printedTotal', 'booster', 'goals', 'source', 'priceSource', 'notes'];

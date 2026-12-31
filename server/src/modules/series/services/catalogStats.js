@@ -4,6 +4,7 @@ import { col } from '../../../core/database/collections.js';
 import { oid } from '../../../core/database/objectId.js';
 import { round2 } from '../../../core/numbers.js';
 import { syncSeriesIdentifiers } from '../../cards/services/syncSeriesIdentifiers.js';
+import { syncSeriesGoals } from './seriesGoals.js';
 import { recomputeSeriesForAllUsers, recomputeUserStats } from './userStats.js';
 
 /**
@@ -15,12 +16,13 @@ export async function refreshSeriesCatalog(seriesId) {
   return recomputeSeriesForAllUsers(seriesId);
 }
 
-/** La part qui ne coûte que les cartes de la série : identifiants, nombre de cartes, valeur. */
+/** La part qui ne coûte que les cartes de la série : identifiants, objectifs, nombre de cartes, valeur. */
 export async function refreshSeriesTotals(seriesId) {
   const _id = oid(seriesId, 'série');
   // Appelée après chaque écriture du catalogue : l'identifiant suit le code,
   // la langue et les numéros, quel que soit le chemin de la modification.
   await syncSeriesIdentifiers(_id);
+  await syncSeriesGoals(_id);
   const [row] = await col.cards().aggregate([
     { $match: { seriesId: _id } },
     { $group: { _id: null, total: { $sum: 1 }, value: { $sum: { $ifNull: ['$priceEur', 0] } } } },

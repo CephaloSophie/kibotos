@@ -19,6 +19,8 @@ import { buildLevels } from './levels.js';
  * - `extraCopies`      : exemplaires au-delà du premier, donnée secondaire
  * - `levels`           : une entrée par fois où la série peut être faite
  *                        (niveau N = les cartes détenues au moins N fois)
+ * - `goals`            : progression par objectif — set principal, master set,
+ *                        master ultra set (goalProgress.js)
  */
 export function buildStats(raw) {
   const total = raw.total ?? 0;
@@ -39,5 +41,6 @@ export function buildStats(raw) {
     valueEur: round2(raw.valueEur),
     duplicatedValueEur: round2(raw.duplicatedValueEur),
     catalogValueEur: round2(raw.catalogValueEur),
+    goals: raw.goals ?? {},
   };
 }

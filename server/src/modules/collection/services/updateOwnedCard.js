@@ -4,9 +4,10 @@ import { oid } from '../../../core/database/objectId.js';
 import { HttpError } from '../../../core/http/HttpError.js';
 import { cardSnapshot } from '../../cards/domain/cardSnapshot.js';
 import { refreshUserSeriesStats } from '../../series/services/userStats.js';
+import { assignVersions, splitCopies } from '../domain/printings.js';
 import { addCopies, findItem, loadCard, recompute, toDate } from './copies.js';
 
-/** Quantité, tags, favoris et note d'une carte de la collection. */
+/** Quantité, tirages, tags, favoris et note d'une carte de la collection. */
 export async function updateOwnedCard({ user, params, body }) {
   const userId = user._id;
   const card = await loadCard(params.cardId, user);
@@ -29,9 +30,11 @@ export async function updateOwnedCard({ user, params, body }) {
         _id: new ObjectId(), acquiredAt: date, note: null, batchId: null, lineId: null,
       }))];
     } else if (target < copies.length) {
-      copies = copies.slice().sort((a, b) => a.acquiredAt - b.acquiredAt).slice(0, target);
+      copies = splitCopies(copies, card.versions, copies.length - target).kept;
     }
   }
+  // Combien de ces exemplaires sont des reverses, des tampons… : { Reverse: 1 }.
+  if (body.versions !== undefined) copies = assignVersions(copies, card, body.versions);
 
   if (Array.isArray(body.tags)) {
     set.tags = [...new Set(body.tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean))].slice(0, 20);

@@ -1,6 +1,7 @@
 import { col } from '../../../core/database/collections.js';
 import { cardIdentifier } from '../../cards/domain/cardIdentifier.js';
 import { itemLookup } from '../../cards/domain/itemLookup.js';
+import { countPrintings } from '../../collection/domain/printings.js';
 import { seriesBackImage } from '../../media/services/imageStorage.js';
 import { signedImage } from '../../media/services/signedLinks.js';
 import { boosterOf } from '../domain/booster.js';
@@ -16,10 +17,11 @@ export async function getDeck({ user, params }) {
     { $match: { seriesId: series._id } },
     { $sort: { index: 1, _id: 1 } },
     { $limit: DECK_MAX + 1 },
-    itemLookup(userId, { quantity: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1 }),
+    itemLookup(userId, { quantity: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1, 'copies.version': 1 }),
     {
       $project: {
         index: 1, number: 1, name: 1, rarity: 1, illustrator: 1, priceEur: 1, image: 1, identifier: 1,
+        versions: 1, goals: 1,
         item: { $first: '$item' },
       },
     },
@@ -37,6 +39,10 @@ export async function getDeck({ user, params }) {
     price: c.priceEur ?? 0,
     image: signedImage(c.image, series),
     qty: c.item?.quantity ?? 0,
+    // Tirages : ceux qui existent, combien d'exemplaires de chacun, et les objectifs qui les demandent.
+    versions: c.versions ?? [],
+    held: countPrintings(c.item?.copies, c.versions),
+    goals: c.goals ?? [],
     favorites: (c.item?.favoriteIds ?? []).map(String),
     firstAt: day(c.item?.firstAcquiredAt),
     lastAt: day(c.item?.lastAcquiredAt),
@@ -62,6 +68,8 @@ export async function getDeck({ user, params }) {
       custom: merged.custom,
       binder: merged.binder,
       accueil: merged.accueil,
+      goals: merged.goals,
+      goal: merged.goal,
       // Le dos que montre une pochette transparente (section 9), si la série en fournit un.
       dos: (() => { const d = seriesBackImage(series); return d ? signedImage(d.slice(1), series) : null; })(),
       total: series.totalCards ?? cards.length,

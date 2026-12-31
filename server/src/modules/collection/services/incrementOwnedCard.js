@@ -1,5 +1,6 @@
 import { HttpError } from '../../../core/http/HttpError.js';
 import { refreshUserSeriesStats } from '../../series/services/userStats.js';
+import { splitCopies } from '../domain/printings.js';
 import { addCopies, findItem, loadCard, persist } from './copies.js';
 
 /** Incrémente (ou décrémente) le nombre d'exemplaires. */
@@ -10,10 +11,12 @@ export async function incrementOwnedCard({ user, params, body }) {
   const item = await findItem(userId, card._id);
 
   if (delta > 0) {
-    await addCopies(userId, card, delta, { acquiredAt: body?.acquiredAt, note: body?.note ?? null });
+    await addCopies(userId, card, delta, {
+      acquiredAt: body?.acquiredAt, note: body?.note ?? null, version: body?.version,
+    });
   } else if (item) {
-    const copies = (item.copies ?? []).slice().sort((a, b) => a.acquiredAt - b.acquiredAt);
-    const result = await persist({ ...item, copies: copies.slice(0, Math.max(0, copies.length + delta)) });
+    const { kept } = splitCopies(item.copies, card.versions, -delta);
+    const result = await persist({ ...item, copies: kept });
     if (!result) {
       await refreshUserSeriesStats(userId, card.seriesId);
       return { removed: true, cardId: card._id, quantity: 0 };

@@ -1,6 +1,7 @@
 import { oid } from '../../../core/database/objectId.js';
 import { HttpError } from '../../../core/http/HttpError.js';
 import { refreshUserSeriesStats } from '../../series/services/userStats.js';
+import { parseVersion } from '../domain/printings.js';
 import { findItem, loadCard, persist, toDate } from './copies.js';
 
 export async function updateCopy({ user, params, body }) {
@@ -16,7 +17,7 @@ export async function updateCopy({ user, params, body }) {
       acquiredAt: body.acquiredAt !== undefined ? toDate(body.acquiredAt) : c.acquiredAt,
       note: body.note !== undefined ? (body.note ?? null) : c.note,
       condition: body.condition !== undefined ? (body.condition ?? null) : (c.condition ?? null),
-      version: body.version !== undefined ? (body.version ?? null) : (c.version ?? null),
+      version: body.version !== undefined ? parseVersion(body.version, card) : (c.version ?? null),
     }
     : c));
 

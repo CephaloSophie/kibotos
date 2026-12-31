@@ -5,13 +5,13 @@ import { useBinder } from '../binderQueries.js';
  * La page affichée, et toutes les façons d'en changer : page exacte, page d'une
  * carte, prochaine page qui a un trou. `turn` dit de quel côté la feuille tombe.
  */
-export function useBinderPages({ seriesId, layout, spread, level }) {
+export function useBinderPages({ seriesId, layout, spread, level, goal }) {
   const [request, setRequest] = useState({ page: 1 });
   const [turn, setTurn] = useState(null);
 
-  /* Changer de format ou de niveau ramène au début : les pages n'ont plus
+  /* Changer de format, de niveau ou d'objectif ramène au début : les pages n'ont plus
      la même contenance, donc l'ancien numéro ne veut plus rien dire. */
-  useEffect(() => { setRequest({ page: 1 }); }, [layout.rows, layout.cols, level]);
+  useEffect(() => { setRequest({ page: 1 }); }, [layout.rows, layout.cols, level, goal]);
 
   const params = useMemo(() => ({
     rows: layout.rows,
@@ -19,12 +19,13 @@ export function useBinderPages({ seriesId, layout, spread, level }) {
     spread,
     transparent: layout.transparent ? 1 : undefined,
     level: level > 1 ? level : undefined,
+    goal,
     page: request.page,
     find: request.find,
     seek: request.seek,
     dir: request.dir,
     from: request.from,
-  }), [layout, level, request, spread]);
+  }), [layout, level, request, spread, goal]);
 
   const { data, isFetching } = useBinder(seriesId, params);
 

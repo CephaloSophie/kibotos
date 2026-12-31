@@ -4,6 +4,7 @@ import { HttpError } from '../../../../core/http/HttpError.js';
 import { actorOf, audit } from '../../../audit/services/audit.js';
 import { imageBaseDirFor } from '../../../media/services/imageStorage.js';
 import { parseBooster } from '../../../series/domain/booster.js';
+import { parseGoals } from '../../../series/domain/goals.js';
 import { rightsOn } from '../domain/seriesRights.js';
 import { publishedCategoryId } from './publishedCategoryId.js';
 
@@ -34,6 +35,7 @@ export async function createCatalogSeries({ user, body }) {
     status: 'draft',
     printedTotal: Number(body?.printedTotal) || 0,
     booster: body?.booster !== undefined ? parseBooster(body.booster) : null,
+    goals: body?.goals !== undefined ? parseGoals(body.goals) : [],
     totalCards: 0,
     catalogValueEur: 0,
     releaseDate: body?.releaseDate ? new Date(body.releaseDate) : null,

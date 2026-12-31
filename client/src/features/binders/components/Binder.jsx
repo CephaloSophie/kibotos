@@ -7,6 +7,7 @@ import { Spinner } from '../../../shared/ui/Spinner.jsx';
 import { cx } from '../../../shared/ui/cx.js';
 import { useTemplate } from '../../../templates/TemplateProvider.jsx';
 import { CardZoom } from '../../cards/components/CardZoom.jsx';
+import { goalOf } from '../../series/domain/goals.js';
 import { useBinderKeys, useSwipe } from '../hooks/useBinderGestures.js';
 import { useBinderLayout } from '../hooks/useBinderLayout.js';
 import { useBinderPages } from '../hooks/useBinderPages.js';
@@ -55,7 +56,11 @@ export function Binder({ series, level = 1, onOpenCard }) {
   // Réglages en ligne sur grand écran, dans une feuille en dessous.
   const wide = useMediaQuery('(min-width: 1024px)');
 
-  const pages = useBinderPages({ seriesId: series?._id, layout, spread, level });
+  // Le classeur n'a que les pochettes de l'objectif poursuivi.
+  const goal = goalOf(series);
+  const pages = useBinderPages({
+    seriesId: series?._id, layout, spread, level, goal: series?.goals?.length ? goal?.key ?? 'all' : undefined,
+  });
   const { shellRef, immersive, toggleImmersive, leaveFallback } = useImmersive();
   const { data, goTo, seek, next, previous } = pages;
   const swipe = useSwipe({ next, previous });
@@ -88,7 +93,7 @@ export function Binder({ series, level = 1, onOpenCard }) {
       <CardZoom card={zoomCard} open={!!zoomCard} onClose={() => setZoomCard(null)} />
 
       {immersive && (
-        <ImmersiveHeader name={series?.name} pageLabel={pageLabel} level={level} onSeek={seek} onLeave={toggleImmersive} />
+        <ImmersiveHeader name={series?.name} pageLabel={pageLabel} goal={goal} level={level} onSeek={seek} onLeave={toggleImmersive} />
       )}
 
       {wide ? (
@@ -130,7 +135,7 @@ export function Binder({ series, level = 1, onOpenCard }) {
       )}
 
       <BinderLandmarks
-        pageLabel={pageLabel} pages={data.pages} pageSize={data.pageSize} level={level}
+        pageLabel={pageLabel} pages={data.pages} pageSize={data.pageSize} goal={goal} level={level}
         onSeek={seek} hidden={immersive || !wide}
       />
 

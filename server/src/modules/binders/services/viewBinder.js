@@ -4,6 +4,8 @@ import { escapeRegex, normalize } from '../../../core/text.js';
 import { itemLookup } from '../../cards/domain/itemLookup.js';
 import { levelFields, ownershipFields } from '../../collection/domain/ownershipQuery.js';
 import { seriesBackImage } from '../../media/services/imageStorage.js';
+import { goalCardsMatch, goalStages } from '../../series/domain/goalQuery.js';
+import { parseGoalKey } from '../../series/domain/goals.js';
 import { parseLevel } from '../../series/domain/levels.js';
 import { loadVisibleSeries } from '../../series/services/loadSeries.js';
 import { mergeUserState, userStateOf } from '../../series/services/userState.js';
@@ -13,6 +15,7 @@ import { binderGhosts } from './binderGhosts.js';
 
 const SERIES_FIELDS = {
   name: 1, setNumber: 1, language: 1, totalCards: 1, catalogValueEur: 1, ownerId: 1, status: 1, imageBaseDir: 1,
+  goals: 1, goalCounts: 1,
 };
 
 /** Les réglages du classeur : ceux de la requête l'emportent sur ceux enregistrés. */
@@ -23,10 +26,10 @@ const layoutOf = (query, saved) => normalizeBinder({
   transparent: query.transparent ?? saved?.transparent,
 });
 
-/** Toute la série dans l'ordre des numéros, et ce qui en est possédé au niveau demandé. */
-async function loadPages(userId, seriesId, level, pageSize) {
+/** Les cartes rangées, dans l'ordre des numéros, et ce qui en est possédé au niveau demandé. */
+async function loadPages(userId, { seriesId, level, goal, pageSize }) {
   const [cards, items] = await Promise.all([
-    col.cards().find({ seriesId }).project({ index: 1, number: 1 }).sort({ index: 1 }).limit(20000).toArray(),
+    col.cards().find({ seriesId, ...goalCardsMatch(goal) }).project({ index: 1, number: 1 }).sort({ index: 1 }).limit(20000).toArray(),
     col.items().find({ userId, seriesId }, { projection: { cardId: 1, quantity: 1 } }).toArray(),
   ]);
   // La possession de toute la série, pas des seules pages affichées : la carte des
@@ -38,18 +41,18 @@ async function loadPages(userId, seriesId, level, pageSize) {
 }
 
 /** `?find=` : la page d'une carte précise, par son numéro ou son nom. */
-async function findCard(raw, seriesId, pages) {
+async function findCard(raw, { seriesId, goal }, pages) {
   let { index, name } = findTarget(raw);
   if (name) {
     const hit = await col.cards().findOne(
-      { seriesId, searchName: new RegExp(escapeRegex(normalize(name)), 'i') },
+      { seriesId, ...goalCardsMatch(goal), searchName: new RegExp(escapeRegex(normalize(name)), 'i') },
       { projection: { index: 1 } },
     );
     index = hit?.index;
   }
   const position = index === undefined ? -1 : pages.positionOfIndex(index);
   return position < 0
-    ? { notice: `Aucune carte « ${String(raw).slice(0, 40)} » dans cette série.` }
+    ? { notice: `Aucune carte « ${String(raw).slice(0, 40)} » dans ${goal ? 'cet objectif' : 'cette série'}.` }
     : { found: pages.locate(position) };
 }
 
@@ -64,17 +67,18 @@ function seekCard(query, page, pages) {
 }
 
 /** Les cartes des pages ouvertes, avec ce que le collectionneur en possède. */
-async function loadVisibleCards(userId, pages, visible, level) {
+async function loadVisibleCards(userId, pages, visible, { level, goal }) {
   const start = (Math.min(...visible) - 1) * pages.pageSize;
   const ids = pages.cards.slice(start, Math.max(...visible) * pages.pageSize).map((card) => card._id);
   if (!ids.length) return new Map();
   const cards = await col.cards().aggregate([
     { $match: { _id: { $in: ids } } },
-    itemLookup(userId, { quantity: 1, tags: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1 }),
+    itemLookup(userId, { quantity: 1, tags: 1, favoriteIds: 1, firstAcquiredAt: 1, lastAcquiredAt: 1, 'copies.version': 1 }),
     { $addFields: { item: { $first: '$item' } } },
     { $addFields: ownershipFields },
     { $addFields: levelFields(level) },
-    { $project: { item: 0, illustratorSearch: 0 } },
+    ...goalStages(goal, level),
+    { $project: { item: 0, copies: 0, illustratorSearch: 0, goalVersions: 0, goalHeld: 0 } },
   ]).toArray();
   return new Map(cards.map((card) => [String(card._id), card]));
 }
@@ -89,12 +93,16 @@ const seriesHeader = (series, total) => ({
   runLabels: series.runLabels ?? {},
   backImage: seriesBackImage(series),
   theme: series.theme ?? null,
+  goals: series.goals,
 });
 
 /**
  * Une série présentée comme un classeur.
  *
- * Paramètres : `rows`/`cols` (format des pochettes), `spread` (1 ou 2 pages),
+ * Paramètres : `goal` (l'objectif dont on range les cartes : le classeur d'un
+ * set principal n'a que ses pochettes ; par défaut celui que le collectionneur
+ * poursuit, `all` pour toute la série), `rows`/`cols` (format des pochettes),
+ * `spread` (1 ou 2 pages),
  * `page` (page exacte), `level` (quelle fois on fait la série), `find` (aller à
  * la page contenant une carte) et `seek=missing|owned` + `from` + `dir`
  * (sauter à la prochaine carte manquante ou possédée).
@@ -106,11 +114,13 @@ export async function viewBinder({ user, query, params }) {
 
   const layout = layoutOf(query, series.binder);
   const level = parseLevel(query.level);
+  const goal = query.goal === undefined ? series.goal : parseGoalKey(query.goal, series);
   const pageSize = layout.rows * layout.cols;
-  const { pages, quantityOf } = await loadPages(userId, series._id, level, pageSize);
+  const shown = { seriesId: series._id, level, goal, pageSize };
+  const { pages, quantityOf } = await loadPages(userId, shown);
 
   let page = clampInt(query.page, 1, pages.count, 1);
-  let { found = null, notice = null } = query.find ? await findCard(query.find, series._id, pages) : {};
+  let { found = null, notice = null } = query.find ? await findCard(query.find, shown, pages) : {};
   if (!found && ['missing', 'owned'].includes(query.seek)) {
     const sought = seekCard(query, page, pages);
     found = sought.found ?? null;
@@ -120,7 +130,7 @@ export async function viewBinder({ user, query, params }) {
 
   const sheet = sheetFor(page, pages.count, layout.spread);
   const visible = sheet.slots.filter((side) => side.page).map((side) => side.page);
-  const cardById = await loadVisibleCards(userId, pages, visible, level);
+  const cardById = await loadVisibleCards(userId, pages, visible, shown);
   const contentOf = (n) => pages.contentOf(n, cardById);
   const ghosts = layout.transparent ? await binderGhosts({ pages, visible, contentOf, layout, quantityOf }) : null;
   const ghostsOf = (n) => (ghosts?.size
@@ -132,6 +142,7 @@ export async function viewBinder({ user, query, params }) {
     series: seriesHeader(series, pages.total),
     layout,
     level,
+    goal,
     pageSize,
     pages: pages.count,
     total: pages.total,

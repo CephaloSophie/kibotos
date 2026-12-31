@@ -5,8 +5,9 @@ import { Measure } from './Measure.jsx';
 
 /** Mesures de possession, avec le détail de ce que compte chacune, puis la valeur. */
 export function SeriesMeasures({ measures, level, hidden }) {
-  const { total, owned, missing, copies, singles, duplicatedCopies, duplicatedCards, completion } = measures;
+  const { total, owned, missing, copies, singles, duplicatedCopies, duplicatedCards, completion, goal } = measures;
   const again = level > 1;
+  const withPrintings = goal && goal.total !== total;
 
   return (
     <>
@@ -25,7 +26,9 @@ export function SeriesMeasures({ measures, level, hidden }) {
           icon={Sparkles}
           label={again ? `Garnies pour la ${level}ᵉ fois` : 'Cartes différentes'}
           value={`${count(owned)} / ${count(total)}`}
-          detail={`${Math.round(completion)} % de la série`}
+          detail={withPrintings
+            ? `${count(goal.owned)} / ${count(goal.total)} avec les tirages`
+            : goal?.name ?? `${Math.round(completion)} % de la série`}
           tone="mint"
         />
         <Measure icon={Layers} label="En un seul exemplaire" value={count(singles)} detail="cartes sans doublon" />
@@ -40,7 +43,7 @@ export function SeriesMeasures({ measures, level, hidden }) {
           icon={CircleSlash}
           label="Manquantes"
           value={count(missing)}
-          detail={again ? `pour la ${level}ᵉ fois` : `à trouver sur ${count(total)}`}
+          detail={again ? `pour la ${level}ᵉ fois` : `à trouver sur ${count(goal?.total ?? total)}`}
           tone="rose"
         />
       </div>

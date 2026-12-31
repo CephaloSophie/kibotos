@@ -9,7 +9,7 @@ import { importBinder } from './services/importBinder.js';
  * Format `kibotos-binder/1` :
  *   series    → la série visée (catégorie, code, langue, nom)
  *   settings  → réglages du collectionneur (surnom, nombre de fois, noms des
- *               niveaux, pochettes, couleur, notes, suivi)
+ *               niveaux, pochettes, couleur, objectif, notes, suivi)
  *   cards     → cartes possédées, avec leurs exemplaires datés
  *   definition → la série entière, **seulement si elle est privée** : un autre
  *               compte (ou le même, ailleurs) peut la recréer à l'import.

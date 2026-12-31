@@ -52,8 +52,10 @@ export async function updateCatalogCard({ user, params, body }) {
   await col.series().updateOne({ _id: series._id }, { $set: { updatedAt: now, updatedBy: signature } });
 
   await syncItemSnapshots(series._id, [card._id]);
-  // Seul un prix change les compteurs des collectionneurs ; un nom ou un visuel, non.
-  if (priceChanged) await markSeriesStale(series._id);
+  // Un nom ou un visuel ne change aucun compteur de collectionneur ; un prix, si,
+  // et une position ou un tirage dès qu'un objectif de la série les regarde.
+  const goalsMove = series.goals?.length && changes.some((c) => ['index', 'versions'].includes(c.field));
+  if (priceChanged || goalsMove) await markSeriesStale(series._id);
   else await refreshSeriesTotals(series._id);
 
   const label = `${next.number ?? card.number} ${next.name ?? card.name}`;

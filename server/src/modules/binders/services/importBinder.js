@@ -40,7 +40,7 @@ async function addBinderCards(payload, series, { user, mode }) {
  */
 async function applySettings(settings, series, user) {
   const now = new Date();
-  const set = { ...seriesMirror(series), ...binderSettings(settings), updatedAt: now };
+  const set = { ...seriesMirror(series), ...binderSettings(settings, series), updatedAt: now };
   let warning = null;
   if (set.tracked) {
     const room = await binderRoom(user, series._id, { tracked: true, runs: set.runs });

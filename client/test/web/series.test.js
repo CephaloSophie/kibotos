@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { atLevel } from '../../src/features/cards/domain/atLevel.js';
+import { missingPrintings } from '../../src/features/cards/domain/missingPrintings.js';
 import { marketPrice } from '../../src/features/cards/domain/marketPrice.js';
+import { goalOf, progressOf } from '../../src/features/series/domain/goals.js';
 import { levelsAvailable, levelStats, nickname } from '../../src/features/series/domain/levels.js';
 import { seriesMeasures } from '../../src/features/series/domain/seriesMeasures.js';
 import { previewOf, settingsDraft, settingsPatch } from '../../src/features/series/domain/settingsDraft.js';
@@ -71,5 +73,37 @@ describe('valeur d’une carte', () => {
     assert.equal(marketPrice(1), 1.6);
     assert.equal(marketPrice('0.05'), 0.08);
     assert.equal(marketPrice(''), null);
+  });
+});
+
+describe('objectifs d’une série', () => {
+  const master = {
+    key: 'master', name: 'Master set', short: 'Master', cards: 120, total: 200, owned: 50, missing: 150, completion: 25,
+    levels: [{ level: 1, owned: 50, total: 200, completion: 25 }],
+  };
+  const suivie = (over) => serie({ goal: 'master', goals: [master], ...over });
+
+  it('la progression suit l’objectif poursuivi, sinon la série entière', () => {
+    assert.equal(goalOf(serie()), null);
+    assert.deepEqual([progressOf(serie()).owned, progressOf(serie()).total], [4, 100]);
+    const { owned, total, missing, goal } = progressOf(suivie());
+    assert.deepEqual([owned, total, missing, goal.short], [50, 200, 150, 'Master']);
+    assert.equal(progressOf(suivie(), 1, null).total, 100, '« Toute la série » reste lisible à côté');
+  });
+
+  it('au deuxième classeur, une carte compte une fois, tirages ou pas', () => {
+    assert.deepEqual([progressOf(suivie(), 2).owned, progressOf(suivie(), 2).total], [0, 120]);
+  });
+
+  it('les mesures comptent ce qui manque en exemplaires à réunir', () => {
+    const m = seriesMeasures(suivie(), { owned: 40, missing: 90 }, 1);
+    assert.deepEqual([m.owned, m.total, m.missing, m.completion, m.goal.total], [40, 120, 150, 25, 200]);
+    assert.equal(seriesMeasures(serie(), null, 1).goal, null);
+  });
+
+  it('ne signale un tirage manquant que sur une carte détenue', () => {
+    assert.equal(missingPrintings({ quantity: 1, goalMissing: ['Reverse'] }), 'Reverse');
+    assert.equal(missingPrintings({ quantity: 0, goalMissing: ['Standard', 'Reverse'] }), null);
+    assert.equal(missingPrintings({ quantity: 2 }), null);
   });
 });

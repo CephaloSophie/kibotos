@@ -23,7 +23,9 @@ export async function cancelMovement({ user, params }) {
 
   const outCard = await col.cards().findOne({ _id: movement.out.cardId });
   if (!canSeeCard(outCard, user)) throw new HttpError(400, 'La carte cédée n\'existe plus au catalogue');
-  await addCopies(userId, outCard, movement.out.quantity, { acquiredAt: movement.at, movementId: _id });
+  await addCopies(userId, outCard, movement.out.quantity, {
+    acquiredAt: movement.at, movementId: _id, versions: movement.out.versions,
+  });
 
   await col.movements().updateOne({ _id, userId }, { $set: { cancelled: true, cancelledAt: new Date() } });
   await refreshUserSeriesStatsMany(userId, [movement.out.seriesId, movement.in?.seriesId].filter(Boolean));

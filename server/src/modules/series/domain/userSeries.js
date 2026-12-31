@@ -18,5 +18,6 @@ export const USER_SERIES_DEFAULTS = {
   runLabels: {},
   binder: null,
   theme: null,
+  goal: null,
   notes: null,
 };

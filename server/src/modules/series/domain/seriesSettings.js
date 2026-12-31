@@ -2,6 +2,7 @@ import { HttpError } from '../../../core/http/HttpError.js';
 import { normalizeBinder } from '../../binders/domain/binderLayout.js';
 import { parseCovers } from '../../binders/domain/covers.js';
 import { parseTheme } from '../../binders/domain/theme.js';
+import { parseGoalKey, parseGoals } from './goals.js';
 import { MAX_LEVELS } from './levels.js';
 
 const levelOf = (raw) => {
@@ -44,10 +45,10 @@ function parseBinderCovers(raw) {
 
 /**
  * Ce qu'un collectionneur règle **pour lui seul** : suivi, surnom, nombre de
- * fois, nom de chaque niveau, classeur, couvertures. Seuls les champs présents
- * dans la demande sortent d'ici.
+ * fois, nom de chaque niveau, classeur, couvertures, objectif poursuivi. Seuls
+ * les champs présents dans la demande sortent d'ici.
  */
-export function parseSeriesSettings(body) {
+export function parseSeriesSettings(body, series) {
   const given = (key) => body[key] !== undefined;
   return {
     ...(given('tracked') ? { tracked: Boolean(body.tracked), trackedAt: body.tracked ? new Date() : null } : {}),
@@ -59,5 +60,7 @@ export function parseSeriesSettings(body) {
     ...(given('accueil') ? { accueil: parseHome(body.accueil) } : {}),
     ...(given('theme') ? { theme: parseTheme(body.theme) } : {}),
     ...(given('covers') ? parseBinderCovers(body.covers) : {}),
+    // Ce que montrent le classeur, le pourcentage et les manquantes ; null : toute la série.
+    ...(given('goal') ? { goal: parseGoalKey(body.goal, given('goals') ? { goals: parseGoals(body.goals) } : series) } : {}),
   };
 }

@@ -25,14 +25,19 @@ export const levelFields = (level = 1) => ({
  *
  * `level` fait porter les filtres de possession sur le niveau demandé :
  * au niveau 2, « possédées » désigne les cartes détenues au moins 2 fois.
+ *
+ * `goal` (après `goalStages`) : une carte manque aussi quand on l'a sans tous
+ * les tirages que l'objectif demande — la reverse d'un master set.
  */
-export function ownershipFilters(query, { level = 1 } = {}) {
+export function ownershipFilters(query, { level = 1, goal = null } = {}) {
   const stages = [];
   const filter = FILTERS.includes(query.filter) ? query.filter : 'all';
   const qty = level > 1 ? 'levelQty' : 'quantity';
 
   if (filter === 'owned') stages.push({ $match: { [qty]: { $gt: 0 } } });
-  if (filter === 'missing') stages.push({ $match: { [qty]: { $lte: 0 } } });
+  if (filter === 'missing') {
+    stages.push({ $match: goal ? { $expr: { $lt: ['$goalHave', '$goalNeed'] } } : { [qty]: { $lte: 0 } } });
+  }
   if (filter === 'duplicates') stages.push({ $match: { [qty]: { $gt: 1 } } });
   if (filter === 'favorites') stages.push({ $match: { 'favoriteIds.0': { $exists: true } } });
   if (filter === 'tagged') stages.push({ $match: { 'tags.0': { $exists: true } } });

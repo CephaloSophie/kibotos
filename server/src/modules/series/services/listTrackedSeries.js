@@ -14,7 +14,7 @@ export async function listTrackedSeries({ scope }) {
       {
         projection: {
           name: 1, setNumber: 1, code: 1, language: 1, totalCards: 1, logo: 1, ownerId: 1,
-          categoryId: 1, catalogValueEur: 1, imageBaseDir: 1,
+          categoryId: 1, catalogValueEur: 1, imageBaseDir: 1, goals: 1, goalCounts: 1,
         },
       },
     ).toArray()

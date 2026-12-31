@@ -7,7 +7,7 @@ import { levelName } from '../domain/levels.js';
 
 /** Qui est cette série, et où vous en êtes : nom officiel, surnom, progression. */
 export function SeriesIdentity({ series, level, measures }) {
-  const { completion, owned, total, allCopies } = measures;
+  const { completion, owned, total, allCopies, goal } = measures;
   const levelLabel = series.runLabels?.[level] ?? null;
 
   return (
@@ -15,10 +15,10 @@ export function SeriesIdentity({ series, level, measures }) {
       <ProgressRing value={completion} size={78} stroke={7}>
         <div className="text-center">
           <div className="tabular font-display text-[0.95rem] font-semibold leading-none">
-            {Math.round(completion)}%
+            {Math.floor(completion)}%
           </div>
           <div className="text-[0.52rem] uppercase tracking-wide text-faint">
-            {level > 1 ? levelName(level) : 'complétée'}
+            {level > 1 ? levelName(level) : goal?.short ?? 'complétée'}
           </div>
         </div>
       </ProgressRing>

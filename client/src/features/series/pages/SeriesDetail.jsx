@@ -9,6 +9,7 @@ import { Binder } from '../../binders/components/Binder.jsx';
 import { Board } from '../../board/components/Board.jsx';
 import { CheckCardModal } from '../../collection/components/check/CheckCardModal.jsx';
 import { CardDetail } from '../../collection/components/detail/CardDetail.jsx';
+import { GoalPicker } from '../components/GoalPicker.jsx';
 import { LevelTabs } from '../components/LevelTabs.jsx';
 import { NewCardModal } from '../components/NewCardModal.jsx';
 import { SeriesActions } from '../components/SeriesActions.jsx';
@@ -17,7 +18,9 @@ import { SeriesIdentity } from '../components/SeriesIdentity.jsx';
 import { SeriesMeasures } from '../components/SeriesMeasures.jsx';
 import { SeriesSettings } from '../components/SeriesSettings.jsx';
 import { SeriesViewSwitch } from '../components/SeriesViewSwitch.jsx';
+import { goalOf } from '../domain/goals.js';
 import { seriesMeasures } from '../domain/seriesMeasures.js';
+import { useSeriesMutations } from '../seriesMutations.js';
 import { useSeries, useSeriesCounts } from '../seriesQueries.js';
 
 /** Une série : son en-tête et ses mesures, puis ses cartes, son classeur ou son tableau de bord. */
@@ -34,7 +37,10 @@ export function SeriesDetail() {
 
   const level = Math.max(1, Number(query.level) || 1);
   const { data: series, isLoading } = useSeries(id);
-  const { data: counts } = useSeriesCounts(id, { level });
+  // L'objectif poursuivi vient du compte : la liste, les compteurs et le classeur le suivent.
+  const goal = goalOf(series)?.key;
+  const { data: counts } = useSeriesCounts(id, { level, goal });
+  const { updateSeries } = useSeriesMutations();
 
   if (isLoading) return <div className="grid place-items-center py-24"><Spinner /></div>;
   if (!series) {
@@ -48,6 +54,8 @@ export function SeriesDetail() {
 
   const measures = seriesMeasures(series, counts, level);
   const openCard = (card) => setDetail(card._id);
+  const chooseGoal = (key) => updateSeries.mutateAsync({ seriesId: series._id, goal: key })
+    .then(() => setQuery({ page: 1 }), (err) => toast.error(err.message));
 
   return (
     <div className="space-y-5">
@@ -67,8 +75,10 @@ export function SeriesDetail() {
           />
         </div>
 
+        <GoalPicker series={series} level={level} onChoose={chooseGoal} busy={updateSeries.isPending} />
+
         <LevelTabs
-          series={series} level={level} total={measures.total}
+          series={series} level={level}
           onLevel={(n) => setQuery({ level: n === 1 ? undefined : n, page: 1 })}
           onSettings={() => setDialog('settings')}
         />

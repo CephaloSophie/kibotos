@@ -1,5 +1,6 @@
 import { col } from '../../../core/database/collections.js';
 import { categoriesById } from '../../categories/services/categoriesCache.js';
+import { exportedPrintings } from '../../collection/domain/printings.js';
 import { readImageAsBase64 } from '../../media/services/imageStorage.js';
 import { loadVisibleSeries } from '../../series/services/loadSeries.js';
 import { userStateOf } from '../../series/services/userState.js';
@@ -38,6 +39,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
       runLabels: state?.runLabels ?? {},
       binder: state?.binder ?? null,
       theme: state?.theme ?? null,
+      goal: state?.goal ?? null,
       notes: state?.notes ?? null,
     },
     cards: items.map((it) => ({
@@ -47,6 +49,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
       quantity: it.quantity,
       acquiredAt: (it.copies ?? []).map((c) => c.acquiredAt),
       notes: (it.copies ?? []).map((c) => c.note ?? null),
+      ...exportedPrintings(it.copies),
       tags: it.tags ?? [],
       favorites: (it.favoriteIds ?? []).map((f) => favName.get(String(f))).filter(Boolean),
     })),
@@ -62,6 +65,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
         language: series.language,
         printedTotal: series.printedTotal,
         booster: series.booster ?? null,
+        goals: series.goals ?? [],
         releaseDate: series.releaseDate,
       },
       cards: await Promise.all(cards.map(async (c) => ({

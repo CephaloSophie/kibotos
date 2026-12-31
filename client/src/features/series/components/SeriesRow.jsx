@@ -5,14 +5,14 @@ import { Button } from '../../../shared/ui/Button.jsx';
 import { ProgressBar } from '../../../shared/ui/ProgressBar.jsx';
 import { cx } from '../../../shared/ui/cx.js';
 import { CardVisual } from '../../cards/components/CardVisual.jsx';
-import { levelName, levelsAvailable, levelStats, nickname } from '../domain/levels.js';
+import { progressOf } from '../domain/goals.js';
+import { levelName, levelsAvailable, nickname } from '../domain/levels.js';
 
 export function SeriesRow({ series, expand }) {
   const runs = Math.max(1, series.runs ?? 1);
   const available = levelsAvailable(series);
   const st = series.stats ?? {};
-  const first = levelStats(series, 1);
-  const total = series.totalCards ?? 0;
+  const first = progressOf(series, 1);
   const alias = series.alias ?? null;
 
   return (
@@ -46,7 +46,8 @@ export function SeriesRow({ series, expand }) {
           {alias && <p className="mt-0.5 truncate text-[0.8rem] text-accent">« {alias} »</p>}
 
           <div className="tabular mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.76rem]">
-            <span className="text-muted">{count(first.owned)} / {count(total)} cartes</span>
+            {first.goal && <span className="font-semibold text-accent">{first.goal.name}</span>}
+            <span className="text-muted">{count(first.owned)} / {count(first.total)} cartes</span>
             <span className="text-muted">{count(st.ownedQty ?? 0)} exemplaires</span>
             <span className="text-rose">{count(first.missing)} manquantes</span>
             {(st.duplicatedCopies ?? 0) > 0 && (
@@ -99,7 +100,7 @@ export function SeriesRow({ series, expand }) {
         <div className="divide-y divide-[var(--line)] border-t border-[var(--line)] bg-[var(--surface-2)]/40">
           {Array.from({ length: available }).map((_, i) => {
             const n = i + 1;
-            const s = levelStats(series, n);
+            const s = progressOf(series, n);
             const label = nickname(series, n);
             const beyond = n > runs;
             return (
@@ -111,7 +112,7 @@ export function SeriesRow({ series, expand }) {
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <ProgressBar value={s.completion} tone={s.completion >= 100 ? 'mint' : 'volt'} className="flex-1" />
                   <span className="tabular w-24 shrink-0 text-right text-[0.76rem] text-muted">
-                    {count(s.owned)} / {count(total)}
+                    {count(s.owned)} / {count(s.total)}
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">

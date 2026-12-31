@@ -5,13 +5,14 @@ import { parseBooster } from './booster.js';
 const dateOrNull = (raw) => (raw && !Number.isNaN(new Date(raw).getTime()) ? new Date(raw) : null);
 
 /** Ce qu'un fichier d'import dit de la série, prêt à enregistrer. */
-export function importedSeries(meta, { setNumber, cardCount, logo, now, signature }) {
+export function importedSeries(meta, { setNumber, cardCount, goals, logo, now, signature }) {
   return {
     code: String(meta.code ?? setNumber).toUpperCase().slice(0, 16),
     name: String(meta.name ?? meta.nom ?? `Série ${setNumber}`).trim().slice(0, 120),
     printedTotal: Number(meta.printedTotal ?? meta.total ?? setNumber) || cardCount,
     // Absent du fichier : le réglage déjà en place n'est pas écrasé.
     ...(meta.booster !== undefined ? { booster: parseBooster(meta.booster) } : {}),
+    ...(goals ? { goals } : {}),
     releaseDate: dateOrNull(meta.releaseDate),
     ...(logo ? { logo } : {}),
     priceSource: meta.priceSource ?? null,

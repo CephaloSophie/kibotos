@@ -2,7 +2,8 @@ import { LayoutGrid } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { count, moneyShort, plural } from '../../../shared/format/numbers.js';
 import { BinderBook } from '../../binders/components/BinderBook.jsx';
-import { levelName, levelStats } from '../domain/levels.js';
+import { progressOf } from '../domain/goals.js';
+import { levelName } from '../domain/levels.js';
 
 /**
  * Une série rangée sur l'étagère, à sa couverture. Sans `level` : la série
@@ -10,7 +11,7 @@ import { levelName, levelStats } from '../domain/levels.js';
  */
 export function ShelfBinder({ series, level }) {
   const n = level ?? 1;
-  const st = levelStats(series, n);
+  const st = progressOf(series, n);
   const runs = Math.max(1, series.runs ?? 1);
   const missing = st.missing ?? 0;
   const at = n > 1 ? `&level=${n}` : '';
@@ -27,7 +28,7 @@ export function ShelfBinder({ series, level }) {
           level={n}
           stats={{
             owned: st.owned,
-            total: series.totalCards ?? 0,
+            total: st.total,
             runs,
             ...(level ? { level } : {}),
             valueEur: level ? st.valueEur : series.stats?.valueEur,
@@ -36,7 +37,8 @@ export function ShelfBinder({ series, level }) {
       </Link>
       <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
         <span className="tabular min-w-0 truncate text-[0.74rem] text-muted" title={moneyShort(level ? st.valueEur : series.stats?.valueEur)}>
-          {missing > 0 ? `${count(missing)} manquante${plural(missing)}` : 'Rien ne manque'}
+          {st.goal && <span className="font-semibold text-[var(--text-2)]">{st.goal.short} · </span>}
+          {missing > 0 ? `${count(missing)} ${st.goal ? 'à trouver' : `manquante${plural(missing)}`}` : 'Rien ne manque'}
         </span>
         <Link
           to={`/series/${series._id}${n > 1 ? `?level=${n}` : ''}`}

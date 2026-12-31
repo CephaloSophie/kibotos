@@ -4,9 +4,11 @@ import { money, plural } from '../../../shared/format/numbers.js';
 import { Badge } from '../../../shared/ui/Badge.jsx';
 import { cx } from '../../../shared/ui/cx.js';
 import { atLevel } from '../domain/atLevel.js';
+import { missingPrintings } from '../domain/missingPrintings.js';
 import { RARITY_TONE } from '../domain/rarityTone.js';
 import { CardVisual } from './CardVisual.jsx';
 import { CopiesBadge } from './CopiesBadge.jsx';
+import { FavoriteDots } from './FavoriteDots.jsx';
 import { OwnedBadge } from './OwnedBadge.jsx';
 
 /**
@@ -28,6 +30,8 @@ export const CardTile = memo(function CardTile({
     .map((id) => favorites.find((f) => f._id === String(id)))
     .filter(Boolean);
 
+  // La carte est là, mais pas tous les tirages que l'objectif demande.
+  const printings = missingPrintings(card);
   const copiesTitle = level > 1
     ? `${quantity} exemplaire${plural(quantity)} au total — ${available} à partir de la ${level}ᵉ fois`
     : `${quantity} exemplaire${plural(quantity)}`;
@@ -75,26 +79,7 @@ export const CardTile = memo(function CardTile({
             />
           )}
 
-          {/* Favoris : un point par liste. */}
-          {favs.length > 0 && (
-            <div className="absolute left-2 top-10 flex flex-col items-start gap-1">
-              {favs.slice(0, 3).map((f) => (
-                <span
-                  key={f._id}
-                  title={f.name}
-                  className="grid size-5 place-items-center rounded-full text-[0.6rem] shadow-sm ring-1 ring-ink-950/30"
-                  style={{ background: f.color }}
-                >
-                  {f.emoji ?? '★'}
-                </span>
-              ))}
-              {favs.length > 3 && (
-                <span className="tabular rounded-full bg-ink-950/70 px-1.5 text-[0.62rem] font-semibold text-white/85">
-                  +{favs.length - 3}
-                </span>
-              )}
-            </div>
-          )}
+          <FavoriteDots favorites={favs} />
 
           {/* Mention explicite pour les cartes absentes de la collection. */}
           {!owned && (
@@ -116,6 +101,12 @@ export const CardTile = memo(function CardTile({
           <h3 className={cx('truncate font-medium leading-tight', dense ? 'text-[0.8rem]' : 'text-[0.88rem]')} title={card.name}>
             {card.name}
           </h3>
+
+          {printings && (
+            <div className="truncate text-[0.74rem] font-semibold text-rose" title={`À trouver pour l'objectif : ${printings}`}>
+              {printings} à trouver
+            </div>
+          )}
 
           {/* Valeur cumulée quand la carte est détenue plusieurs fois. */}
           {quantity > 1 && card.priceEur != null && (

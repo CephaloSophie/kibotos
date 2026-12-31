@@ -1,6 +1,7 @@
 import { col } from '../../../core/database/collections.js';
 import { categoriesById } from '../../categories/services/categoriesCache.js';
 import { COLLECTION_FORMAT } from '../domain/collectionFormat.js';
+import { exportedPrintings } from '../domain/printings.js';
 
 /**
  * Instantané portable de la collection : ce que vous possédez, vos listes de
@@ -50,6 +51,7 @@ export async function exportCollection(user) {
       quantity: i.quantity ?? 0,
       acquiredAt: (i.copies ?? []).map((c) => new Date(c.acquiredAt).toISOString()),
       notes: (i.copies ?? []).map((c) => c.note ?? null),
+      ...exportedPrintings(i.copies),
       tags: i.tags ?? [],
       favorites: (i.favoriteIds ?? []).map((id) => favName.get(String(id))).filter(Boolean),
       note: i.note ?? null,

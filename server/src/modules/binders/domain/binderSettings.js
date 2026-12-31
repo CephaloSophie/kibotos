@@ -15,9 +15,9 @@ const labels = (raw) => Object.fromEntries(Object.entries(raw)
   .filter(([level, name]) => /^\d{1,2}$/.test(level) && typeof name === 'string')
   .map(([level, name]) => [level, name.slice(0, 40)]));
 
-/** Les réglages qu'un classeur importé précise ; ceux qu'il tait restent en place. */
-export function binderSettings(settings) {
-  const { alias, runs, runLabels, binder, theme, notes, tracked } = settings ?? {};
+/** Les réglages qu'un classeur importé précise pour cette série ; ceux qu'il tait restent en place. */
+export function binderSettings(settings, series) {
+  const { alias, runs, runLabels, binder, theme, goal, notes, tracked } = settings ?? {};
   return {
     tracked: tracked !== false,
     ...(alias ? { alias: String(alias).slice(0, 80) } : {}),
@@ -25,6 +25,7 @@ export function binderSettings(settings) {
     ...(isObject(runLabels) ? { runLabels: labels(runLabels) } : {}),
     ...(isObject(binder) ? { binder: pockets(binder) } : {}),
     ...(BINDER_THEMES.includes(theme) ? { theme } : {}),
+    ...((series.goals ?? []).some((g) => g.key === goal) ? { goal } : {}),
     ...(notes ? { notes: String(notes).slice(0, 2000) } : {}),
   };
 }

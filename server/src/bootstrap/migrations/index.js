@@ -1,5 +1,6 @@
 import { migrateBoosters } from './migrateBoosters.js';
 import { migrateCategories } from './migrateCategories.js';
+import { migrateGoals } from './migrateGoals.js';
 import { migrateIdentifiers } from './migrateIdentifiers.js';
 import { migratePrices } from './migratePrices.js';
 import { migrateUserSearch } from './migrateUserSearch.js';
@@ -43,6 +44,12 @@ export const MIGRATIONS = [
     id: 'recherche-2.5.0',
     run: migrateUserSearch,
     summary: (r) => (r.users ? `Recherche des comptes : ${r.users} nom(s) préparé(s)` : null),
+  },
+  {
+    // Set principal, master set et master ultra set de Règne Delta et de 30ᵉ Anniversaire.
+    id: 'objectifs-2.7.0',
+    run: migrateGoals,
+    summary: (r) => (r.series.length ? `Objectifs réglés : ${r.series.join(', ')}` : null),
   },
 ];
 

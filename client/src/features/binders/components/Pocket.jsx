@@ -4,6 +4,7 @@ import { cx } from '../../../shared/ui/cx.js';
 import { CardVisual } from '../../cards/components/CardVisual.jsx';
 import { OwnedBadge } from '../../cards/components/OwnedBadge.jsx';
 import { atLevel } from '../../cards/domain/atLevel.js';
+import { missingPrintings } from '../../cards/domain/missingPrintings.js';
 import { GhostPocket } from './GhostPocket.jsx';
 import { SlotMark } from './SlotMark.jsx';
 
@@ -25,6 +26,7 @@ export function Pocket({
   const quantity = card.quantity ?? 0;
   const available = card.levelQty ?? atLevel(quantity, level);
   const owned = available > 0;
+  const printings = missingPrintings(card);
 
   if (!owned && ghost) {
     return (
@@ -55,7 +57,7 @@ export function Pocket({
         type="button"
         onClick={() => onOpenCard?.(card)}
         className="block w-full text-left"
-        title={`${card.number} — ${card.name}${owned ? ` · ${quantity} ex.` : ' · manquante'}`}
+        title={`${card.number} — ${card.name}${owned ? ` · ${quantity} ex.` : ' · manquante'}${printings ? ` · à trouver : ${printings}` : ''}`}
       >
         <CardVisual card={card} owned={owned} fit="contain" ratio={!immersive} />
 
@@ -78,7 +80,9 @@ export function Pocket({
 
         <span className="tabular absolute inset-x-0 bottom-0 truncate bg-ink-950/75 px-1.5 py-0.5 text-center text-[0.62rem] font-semibold text-white/85 backdrop-blur-sm">
           {card.number}
-          {card.priceEur != null && <span className="ml-1 text-white/45">{money(card.priceEur)}</span>}
+          {printings
+            ? <span className="ml-1 text-volt-300">+ {printings}</span>
+            : card.priceEur != null && <span className="ml-1 text-white/45">{money(card.priceEur)}</span>}
         </span>
       </button>
 

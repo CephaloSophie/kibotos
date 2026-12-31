@@ -11,6 +11,7 @@ import { CardDetailFooter } from './CardDetailFooter.jsx';
 import { CardDetailVisual } from './CardDetailVisual.jsx';
 import { CardFavorites } from './CardFavorites.jsx';
 import { CardInfo } from './CardInfo.jsx';
+import { CardPrintings } from './CardPrintings.jsx';
 import { CardTags } from './CardTags.jsx';
 import { OwnershipBanner } from './OwnershipBanner.jsx';
 
@@ -49,11 +50,12 @@ export function CardDetail({ cardId, open, onClose }) {
                   <CardInfo label="Numéro" value={card.number} mono />
                   <CardInfo label="Rareté" value={card.rarity ?? '—'} />
                   <CardInfo label="Illustrateur" value={card.illustrator ?? '—'} />
-                  <CardInfo label="Versions" value={(card.versions ?? []).join(', ') || '—'} />
+                  <CardInfo label="Tirages" value={(card.versions ?? []).join(', ') || '—'} />
                   <CardInfo label="Première obtention" value={dateShort(card.firstAcquiredAt)} />
                   <CardInfo label="Dernière obtention" value={dateShort(card.lastAcquiredAt)} />
                 </dl>
 
+                <CardPrintings card={card} />
                 <CardFavorites card={card} owned={owned} />
                 <CardTags key={card._id} card={card} owned={owned} />
                 {owned && <CardCopies card={card} />}
