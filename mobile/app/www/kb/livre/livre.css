@@ -229,4 +229,4 @@ h2, h3, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .barre-ranger button { min-height: 42px; padding: 4px 12px; border: 1px solid var(--filet); border-radius: 10px; background: none; font: 600 13px/1.1 var(--texte); white-space: nowrap; cursor: pointer; }
 .barre-ranger .plein { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
 
-@media (prefers-reduced-motion: reduce) { .livre *, .livre *::before, .livre *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { .livre *, .livre *::before, .livre *::after { animation-duration: .01ms !important; transition: none !important; } }
