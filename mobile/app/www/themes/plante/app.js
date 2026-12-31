@@ -13,7 +13,6 @@
   cartes.forEach(function (c) { c.seq = 0; });
   var parIndex = new Map(cartes.map(function (c) { return [c.index, c]; }));
   var serie = K.series.find(function (s) { return s.id === K.currentSeriesId; }) || K.series[0];
-  var PAR_PAGE = serie.binder.rows * serie.binder.cols;
   var FAV1 = K.favorites[0] && K.favorites[0].id;
   var FAV1_NOM = K.favorites[0] ? K.favorites[0].name : 'Favoris';
   var AUJOURDHUI = K.today;
@@ -61,14 +60,13 @@
     return t;
   }
 
-  /* Le classeur range les cartes de l'objectif poursuivi (KB.objectifs), ou toute la série : ses pages en dépendent. */
-  function nbPages() { return Math.max(1, Math.ceil(KB.objectifs.cartes().length / PAR_PAGE)); }
-  function cartesPage(p) { return KB.objectifs.cartes().slice((p - 1) * PAR_PAGE, p * PAR_PAGE); }
+  /* Le classeur range les cartes de l'objectif poursuivi comme sur l'étagère (KB.classeur) : une pochette peut rester vide. */
+  function nbPages() { return KB.classeur.pages(); }
+  function cartesPage(p) { return KB.classeur.cartes(p); }
   function aTrouver(c) { return KB.objectifs.aTrouver(c); }
   function statutPage(p) {
-    var cs = cartesPage(p);
-    var owned = cs.filter(function (c) { return c.qty > 0; }).length, reste = cs.filter(aTrouver).length;
-    return { page: p, owned: owned, slots: cs.length, reste: reste, statut: !reste ? 'complete' : owned ? 'partielle' : 'vide' };
+    var e = KB.classeur.etat(p);
+    return { page: p, owned: e.garnies, slots: e.cartes.length, reste: e.reste, statut: e.statut };
   }
   /** Un objectif demande aussi des tirages de cartes qu'on a déjà : elles ne « manquent » pas, elles sont à trouver. */
   function resteTxt(n) { return KB.objectifs.actif().cle ? n + ' à trouver' : pluriel(n, 'manquante', 'manquantes'); }
@@ -778,30 +776,31 @@
     return esc(c.name + ', n° ' + p3(c.index) + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + (m.length ? ', à trouver : ' + m.join(', ') : ''));
   }
 
-  function poche(c) {
+  function poche(c, place) {
     if (c.qty) {
       return '<a class="poche pleine" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="' + libelleCarte(c) + '">' +
         '<img src="' + src(c) + '" alt="" width="444" height="620" draggable="false"><span class="bande b1"></span>' + (bandeTirage(c) || '<span class="bande b2"></span>') +
-        (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + '</a>';
+        (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + KB.classeur.marque(c) + '</a>';
     }
-    return '<a class="poche vide" href="#/carte/' + c.index + '" data-i="' + c.index + '" data-kb-poche="' + c.index + '" aria-label="n° ' + p3(c.index) + ', ' + esc(c.name) + ' : manquante">' + contour(c.index) +
-      '<span class="vide-num">' + p3(c.index) + '</span><span class="vide-etiq"><small>à récolter</small><span>' + esc(c.name) + '</span></span></a>';
+    return '<a class="poche vide" href="#/carte/' + c.index + '" data-i="' + c.index + '"' + place + ' aria-label="n° ' + p3(c.index) + ', ' + esc(c.name) + ' : manquante">' + contour(c.index) +
+      '<span class="vide-num">' + p3(c.index) + '</span><span class="vide-etiq"><small>à récolter</small><span>' + esc(c.name) + '</span></span>' + KB.classeur.marque(c) + '</a>';
   }
 
   function planche(p) {
     var cs = cartesPage(p), st = statutPage(p), o = KB.objectifs.actif();
     var complete = st.statut === 'complete';
     var marque = complete && etat.marquer;
-    var html = cs.map(poche).join('');
-    for (var k = cs.length; k < PAR_PAGE; k++) {
-      html += '<div class="poche fin" aria-hidden="true">' + (k === cs.length + 1 ? '<p class="fin-note">' + (o.cle ? 'Fin de l’objectif' : 'Fin de la série') + '</p>' : '') + '</div>';
-    }
-    var premier = cs[0].index, dernier = cs[cs.length - 1].index;
+    var places = KB.classeur.pochettes(p), derniere = places.reduce(function (m, c, i) { return c ? i : m; }, -1);
+    var html = places.map(function (c, k) {
+      if (c) return poche(c, KB.classeur.poche(p, k));
+      return '<div class="poche fin" aria-hidden="true"' + KB.classeur.poche(p, k) + '>' + (p === nbPages() && derniere >= 0 && k === derniere + 2 ? '<p class="fin-note">' + (o.cle ? 'Fin de l’objectif' : 'Fin de la série') + '</p>' : '') + '</div>';
+    }).join('');
+    var de = KB.classeur.plage(p), plage = de ? 'n° ' + p3(de.de) + '–' + p3(de.a) : 'aucune carte';
     return '<article class="planche courante' + (marque ? ' liseree' : '') + '" data-page="' + p + '" aria-label="Page ' + p + ' sur ' + nbPages() + ' : ' + st.owned + ' cartes sur ' + st.slots + (complete ? ', page complète' : '') + '">' +
-      '<div class="poches" style="--cols:' + serie.binder.cols + '" data-cols="' + serie.binder.cols + '">' + html + '</div>' +
+      '<div class="poches" style="--cols:' + serie.binder.cols + '" data-cols="' + KB.classeur.colonnes() + '">' + html + '</div>' +
       '<footer class="planche-pied">' + (marque ? cachet(p) : '') +
-      '<p class="etiq-herbier"><b>' + (o.cle ? esc(o.nom) : 'Herbier Kibôtos') + '</b><i>' + esc(serie.name) + '</i> · p.\u00a0' + p + '<br>n° ' + p3(premier) + '–' + p3(dernier) + '<s> · </s>' +
-      (complete ? '<span class="ok">complète</span>' : st.owned + ' sur ' + st.slots) + '</p></footer>' +
+      '<p class="etiq-herbier"><b>' + (o.cle ? esc(o.nom) : 'Herbier Kibôtos') + '</b><i>' + esc(serie.name) + '</i> · ' + KB.classeur.etiquette(p).replace(/page /i, 'p.\u00a0') + '<br>' + plage + '<s> · </s>' +
+      (complete ? '<span class="ok">complète</span>' : cs.length ? st.owned + ' sur ' + st.slots : 'vide') + '</p></footer>' +
       '<span class="reflet" aria-hidden="true"></span></article>';
   }
 
@@ -827,7 +826,7 @@
   function majNav() {
     var p = etat.page, nb = nbPages(), b = $('#cl-page');
     if (!b) return;
-    b.innerHTML = '<b>Page ' + p + ' sur ' + nb + '</b><small>' + resumePage(p) + '</small>';
+    b.innerHTML = '<b>' + KB.classeur.etiquette(p) + ' sur ' + KB.classeur.tome(nb).page + '</b><small>' + resumePage(p) + '</small>';
     b.setAttribute('aria-label', 'Page ' + p + ' sur ' + nb + ', ' + resumePage(p) + ' : ouvrir la carte des pages');
     $('#prec').disabled = p <= 1;
     $('#suiv').disabled = p >= nb;
@@ -992,13 +991,13 @@
     var pm = prochaineATrouver(etat.page);
     var cases = '';
     for (var p = 1; p <= nbPages(); p++) {
-      var st = statutPage(p), cs = cartesPage(p), mat = '';
-      for (var k = 0; k < PAR_PAGE; k++) mat += '<i class="' + (!cs[k] ? 'x' : !aTrouver(cs[k]) ? 'p' : cs[k].qty ? 'd' : '') + '"></i>';
+      var st = statutPage(p), cs = KB.classeur.pochettes(p), mat = '';
+      for (var k = 0; k < cs.length; k++) mat += '<i class="' + (!cs[k] ? 'x' : !aTrouver(cs[k]) ? 'p' : cs[k].qty ? 'd' : '') + '"></i>';
       var lib = st.statut === 'complete' ? 'complète' : st.statut === 'vide' ? 'vide' : 'incomplète';
       cases += '<button type="button" class="cp ' + st.statut + '" data-act="aller" data-page="' + p + '"' + (p === etat.page ? ' aria-current="page"' : '') +
         ' aria-label="Page ' + p + ' : ' + lib + ', ' + st.owned + ' sur ' + st.slots + '">' +
-        '<span class="cp-mat" aria-hidden="true">' + mat + '</span><span class="cp-num">' + p + '</span><span class="cp-ct">' + st.owned + '/' + st.slots + '</span>' +
-        '<span class="cp-jauge" aria-hidden="true"><i style="width:' + Math.round(st.owned / st.slots * 100) + '%"></i></span>' +
+        '<span class="cp-mat" aria-hidden="true" style="--c:' + serie.binder.cols + '">' + mat + '</span><span class="cp-num">' + p + '</span><span class="cp-ct">' + st.owned + '/' + st.slots + '</span>' +
+        '<span class="cp-jauge" aria-hidden="true"><i style="width:' + Math.round(st.owned / (st.slots || 1) * 100) + '%"></i></span>' +
         (st.statut === 'complete' ? MINI_FLEUR : '') + '</button>';
     }
     var html = '<div class="volet-fond" data-act="fermer-volet"></div>' +

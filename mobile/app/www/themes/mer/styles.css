@@ -1079,3 +1079,6 @@ body.sans-maree .bulle-info { bottom: calc(var(--safe-b) + 100px); }
 .bouton-rond--texte .ico { width: 22px; height: 22px; }
 /* Le sonar garde sa forme ronde ; son nom s'écrit dessous, pour qui ne reconnaît pas l'icône. */
 .sonar-btn__t { position: absolute; left: 50%; bottom: -19px; transform: translateX(-50%); font: 600 12px/1 var(--sans); color: var(--ink); white-space: nowrap; pointer-events: none; }
+
+/* ---------- cinq ou six cartes de front (KB.classeur) ---------- */
+[data-kb-serre] .poche--sable .nm { display: none; }

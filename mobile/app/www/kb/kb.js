@@ -241,8 +241,9 @@
       owned: st.ownedDistinct || 0,
       ownedQty: st.ownedQty || 0,
       valueEur: st.valueEur || 0,
-      // Format et pochettes vides réglés par le collectionneur (« Ce classeur »), bornés au téléphone.
-      binder: formatClasseur(s.binder),
+      // Le classeur tel qu'il est sur l'étagère, le même que sur le web ; un par fois quand on les a réglés à part.
+      binder: binderAuNiveau(s, 1),
+      binders: s.binders || {},
       accueil: s.accueil || null,
       levels: st.levels || [],
       // Set principal, master set, master ultra set, et celui que le collectionneur poursuit.
@@ -260,8 +261,17 @@
      couleur cinq crans plus loin que la série, parmi les douze d'origine. */
   var BOOSTER_MAX = 50;
   var MAX_NIVEAUX = 20;
+  /** Une couverture de la liste, ou une couleur libre relevée sur le vrai classeur (« #c0392b »). */
   function couvertureParCle(cle) {
+    if (cle && cle[0] === '#') return window.KBRegles && window.KBRegles.isFreeColor(cle) ? window.KBRegles.freeCover(cle) : null;
     return BINDER_THEMES.find(function (t) { return t.key === cle; }) || null;
+  }
+  /** Le classeur n d'une série : le sien, sinon semblable au premier (binderAtLevel, côté serveur). */
+  function binderAuNiveau(s, n) {
+    var sien = n > 1 ? (s.binders || {})[n] : null;
+    var b = Object.assign({ rows: 3, cols: 3, transparent: false }, sien || s.binder);
+    if (n > 1) { delete b.printings; if (!sien) delete b.place; }
+    return b;
   }
   function couvertureDe(s, n) {
     var base = s.theme || autoThemeKey(s);
@@ -579,7 +589,8 @@
   }
   function tiragesManquants(c, cle) {
     var K = window.KIBOTOS, v = demande(c, cle);
-    if (!v || v.length < 2 || !(c.qty > 0) || (K && K.niveau > 1)) return [];
+    // Une reverse qui a sa pochette (c.tirage, kb/classeur.js) est complète dès qu'on l'a.
+    if (!v || v.length < 2 || c.tirage || !(c.qty > 0) || (K && K.niveau > 1)) return [];
     var tenus = tiragesTenus(c, c.qty);
     return v.filter(function (x) { return !tenus[x]; });
   }
@@ -626,8 +637,8 @@
     },
     /** La page du classeur où se trouve une carte ; null si l'objectif ne la demande pas. */
     page: function (index) {
-      var p = positionDe(index), b = serieAffichee().binder;
-      return p < 0 ? null : Math.floor(p / (b.rows * b.cols)) + 1;
+      var p = KB.classeur.place(index);
+      return p && p.page;
     },
     /** La carte d'après (sens 1) ou d'avant (-1) : dans l'objectif si elle en fait partie, sinon dans la série ; null au bout. */
     voisine: function (ref, sens) {
@@ -669,9 +680,8 @@
   };
   /** La première carte de la page de classeur affichée, pour ne pas perdre sa place. */
   function pageAffichee() {
-    var m = location.hash.match(/^#\/classeur\/(\d+)/), s = serieAffichee();
-    if (!m || !s) return null;
-    return objectifs.cartes()[(Number(m[1]) - 1) * s.binder.rows * s.binder.cols] || null;
+    var m = location.hash.match(/^#\/classeur\/(\d+)/);
+    return (m && KB.classeur.cartes(Math.min(KB.classeur.pages(), Number(m[1])))[0]) || null;
   }
   function redessiner(raison, carteVue, envoi) {
     if (!surObjectif.length) { envoi.then(function () { location.reload(); }); return; }
@@ -767,7 +777,7 @@
         var ex = cartes.find(function (c) { return c.index === 51; }) || cartes[Math.floor(cartes.length / 2)] || { index: 1, name: '' };
         Object.assign(courante, {
           owned: t.ownedDistinct, ownedQty: t.ownedQty, valueEur: t.valueEur, total: cartes.length, levels: deck.series.levels || courante.levels,
-          buts: deck.series.goals || [], but: deck.series.goal || null,
+          buts: deck.series.goals || [], but: deck.series.goal || null, binder: binderAuNiveau(courante, niveau),
           dos: deck.series.dos ? urlImage(deck.series.dos) : null,
           // Ce que la caméra lit en bas des cartes : code, langue, total imprimé.
           code: deck.series.code || courante.code, language: deck.series.language || null, printedTotal: deck.series.printedTotal || null
@@ -776,13 +786,16 @@
         noterVu(courante.id, niveau);
         var series = [courante].concat(suivies.filter(function (s) { return s !== courante; }));
         var booster = deck.series.booster || courante.booster;
+        var classeurs = construireClasseurs(series, courante, niveau, true);
+        // Les thèmes lisent les couvertures par leur clé : les couleurs libres en font partie.
+        var libres = classeurs.map(function (c) { return c.couverture; }).filter(function (t) { return t.key[0] === '#'; });
         return {
           kibotos: {
             niveau: niveau,
             niveauTitre: titreDe(courante, niveau),
             // « Mes séries » : un classeur par série ; « Mes classeurs » : un par fois.
             mesSeries: construireClasseurs(series, courante, niveau, false),
-            mesClasseurs: construireClasseurs(series, courante, niveau, true),
+            mesClasseurs: classeurs,
             limiteClasseurs: limite,
             // Le booster de la série : combien de cartes un lot accepte, et si une carte répétée compte.
             lot: { max: booster.size || BOOSTER_MAX, compteRepetitions: !!booster.countRepeats },
@@ -798,7 +811,7 @@
             series: series,
             cards: cartes,
             favorites: favoris,
-            binderThemes: BINDER_THEMES
+            binderThemes: BINDER_THEMES.concat(libres)
           }
         };
       });
@@ -1183,6 +1196,28 @@
     ouvrirFeuille('Couverture du classeur', editeurCouvertures(s, Number(n) || 1));
   }
 
+  /** Des pastilles de couleur, et la sienne, relevée sur le vrai classeur. `poser(null)` : automatique. */
+  function teintes(nom, liste, valeur, poser) {
+    var b = el('<div class="teintes" role="group" aria-label="' + esc(nom) + '"></div>');
+    liste.forEach(function (t) {
+      var o = el('<button type="button" class="teinte"><span style="' + (t.v ? 'background:' + t.v : '') + '" aria-hidden="true"></span>' + esc(t.nom) + '</button>');
+      o.addEventListener('click', function () { poser(t.v); });
+      b.appendChild(o);
+    });
+    var sienne = el('<label class="teinte teinte--libre"><span aria-hidden="true"></span>La mienne<input type="color" aria-label="' + esc(nom) + ' : une autre"></label>');
+    sienne.lastChild.addEventListener('input', function (e) { poser(e.target.value); });
+    b.appendChild(sienne);
+    b.maj = function () {
+      var v = valeur() || null, connue = false;
+      liste.forEach(function (t, i) { var on = t.v === v; connue = connue || on; b.children[i].setAttribute('aria-pressed', String(on)); });
+      sienne.classList.toggle('teinte--choisie', !connue);
+      sienne.firstChild.style.background = connue ? '' : v;
+      sienne.lastChild.value = connue || !v ? '#4a5568' : v;
+    };
+    b.maj();
+    return b;
+  }
+
   function editeurCouvertures(s, nDepart) {
     var b = el('<div class="classeurs"></div>');
     var runs = Math.max(1, s.runs || 1);
@@ -1271,6 +1306,13 @@
       });
       zone.appendChild(el('<p class="discret">Couleur ou matière</p>'));
       zone.appendChild(nuancier);
+      // La couleur exacte du vrai classeur ; l'encre s'y accorde (kb/regles.js, freeCover).
+      var libre = c.theme && c.theme[0] === '#';
+      var sienne = el('<label class="choix-ligne" ' + (libre ? 'aria-checked="true"' : '') + '><span class="nuance__couv" style="background:' + (libre ? fondCouverture(couvertureParCle(c.theme)) : 'conic-gradient(#e5484d, #f5b83d, #46a758, #3e8ed0, #8e4ec6, #e5484d)') + '" aria-hidden="true"></span>' +
+        '<span class="serie__texte"><span class="serie__nom">La couleur exacte de mon classeur</span><span class="serie__meta">Relevez-la sur le vrai : Kibôtos choisit l’encre lisible dessus.</span></span><input class="couleur-cachee" type="color" aria-label="La couleur exacte de mon classeur"></label>');
+      sienne.lastChild.value = libre ? c.theme : '#2f6f8f';
+      sienne.lastChild.addEventListener('change', function (e) { c.theme = e.target.value; dessiner(); });
+      zone.appendChild(sienne);
 
       var enreg = el('<button type="button" class="bouton bouton--large bouton--plein">Enregistrer ' + (runs > 1 ? 'les couvertures' : 'la couverture') + '</button>');
       enreg.addEventListener('click', function () {
@@ -1291,109 +1333,18 @@
     return b;
   }
 
-  /* ───────── Le classeur : format, pochettes vides, accueil ─────────
+  /* ───────── Le classeur : tel qu'il est sur l'étagère (kb/mon-classeur.js) ─────────
      Une seule feuille pour les sept thèmes, ouverte par la petite icône posée
      sur leur classeur (data-kb="reglages-classeur"). */
-  var FORMATS_CLASSEUR = [
-    { rows: 3, cols: 3, aide: '9 cartes, le classique' },
-    { rows: 4, cols: 3, aide: '12 cartes' },
-    { rows: 3, cols: 4, aide: '12 cartes' },
-    { rows: 4, cols: 4, aide: '16 cartes' },
-    { rows: 2, cols: 3, aide: '6 cartes' },
-    { rows: 2, cols: 2, aide: '4 cartes' }
-  ];
-  // Au-delà de 4 colonnes, une carte n'est plus lisible sur un téléphone ; le web va jusqu'à 6.
-  var COLONNES_MAX = 4, RANGEES_MAX = 4;
-  function formatClasseur(b) {
-    b = b || {};
-    return {
-      rows: Math.min(RANGEES_MAX, Math.max(1, Number(b.rows) || 3)),
-      cols: Math.min(COLONNES_MAX, Math.max(1, Number(b.cols) || 3)),
-      spread: b.spread === 2 ? 2 : 1,
-      transparent: b.transparent === true
-    };
+  function reglagesClasseur() {
+    if (!serieAffichee()) return;
+    chargerPartie('mon-classeur', 'Les réglages du classeur n’ont pas pu se charger')
+      .then(function () { window.KBMonClasseur.ouvrir(); }, function (e) { toast(e.message, 'erreur'); });
   }
 
   function apercuCouverture(c) {
     var t = c.couverture;
     return '<span class="serie__dos" style="background:' + c.fond + ';color:' + t.ink + '">' + esc(c.code || '') + '</span>';
-  }
-
-  function reglagesClasseur() {
-    var K = window.KIBOTOS;
-    var s = K && K.series && K.series[0];
-    if (!s || s.demo) return;
-    var n = K.niveau || 1;
-    var b = formatClasseur(s.binder);
-    var choix = { rows: b.rows, cols: b.cols, transparent: b.transparent };
-    var ici = (K.mesClasseurs || []).find(function (c) { return c.id === s.id && c.niveau === n; });
-    var corps = el('<div class="reglages"></div>');
-
-    var tete = el('<section class="section"><div class="serie serie--fixe">' + (ici ? apercuCouverture(ici) : '') +
-      '<span class="serie__texte"><span class="serie__nom">' + esc(ici ? ici.titre : s.name) + '</span>' +
-      '<span class="serie__meta">' + esc(ici && ici.titre !== s.name ? s.name : s.code + ' · ' + s.total + ' cartes') + (s.runs > 1 ? ' · classeur ' + n + ' sur ' + s.runs : '') + '</span></span></div>' +
-      '<button type="button" class="bouton bouton--large">Couverture : couleur, titre, informations</button></section>');
-    tete.querySelector('button').addEventListener('click', function () { habiller(s.id, n); });
-    corps.appendChild(tete);
-
-    var sFormat = el('<section class="section"><h3>Format des pochettes</h3><p class="discret">Rangées × colonnes, comme le classeur posé à côté de vous.</p></section>');
-    var formats = el('<div class="formats" role="radiogroup" aria-label="Format des pochettes"></div>');
-    var liste = FORMATS_CLASSEUR.slice();
-    if (!liste.some(function (f) { return f.rows === b.rows && f.cols === b.cols; })) liste.unshift({ rows: b.rows, cols: b.cols, aide: (b.rows * b.cols) + ' cartes' });
-    liste.forEach(function (f) {
-      var grille = '';
-      for (var i = 0; i < f.rows * f.cols; i += 1) grille += '<i></i>';
-      var o = el('<button type="button" class="format" role="radio" aria-checked="false">' +
-        '<span class="format__grille" style="grid-template-columns:repeat(' + f.cols + ',1fr)" aria-hidden="true">' + grille + '</span>' +
-        '<span class="format__nom">' + f.rows + ' × ' + f.cols + '</span><span class="format__aide">' + esc(f.aide) + '</span></button>');
-      o.addEventListener('click', function () { choix.rows = f.rows; choix.cols = f.cols; marquer(); });
-      o.dataset.cle = f.rows + 'x' + f.cols;
-      formats.appendChild(o);
-    });
-    sFormat.appendChild(formats);
-    corps.appendChild(sFormat);
-
-    var sVide = el('<section class="section"><h3>Pochettes vides</h3></section>');
-    var vides = el('<div class="choix-liste" role="radiogroup" aria-label="Pochettes vides"></div>');
-    [
-      { v: false, nom: 'Opaques', aide: 'La carte qui manque apparaît en sombre, à sa place.' },
-      { v: true, nom: 'Transparentes', aide: 'On voit au travers, comme dans un vrai classeur : le dos de la carte d’en face, ou une carte plus loin, de plus en plus floue.' }
-    ].forEach(function (o) {
-      var l = el('<button type="button" class="choix-ligne" role="radio" aria-checked="false"><span class="choix-ligne__rond" aria-hidden="true"></span>' +
-        '<span class="serie__texte"><span class="serie__nom">' + o.nom + '</span><span class="serie__meta">' + o.aide + '</span></span></button>');
-      l.dataset.v = String(o.v);
-      l.addEventListener('click', function () { choix.transparent = o.v; marquer(); });
-      vides.appendChild(l);
-    });
-    sVide.appendChild(vides);
-    corps.appendChild(sVide);
-
-    var sAccueil = el('<section class="section"><h3>Accueil et favoris</h3></section>');
-    sAccueil.appendChild(boutonAccueil(s, n));
-    sAccueil.appendChild(boutonFavori(s, n));
-    corps.appendChild(sAccueil);
-
-    var enreg = el('<button type="button" class="bouton bouton--large bouton--plein">Enregistrer</button>');
-    enreg.addEventListener('click', function () {
-      if (choix.rows === b.rows && choix.cols === b.cols && choix.transparent === b.transparent) { fermerFeuille(); return; }
-      enreg.disabled = true;
-      requete('/series/' + s.id, { methode: 'PATCH', corps: { binder: { rows: choix.rows, cols: choix.cols, spread: b.spread, transparent: choix.transparent } } }).then(function () {
-        toast('Classeur réglé');
-        // Un autre format redistribue les cartes : on repart de la première page.
-        var p = choix.rows === b.rows && choix.cols === b.cols ? location.hash : '#/classeur/1';
-        setTimeout(function () { location.replace(location.pathname + p); location.reload(); }, 400);
-      }, function (err) { enreg.disabled = false; toast(err.message, 'erreur'); });
-    });
-    var pied = el('<section class="section"></section>');
-    pied.appendChild(enreg);
-    corps.appendChild(pied);
-
-    function marquer() {
-      [].forEach.call(formats.children, function (o) { o.setAttribute('aria-checked', String(o.dataset.cle === choix.rows + 'x' + choix.cols)); });
-      [].forEach.call(vides.children, function (o) { o.setAttribute('aria-checked', String(o.dataset.v === String(choix.transparent))); });
-    }
-    marquer();
-    ouvrirFeuille('Ce classeur', corps);
   }
 
   /** L'étoile : ce classeur s'ouvre à l'accueil, au lancement de l'application. */
@@ -1479,104 +1430,6 @@
 
   var ICONE_COEUR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2S3.6 15.3 3.6 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.6c0 6-8.4 10.9-8.4 10.9z"/></svg>';
   var ICONE_ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>';
-
-  /* — Pochettes transparentes (section 9 de CLAUDE.md, seeThroughPosition côté serveur) —
-     Une page impaire regarde vers les suivantes, une paire vers les précédentes ;
-     à chaque feuille traversée les colonnes s'inversent une fois sur deux, et la
-     face alterne : dos à profondeur impaire, recto à profondeur paire. */
-  function fantome(index) {
-    var K = window.KIBOTOS;
-    var s = K && K.series && K.series[0];
-    if (!s || !s.binder || !s.binder.transparent) return null;
-    var cartes = objectifs.cartes(), rows = s.binder.rows, cols = s.binder.cols, per = rows * cols;
-    var pos = positionDe(index);
-    if (pos < 0 || (cartes[pos].qty || 0) > 0) return null;
-    var pages = Math.ceil(cartes.length / per);
-    var page = Math.floor(pos / per) + 1, place = pos % per;
-    var rang = Math.floor(place / cols), colonne = place % cols;
-    var sens = page % 2 === 1 ? 1 : -1;
-    for (var prof = 1; prof <= pages; prof += 1) {
-      var cible = page + sens * prof;
-      if (cible < 1 || cible > pages) break;
-      var miroir = prof % 2 === 1 ? cols - 1 - colonne : colonne;
-      var p = (cible - 1) * per + rang * cols + miroir;
-      if (p < cartes.length && (cartes[p].qty || 0) > 0) {
-        return { carte: cartes[p], profondeur: prof, face: prof % 2 === 1 ? 'dos' : 'recto', page: cible };
-      }
-    }
-    return null;
-  }
-  var positions = null, positionsDe = null;
-  function positionDe(index) {
-    var liste = objectifs.cartes();
-    if (positionsDe !== liste) {
-      positions = {};
-      liste.forEach(function (c, i) { positions[c.index] = i; });
-      positionsDe = liste;
-    }
-    var p = positions[Number(index)];
-    return p === undefined ? -1 : p;
-  }
-
-  // Le dos dessiné, sans aucun visuel venu d'ailleurs (même tracé que CardBack.jsx du web).
-  var DOS_SVG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice">' +
-    '<defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset=".55" stop-color="#172554"/><stop offset="1" stop-color="#0f172a"/></linearGradient>' +
-    '<radialGradient id="g" cx="50%" cy="46%" r="52%"><stop offset="0" stop-color="#60a5fa" stop-opacity=".5"/><stop offset="1" stop-color="#60a5fa" stop-opacity="0"/></radialGradient></defs>' +
-    '<rect width="100" height="140" fill="url(#f)"/><rect x="3" y="3" width="94" height="134" rx="6" fill="none" stroke="#fcd34d" stroke-width="2.5" opacity=".85"/>' +
-    '<rect x="7.5" y="7.5" width="85" height="125" rx="4" fill="url(#g)"/><circle cx="50" cy="66" r="25" fill="#0b1220" stroke="#fcd34d" stroke-width="1.6"/>' +
-    '<path d="M25 66a25 25 0 0 1 50 0z" fill="#38bdf8" opacity=".9"/><path d="M25 66a25 25 0 0 0 50 0z" fill="#e2e8f0" opacity=".92"/>' +
-    '<rect x="25" y="64.4" width="50" height="3.2" fill="#0b1220"/><circle cx="50" cy="66" r="8.4" fill="#0b1220"/><circle cx="50" cy="66" r="5.4" fill="#f8fafc"/></svg>');
-  var FONDU = [0.5, 0.36, 0.26, 0.2, 0.16];
-  var FLOU = [0.4, 1.2, 2, 2.8, 3.4];
-
-  /** Ce qu'une pochette vide laisse voir : à poser dans la pochette, qui garde son contenu. */
-  function htmlFantome(index) {
-    var f = fantome(index);
-    if (!f) return '';
-    var K = window.KIBOTOS, s = K.series[0];
-    var pas = Math.min(f.profondeur, FONDU.length) - 1;
-    var src = f.face === 'dos' ? (s.dos || DOS_SVG) : f.carte.image;
-    var points = '';
-    for (var i = 0; i < Math.min(f.profondeur, 4); i += 1) points += '<i></i>';
-    return '<span class="kb-fantome kb-fantome--' + f.face + '" aria-hidden="true" style="--kb-fondu:' + FONDU[pas] + ';--kb-flou:' + FLOU[pas] + 'px">' +
-      '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' +
-      '<span class="kb-fantome__points">' + points + '</span>' +
-      '<span class="kb-fantome__source">' + (f.face === 'dos' ? 'dos' : 'recto') + ' · ' + esc(f.carte.number || f.carte.index) + ' · p. ' + f.page + '</span></span>';
-  }
-
-  /* Les thèmes posent data-kb-poche="<index>" sur une pochette vide ; le noyau
-     y glisse ce qu'on voit au travers, après chaque dessin du classeur. */
-  var STYLE_FANTOME = '.kb-fantome{position:absolute;inset:0;z-index:2;overflow:hidden;border-radius:inherit;pointer-events:none;background:rgba(8,10,16,.28)}' +
-    '.kb-fantome img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:var(--kb-fondu);filter:blur(var(--kb-flou)) saturate(.6)}' +
-    '.kb-fantome--dos img{object-fit:fill}' +
-    '.kb-fantome__points{position:absolute;top:4px;right:4px;display:flex;gap:2px}' +
-    '.kb-fantome__points i{width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}' +
-    '.kb-fantome__source{position:absolute;left:0;right:0;bottom:0;padding:1px 3px;font:600 9px/1.3 system-ui,sans-serif;color:#fff;text-align:center;' +
-    'background:rgba(0,0,0,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
-  var fantomesEnAttente = false;
-  function poserFantomes() {
-    fantomesEnAttente = false;
-    var K = window.KIBOTOS;
-    if (!K || !K.series || !K.series[0] || !K.series[0].binder || !K.series[0].binder.transparent) return;
-    if (!document.getElementById('kb-style-fantome')) {
-      var st = document.createElement('style');
-      st.id = 'kb-style-fantome';
-      st.textContent = STYLE_FANTOME;
-      document.head.appendChild(st);
-    }
-    [].forEach.call(document.querySelectorAll('[data-kb-poche]:not([data-kb-vu])'), function (p) {
-      p.setAttribute('data-kb-vu', '');
-      var h = htmlFantome(p.getAttribute('data-kb-poche'));
-      if (!h) return;
-      if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
-      p.insertAdjacentHTML('beforeend', h);
-    });
-  }
-  new MutationObserver(function () {
-    if (fantomesEnAttente) return;
-    fantomesEnAttente = true;
-    requestAnimationFrame(poserFantomes);
-  }).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ───────── Objectifs et tirages : deux feuilles, les mêmes dans les sept thèmes ───────── */
   var LISTE_PAS = 40;
@@ -2125,9 +1978,10 @@
     ecrire(CLE.theme, themeId);
     montrerVoile(themeId);
     function essayer() {
-      moi().then(function (u) {
-        if (!(u.categoryIds || []).length) { location.replace(RACINE + 'index.html'); return null; }
-        return chargerDonnees();
+      var rate = 'L’application n’a pas pu se charger';
+      Promise.all([moi(), chargerPartie('regles', rate)]).then(function (r) {
+        if (!(r[0].categoryIds || []).length) { location.replace(RACINE + 'index.html'); return null; }
+        return Promise.all([chargerDonnees(), chargerPartie('classeur', rate)]).then(function (x) { return x[0]; });
       }).then(function (r) {
         if (!r) return;
         if (r.vide) {
@@ -2679,8 +2533,12 @@
     retourFiche: retourFiche,
     /** Ouvre l'éditeur de couverture du classeur n d'une série suivie. */
     habiller: habiller,
-    /** Format, pochettes vides et accueil du classeur affiché (data-kb="reglages-classeur"). */
+    /** Le classeur affiché comme le vrai : pochettes, feuilles, couleur, tirages (data-kb="reglages-classeur"). */
     reglagesClasseur: reglagesClasseur,
+    apercuCouverture: apercuCouverture,
+    teintes: teintes,
+    /** L'étoile (classeur de l'accueil) et le cœur (favori) d'un classeur. */
+    boutonsClasseur: function (s, n) { return [boutonAccueil(s, n), boutonFavori(s, n)]; },
     /** Le classeur affiché à l'accueil, et l'étoile du classeur d'accueil (data-kb="choisir-classeur"). */
     choisirClasseur: choisirClasseur,
     /** Échanger, donner, vendre ou déclarer perdue une carte (data-kb="ceder:<index>"). */
@@ -2696,11 +2554,6 @@
     rayon: rayon,
     /** Set principal, master set, master ultra set : où on en est, quelles cartes, ce qui manque. */
     objectifs: objectifs,
-    /** Ce qu'une pochette vide laisse voir en classeur transparent : { carte, profondeur, face, page } ou null. */
-    fantome: fantome,
-    /** Le même, en HTML à poser dans la pochette ; le noyau le fait seul sur [data-kb-poche]. */
-    htmlFantome: htmlFantome,
-    formatsClasseur: FORMATS_CLASSEUR,
     /** « 2 classeurs sur 3 · encore 1 libre », ou '' face à un serveur qui ne le dit pas. */
     texteClasseurs: function () { return texteClasseurs(window.KIBOTOS); },
     /**

@@ -152,8 +152,11 @@ function startPage(entries, binder, { pocket, on }) {
 function setLead(binder, { count }) {
   const blanks = new Set(binder.blanks ?? []);
   for (let rank = leadingBlanks(binder) - 1; rank >= 0; rank -= 1) blanks.delete(pocketAt(binder, rank));
-  for (let rank = 0; rank < count; rank += 1) blanks.add(pocketAt(binder, rank));
-  return { ...binder, blanks: [...blanks].sort((a, b) => a - b) };
+  const lead = new Set();
+  for (let rank = 0; rank < count; rank += 1) lead.add(pocketAt(binder, rank));
+  // Une carte posée à la main sur la page de garde n'y reste pas.
+  const placed = Object.fromEntries(Object.entries(binder.placed ?? {}).filter(([, pocket]) => !lead.has(pocket)));
+  return { ...binder, placed, blanks: [...new Set([...blanks, ...lead])].sort((a, b) => a - b) };
 }
 
 /**

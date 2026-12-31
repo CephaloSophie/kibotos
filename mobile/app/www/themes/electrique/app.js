@@ -32,7 +32,7 @@
   const S = K.series.find((s) => s.id === K.currentSeriesId) || K.series[0];
   const THEMES = {};
   K.binderThemes.forEach((t) => { THEMES[t.key] = t; });
-  const ROWS = S.binder.rows, COLS = S.binder.cols, PER = ROWS * COLS;
+  const ROWS = S.binder.rows, COLS = S.binder.cols;
   const FAVS = K.favorites;
   const FAV_MAIN = FAVS[0];
   const src = (c) => K.imageBase + c.image;
@@ -73,14 +73,11 @@
   // L'objectif poursuivi, ou null si la série n'en propose pas : aucun contrôle alors.
   const but = () => (KB.objectifs.liste().length ? KB.objectifs.actif() : null);
   const pct = (o) => Math.floor(o.pct);
-  // Le classeur suit l'objectif : ses pochettes, donc ses pages, changent avec lui.
-  const pages = () => Math.max(1, Math.ceil(KB.objectifs.cartes().length / PER));
-  const pageCards = (p) => KB.objectifs.cartes().slice((p - 1) * PER, p * PER);
+  // Le classeur suit l'objectif et le vrai rangement (KB.classeur) : une pochette peut rester vide.
+  const pages = () => KB.classeur.pages();
   function pageInfo(p) {
-    const list = pageCards(p);
-    const owned = list.filter((c) => c.qty > 0).length;
-    const reste = list.filter((c) => KB.objectifs.aTrouver(c)).length;
-    const status = !owned ? 'empty' : reste ? 'partial' : 'complete';
+    const { cartes: list, garnies: owned, reste, statut } = KB.classeur.etat(p);
+    const status = { complete: 'complete', partielle: 'partial', vide: 'empty' }[statut];
     // Une carte garnie dont un tirage manque compte pour moitié dans la charge de la page.
     return { p, list, owned, slots: list.length, status, charge: (owned + list.length - reste) / 2 / (list.length || 1) };
   }
@@ -392,21 +389,17 @@
     const [court, long] = m.length > 1 ? [m.length, m.length + ' tirages'] : [m[0].charAt(0), m[0]];
     return `<span class="tirage" role="img" data-kb-manque="${c.index}" title="${dit}" aria-label="${dit}">+<i>${esc(court)}</i><b> ${esc(long)}</b></span>`;
   }
-  function cellHTML(c, eager) {
+  function cellHTML(c, eager, poche) {
     const load = eager ? 'eager' : 'lazy';
     if (c.qty > 0) {
-      return `<a class="cell on" href="#/carte/${c.index}" draggable="false" aria-label="${esc(c.name)}, n° ${c.number}, ${c.qty} ${plural(c.qty, 'exemplaire', 'exemplaires')}"><img src="${src(c)}" alt="" width="444" height="620" draggable="false" loading="${load}" decoding="async">${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}</a>`;
+      return `<a class="cell on" href="#/carte/${c.index}" draggable="false" aria-label="${esc(c.name)}, n° ${c.number}, ${c.qty} ${plural(c.qty, 'exemplaire', 'exemplaires')}"><img src="${src(c)}" alt="" width="444" height="620" draggable="false" loading="${load}" decoding="async">${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}${KB.classeur.marque(c)}</a>`;
     }
-    return `<a class="cell off" href="#/carte/${c.index}" data-kb-poche="${c.index}" draggable="false" aria-label="${esc(c.name)}, n° ${c.number}, manquante"><span class="led"></span><span class="num">${pad(c.index)}</span><span class="nm">${esc(c.name)}</span></a>`;
+    return `<a class="cell off" href="#/carte/${c.index}"${poche || ''} draggable="false" aria-label="${esc(c.name)}, n° ${c.number}, manquante"><span class="led"></span><span class="num">${pad(c.index)}</span><span class="nm">${esc(c.name)}</span>${KB.classeur.marque(c)}</a>`;
   }
   function layerHTML(p) {
-    const list = pageCards(p);
-    let h = '';
-    for (let i = 0; i < PER; i++) {
-      const c = list[i];
-      h += c ? `<div class="slot">${cellHTML(c, true)}${tirageHTML(c)}</div>` : '<div class="slot"><span class="cell void" aria-hidden="true"></span></div>';
-    }
-    return h;
+    return KB.classeur.pochettes(p).map((c, i) => `<div class="slot">${c
+      ? cellHTML(c, true, KB.classeur.poche(p, i)) + tirageHTML(c)
+      : `<span class="cell void" aria-hidden="true"${KB.classeur.poche(p, i)}></span>`}</div>`).join('');
   }
   function stripHTML() {
     let h = '';
@@ -430,7 +423,7 @@
     const pistes = [];
     for (let y = 1; y < ROWS; y++) pistes.push(`linear-gradient(var(--trace), var(--trace)) 0 calc(var(--o) + var(--ch) * ${y} + var(--gap) * ${y - 0.5} - 1px) / 100% 2px no-repeat`);
     for (let x = 1; x < COLS; x++) pistes.push(`linear-gradient(var(--trace), var(--trace)) calc(var(--o) + var(--cw) * ${x} + var(--gap) * ${x - 0.5} - 1px) 0 / 2px 100% no-repeat`);
-    return `<section class="screen bscreen" style="--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink};--cols:${COLS};--rows:${ROWS}">
+    return `<section class="screen bscreen" data-cols="${KB.classeur.colonnes()}" style="--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink};--cols:${COLS};--rows:${ROWS}">
       <header class="bhead">
         ${vise
           ? `<button class="bh-id" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="${esc(S.name)}. Objectif : ${esc(vise.nom)}, ${pct(vise)} %. En changer">${ident}</button>`
@@ -459,14 +452,14 @@
     const pcb = $('#pcb');
     if (!pcb) return;
     const info = pageInfo(state.page), n = pages();
-    $('#pg-lcd').innerHTML = `Page <b>${state.page}</b> sur ${n}`;
+    $('#pg-lcd').innerHTML = KB.classeur.repere(state.page);
     const [prev, next] = $$('.pager .pg');
     prev.disabled = state.page <= 1;
     next.disabled = state.page >= n;
     $('#pstrip').innerHTML = stripHTML();
-    const first = info.list[0], last = info.list[info.slots - 1];
+    const plage = KB.classeur.plage(state.page);
     const tirages = info.list.reduce((n, c) => n + KB.objectifs.manque(c).length, 0);
-    $('#pg-read').innerHTML = `<span>${first ? `cartes ${pad(first.index)} → ${pad(last.index)}` : 'aucune carte'}</span><span><b class="${info.status}">${info.owned}/${info.slots}</b> garnies</span><span>${tirages ? `<b>${tirages}</b> ${plural(tirages, 'tirage manque', 'tirages manquent')}` : '← balayer →'}</span>`;
+    $('#pg-read').innerHTML = `<span>${plage ? `cartes ${pad(plage.de)} → ${pad(plage.a)}` : 'aucune carte'}</span><span><b class="${info.status}">${info.owned}/${info.slots}</b> garnies</span><span>${tirages ? `<b>${tirages}</b> ${plural(tirages, 'tirage manque', 'tirages manquent')}` : '← balayer →'}</span>`;
     const charged = state.markComplete && info.status === 'complete';
     const was = pcb.classList.contains('charged');
     pcb.classList.toggle('charged', charged);
@@ -557,7 +550,7 @@
     const n = pages();
     for (let k = 1; k <= n; k++) {
       const p = ((from - 1 + k) % n) + 1;
-      if (pageCards(p).some((c) => KB.objectifs.aTrouver(c))) return p;
+      if (pageInfo(p).list.some((c) => KB.objectifs.aTrouver(c))) return p;
     }
     return null;
   }
@@ -571,8 +564,7 @@
     const nm = nextMissingPage(state.page);
     const pm = (i) => {
       let g = '';
-      for (let k = 0; k < PER; k++) {
-        const c = i.list[k];
+      for (const c of KB.classeur.pochettes(i.p)) {
         g += c ? `<i class="${c.qty > 0 ? (KB.objectifs.aTrouver(c) ? 'mi' : 'on') : ''}"></i>` : '<i style="opacity:0"></i>';
       }
       return `<button class="pm ${i.status}" type="button" data-act="goto" data-page="${i.p}"${i.p === state.page ? ' aria-current="page"' : ''} aria-label="Page ${i.p} : ${i.owned} sur ${i.slots}, ${word[i.status]}">

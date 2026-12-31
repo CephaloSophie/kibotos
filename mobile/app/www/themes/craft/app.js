@@ -12,7 +12,7 @@
   cards.forEach(function (c) { c.seq = 0; });
   var byIndex = new Map(cards.map(function (c) { return [c.index, c]; }));
   var SERIE = K.series.find(function (s) { return s.id === K.currentSeriesId; }) || K.series[0];
-  var COLS = SERIE.binder.cols, ROWS = SERIE.binder.rows, PER = COLS * ROWS;
+  var COLS = SERIE.binder.cols, ROWS = SERIE.binder.rows;
   var TODAY = K.today;
   var FAV1 = K.favorites[0];
   var seq = 0;
@@ -68,11 +68,11 @@
 
   /* ---------- L'objectif poursuivi : ses cartes, ses pages, ce qui reste à trouver ---------- */
   var aTrouver = KB.objectifs.aTrouver;
-  function nbPages() { return Math.max(1, Math.ceil(KB.objectifs.cartes().length / PER)); }
-  function pageCards(p) { return KB.objectifs.cartes().slice((p - 1) * PER, p * PER); }
+  function nbPages() { return KB.classeur.pages(); }
+  function pageCards(p) { return KB.classeur.cartes(p); }
   function pageInfo(p) {
-    var cs = pageCards(p), owned = cs.filter(function (c) { return c.qty > 0; }).length;
-    return { page: p, owned: owned, slots: cs.length, cards: cs, status: !cs.some(aTrouver) ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
+    var e = KB.classeur.etat(p);
+    return { page: p, owned: e.garnies, slots: e.cartes.length, cards: e.cartes, status: e.statut };
   }
   function prochaineManquante() {
     for (var k = 1, n = nbPages(); k <= n; k++) {
@@ -456,25 +456,25 @@
     },
     apres: function () { this.majPager(); this.brancher(); this.frapper(); },
     page: function (n) {
-      var info = pageInfo(n), cells = [];
-      for (var i = 0; i < PER; i++) {
-        var c = info.cards[i];
-        if (!c) { cells.push('<span class="poch poch--hors" aria-hidden="true"></span>'); continue; }
+      var plage = KB.classeur.plage(n), cells = [];
+      KB.classeur.pochettes(n).forEach(function (c, i) {
+        if (!c) { cells.push('<span class="poch poch--hors" aria-hidden="true"' + KB.classeur.poche(n, i) + '></span>'); return; }
         if (c.qty > 0) {
           cells.push('<a class="poch poch--pleine" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + c.index + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + ditManque(c) + '" draggable="false">' +
             '<span class="poch-img"><img src="' + src(c) + '" alt="" draggable="false"><i class="coins"></i></span>' +
-            languette(c) + (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') + '</a>');
+            languette(c) + (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') + KB.classeur.marque(c) + '</a>');
         } else {
-          cells.push('<a class="poch poch--vide" href="#/carte/' + c.index + '" data-kb-poche="' + c.index + '" aria-label="Pochette vide : n° ' + c.index + ', ' + esc(c.name) + '" draggable="false">' +
-            '<span class="num">n° ' + c.index + '</span>' + (state.noms ? '<span class="nom">' + esc(c.name) + '</span>' : '') + '</a>');
+          cells.push('<a class="poch poch--vide" href="#/carte/' + c.index + '"' + KB.classeur.poche(n, i) + ' aria-label="Pochette vide : n° ' + c.index + ', ' + esc(c.name) + '" draggable="false">' +
+            '<span class="num">n° ' + c.index + '</span>' + (state.noms ? '<span class="nom">' + esc(c.name) + '</span>' : '') + KB.classeur.marque(c) + '</a>');
         }
-      }
-      return '<div class="feuille-tete"><span class="main">page ' + n + '</span><span class="typo">n° ' + info.cards[0].index + ' à ' + info.cards[info.cards.length - 1].index + '</span></div>' +
-        '<div class="pochettes" style="grid-template-columns:repeat(' + COLS + ',minmax(0,1fr))">' + cells.join('') + '</div>';
+      });
+      return '<div class="feuille-tete"><span class="main">' + KB.classeur.etiquette(n).toLowerCase() + '</span><span class="typo">' +
+        (plage ? 'n° ' + plage.de + ' à ' + plage.a : 'page vide') + '</span></div>' +
+        '<div class="pochettes" data-cols="' + KB.classeur.colonnes() + '" style="grid-template-columns:repeat(' + COLS + ',minmax(0,1fr))">' + cells.join('') + '</div>';
     },
     majPager: function () {
       var t = $('#pagerTxt'), n = nbPages(); if (!t) return;
-      t.innerHTML = 'Page <b>' + state.page + '</b> sur ' + n;
+      t.innerHTML = KB.classeur.repere(state.page);
       var pts = '';
       for (var p = 1; p <= n; p++) pts += '<i class="' + (p === state.page ? 'ici' : pageInfo(p).status === 'complete' ? 'c' : '') + '"></i>';
       $('#pointsPages').innerHTML = pts;
@@ -686,11 +686,11 @@
     var STAT = { complete: 'complète', partielle: 'incomplète', vide: 'vide' };
     var vign = infos.map(function (i) {
       var mini = '';
-      for (var k = 0; k < PER; k++) { var c = i.cards[k]; mini += '<i class="' + (!c ? 'x' : !c.qty ? 'v' : aTrouver(c) ? 'r' : '') + '"></i>'; }
+      KB.classeur.pochettes(i.page).forEach(function (c) { mini += '<i class="' + (!c ? 'x' : !c.qty ? 'v' : aTrouver(c) ? 'r' : '') + '"></i>'; });
       return '<button class="vignette ' + (i.status === 'complete' ? 'complete' : i.status === 'vide' ? 'vide' : '') + (i.page === state.page ? ' ici' : '') + '" type="button" data-page="' + i.page + '"' +
         (i.page === state.page ? ' aria-current="page"' : '') + ' aria-label="Page ' + i.page + ' : ' + i.owned + ' sur ' + i.slots + ', ' + STAT[i.status] + '">' +
-        '<b>' + i.page + '</b><span class="mini" aria-hidden="true">' + mini + '</span>' +
-        '<span class="vignette-jauge" aria-hidden="true"><i style="--p:' + (i.owned / i.slots * 100).toFixed(0) + '%"></i></span></button>';
+        '<b>' + i.page + '</b><span class="mini" aria-hidden="true" style="--c:' + COLS + '">' + mini + '</span>' +
+        '<span class="vignette-jauge" aria-hidden="true"><i style="--p:' + (i.owned / (i.slots || 1) * 100).toFixed(0) + '%"></i></span></button>';
     }).join('');
     return '<div class="fb-tete"><div><h2>Réglages du classeur</h2><span class="main">fiche n° ' + esc(SERIE.setNumber || SERIE.code) + ' — ' + esc(SERIE.name) + '</span></div>' +
         '<button class="fermer" type="button" data-action="fermer-feuille" aria-label="Fermer les réglages">' + ico('fermer') + '</button></div>' +
@@ -847,7 +847,7 @@
             }).join('') + '</div></dd>' +
           '</dl>' +
         '</section>' +
-        (page ? '<p class="main note-fiche">Page ' + page + ' du classeur, pochette ' + (pageCards(page).indexOf(c) + 1) + '.</p>' : '');
+        (page ? '<p class="main note-fiche">Page ' + page + ' du classeur, pochette ' + KB.classeur.place(c).pochette + '.</p>' : '');
     }
   };
   /** La flèche vers la carte d'à côté, dans l'objectif ; éteinte au bout. */

@@ -116,6 +116,7 @@ describe('ranger à la main', () => {
     assert.equal(leadingBlanks(lead), 4);
     assert.deepEqual(lead.blanks, [0, 1, 2, 3, 6]);
     assert.deepEqual(after(lead, 'lead', { count: 0 }).blanks, [6]);
+    assert.deepEqual(after({ ...four, placed: { 3: 0, 4: 9 } }, 'lead', { count: 4 }).placed, { 4: 9 }, 'la page de garde est vraiment vide');
   });
 
   it('remet tout dans l\'ordre des numéros', () => {

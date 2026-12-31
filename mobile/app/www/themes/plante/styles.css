@@ -908,7 +908,7 @@ a { color: inherit; }
   text-align: left;
 }
 .cp-num { font: 600 18px/1 var(--serif); font-variant-numeric: lining-nums; font-variation-settings: "SOFT" 100; }
-.cp-mat { grid-row: span 2; display: grid; grid-template-columns: repeat(3, 7px); gap: 2px; }
+.cp-mat { grid-row: span 2; display: grid; grid-template-columns: repeat(var(--c, 3), 7px); gap: 2px; }
 .cp-mat i { width: 7px; height: 9px; border-radius: 1px; border: 1px solid var(--pencil); }
 .cp-mat i.p { background: var(--fern); border-color: var(--fern); }
 .cp-mat i.x { border-color: transparent; }
@@ -1228,3 +1228,10 @@ input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-se
 
 /* « Mes cartes » : la bordure « Filtres et tri » flotte au-dessus du sol ; la dernière rangée doit pouvoir passer au-dessus d'elle. */
 #vue:has(.grille) { padding-bottom: calc(var(--sol-h) + var(--safe-b) + 100px); }
+
+/* ---------- cinq ou six cartes de front (KB.classeur) ---------- */
+[data-kb-serre] .poches { gap: 9px 6px; }
+[data-kb-serre] .poches .vide-etiq { display: none; }
+[data-kb-serre] .poches .vide-num { font-size: 16px; }
+.poche.vide:has(.kb-tirage-poche) .vide-etiq { margin-bottom: 24px; }
+.poche.vide:has(.kb-tirage-poche) .vide-etiq small { display: none; }

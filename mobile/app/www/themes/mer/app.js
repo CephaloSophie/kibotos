@@ -15,7 +15,7 @@
   var cartes = K.cards;
   var parIndex = new Map(cartes.map(function (c) { return [c.index, c]; }));
   var serieReelle = K.series.find(function (s) { return s.id === K.currentSeriesId; }) || K.series[0];
-  var ROWS = serieReelle.binder.rows, COLS = serieReelle.binder.cols, PAR_PAGE = ROWS * COLS;
+  var ROWS = serieReelle.binder.rows, COLS = serieReelle.binder.cols;
 
   var etat = {
     route: null,
@@ -55,8 +55,8 @@
 
   /* ───────── L'objectif poursuivi : ses cartes font les pages du classeur ───────── */
   var objectifs = KB.objectifs;
-  function nbPages() { return Math.max(1, Math.ceil(objectifs.cartes().length / PAR_PAGE)); }
-  function cartesDePage(p) { return objectifs.cartes().slice((p - 1) * PAR_PAGE, p * PAR_PAGE); }
+  function nbPages() { return KB.classeur.pages(); }
+  function cartesDePage(p) { return KB.classeur.cartes(p); }
   /** `vides` : pochettes sans carte ; `tirages` : ceux qui manquent à des cartes déjà là ; `faites` : plus rien à y trouver. */
   function statutPage(p) {
     var st = { page: p, slots: 0, vides: 0, faites: 0, tirages: [] };
@@ -66,7 +66,7 @@
       if (!objectifs.aTrouver(c)) st.faites++;
       st.tirages = st.tirages.concat(objectifs.manque(c));
     });
-    st.status = st.faites === st.slots ? 'complete' : st.vides === st.slots ? 'vide' : 'partielle';
+    st.status = KB.classeur.etat(p).statut;
     return st;
   }
   /** Le tirage qui manque à une carte déjà là : « + Reverse », « + 2 tirages » ; la première lettre ou le nombre seul sur une petite pochette. */
@@ -656,19 +656,19 @@
   }
 
   function htmlPoches(page) {
-    var h = '', rangees = cartesDePage(page);
-    for (var k = 0; k < PAR_PAGE; k++) {
+    var h = '', rangees = KB.classeur.pochettes(page);
+    for (var k = 0; k < rangees.length; k++) {
       var c = rangees[k];
-      if (!c) h += '<div class="poche poche--hors" aria-hidden="true"></div>';
+      if (!c) h += '<div class="poche poche--hors" aria-hidden="true"' + KB.classeur.poche(page, k) + '></div>';
       else if (c.qty > 0) {
         h += '<a class="poche" href="#/carte/' + c.index + '" aria-label="' + direCarte(c) + '">' +
-          '<img src="' + src(c) + '" alt="" decoding="async" draggable="false">' + (c.qty > 1 ? '<span class="poche__qte">×' + c.qty + '</span>' : '') + marqueTirage(c) + '</a>';
+          '<img src="' + src(c) + '" alt="" decoding="async" draggable="false">' + (c.qty > 1 ? '<span class="poche__qte">×' + c.qty + '</span>' : '') + marqueTirage(c) + KB.classeur.marque(c) + '</a>';
       } else {
-        h += '<a class="poche poche--sable" href="#/carte/' + c.index + '" data-kb-poche="' + c.index + '" aria-label="Pochette vide : n° ' + pad3(c.index) + ', ' + esc(c.name) + ', manquante">' +
-          '<span class="no">' + pad3(c.index) + '</span><span class="nm">' + esc(c.name) + '</span></a>';
+        h += '<a class="poche poche--sable" href="#/carte/' + c.index + '"' + KB.classeur.poche(page, k) + ' aria-label="Pochette vide : n° ' + pad3(c.index) + ', ' + esc(c.name) + ', manquante">' +
+          '<span class="no">' + pad3(c.index) + '</span><span class="nm">' + esc(c.name) + '</span>' + KB.classeur.marque(c) + '</a>';
       }
     }
-    return '<div class="poches" data-cols="' + COLS + '">' + h + '</div>';
+    return '<div class="poches" data-cols="' + KB.classeur.colonnes() + '">' + h + '</div>';
   }
 
   function ecranClasseur(el, r, calque) {
@@ -688,7 +688,7 @@
         '</div>' +
         '<div class="pilote">' +
           '<button type="button" class="pilote__btn" data-act="prec" aria-label="Page précédente">' + ico('i-prec') + '</button>' +
-          '<div class="pilote__page"><div class="p">Page<b class="num" id="no-page">' + page + '</b>sur ' + pages + '</div><div class="pilote__etat" id="etat-page"></div></div>' +
+          '<div class="pilote__page"><div class="p" id="no-page">' + KB.classeur.repere(page) + '</div><div class="pilote__etat" id="etat-page"></div></div>' +
           '<button type="button" class="pilote__btn" data-act="suiv" aria-label="Page suivante">' + ico('i-suiv') + '</button>' +
         '</div>' +
       '</div>';
@@ -709,7 +709,7 @@
     var feuille = $('#reglages', calque), voile = $('.feuille-voile', calque);
 
     function majPage(anim) {
-      $('#no-page', el).textContent = page;
+      $('#no-page', el).innerHTML = KB.classeur.repere(page);
       $('[data-act="prec"]', el).disabled = page <= 1;
       $('[data-act="suiv"]', el).disabled = page >= pages;
       var st = statutPage(page), comp = st.status === 'complete', marque = comp && etat.marquer;

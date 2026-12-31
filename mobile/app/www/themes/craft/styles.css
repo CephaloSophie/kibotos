@@ -741,7 +741,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
   border-radius: 3px;
 }
 .vignette b { font-size: 18px; font-weight: 800; line-height: 1; grid-row: 1 / 3; }
-.mini { display: grid; grid-template-columns: repeat(3, 6px); gap: 2px; justify-self: end; }
+.mini { display: grid; grid-template-columns: repeat(var(--c, 3), 6px); gap: 2px; justify-self: end; }
 .mini i { width: 6px; height: 8px; border-radius: 1px; background: var(--encre); }
 .mini i.v { background: transparent; box-shadow: inset 0 0 0 1px var(--crayon); }
 .mini i.r, .legende-pages i.demi { background: linear-gradient(-45deg, var(--encre) 50%, transparent 50%); box-shadow: inset 0 0 0 1px var(--encre); }
@@ -1227,3 +1227,9 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 #lotTitre .typo { display: block; margin-top: 2px; }
 .lien-histo small { margin-left: 4px; font: 400 14px/1.2 var(--f-texte); color: #4a3a2c; }
 .lot-vide .typo { color: var(--encre); }
+
+/* ---------- cinq ou six cartes de front (KB.classeur) ---------- */
+[data-kb-serre] .pochettes .nom { display: none; }
+[data-kb-serre] .pochettes .num { font-size: 19px; }
+[data-kb-serre] .pochettes .languette { font-size: 0; min-width: 0; padding: 1px 6px; }
+[data-kb-serre] .pochettes .languette::after { content: '+'; font-size: 14px; }

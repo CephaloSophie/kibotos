@@ -735,3 +735,8 @@ button.course-k { min-height: 44px; margin: -14px 0 -4px; }
 .btn-strates__t { font: 700 14px/1 var(--f-ui); }
 /* Le lien vers la page du classeur, sur la fiche : une cible au doigt, pas un mot de 19 px de haut. */
 .lien-page { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -12px -6px; }
+
+/* ---------- cinq ou six cartes de front (KB.classeur) ---------- */
+[data-kb-serre] .niches { gap: 6px; }
+[data-kb-serre] .niches .creux-nom { display: none; }
+[data-kb-serre] .niches .grave { font-size: 14px; letter-spacing: 0; }

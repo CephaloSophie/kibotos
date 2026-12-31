@@ -1860,3 +1860,10 @@ button:disabled { cursor: default; }
 .lien-histo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 14px; padding: 0 14px; text-align: left; }
 
 .lien-histo small { margin-left: 6px; font: 500 13px/1.2 var(--f-ui); text-transform: none; letter-spacing: 0; color: var(--texte-2); }
+
+/* ---------- cinq ou six cartes de front (KB.classeur) ---------- */
+[data-kb-serre] .pocket-name { display: none; }
+[data-kb-serre] .pockets .pocket-num { font-size: 18px; letter-spacing: 0; }
+[data-kb-serre] .pockets .tirage-froid { left: 3px; right: auto; bottom: 3px; padding: 2px 6px 1px; font-size: 13px; transform: none; }
+[data-kb-serre] .pockets .qty { right: 2px; top: 2px; bottom: auto; }
+.turn-n--tome { font-size: 16px; letter-spacing: .01em; }

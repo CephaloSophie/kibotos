@@ -7,7 +7,6 @@
   const K = window.KIBOTOS;
   const IMG = K.imageBase;
   const SERIE = K.series.find((s) => s.id === K.currentSeriesId) || K.series[0];
-  const PER = SERIE.binder.rows * SERIE.binder.cols;
   const BUT = KB.objectifs;
   const BIBLIO = KB.bibliotheque;
   // Les cartes du noyau, sans copie : ses objectifs se recomptent dès qu'une quantité change ici.
@@ -89,16 +88,13 @@
     t.extra = t.qty - t.distinct;
     return t;
   }
-  // Le classeur range les cartes de l'objectif poursuivi : ses pages changent avec lui.
-  const pages = () => Math.max(1, Math.ceil(BUT.cartes().length / PER));
-  const pageCards = (p) => BUT.cartes().slice((p - 1) * PER, p * PER);
+  // Le classeur range les cartes de l'objectif poursuivi comme sur l'étagère (KB.classeur) : une pochette peut rester vide.
+  const pages = () => KB.classeur.pages();
+  const pageCards = (p) => KB.classeur.cartes(p);
   /** Une page : pochettes garnies, cartes encore à trouver (absentes, ou un tirage en moins), état. */
   function pageInfo(p) {
-    const cs = pageCards(p);
-    const owned = cs.filter((c) => c.qty > 0).length;
-    const reste = cs.filter(BUT.aTrouver).length;
-    const status = !reste ? 'complete' : owned ? 'partielle' : 'vide';
-    return { page: p, owned, reste, slots: cs.length, status };
+    const { garnies: owned, reste, cartes, statut: status } = KB.classeur.etat(p);
+    return { page: p, owned, reste, slots: cartes.length, status };
   }
   function pageStats() {
     const s = { complete: 0, partielle: 0, vide: 0 };
@@ -453,34 +449,33 @@
   const EMBER = '<svg class="ember" viewBox="0 0 63 88" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M6 1.5h51l4.5 4.5v76l-4.5 4.5H6L1.5 82V6z"/></svg>';
 
   function sheetHTML(p) {
-    const cs = pageCards(p);
     const info = pageInfo(p);
     const slots = [];
-    for (let i = 0; i < PER; i++) {
-      const c = cs[i];
-      if (!c) { slots.push('<span class="pocket is-void" aria-hidden="true"></span>'); continue; }
+    for (const [i, c] of KB.classeur.pochettes(p).entries()) {
+      const poche = KB.classeur.poche(p, i), marque = KB.classeur.marque(c);
+      if (!c) { slots.push(`<span class="pocket is-void" aria-hidden="true"${poche}></span>`); continue; }
       if (c.qty > 0) {
-        slots.push(`<a class="pocket is-owned" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}${c.qty > 1 ? `, ${c.qty} exemplaires` : ''}">${pic(c, { cls: 'pocket-img' })}${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}${tirageFroid(c)}</a>`);
+        slots.push(`<a class="pocket is-owned" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}${c.qty > 1 ? `, ${c.qty} exemplaires` : ''}">${pic(c, { cls: 'pocket-img' })}${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}${tirageFroid(c)}${marque}</a>`);
       } else {
-        slots.push(`<a class="pocket is-missing" href="#/carte/${c.index}" data-kb-poche="${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}, manquante">${EMBER}<span class="pocket-num">${pad(c.index)}</span><span class="pocket-name">${esc(c.name)}</span></a>`);
+        slots.push(`<a class="pocket is-missing" href="#/carte/${c.index}"${poche} aria-label="N° ${c.index}, ${esc(c.name)}, manquante">${EMBER}<span class="pocket-num">${pad(c.index)}</span><span class="pocket-name">${esc(c.name)}</span>${marque}</a>`);
       }
     }
     const done = info.status === 'complete' && S.mark;
     // Toutes les pochettes garnies et la page pas finie : ce sont des tirages qui manquent.
-    const compte = info.reste && info.owned === info.slots
+    const compte = !info.slots ? 'Page vide' : info.reste && info.owned === info.slots
       ? `${plural(info.reste, 'carte', 'cartes')} à compléter` : `${info.owned} / ${info.slots} garnies`;
     return `<div class="sheet${done ? ' is-complete' : ''}" data-page="${p}">
       <div class="sheet-band">
-        <span class="sheet-no">Page ${pad(p, 2)}</span>
+        <span class="sheet-no">${KB.classeur.tomes() > 1 ? KB.classeur.etiquette(p) : `Page ${pad(p, 2)}`}</span>
         ${done ? `<span class="brand" role="img" aria-label="Page complète">${icon('i-marteau')}<span>Complète</span></span>` : `<span class="sheet-count">${compte}</span>`}
       </div>
-      <div class="pockets" style="--cols:${SERIE.binder.cols}" data-cols="${SERIE.binder.cols}">${slots.join('')}</div>
+      <div class="pockets" style="--cols:${SERIE.binder.cols}" data-cols="${KB.classeur.colonnes()}">${slots.join('')}</div>
     </div>`;
   }
 
   function rangeText(p) {
-    const cs = pageCards(p);
-    return cs.length ? `Cartes ${pad(cs[0].index)} à ${pad(cs[cs.length - 1].index)}` : 'Aucune carte';
+    const plage = KB.classeur.plage(p);
+    return plage ? `Cartes ${pad(plage.de)} à ${pad(plage.a)}` : 'Aucune carte';
   }
 
   function filHTML() {
@@ -542,7 +537,7 @@
       <nav class="turn sole" aria-label="Tourner les pages">
         <button type="button" class="turn-btn ch" data-act="prev" aria-label="Page précédente"${p <= 1 ? ' disabled' : ''}>${icon('i-prec')}</button>
         <button type="button" class="turn-page ch" data-act="reglages" aria-controls="reglages" aria-expanded="${S.reglages}">
-          <span class="turn-n">Page <b id="turn-p">${p}</b> sur ${pages()}</span><small>carte des pages</small>
+          <span class="turn-n${KB.classeur.tomes() > 1 ? ' turn-n--tome' : ''}" id="turn-p">${KB.classeur.repere(p)}</span><small>carte des pages</small>
         </button>
         <button type="button" class="turn-btn ch" data-act="next" aria-label="Page suivante"${p >= pages() ? ' disabled' : ''}>${icon('i-suiv')}</button>
       </nav>
@@ -571,7 +566,7 @@
 
   function refreshClasseurChrome() {
     const p = S.page;
-    const tp = $('#turn-p'); if (tp) tp.textContent = p;
+    const tp = $('#turn-p'); if (tp) tp.innerHTML = KB.classeur.repere(p);
     const prev = $('[data-act=prev]'), next = $('[data-act=next]');
     if (prev) prev.disabled = p <= 1;
     if (next) next.disabled = p >= pages();

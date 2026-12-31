@@ -31,7 +31,6 @@
   var parIndex = new Map(cartes.map(function (c) { return [c.index, c]; }));
   var SERIE = K.series.find(function (s) { return s.id === K.currentSeriesId; }) || K.series[0];
   var FAV1 = K.favorites[0] || null;
-  var PAR_PAGE = SERIE.binder.rows * SERIE.binder.cols;
   var BUT = KB.objectifs;
 
   // ————— Les chiffres, toujours recalculés depuis les cartes —————
@@ -47,13 +46,13 @@
     b.valeur = Math.round(b.valeur * 100) / 100;
     return b;
   }
-  // Le classeur ne tient que les cartes de l'objectif poursuivi : son nombre de pages change avec lui.
-  function nbPages() { return Math.max(1, Math.ceil(BUT.cartes().length / PAR_PAGE)); }
-  function cartesDePage(p) { return BUT.cartes().slice((p - 1) * PAR_PAGE, p * PAR_PAGE); }
+  // Le classeur ne tient que les cartes de l'objectif poursuivi, rangées comme sur l'étagère (KB.classeur).
+  function nbPages() { return KB.classeur.pages(); }
+  function cartesDePage(p) { return KB.classeur.cartes(p); }
   // Garnie ne veut pas dire complète : il peut rester une reverse à trouver.
   function statutPage(p) {
-    var cs = cartesDePage(p), owned = cs.filter(function (c) { return c.qty > 0; }).length;
-    return { page: p, owned: owned, slots: cs.length, statut: !cs.some(BUT.aTrouver) ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
+    var e = KB.classeur.etat(p);
+    return { page: p, owned: e.garnies, slots: e.cartes.length, statut: e.statut };
   }
   function compteFavori(id) { return cartes.filter(function (c) { return c.favorites.indexOf(id) >= 0; }).length; }
 
@@ -450,7 +449,7 @@
       '<button class="rond rond--texte" type="button" data-action="revers" aria-expanded="false" aria-label="Les pages : retourner la tablette">' + ic('revers') + '<span aria-hidden="true">Pages</span></button></span></header>' +
       '<div class="scene-tablette"><div class="tablette" id="tablette" style="--ratio:' + (SERIE.binder.cols * 63 / (SERIE.binder.rows * 88)).toFixed(3) + '">' +
       '<div class="face face-avant" id="avant"><div class="linteau"><p class="folio-txt" id="folio" aria-live="polite"></p><span id="plage"></span><span class="sceau-place" id="sceau-place"></span></div>' +
-      '<div class="niches" id="niches" style="--cols:' + SERIE.binder.cols + '" data-cols="' + SERIE.binder.cols + '">' + htmlNiches(page) + '</div></div>' +
+      '<div class="niches" id="niches" style="--cols:' + SERIE.binder.cols + '" data-cols="' + KB.classeur.colonnes() + '">' + htmlNiches(page) + '</div></div>' +
       '<div class="face face-revers" id="revers-face" aria-hidden="true"></div>' +
       '</div></div>' +
       '<div class="socle" id="socle" aria-live="polite"></div>' +
@@ -471,16 +470,16 @@
   }
   function ditManque(c) { var m = BUT.manque(c); return m.length ? ', à trouver en ' + esc(m.join(', ')) : ''; }
   function htmlNiches(p) {
-    var cs = cartesDePage(p), h = '';
-    for (var i = 0; i < PAR_PAGE; i++) {
+    var h = '', cs = KB.classeur.pochettes(p);
+    for (var i = 0; i < cs.length; i++) {
       var c = cs[i];
-      if (!c) { h += '<span class="niche niche-muree" aria-hidden="true"><span class="creux"></span></span>'; continue; }
+      if (!c) { h += '<span class="niche niche-muree" aria-hidden="true"' + KB.classeur.poche(p, i) + '><span class="creux"></span></span>'; continue; }
       if (c.qty > 0) {
         h += '<a class="niche" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + ditManque(c) + '">' +
-          '<img src="' + src(c) + '" alt="" width="63" height="88" draggable="false">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + marqueManque(c) + '</a>';
+          '<img src="' + src(c) + '" alt="" width="63" height="88" draggable="false">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + marqueManque(c) + KB.classeur.marque(c) + '</a>';
       } else {
-        h += '<a class="niche niche-vide" href="#/carte/' + c.index + '" data-i="' + c.index + '" data-kb-poche="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', manquante">' +
-          '<span class="creux"><span class="grave">' + n3(c) + '</span><span class="creux-nom">' + esc(c.name) + '</span></span></a>';
+        h += '<a class="niche niche-vide" href="#/carte/' + c.index + '" data-i="' + c.index + '"' + KB.classeur.poche(p, i) + ' aria-label="' + n3(c) + ', ' + esc(c.name) + ', manquante">' +
+          '<span class="creux"><span class="grave">' + n3(c) + '</span><span class="creux-nom">' + esc(c.name) + '</span></span>' + KB.classeur.marque(c) + '</a>';
       }
     }
     return h;
@@ -488,9 +487,9 @@
   function majFolio() {
     var p = etat.page, pages = nbPages(), f = $('#folio');
     if (!f) return;
-    f.innerHTML = 'Page <b>' + p + '</b> sur ' + pages;
-    var cs = cartesDePage(p);
-    $('#plage').textContent = 'cartes ' + cs[0].index + ' à ' + cs[cs.length - 1].index;
+    f.innerHTML = KB.classeur.repere(p);
+    var plage = KB.classeur.plage(p);
+    $('#plage').textContent = plage ? 'cartes ' + plage.de + ' à ' + plage.a : 'page vide';
     $('#points').innerHTML = Array.from({ length: pages }, function (_, i) {
       var s = statutPage(i + 1).statut;
       return '<li class="' + (s === 'complete' ? 'c' : s === 'partielle' ? 'p' : '') + (i + 1 === p ? ' ici' : '') + '"></li>';
@@ -508,12 +507,12 @@
     if (!el) return;
     // Un tirage qui manque se lit déjà sur sa pochette : le socle ne nomme que les cartes qu'on n'a pas.
     var manque = cs.filter(function (c) { return !c.qty; }), reste = cs.filter(BUT.aTrouver).length;
-    var bilanPage = !reste ? 'page complète' : BUT.actif().cle ? ent.format(reste) + ' à trouver' : pluriel(reste, 'manquante', 'manquantes');
+    var bilanPage = !cs.length ? 'rien n’y est rangé' : !reste ? 'page complète' : BUT.actif().cle ? ent.format(reste) + ' à trouver' : pluriel(reste, 'manquante', 'manquantes');
     el.innerHTML = '<p class="socle-compte"><b>' + s.owned + '<i>/</i>' + s.slots + '</b><span>pochettes garnies<br><em>' + bilanPage + '</em></span></p>' +
       (manque.length ? '<div class="socle-manques">' + manque.slice(0, 6).map(function (c) {
         return '<a class="grain-manque" href="#/carte/' + c.index + '" aria-label="Manquante : ' + n3(c) + ', ' + esc(c.name) + '">' + n3(c) + '</a>';
       }).join('') + (manque.length > 6 ? '<span class="grain-plus">+' + (manque.length - 6) + '</span>' : '') + '</div>'
-        : '<p class="socle-plein">' + (reste ? 'restent des tirages' : etat.marquer ? 'le sceau est frappé' : 'tout est garni') + '</p>');
+        : '<p class="socle-plein">' + (reste ? 'restent des tirages' : !cs.length ? '' : etat.marquer ? 'le sceau est frappé' : 'tout est garni') + '</p>');
   }
   function majSceau(anime) {
     var t = $('#tablette'), place = $('#sceau-place');
@@ -637,7 +636,7 @@
       '<div class="carte-pages">' + st.map(function (s) {
         var lib = { complete: 'complète', partielle: 'incomplète', vide: 'vide' }[s.statut];
         return '<button type="button" class="case ' + s.statut + (s.page === etat.page ? ' ici' : '') + '" data-action="page" data-page="' + s.page + '" aria-label="Page ' + s.page + ' : ' + s.owned + ' sur ' + s.slots + ', ' + lib + '"' + (s.page === etat.page ? ' aria-current="page"' : '') + '>' +
-          '<span class="case-jauge" style="height:' + (s.owned / s.slots * 100).toFixed(0) + '%"></span>' +
+          '<span class="case-jauge" style="height:' + (s.owned / (s.slots || 1) * 100).toFixed(0) + '%"></span>' +
           (s.statut === 'complete' && etat.marquer ? sceauHTML('case-sceau') : '') +
           '<b>' + s.page + '</b><small>' + s.owned + '/' + s.slots + '</small></button>';
       }).join('') + '</div>' +
