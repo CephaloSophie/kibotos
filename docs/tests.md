@@ -20,19 +20,21 @@ passent **un par un**. MongoDB doit tourner (port 27019 en local).
 - Visuels : un dossier temporaire pour `storage/` ; les visuels écrits dans
   `public/images/s/` sont retirés à la fin.
 
-Au 22 décembre 2026 : **108 tests**, tous réussis (2.4.0).
+Au 30 décembre 2026 : **124 tests**, tous réussis (2.5.0).
 
 ## Les fichiers
 
 | Fichier | Tests | Ce qu'il vérifie |
 |---|---|---|
 | `api.test.js` | 36 | authentification, rôles, circuit de validation d'une série, catégories, séries privées et isolement, santé |
+| `goals.test.js` | 12 | objectifs d'une série : règles et refus, avancement par objectif et par niveau, tirages des exemplaires, compteurs de la section 5 inchangés, classeur et manquantes d'un objectif, administration, migration de la 2.5.0 (une fois, sans écraser) |
 | `booster.test.js` | 11 | booster d'une série : lot refusé avant écriture, série par série ; correction de ligne ; couvertures de chaque classeur |
 | `mobile.test.js` | 8 | jeton sans CSRF, deck d'un seul tenant (dont `Σ levels.owned = ownedQty`), 404 sur la série privée d'un autre, liens signés, CORS de l'application native, `/mobile/` sans cache, caméra et moteur à `/mobile/` seulement, administration fermée au mobile |
 | `binder-quota.test.js` | 7 | limite de classeurs : 3 par défaut, hausse refusée sans écriture, baisse toujours permise, limite propre journalisée, défaut réglable, import sans classeur libre |
 | `identifiers.test.js` | 6 | identifiant `DLR-fr-007/103` : forme, posé à l'import, dans le deck, retrouvé seulement par qui voit la carte, suit les changements de code, rattrapage unique |
 | `vitrine.test.js` | 6 | `/` selon la session, `Vary: Cookie`, `/decouvrir`, pages HTML sans cache |
 | `categories-accueil.test.js` | 5 | migration `categories-2.2.0` (une seule fois), éditeur journalisé, classeur de l'accueil : série suivie seulement, un par collection, retiré quand on ne suit plus |
+| `classeurs-favoris.test.js` | 4 | cœur par classeur : liste sans doublon, refus, filtre, isolement des comptes, export |
 | `binder-themes.test.js` | 3 | les trois listes de couvertures concordent (serveur, web, mobile) ; contraste de chacune |
 | `version.test.js` | 2 | la version est la même partout |
 | `migrate-boosters.test.js` | 1 | la migration des boosters ne passe qu'une fois |
