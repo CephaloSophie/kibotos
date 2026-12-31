@@ -39,12 +39,14 @@ export function seriesListFilters({ userId, categoryId }, query) {
   };
 }
 
-/** « Mes séries » : ce que la demande restreint aux séries suivies, commencées ou complètes ; null sinon. */
+/** « Mes séries » : ce que la demande restreint aux séries suivies, favorites, commencées ou complètes ; null sinon. */
 export function ownSeriesFilter(query) {
   const tracked = query.tracked === 'true';
-  if (!tracked && query.status !== 'started' && query.status !== 'complete') return null;
+  const starred = query.starred === 'true';
+  if (!tracked && !starred && query.status !== 'started' && query.status !== 'complete') return null;
   return {
     ...(tracked ? { tracked: true } : {}),
+    ...(starred ? { 'starred.0': { $exists: true } } : {}),
     ...(query.status === 'started' ? STARTED : {}),
     ...(query.status === 'complete' ? COMPLETE : {}),
     ...(query.status === 'empty' ? { 'stats.ownedDistinct': { $in: [0, null] } } : {}),

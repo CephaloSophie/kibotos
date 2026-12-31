@@ -40,6 +40,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
       binder: state?.binder ?? null,
       theme: state?.theme ?? null,
       goal: state?.goal ?? null,
+      starred: state?.starred ?? [],
       notes: state?.notes ?? null,
     },
     cards: items.map((it) => ({

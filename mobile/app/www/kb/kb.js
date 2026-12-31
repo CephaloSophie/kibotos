@@ -223,6 +223,8 @@
       // Set principal, master set, master ultra set, et celui que le collectionneur poursuit.
       buts: s.goals || [],
       but: s.goal || null,
+      // Les classeurs (niveaux) marqués d'un cœur.
+      favoris: (s.starred || []).slice(),
       demo: false
     };
   }
@@ -272,11 +274,13 @@
    * « Mes classeurs » (deplies = true), un par niveau, chacun à sa couverture.
    * Chaque entrée garde les champs d'une série (name, code, owned, total…) et
    * ajoute : cle, niveau, theme, couverture, matiere, fond, titre, sous,
-   * serieNom, fois, voir, courant (ce que le thème affiche déjà) et kb (le code
-   * à poser en data-kb pour l'ouvrir, null pour le classeur courant).
+   * serieNom, fois, voir, courant (ce que le thème affiche déjà), kb (le code
+   * à poser en data-kb pour l'ouvrir, null pour le classeur courant), favori,
+   * objectif, pct (l'avancement, pour l'objectif poursuivi) et ouvert (quand on
+   * l'a affiché pour la dernière fois sur ce téléphone).
    */
   function construireClasseurs(series, courante, niveauVu, deplies) {
-    var liste = [];
+    var liste = [], vus = classeursVus();
     series.forEach(function (s) {
       var runs = Math.max(1, s.runs || 1);
       var niveaux = deplies ? Array.from({ length: runs }, function (_, i) { return i + 1; }) : [1];
@@ -308,7 +312,10 @@
           // L'étagère suit l'objectif poursuivi : 97 sur 228 pour un master set, reverses comprises.
           owned: av.owned,
           total: av.total,
+          pct: av.total ? Math.floor(av.owned / av.total * 100) : 0,
           objectif: av.but ? { cle: av.but.key, nom: av.but.name, court: av.but.short } : null,
+          favori: s.favoris.indexOf(n) >= 0,
+          ouvert: vus[s.id + ':' + n] || 0,
           // Un classeur tient un exemplaire par pochette.
           ownedQty: lv ? lv.owned : s.ownedQty,
           valueEur: lv ? lv.valueEur : s.valueEur,
@@ -320,6 +327,196 @@
       });
     });
     return liste;
+  }
+
+  /* ───────── La bibliothèque : « Mes classeurs » et « Mes séries » ─────────
+     Le noyau filtre, cherche, trie et retient ; chaque thème dessine ses livres. Les deux
+     étagères se règlent ensemble ; `quoi` dit laquelle on montre : 'classeurs' (un livre par
+     fois, par défaut) ou 'series' (un par série). */
+  function cleVus() { return 'kb.vus.' + (utilisateur ? utilisateur._id : ''); }
+  function classeursVus() { try { return JSON.parse(lire(cleVus())) || {}; } catch (e) { return {}; } }
+  function noterVu(id, n) {
+    var v = classeursVus();
+    v[id + ':' + n] = Date.now();
+    ecrire(cleVus(), JSON.stringify(v));
+  }
+  function sansAccent(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+  var FILTRES = [
+    { cle: 'tous', nom: 'Tous', garde: function () { return true; }, vide: 'Aucun classeur pour l’instant.' },
+    { cle: 'favoris', nom: 'Favoris', garde: function (c) { return c.favori; }, vide: 'Aucun favori : touchez le cœur d’un classeur.' },
+    { cle: 'encours', nom: 'En cours', garde: function (c) { return c.owned > 0 && c.owned < c.total; }, vide: 'Aucun classeur en cours.' },
+    { cle: 'complets', nom: 'Complets', garde: function (c) { return c.total > 0 && c.owned >= c.total; }, vide: 'Aucun classeur complet pour l’instant.' },
+    { cle: 'vides', nom: 'À commencer', garde: function (c) { return !c.owned; }, vide: 'Tous vos classeurs sont commencés.' }
+  ];
+  var TRIS = [
+    { cle: 'recents', nom: 'Récents', ordre: function (a, b) { return b.ouvert - a.ouvert; } },
+    { cle: 'avancement', nom: 'Avancement', ordre: function (a, b) { return b.owned / (b.total || 1) - a.owned / (a.total || 1); } },
+    { cle: 'nom', nom: 'De A à Z', ordre: function (a, b) { return a.titre.localeCompare(b.titre, 'fr', { numeric: true }); } },
+    { cle: 'valeur', nom: 'Valeur', ordre: function (a, b) { return b.valueEur - a.valueEur; } }
+  ];
+  var CLE_BIBLIO = 'kb.biblio';
+  var biblio = null, surBiblio = [];
+  function etatBiblio() {
+    if (biblio) return biblio;
+    try { biblio = JSON.parse(lire(CLE_BIBLIO)) || {}; } catch (e) { biblio = {}; }
+    if (!FILTRES.some(function (f) { return f.cle === biblio.filtre; })) biblio.filtre = 'tous';
+    if (!TRIS.some(function (t) { return t.cle === biblio.tri; })) biblio.tri = 'recents';
+    biblio.q = '';
+    return biblio;
+  }
+  function mesLivres(quoi) { var K = window.KIBOTOS; return (K && (quoi === 'series' ? K.mesSeries : K.mesClasseurs)) || []; }
+  var bibliotheque = {
+    /** { filtre, tri, q } : le filtre et le tri sont retenus d'une fois sur l'autre, pas la recherche. */
+    etat: function () { var e = etatBiblio(); return { filtre: e.filtre, tri: e.tri, q: e.q }; },
+    /** Les filtres utiles, avec leur compte : [{ cle, nom, n, actif }]. « Favoris » est toujours là. */
+    filtres: function (quoi) {
+      var e = etatBiblio(), livres = mesLivres(quoi);
+      return FILTRES.map(function (f) {
+        return { cle: f.cle, nom: f.nom, n: livres.filter(f.garde).length, actif: f.cle === e.filtre };
+      }).filter(function (f) { return f.n || f.actif || f.cle === 'favoris'; });
+    },
+    tris: function () { var e = etatBiblio(); return TRIS.map(function (t) { return { cle: t.cle, nom: t.nom, actif: t.cle === e.tri }; }); },
+    /** regler({ filtre, tri, q }) : ce qu'on ne donne pas ne change pas. Rend la liste. */
+    regler: function (choix, quoi) {
+      Object.assign(etatBiblio(), choix || {});
+      ecrire(CLE_BIBLIO, JSON.stringify({ filtre: biblio.filtre, tri: biblio.tri }));
+      return bibliotheque.liste(quoi);
+    },
+    /** Les livres à montrer (entrées de KIBOTOS.mesClasseurs ou mesSeries), favoris en tête, dans l'ordre choisi. */
+    liste: function (quoi) {
+      if (serieAffichee()) majEtageres(serieAffichee());
+      // Un seul livre : les thèmes n'offrent plus de filtre, celui d'avant le cacherait sans recours.
+      if (mesLivres(quoi).length < 2) Object.assign(etatBiblio(), { filtre: 'tous', q: '' });
+      var e = etatBiblio(), mots = sansAccent(e.q).split(/\s+/).filter(Boolean);
+      var garde = FILTRES.find(function (f) { return f.cle === e.filtre; }).garde;
+      var ordre = TRIS.find(function (t) { return t.cle === e.tri; }).ordre;
+      return mesLivres(quoi).filter(garde).filter(function (c) {
+        var texte = sansAccent([c.titre, c.serieNom, c.code, c.setNumber].join(' '));
+        return mots.every(function (m) { return texte.indexOf(m) >= 0; });
+      }).sort(function (a, b) { return (b.favori - a.favori) || ordre(a, b); });
+    },
+    /** La phrase à montrer quand la liste est vide. */
+    vide: function () {
+      var e = etatBiblio();
+      return e.q ? 'Aucun classeur pour « ' + e.q + ' ».' : FILTRES.find(function (f) { return f.cle === e.filtre; }).vide;
+    },
+    /** Marque un classeur (sa cle « <série>:<niveau> »), ou retire son cœur. data-kb="favori:<cle>" le fait seul. */
+    favori: function (cle) {
+      var p = String(cle).split(':'), n = Number(p[1]) || 1;
+      var s = ((window.KIBOTOS && window.KIBOTOS.series) || []).find(function (x) { return x.id === p[0]; });
+      if (!s) return false;
+      var oui = s.favoris.indexOf(n) < 0;
+      s.favoris = oui ? s.favoris.concat(n) : s.favoris.filter(function (x) { return x !== n; });
+      window.KIBOTOS.mesSeries.concat(window.KIBOTOS.mesClasseurs).forEach(function (c) { if (c.cle === cle) c.favori = oui; });
+      [].forEach.call(document.querySelectorAll('[data-kb="favori:' + cle + '"]'), function (b) { b.setAttribute('aria-pressed', String(oui)); });
+      sons.jouer(oui ? 'ajout' : 'ecran');
+      requete('/series/' + s.id, { methode: 'PATCH', corps: { starred: s.favoris } }).catch(echec);
+      surBiblio.forEach(function (fn) { fn(cle, oui); });
+      return oui;
+    },
+    /** fn(cle, favori), après chaque cœur posé ou retiré. */
+    quandChange: function (fn) { surBiblio.push(fn); }
+  };
+
+  /**
+   * Un rayon de livres qui défile à l'horizontale. Le thème donne un conteneur défilant dont
+   * chaque enfant [data-kb-livre="<cle>"] occupe une largeur FIXE ; le noyau écrit sur chacun,
+   * image par image, sa distance au centre :
+   *   --d : …-2, -1, 0, 1, 2… en largeurs de livre (0 = au centre, continue pendant le geste)
+   *   --a : la même en valeur absolue, bornée à 1 (0 au centre, 1 dès le voisin)
+   * et la classe est-centre sur celui du milieu. Tout l'effet s'écrit alors en CSS, avec des
+   * transform : jamais une largeur, qui déplacerait le défilement lui-même.
+   * Toucher un livre de côté l'amène au centre ; toucher celui du centre suit son data-kb.
+   * options : { centre(cle, element) } quand le livre du milieu change ; { memoire } si deux
+   * rayons doivent retenir chacun leur place. Rend { aller, maj, estCentre }.
+   */
+  var MARGE_RAYON = 8;
+  function rayon(conteneur, options) {
+    options = options || {};
+    var livres = [], mesures = [], courant = -1, attente = false, bouge = false, repos = null, largeur = 0, cle = 'kb.rayon' + (options.memoire ? '.' + options.memoire : '');
+    // offsetLeft se mesure depuis l'ancêtre positionné : ce doit être le rayon.
+    if (getComputedStyle(conteneur).position === 'static') conteneur.style.position = 'relative';
+    var doux = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    function mesurer() {
+      livres = [].slice.call(conteneur.querySelectorAll('[data-kb-livre]'));
+      mesures = livres.map(function (l) { l.kbRayon = outils; return { x: l.offsetLeft + l.offsetWidth / 2, l: l.offsetWidth }; });
+    }
+    function peindre() {
+      attente = false;
+      if (!livres.length || !conteneur.isConnected) return;
+      var milieu = conteneur.scrollLeft + conteneur.clientWidth / 2, proche = 0, ecart = Infinity;
+      mesures.forEach(function (m, i) { var e = Math.abs(m.x - milieu); if (e < ecart) { ecart = e; proche = i; } });
+      // Mille classeurs : seuls ceux qui se voient, et ceux qui viennent de sortir, sont repeints.
+      var de = Math.max(0, Math.min(proche, Math.max(0, courant)) - MARGE_RAYON), a = Math.min(livres.length - 1, Math.max(proche, courant) + MARGE_RAYON);
+      if (courant < 0) { de = 0; a = livres.length - 1; }
+      for (var i = de; i <= a; i += 1) {
+        var d = Math.max(-MARGE_RAYON, Math.min(MARGE_RAYON, (mesures[i].x - milieu) / (mesures[i].l || 1)));
+        livres[i].style.setProperty('--d', d.toFixed(3));
+        livres[i].style.setProperty('--a', Math.min(1, Math.abs(d)).toFixed(3));
+      }
+      if (proche === courant) return;
+      if (livres[courant]) livres[courant].classList.remove('est-centre');
+      var premier = courant < 0;
+      courant = proche;
+      livres[proche].classList.add('est-centre');
+      try { sessionStorage.setItem(cle, livres[proche].getAttribute('data-kb-livre')); } catch (e) { /* sans mémoire */ }
+      if (!premier && bouge) sons.cran();
+      if (options.centre) options.centre(livres[proche].getAttribute('data-kb-livre'), livres[proche]);
+    }
+    function demander() { if (!attente) { attente = true; requestAnimationFrame(peindre); } }
+    function placer(i, comment) {
+      if (!mesures[i]) return;
+      conteneur.scrollTo({ left: mesures[i].x - conteneur.clientWidth / 2, behavior: comment || doux });
+    }
+    var outils = {
+      /** Amène un livre au centre : son élément, sa cle, ou +1 / -1 pour le voisin. */
+      aller: function (qui, comment) {
+        var i = typeof qui === 'number' ? courant + qui : livres.findIndex(function (l) { return l === qui || l.getAttribute('data-kb-livre') === qui; });
+        placer(Math.max(0, Math.min(livres.length - 1, i)), comment);
+      },
+      estCentre: function (l) { return livres[courant] === l; },
+      /** Après avoir redessiné les livres : on reprend celui d'avant, sinon le classeur affiché, sinon le premier. */
+      maj: function () {
+        var avant = null, K = window.KIBOTOS;
+        try { avant = sessionStorage.getItem(cle); } catch (e) { /* sans mémoire */ }
+        courant = -1;
+        mesurer();
+        var chercher = function (k) { return livres.findIndex(function (l) { return l.getAttribute('data-kb-livre') === k; }); };
+        var i = chercher(avant);
+        if (i < 0 && K) i = chercher(K.currentSeriesId + ':' + K.niveau);
+        placer(Math.max(0, i), 'auto');
+        peindre();
+      }
+    };
+    conteneur.addEventListener('scroll', function () { demander(); }, { passive: true });
+    // Un cran se sent sous le doigt, pas quand le rayon se place tout seul.
+    // Rien ne reste accroché à la fenêtre : les thèmes redessinent l'étagère à chaque visite.
+    var relacher = function () { clearTimeout(repos); repos = setTimeout(function () { bouge = false; }, 1500); };
+    conteneur.addEventListener('pointerdown', function () {
+      bouge = true; clearTimeout(repos);
+      window.addEventListener('pointerup', relacher, { passive: true, once: true });
+    }, { passive: true });
+    conteneur.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      outils.aller(e.key === 'ArrowRight' ? 1 : -1);
+    });
+    conteneur.addEventListener('focusin', function (e) {
+      var l = e.target.closest('[data-kb-livre]');
+      // Au clavier seulement : au doigt, le toucher décide lui-même (voir le gestionnaire de data-kb).
+      if (l && !bouge && !outils.estCentre(l)) outils.aller(l, 'auto');
+    });
+    if (window.ResizeObserver) {
+      new ResizeObserver(function (tailles, observateur) {
+        if (!conteneur.isConnected) { observateur.disconnect(); return; }
+        // La largeur seule : le clavier du téléphone change la hauteur, pas la place des livres.
+        if (!conteneur.clientWidth || conteneur.clientWidth === largeur) return;
+        largeur = conteneur.clientWidth;
+        outils.maj();
+      }).observe(conteneur);
+    } else outils.maj();
+    return outils;
   }
 
   /* ───────── Objectifs : set principal, master set, master ultra set ─────────
@@ -406,6 +603,12 @@
       var p = positionDe(index), b = serieAffichee().binder;
       return p < 0 ? null : Math.floor(p / (b.rows * b.cols)) + 1;
     },
+    /** La carte d'après (sens 1) ou d'avant (-1) : dans l'objectif si elle en fait partie, sinon dans la série ; null au bout. */
+    voisine: function (ref, sens) {
+      var c = carte(ref), liste = objectifs.cartes(), i = liste.indexOf(c);
+      if (i < 0) { liste = window.KIBOTOS.cards; i = liste.indexOf(c); }
+      return i < 0 ? null : liste[i + sens] || null;
+    },
     /** Les tirages qui manquent à une carte qu'on a déjà : ['Reverse'], ou []. */
     manque: function (ref) { var c = carte(ref); return c ? tiragesManquants(c, serieAffichee().but || null) : []; },
     /** Reste-t-il quelque chose à trouver sur cette carte, pour l'objectif poursuivi ? */
@@ -458,7 +661,15 @@
     var K = window.KIBOTOS, frais = construireClasseurs([s], s, K.niveau, false).concat(construireClasseurs([s], s, K.niveau, true));
     (K.mesSeries || []).concat(K.mesClasseurs || []).forEach(function (c) {
       var f = frais.find(function (x) { return x.cle === c.cle && x.niveau === c.niveau; });
-      if (f) { c.owned = f.owned; c.total = f.total; c.objectif = f.objectif; }
+      if (f) { c.owned = f.owned; c.total = f.total; c.pct = f.pct; c.objectif = f.objectif; }
+      // Le classeur ouvert se recompte sur les cartes en mémoire : juste, même après un ajout.
+      if (c.id === s.id && (c.niveau || 1) === K.niveau) {
+        var a = objectifs.actif(), t = totaux(K.cards);
+        c.owned = a.owned; c.total = a.total; c.pct = Math.floor(a.pct);
+        // Un classeur tient un exemplaire par pochette ; la série, tous ses exemplaires.
+        c.ownedQty = c.niveau ? t.ownedDistinct : t.ownedQty;
+        c.valueEur = c.niveau ? totaux(K.cards.map(function (x) { return { price: x.price, qty: Math.min(1, x.qty) }; })).valueEur : t.valueEur;
+      }
     });
   }
 
@@ -536,6 +747,7 @@
           code: deck.series.code || courante.code, language: deck.series.language || null, printedTotal: deck.series.printedTotal || null
         });
         // La série affichée en tête : les maquettes lisent la première série réelle.
+        noterVu(courante.id, niveau);
         var series = [courante].concat(suivies.filter(function (s) { return s !== courante; }));
         var booster = deck.series.booster || courante.booster;
         return {
@@ -1063,8 +1275,9 @@
     sVide.appendChild(vides);
     corps.appendChild(sVide);
 
-    var sAccueil = el('<section class="section"><h3>Accueil</h3></section>');
+    var sAccueil = el('<section class="section"><h3>Accueil et favoris</h3></section>');
     sAccueil.appendChild(boutonAccueil(s, n));
+    sAccueil.appendChild(boutonFavori(s, n));
     corps.appendChild(sAccueil);
 
     var enreg = el('<button type="button" class="bouton bouton--large bouton--plein">Enregistrer</button>');
@@ -1115,6 +1328,15 @@
     return b;
   }
 
+  /** Le cœur : ce classeur se range en tête de la bibliothèque, et sous le filtre « Favoris ». */
+  function boutonFavori(s, n) {
+    var b = el('<button type="button" class="choix-ligne etoile"><span class="etoile__ico" aria-hidden="true">' + ICONE_COEUR + '</span>' +
+      '<span class="serie__texte"><span class="serie__nom">Classeur favori</span><span class="serie__meta">Il se range en tête de « Mes classeurs ».</span></span></button>');
+    b.setAttribute('aria-pressed', String(s.favoris.indexOf(n) >= 0));
+    b.addEventListener('click', function () { b.setAttribute('aria-pressed', String(bibliotheque.favori(s.id + ':' + n))); });
+    return b;
+  }
+
   /** Changer le classeur de l'accueil d'un toucher, et choisir celui qu'on préfère. */
   function choisirClasseur() {
     var K = window.KIBOTOS;
@@ -1162,6 +1384,7 @@
     ouvrirFeuille('Choisir le classeur', corps);
   }
 
+  var ICONE_COEUR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2S3.6 15.3 3.6 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.6c0 6-8.4 10.9-8.4 10.9z"/></svg>';
   var ICONE_ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>';
 
   /* — Pochettes transparentes (section 9 de CLAUDE.md, seeThroughPosition côté serveur) —
@@ -1789,13 +2012,17 @@
                 · "reglages-classeur" (format, pochettes vides, accueil) · "choisir-classeur" (accueil)
                 · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements)
                 · "boutique" (diamants, VIP, scans, classeurs)
-                · "objectifs" (set principal, master set… et ce qui manque) · "tirages:<index>" (reverse, tampon…).
+                · "objectifs" (set principal, master set… et ce qui manque) · "tirages:<index>" (reverse, tampon…)
+                · "favori:<cle>" (le cœur d'un classeur de la bibliothèque).
      Intercepté avant les gestionnaires du thème, qui n'ont rien à en savoir. */
   document.addEventListener('click', function (e) {
     var cible = e.target.closest && e.target.closest('[data-kb]');
     if (!cible) return;
     e.preventDefault();
     e.stopPropagation();
+    // Dans un rayon, un livre de côté vient d'abord au centre ; un clic de clavier ou de lecteur d'écran ouvre.
+    var livre = cible.closest('[data-kb-livre]');
+    if (livre && livre.kbRayon && e.detail && !livre.kbRayon.estCentre(livre)) { livre.kbRayon.aller(livre); return; }
     aller(cible.getAttribute('data-kb'), cible);
   }, true);
 
@@ -1815,6 +2042,7 @@
     else if (v === 'historique') historique();
     else if (v === 'boutique') boutique();
     else if (v === 'objectifs') feuilleObjectifs();
+    else if (v.indexOf('favori:') === 0) bibliotheque.favori(v.slice(7));
     else if (v.indexOf('tirages:') === 0) feuilleTirages(v.slice(8));
     else if (v === 'retour') revenir();
   }
@@ -2053,7 +2281,9 @@
       g.connect(c.destination);
       try { voix[moment](c, g); } catch (e) { /* un son raté ne casse rien */ }
     }
-    return { jouer: jouer, volume: volume, quand: quand, vibrer: vibrer };
+    /** Un cran sous le doigt, sans son : un livre passe au centre du rayon. */
+    function cran() { if (vibrer() && navigator.vibrate) { try { navigator.vibrate(5); } catch (e) { /* refusé : sans conséquence */ } } }
+    return { jouer: jouer, cran: cran, volume: volume, quand: quand, vibrer: vibrer };
   })();
 
   /** Le réglage des sons et vibrations, dans les Réglages. */
@@ -2289,6 +2519,9 @@
     economie: function () { return economie; },
     retenirEconomie: function (e) { economie = e; },
     nouvelleOperation: nouvelleOperation,
+    /** « Mes classeurs » : filtres, recherche, tri, favoris ; et le rayon qui défile. */
+    bibliotheque: bibliotheque,
+    rayon: rayon,
     /** Set principal, master set, master ultra set : où on en est, quelles cartes, ce qui manque. */
     objectifs: objectifs,
     /** Ce qu'une pochette vide laisse voir en classeur transparent : { carte, profondeur, face, page } ou null. */
@@ -2330,7 +2563,7 @@
       var pct = c.total ? Math.floor(c.owned / c.total * 100) : 0;
       return c.titre + (c.serieNom && c.titre !== c.serieNom ? ', série ' + c.serieNom : '') + ', ' + c.code + ', ' + (c.objectif ? c.objectif.nom + ', ' : '') + c.owned + ' sur ' + c.total + ', ' + pct + ' %' +
         (c.niveau ? (c.runs > 1 ? ', classeur ' + c.niveau + ' sur ' + c.runs : '') : (c.runs > 1 ? ', faite ' + c.runs + ' fois' : '')) +
-        (c.demo ? ', série d’exemple' : '') + ' : ouvrir le classeur';
+        (c.favori ? ', favori' : '') + (c.demo ? ', série d’exemple' : '') + ' : ouvrir le classeur';
     },
     /** Cartes détenues par nombre d'exemplaires, groupées au-delà de 8 : [{ min, max, n, court, long }]. */
     repartition: repartition,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Boxes, ChevronDown, ChevronRight, LibraryBig, List, Plus, Search, X } from 'lucide-react';
+import { Boxes, ChevronDown, ChevronRight, Heart, LibraryBig, List, Plus, Search, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { count, plural } from '../../../shared/format/numbers.js';
 import { useQueryState } from '../../../shared/hooks/useQueryState.js';
@@ -15,7 +15,7 @@ import { cx } from '../../../shared/ui/cx.js';
 import { BinderCount } from '../components/BinderCount.jsx';
 import { NewCustomSeries } from '../components/NewCustomSeries.jsx';
 import { SeriesRow } from '../components/SeriesRow.jsx';
-import { ShelfBinder } from '../components/ShelfBinder.jsx';
+import { SeriesShelf } from '../components/SeriesShelf.jsx';
 import { useSeriesList } from '../seriesQueries.js';
 
 const SORTS = [
@@ -44,6 +44,8 @@ export function MySeries() {
 
   const { data, isFetching } = useSeriesList({ ...query, tracked: 'true', withCards: view === 'list' ? 8 : 0 });
   const list = data?.data ?? [];
+  const starred = query.starred === 'true';
+  const showStarred = (on) => setQuery({ starred: on ? 'true' : undefined, page: 1 });
 
   const toggleExpand = () => {
     setExpand((v) => {
@@ -104,6 +106,10 @@ export function MySeries() {
           ))}
         </div>
 
+        <Chip active={starred} onClick={() => showStarred(!starred)} title="Seulement les classeurs marqués d'un cœur">
+          <Heart className="size-3.5" fill={starred ? 'currentColor' : 'none'} /> Favoris
+        </Chip>
+
         <Chip active={expand} onClick={toggleExpand}>
           {expand ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
           {view === 'shelf' ? 'Un classeur par fois' : 'Détailler chaque fois'}
@@ -127,6 +133,14 @@ export function MySeries() {
 
       {isFetching && !list.length ? (
         <div className="grid place-items-center py-20"><Spinner /></div>
+      ) : !list.length && starred ? (
+        <EmptyState
+          icon={Heart}
+          title="Aucun classeur favori"
+          action={<Button onClick={() => showStarred(false)}>Voir tous mes classeurs</Button>}
+        >
+          Touchez le cœur d'un classeur pour le retrouver ici, et dans la bibliothèque du téléphone.
+        </EmptyState>
       ) : !list.length ? (
         <EmptyState
           icon={Boxes}
@@ -144,11 +158,7 @@ export function MySeries() {
           </p>
 
           {view === 'shelf' ? (
-            <div className={cx('grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6', isFetching && 'opacity-60')}>
-              {list.flatMap((s) => (expand
-                ? Array.from({ length: Math.max(1, s.runs ?? 1) }, (_, i) => <ShelfBinder key={`${s._id}-${i + 1}`} series={s} level={i + 1} />)
-                : [<ShelfBinder key={s._id} series={s} />]))}
-            </div>
+            <SeriesShelf list={list} expand={expand} starred={starred} loading={isFetching} />
           ) : (
             <div className={cx('space-y-3', isFetching && 'opacity-60')}>
               {list.map((s) => <SeriesRow key={s._id} series={s} expand={expand} />)}

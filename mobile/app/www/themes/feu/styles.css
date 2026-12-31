@@ -159,6 +159,33 @@ button:disabled { cursor: default; }
   letter-spacing: .16em;
   color: var(--braise);
 }
+/* L'objectif poursuivi : la place du surtitre, une cible de 40 px, et son avancement en filet de métal. */
+.but {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 40px;
+  margin: -12px 0 -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 700 12.5px/1.3 var(--f-ui);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--or);
+}
+.but-t { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 5px; }
+.but-t::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--rouge), var(--braise) 60%, var(--or)) 0 0 / var(--p) 100% no-repeat, #5a4236;
+}
+.but .ic { width: 15px; height: 15px; margin-bottom: 5px; }
 .sec-t {
   display: flex;
   align-items: center;
@@ -179,7 +206,6 @@ button:disabled { cursor: default; }
   box-shadow: 0 0 8px rgba(255, 106, 26, .7);
 }
 .sec-sub { margin: -6px 0 14px; color: var(--texte-3); font-size: 14px; }
-.lede { margin: 10px 0 0; color: var(--texte-2); font-size: 15px; max-width: 34ch; }
 .screen-head { margin-bottom: 18px; }
 .screen-head--tight { margin-bottom: 12px; }
 
@@ -506,6 +532,8 @@ button:disabled { cursor: default; }
   clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
   box-shadow: inset 0 1px 0 rgba(255, 210, 170, .1);
 }
+.creuset-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.creuset-tete .kicker { margin: 0; }
 .creuset-body { display: grid; grid-template-columns: 108px 1fr; gap: 16px; align-items: center; }
 .crucible { width: 108px; height: auto; filter: drop-shadow(0 0 16px rgba(255, 106, 26, .35)); overflow: visible; }
 .crucible .bubble { animation: bubble 2.6s ease-in infinite; }
@@ -608,101 +636,343 @@ button:disabled { cursor: default; }
 }
 .chaleur { padding-bottom: 30px; }
 
-/* ---------- mes séries : la pile ---------- */
-.pile { display: flex; flex-direction: column; gap: 5px; overflow: clip; padding: 6px 4px 0; }
-.spine {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(8px, 2.6vw, 12px);
-  width: calc(100% - 26px);
-  min-height: var(--h);
-  margin-left: var(--off);
-  padding: 8px 14px 12px 12px;
-  color: var(--ink);
-  text-decoration: none;
-  background:
-    var(--kb-matiere, none),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, color-mix(in srgb, var(--from) 72%, #ffffff) 0%, var(--from) 16%, var(--to) 100%);
-  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
-  transform: rotate(var(--rot));
-  transition: transform .25s var(--ease), filter .25s;
+/* ---------- mes séries et mes classeurs : le râtelier ----------
+   Des livres ferrés, debout, froids sur les côtés. Celui du milieu passe devant la gueule du four, pivote
+   et présente son plat ; sa tranche rougit à la hauteur de l'avancement.
+   --d (distance au centre, en livres) et --a (la même, de 0 à 1) viennent du noyau, image par image. */
+.ratelier {
+  --plat: clamp(160px, 50vw, 236px);
+  --livre-h: clamp(210px, min(100dvh - 358px, var(--plat) * 1.68), 390px);
+  --livre-l: 40px;
+  --dos: 37px;
+  --hotte: clamp(54px, (100dvh - 520px) * .4, 124px);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--sb) + var(--hub-gap) + 72px);
 }
-.spine::after {
-  /* le métal : un reflet en haut, une ombre en bas */
+.rt-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.rt-head .title { font-size: clamp(36px, 11vw, 46px); white-space: nowrap; }
+.rt-head .thermo-btn { flex: none; width: 58px; }
+
+/* Une ligne : le rail des filtres (celui de Mes cartes, qui défile), le tri, la recherche. */
+.tamis { display: flex; align-items: center; gap: 8px; }
+.tamis-rail { flex: 1; min-width: 0; padding: 0 0 6px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
+.tamis-rail::-webkit-scrollbar { display: none; }
+.tamis .rail { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: auto; width: max-content; min-width: 100%; margin: 0; padding-right: 22px; }
+.tamis .seg { min-height: 48px; padding: 4px 12px 6px; }
+.tamis .thermo-btn { flex: none; width: 76px; min-height: 48px; }
+.tamis .search, .tamis .tamis-fermer { display: none; }
+.tamis.is-cherche > * { display: none; }
+.tamis.is-cherche .search { display: flex; min-height: 48px; margin-bottom: 6px; animation: deplie .26s var(--ease) both; }
+.tamis.is-cherche .search input { height: 44px; }
+.tamis.is-cherche .tamis-fermer { display: inline-grid; margin-bottom: 6px; }
+@keyframes deplie { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+
+.rt-scene {
+  /* le bas du four, donc le haut de l'étagère : la scène est centrée dans la place qui reste */
+  --sol: calc(50% - (var(--hotte) + var(--livre-h) + 16px) / 2 + 16px);
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0 -16px;
+}
+/* La hotte : elle emplit la hauteur des grands téléphones, et se perd dans le noir. */
+.rt-scene::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: calc(var(--sol) + var(--livre-h) + var(--hotte) - 1px);
+  width: calc(var(--plat) * .72);
+  transform: translateX(-50%);
+  background:
+    linear-gradient(180deg, var(--charbon), transparent),
+    linear-gradient(90deg, #17100d, #2e231d 12%, #241a15 50%, #2e231d 88%, #17100d);
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+}
+.rayon {
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: var(--hotte) calc(50% - var(--livre-l) / 2) 0;
+}
+.rayon::-webkit-scrollbar { display: none; }
+
+/* Le four : un linteau de fer chanfreiné, et des lames de feu derrière le livre qu'on y présente. */
+.four {
+  --biseau: polygon(26px 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%, 0 26px);
+  position: absolute;
+  left: 50%;
+  bottom: var(--sol);
+  width: calc(var(--plat) + 78px);
+  height: calc(var(--livre-h) + var(--hotte));
+  transform: translateX(-50%);
+  clip-path: var(--biseau);
+  background:
+    radial-gradient(circle at 40% 35%, #c0a090, #4a382e 45%, #120c0a 72%, transparent 76%) 50% 4px / 34px 8px repeat-x,
+    linear-gradient(180deg, #6b5244, #3d2e26 3px, #241a15 16px, #17100d);
+}
+.four-gueule {
+  position: absolute;
+  inset: 16px 14px 0;
+  clip-path: var(--biseau);
+  background:
+    linear-gradient(180deg, rgba(11, 7, 6, .9), transparent 40px),
+    radial-gradient(80% 90% at 50% 100%, #ffc24a, #f2632a 45%, #a3260f 76%, #4a130a);
+  transition: opacity .3s;
+}
+.four-feu { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.lame {
+  position: absolute;
+  left: var(--x);
+  bottom: 0;
+  width: 104px;
+  height: calc(var(--livre-h) + var(--hotte) * var(--t));
+  margin-left: -52px;
+  transform-origin: 50% 100%;
+  animation: leche calc(1.5s + var(--i) * .13s) ease-in-out calc(var(--i) * -.41s) infinite;
+}
+@keyframes leche {
+  0%, 100% { transform: none; }
+  30% { transform: scale(.9, 1.06) skewX(1.6deg); }
+  62% { transform: scale(1.08, .92) skewX(-1.4deg); }
+}
+
+.livre {
+  --s: clamp(-1, var(--d, 0), 1);
+  /* Ouvert au centre, refermé avant d'atteindre la place voisine : deux livres ne se gênent pas. */
+  --o: clamp(0, 1.12 - 1.7 * var(--a, 0), 1);
+  --loin: clamp(0, max(var(--d, 0), -1 * var(--d, 0)) - 1, 3);
+  --angle: calc(var(--o) * 90deg);
+  position: relative;
+  flex: none;
+  width: var(--livre-l);
+  height: var(--livre-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  scroll-snap-align: center;
+  z-index: calc(20 - 20 * var(--a, 0));
+  content-visibility: auto;
+  overflow-clip-margin: 160px;
+  /* On regarde d'un peu à gauche : de face, le plat ne se déforme pas et sa tranche reste visible. */
+  perspective: 900px;
+  perspective-origin: -420px 60%;
+}
+.livre:focus-visible { outline: none; }
+.lv-corps {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  /* L'arête la plus proche reste sur le plan de l'écran : le texte n'est jamais agrandi. */
+  transform:
+    translateX(calc(var(--s) * ((var(--plat) - var(--livre-l)) / 2 + 16px) + var(--o) * 5px))
+    translateZ(calc(-.5 * (var(--plat) * cos(var(--angle)) + var(--dos) * sin(var(--angle)))))
+    rotateY(calc(-1 * var(--angle)));
+}
+.se-range .lv-corps { animation: poser .42s cubic-bezier(.3, 1.3, .5, 1) calc(var(--a) * 40ms + var(--loin) * 45ms) backwards; }
+@keyframes poser { from { translate: 0 -26px; opacity: 0; } }
+
+.lv-dos, .lv-plat { position: absolute; top: 0; bottom: 0; overflow: hidden; color: var(--ink); backface-visibility: hidden; }
+
+/* Le dos : la couleur du classeur, deux ferrures, un titre gravé dans une rainure sombre. */
+.lv-dos {
+  left: calc((var(--livre-l) - var(--dos)) / 2);
+  width: var(--dos);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateZ(calc(var(--plat) / 2));
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .4), rgba(255, 255, 255, .2) 14%, transparent 34%, transparent 66%, rgba(0, 0, 0, .45)),
+    var(--matiere, none),
+    linear-gradient(180deg, var(--from), var(--to));
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%, 0 4px);
+}
+/* La chaleur du four éclaire le flanc tourné vers lui ; plus loin, le métal est froid et sombre. */
+.lv-dos::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0d0807;
+  opacity: calc(.16 + .17 * var(--loin));
+}
+.lv-dos::after {
+  content: '';
+  position: absolute;
+  inset: 0 -100%;
+  background: linear-gradient(90deg, transparent 33%, rgba(255, 140, 50, .85) 50%, transparent 67%);
+  transform: translateX(calc(var(--s) * -17%));
+  opacity: calc(.8 - .4 * var(--loin));
+}
+.lv-code, .lv-pied {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--texte);
+  font: 800 13px/1 var(--f-display);
+  letter-spacing: .04em;
+  background: linear-gradient(180deg, #5a4236, #2e231d 5px, #1d1512);
+  box-shadow: inset 0 -1px 0 #0b0706, inset 0 1px 0 rgba(255, 210, 170, .3);
+}
+.lv-code { height: 30px; color: color-mix(in srgb, var(--texte) calc(100% - var(--o) * 100%), transparent); }
+.lv-pied { min-height: 26px; padding: 5px 0 6px; }
+.lv-pied b { font: inherit; }
+.lv-pied b:empty { display: none; }
+.lv-nom {
+  position: relative;
+  z-index: 2;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 23px;
+  margin: auto 0;
+  padding: 10px 0;
+  writing-mode: vertical-rl;
+  /* À la française : le titre se lit de bas en haut. */
+  transform: rotate(180deg);
+  font: 800 17px/23px var(--f-display);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--texte);
+  background: rgba(18, 12, 10, .78);
+  opacity: calc(1 - 1.6 * var(--o));
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, .8), inset 1px 0 0 rgba(255, 220, 190, .18);
+}
+/* La coulée : un filet dans la rainure du dos ; quand le livre se tourne, elle gagne toute la tranche. */
+.lv-coulee {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--p) * 100%);
+  background: linear-gradient(180deg, #fff4dc, #ffd06a 8px, #ff8a2a 45%, #d23a17);
+  transform: scaleX(calc(.1 + .9 * var(--o)));
+  transform-origin: 100% 50%;
+  opacity: calc(.95 - .22 * var(--loin));
+}
+
+/* Le plat : la couverture choisie, ferrée aux quatre coins. */
+.lv-plat {
+  left: calc((var(--livre-l) - var(--plat)) / 2);
+  width: var(--plat);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px 16px 18px 18px;
+  text-align: left;
+  background: var(--fond);
+  transform: rotateY(90deg) translateZ(calc(var(--dos) / 2));
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+}
+.lv-plat::before {
+  /* l'arête chauffée par la coulée, contre la tranche */
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 12px;
+  height: calc(var(--p) * 100%);
+  background: linear-gradient(90deg, #ffd06a, rgba(255, 122, 31, .55) 3px, transparent);
+}
+.lv-plat::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 30%, transparent 70%, rgba(0, 0, 0, .28));
+  --clou: radial-gradient(circle at 40% 35%, #d8b8a4, #6b5244 45%, #1d1512 70%, transparent 74%);
+  background:
+    var(--clou) 100% 0 / 15px 15px no-repeat,
+    var(--clou) 100% 100% / 15px 15px no-repeat,
+    linear-gradient(225deg, #4a382e 19px, #120c0a 19px 21px, transparent 21.5px) 100% 0 / 50% 50% no-repeat,
+    linear-gradient(315deg, #4a382e 19px, #120c0a 19px 21px, transparent 21.5px) 100% 100% / 50% 50% no-repeat;
+  box-shadow: inset 0 0 0 1.5px rgba(20, 10, 6, .55), inset -1px 1px 0 2px rgba(255, 220, 180, .14);
 }
-.spine:active { transform: rotate(0) translateX(6px); }
-.spine:focus-visible { outline: 3px solid var(--or); outline-offset: 3px; }
-.spine-ring {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 7px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, .4), rgba(0, 0, 0, .1));
-}
-.spine-code {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 46px;
-  padding: 6px 6px;
-  font: 800 17px/1 var(--f-display);
-  letter-spacing: .1em;
-  color: var(--accent);
-  background: rgba(0, 0, 0, .28);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
-  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
-}
-.spine-code i { font-style: normal; font-size: 15px; letter-spacing: .02em; color: var(--ink); }
-.spine-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.spine-name { font: 800 clamp(19px, 5.7vw, 23px)/1.02 var(--f-display); text-transform: uppercase; letter-spacing: .03em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; padding-top: 2px; }
-.spine-alias { font: italic 600 13.5px/1.2 var(--f-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.spine-prog { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.spine-prog b { font: 800 26px/1 var(--f-display); }
-.spine-prog small { font: 700 12.5px/1 var(--f-ui); }
-.spine-bar {
-  position: absolute;
-  left: 12px;
-  right: 14px;
-  bottom: 5px;
-  height: 4px;
-  background: rgba(0, 0, 0, .35);
-}
-.spine-bar i { display: block; width: var(--p); height: 100%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-.spine-stamp {
-  margin-bottom: 4px;
-  padding: 3px 7px 2px;
-  font: 800 12px/1 var(--f-display);
-  letter-spacing: .14em;
+.lv-tete { display: flex; align-items: center; gap: 8px; min-height: 26px; padding-right: 14px; }
+.lv-sigle { padding: 5px 7px 4px; font: 800 15px/1 var(--f-display); letter-spacing: .1em; box-shadow: inset 0 0 0 1.5px var(--accent); clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
+.lv-fois { font: 800 17px/1 var(--f-display); letter-spacing: .03em; }
+.lv-coeur { display: none; width: 16px; height: 16px; }
+.lv-plat .lv-coeur { width: 20px; height: 20px; color: var(--accent); }
+.lv-pied .lv-coeur { color: var(--or); }
+.is-favori .lv-coeur { display: block; }
+.lv-titre {
+  margin-top: 14px;
+  font: 800 clamp(17px, var(--plat) * 1.72 / var(--mot), 34px)/.98 var(--f-display);
   text-transform: uppercase;
-  color: #fff2d0;
-  background: linear-gradient(180deg, #c2281b, #8f1d14);
-  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0 50%);
-  filter: drop-shadow(0 0 6px rgba(255, 106, 26, .8));
-  animation: rougeoie 2.6s ease-in-out infinite alternate;
+  letter-spacing: .015em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding-top: 2px;
 }
+.lv-sous { margin-top: 6px; font: italic 600 13.5px/1.25 var(--f-ui); }
+.lv-plat .brand { margin-top: 12px; animation: none; }
+.est-centre .brand { animation: frappe 520ms cubic-bezier(.3, 1.4, .5, 1) both; }
+.lv-sceau { position: absolute; right: -8%; top: 30%; width: 62%; height: auto; aspect-ratio: 1; opacity: .09; }
+.lv-mesure { position: relative; margin-top: auto; }
+.lv-part { display: block; font: 900 62px/.8 var(--f-display); letter-spacing: -.01em; }
+.lv-part small { margin-left: 3px; font-size: 28px; vertical-align: 17px; }
+.lv-compte { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.lv-compte i { font: 700 13.5px/1.2 var(--f-ui); }
+.lv-compte b { font: 800 19px/1 var(--f-display); letter-spacing: .03em; }
+.livre:focus-visible .lv-plat, .livre:focus-visible .lv-dos { box-shadow: inset 0 0 0 4px var(--or); }
+
 .shelf {
   position: relative;
   height: 16px;
-  margin: 0 -4px;
   background: linear-gradient(180deg, #5a4236 0, #3d2e26 3px, #1d1512 100%);
   box-shadow: 0 12px 24px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 200, 160, .25);
-  clip-path: polygon(0 0, 100% 0, 98% 100%, 2% 100%);
 }
+/* Ce que le four jette sur le sol. */
+.shelf::after { content: ''; position: absolute; left: 0; right: 0; top: 16px; height: 110px; background: radial-gradient(46% 100% at 50% 0, rgba(255, 122, 31, .26), transparent); }
 .shelf span { position: absolute; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b09080, #3a2a22 60%, #120c0a); }
 .shelf span:first-child { left: 16%; }
 .shelf span:last-child { right: 16%; }
-.pile-foot { display: flex; align-items: center; gap: 8px; margin: 22px 0 0; color: var(--texte-3); font-size: 14px; }
-.pile-foot .ic { width: 18px; height: 18px; color: var(--braise); }
+
+.rt-gestes { display: grid; grid-template-columns: 54px 76px minmax(0, 1fr); gap: 8px; min-height: 54px; }
+.rt-gestes > * { width: auto; height: 54px; }
+.rt-gestes .btn-molten { padding: 0 10px; gap: 6px; font-size: 21px; }
+.rt-gestes .btn-molten .ic { width: 20px; height: 20px; }
+.rt-gestes .thermo-btn { font-size: 13px; letter-spacing: .04em; }
+.rt-coeur .ic { grid-area: 1 / 1; width: 26px; height: 26px; }
+.rt-coeur[aria-pressed='true'] { --bc: var(--braise); --bg: linear-gradient(180deg, #5a1d10, #3a130b); }
+.rt-coeur[aria-pressed='true'] .ic:first-child, .rt-coeur[aria-pressed='false'] .ic:last-child { display: none; }
+
+/* Aucun livre à cette chaleur : le four est éteint, il reste l'empreinte froide d'un classeur. */
+.is-froid .four-gueule { opacity: .14; }
+.is-froid .lame { animation: none; transform: scaleY(.1); }
+.is-froid .rayon { height: calc(var(--livre-h) + var(--hotte)); }
+.rayon-vide { display: none; }
+.is-froid .rayon-vide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--plat);
+  height: var(--livre-h);
+  padding: 22px;
+  transform: translate(-50%, calc(-50% + (var(--hotte) - 16px) / 2));
+  text-align: center;
+}
+.rayon-vide p { position: relative; margin: 0; font: 700 16px/1.4 var(--f-ui); color: var(--texte-2); overflow-wrap: anywhere; }
 
 /* ---------- classeur ---------- */
 .classeur { display: flex; flex-direction: column; min-height: 100dvh; }
@@ -889,6 +1159,28 @@ button:disabled { cursor: default; }
   background: rgba(18, 12, 10, .92);
   clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
 }
+/* Un tirage manque à une carte qu'on a : la même écrouelle que ×N, à l'autre coin, froide. */
+.tirage-froid {
+  position: absolute;
+  z-index: 1;
+  left: 4px;
+  bottom: 4px;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  padding: 5px 8px 4px 7px;
+  font: 800 13px/1 var(--f-display);
+  letter-spacing: .02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #b9cad8;
+  background: rgba(18, 12, 10, .92);
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0 50%);
+}
+.tirage-froid b { margin-left: 2px; font: inherit; }
+/* Côte à côte, « + Reverse » et « ×4 » ne tiennent pas dans une pochette : l'un au-dessus de l'autre. */
+.qty + .tirage-froid { bottom: 32px; }
+.pockets[data-cols="4"] .tirage-froid { bottom: 4px; padding: 4px 9px 3px; font-size: 17px; }
+.pockets[data-cols="4"] .tirage-froid b { display: none; }
 .pocket.is-missing {
   display: flex;
   flex-direction: column;
@@ -919,7 +1211,7 @@ button:disabled { cursor: default; }
     var(--poche);
 }
 
-.fil { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin: 22px 7px 0; align-items: end; }
+.fil { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin: 22px 7px 0; align-items: end; }
 .fil i { height: 6px; background: #3d2e26; }
 .fil .fil-complete { background: #c8862a; }
 .fil .fil-partielle { background: #7a3a20; }
@@ -1138,9 +1430,9 @@ button:disabled { cursor: default; }
 .seg + .seg::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 14px; width: 1px; background: var(--ligne); }
 .seg b { font: 800 16px/1 var(--f-display); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
 .seg small { font: 700 12.5px/1 var(--f-ui); color: var(--texte-3); }
-.seg[aria-checked='true'] { color: var(--blanc); background: linear-gradient(180deg, transparent, rgba(255, 106, 26, .2)); }
-.seg[aria-checked='true'] small { color: var(--or); }
-.seg[aria-checked='true']::after {
+.seg:is([aria-checked='true'], [aria-pressed='true']) { color: var(--blanc); background: linear-gradient(180deg, transparent, rgba(255, 106, 26, .2)); }
+.seg:is([aria-checked='true'], [aria-pressed='true']) small { color: var(--or); }
+.seg:is([aria-checked='true'], [aria-pressed='true'])::after {
   content: '';
   position: absolute;
   z-index: 1;
@@ -1406,6 +1698,25 @@ button:disabled { cursor: default; }
 .fiche-actions .btn-iron { padding: 0 14px; font-size: 18px; }
 .fiche-actions .btn-iron .ic { width: 20px; height: 20px; color: var(--braise); }
 .fiche-actions .btn-iron.is-on .ic { color: var(--or); }
+/* Les tirages : un moule par tirage, coulé ou froid. */
+.tirages { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin: 0 0 18px; padding: 0; border: 0; background: none; }
+.moule {
+  flex: 1 1 96px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 15px 14px 0;
+  color: var(--texte-3);
+  background: #17100d;
+  border: 1.5px dashed #8a6c5b;
+}
+.moule b { font: 700 14.5px/1 var(--f-ui); }
+.moule i { font: 800 17px/1 var(--f-display); letter-spacing: .03em; font-style: normal; }
+.moule.is-coule { color: var(--texte); background: linear-gradient(180deg, #4a1a0e, #2e120a); border: 1.5px solid var(--braise); }
+.moule.is-coule i { color: var(--or); }
+.moule.is-froid { color: #b9cad8; border-color: var(--froid); }
 .fiche-facts { margin: 0 0 22px; border-top: 1px solid var(--ligne); }
 .fiche-facts div { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 11px 2px; border-bottom: 1px solid var(--ligne); }
 .fiche-facts dt { font: 700 12px/1.3 var(--f-ui); text-transform: uppercase; letter-spacing: .12em; color: var(--texte-3); }

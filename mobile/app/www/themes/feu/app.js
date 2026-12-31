@@ -8,12 +8,14 @@
   const IMG = K.imageBase;
   const SERIE = K.series.find((s) => s.id === K.currentSeriesId) || K.series[0];
   const PER = SERIE.binder.rows * SERIE.binder.cols;
-  const cards = K.cards.map((c) => ({ ...c, favorites: c.favorites.slice(), seq: 0 }));
+  const BUT = KB.objectifs;
+  const BIBLIO = KB.bibliotheque;
+  // Les cartes du noyau, sans copie : ses objectifs se recomptent dès qu'une quantité change ici.
+  const cards = K.cards;
+  for (const c of cards) c.seq = 0;
   const byIndex = new Map(cards.map((c) => [c.index, c]));
-  const PAGES = Math.ceil(cards.length / PER);
   const TODAY = K.today;
   const AN = TODAY.slice(0, 4);
-  const THEMES = Object.fromEntries(K.binderThemes.map((t) => [t.key, t]));
   const FAVS = K.favorites;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const calm = () => motion.matches;
@@ -47,11 +49,14 @@
     set(k, v) { try { localStorage.setItem(`kibotos-feu:${k}`, v); } catch (e) { /* stockage refusé : tant pis, on garde en mémoire */ } },
   };
 
+  const TOUTES = [1, 1, 1, 1, 1, 1, 1, 1];
+  // Pour un objectif, une carte possédée peut encore manquer d'un tirage : « À trouver » ne se lit pas sur
+  // la seule quantité, et laisse donc toute la jauge ouverte.
   const PRESETS = [
-    { id: 'toutes', label: 'Toutes', levels: [1, 1, 1, 1, 1, 1, 1, 1] },
-    { id: 'manquantes', label: 'Manquantes', levels: [1, 0, 0, 0, 0, 0, 0, 0] },
-    { id: 'possedees', label: 'Possédées', levels: [0, 1, 1, 1, 1, 1, 1, 1] },
-    { id: 'double', label: 'En double', levels: [0, 0, 1, 1, 1, 1, 1, 1] },
+    { id: 'toutes', label: () => 'Toutes', levels: () => TOUTES },
+    { id: 'manquantes', label: () => (BUT.actif().cle ? 'À trouver' : 'Manquantes'), levels: () => (BUT.actif().cle ? TOUTES : [1, 0, 0, 0, 0, 0, 0, 0]), garde: BUT.aTrouver },
+    { id: 'possedees', label: () => 'Possédées', levels: () => [0, 1, 1, 1, 1, 1, 1, 1] },
+    { id: 'double', label: () => 'En double', levels: () => [0, 0, 1, 1, 1, 1, 1, 1] },
   ];
   const TRIS = [
     { id: 'numero', label: 'Numéro', sens: 1 },
@@ -66,8 +71,9 @@
     hand: store.get('main', 'droite') === 'gauche' ? 'gauche' : 'droite',
     mark: store.get('marque', '1') === '1',
     view: '', page: 1, reglages: false, drawer: false,
-    f: { preset: 'toutes', levels: PRESETS[0].levels.slice(), q: '', tri: 'numero', sens: 1, fav: '' },
+    f: { preset: 'toutes', levels: TOUTES.slice(), q: '', tri: 'numero', sens: 1, fav: '' },
     lot: [], hot: 0,
+    quoi: 'classeurs', livres: [], rayon: null, cherche: false,
     forge: false, geo: null,
   };
 
@@ -81,26 +87,29 @@
       if (c.qty === 1) t.singles++; else { t.dupCards++; t.dupCopies += c.qty; }
     }
     t.extra = t.qty - t.distinct;
-    t.missing = t.catalogue - t.distinct;
-    t.pct = (t.distinct / t.catalogue) * 100;
     return t;
   }
-  const pageCards = (p) => cards.slice((p - 1) * PER, p * PER);
+  // Le classeur range les cartes de l'objectif poursuivi : ses pages changent avec lui.
+  const pages = () => Math.max(1, Math.ceil(BUT.cartes().length / PER));
+  const pageCards = (p) => BUT.cartes().slice((p - 1) * PER, p * PER);
+  /** Une page : pochettes garnies, cartes encore à trouver (absentes, ou un tirage en moins), état. */
   function pageInfo(p) {
     const cs = pageCards(p);
     const owned = cs.filter((c) => c.qty > 0).length;
-    const status = owned === 0 ? 'vide' : owned === cs.length ? 'complete' : 'partielle';
-    return { page: p, owned, slots: cs.length, status };
+    const reste = cs.filter(BUT.aTrouver).length;
+    const status = !reste ? 'complete' : owned ? 'partielle' : 'vide';
+    return { page: p, owned, reste, slots: cs.length, status };
   }
   function pageStats() {
     const s = { complete: 0, partielle: 0, vide: 0 };
-    for (let p = 1; p <= PAGES; p++) s[pageInfo(p).status]++;
+    for (let p = 1, n = pages(); p <= n; p++) s[pageInfo(p).status]++;
     return s;
   }
   function nextMissing(from) {
-    for (let k = 1; k <= PAGES; k++) {
-      const p = ((from - 1 + k) % PAGES) + 1;
-      const c = pageCards(p).find((x) => x.qty === 0);
+    const n = pages();
+    for (let k = 1; k <= n; k++) {
+      const p = ((from - 1 + k) % n) + 1;
+      const c = pageCards(p).find(BUT.aTrouver);
       if (c) return { page: p, card: c };
     }
     return null;
@@ -110,8 +119,8 @@
 
   /* ---------- routeur ---------- */
   const TITLES = { accueil: 'Accueil', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur', cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
-  const VIEWS = { accueil: viewAccueil, series: () => viewSeries(false), classeurs: () => viewSeries(true), classeur: viewClasseur, cartes: viewCartes, carte: viewCarte, ajout: viewAjout };
-  const MOUNTS = { classeur: mountClasseur, cartes: mountCartes, ajout: mountAjout };
+  const VIEWS = { accueil: viewAccueil, series: () => viewRatelier('series'), classeurs: () => viewRatelier('classeurs'), classeur: viewClasseur, cartes: viewCartes, carte: viewCarte, ajout: viewAjout };
+  const MOUNTS = { series: mountRatelier, classeurs: mountRatelier, classeur: mountClasseur, cartes: mountCartes, ajout: mountAjout };
 
   function parse() {
     const h = location.hash.replace(/^#\/?/, '');
@@ -128,7 +137,8 @@
     if (r.name === 'carte' && !byIndex.has(+r.arg)) { location.replace('#/cartes'); return; }
     if (r.name === 'classeur') {
       const p = parseInt(r.arg, 10);
-      if (!(p >= 1 && p <= PAGES)) { location.replace(`#/classeur/1${r.q.toString() ? `?${r.q}` : ''}`); return; }
+      const juste = Math.min(Math.max(p || 1, 1), pages());
+      if (p !== juste) { location.replace(`#/classeur/${juste}${r.q.toString() ? `?${r.q}` : ''}`); return; }
       if (S.view === 'classeur' && $('#frame')) {
         // Même écran : on tourne la page au lieu de tout redessiner.
         if (p !== S.page) turnTo(p, p > S.page ? 1 : -1, true);
@@ -141,14 +151,46 @@
     }
     if (r.name === 'cartes') S.drawer = r.q.get('filtres') === '1';
     const before = S.view;
+    dessiner(r);
+    if (before !== r.name || r.name === 'carte') window.scrollTo(0, 0);
+    syncForge(r.q);
+  }
+
+  function dessiner(r) {
     S.view = r.name;
     clearTimeout(S.turnTimer);
     app.className = `view view--${r.name}`;
     app.innerHTML = VIEWS[r.name](r);
     document.title = `${TITLES[r.name]} · Kibôtos`;
     if (MOUNTS[r.name]) MOUNTS[r.name](r);
-    if (before !== r.name || r.name === 'carte') window.scrollTo(0, 0);
-    syncForge(r.q);
+  }
+
+  /** Un autre objectif, ou un tirage de plus : le même écran, à la même place, avec les nouveaux comptes. */
+  function redessiner({ page }) {
+    if (S.f.preset) applyPreset(S.f.preset);
+    if (S.view === 'classeur') {
+      S.page = page;
+      setHash(`#/classeur/${page}${S.reglages ? '?reglages=1' : ''}`);
+    }
+    const y = window.scrollY;
+    dessiner(parse());
+    window.scrollTo(0, y);
+  }
+
+  /* ---------- l'objectif poursuivi ---------- */
+  /** L'objectif, sa mesure en un filet de métal, et le moyen d'en changer. Rien si la série n'en propose pas. */
+  function butHTML(avecPart) {
+    if (!BUT.liste().length) return '';
+    const a = BUT.actif(), part = `${Math.floor(a.pct)} %`;
+    return `<button type="button" class="but" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ${esc(a.nom)}, ${part}. En changer" style="--p:${a.pct}%">
+      <span class="but-t">${esc(a.nom)}${avecPart ? ` · <b>${part}</b>` : ''}</span>${icon('i-suiv')}</button>`;
+  }
+  /** « + Reverse » au coin d'une carte qu'on a déjà, tant qu'un tirage de l'objectif lui manque. */
+  function tirageFroid(c) {
+    const m = BUT.manque(c);
+    if (!m.length) return '';
+    const mots = `À trouver : ${esc(m.join(', '))}`;
+    return `<span class="tirage-froid" data-kb-manque="${c.index}" role="img" title="${mots}" aria-label="${mots}">+<b>${m.length > 1 ? `${m.length} tirages` : esc(m[0])}</b></span>`;
   }
 
   /* ---------- accueil ---------- */
@@ -193,6 +235,8 @@
 
   function viewAccueil() {
     const t = totals();
+    const but = BUT.actif();
+    const choixBut = butHTML(false);
     const owned = cards.filter((c) => c.qty > 0);
     const cher = owned.reduce((a, b) => (!a || b.price > a.price ? b : a), null);
     const rep = owned.reduce((a, b) => (!a || b.qty > a.qty ? b : a), null);
@@ -214,13 +258,13 @@
       ${choixClasseur()}
 
       <section class="creuset" aria-labelledby="cr-t">
-        <h2 id="cr-t" class="kicker">Le creuset · ${esc(SERIE.name)}</h2>
+        <div class="creuset-tete"><h2 id="cr-t" class="kicker">Le creuset${choixBut ? '' : ` · ${esc(SERIE.name)}`}</h2>${choixBut}</div>
         <div class="creuset-body">
-          ${crucible(t.pct)}
+          ${crucible(but.pct)}
           <div class="creuset-read">
-            <p class="creuset-pct"><span class="hot-num">${Math.round(t.pct)}</span><span class="creuset-unit">%</span></p>
-            <p class="creuset-frac"><b>${t.distinct} / ${t.catalogue}</b> cartes différentes</p>
-            <p class="creuset-note">Il manque encore ${plural(t.missing, 'carte', 'cartes')} à la série.</p>
+            <p class="creuset-pct"><span class="hot-num">${Math.floor(but.pct)}</span><span class="creuset-unit">%</span></p>
+            <p class="creuset-frac"><b>${num(but.owned)} / ${num(but.total)}</b> ${but.total > but.cartes ? 'cartes et tirages' : 'cartes différentes'}</p>
+            <p class="creuset-note">${but.manque ? `Encore ${num(but.manque)} à trouver.` : 'Il ne manque plus rien.'}</p>
           </div>
         </div>
       </section>
@@ -229,7 +273,7 @@
         <div class="lingot"><b>${num(t.qty)}</b><span>exemplaires</span><small>doublons compris</small></div>
         <div class="lingot"><b>${num(t.dupCards)}</b><span>cartes en double</span><small>${t.singles} en un seul exemplaire</small></div>
         <div class="lingot"><b>${num(t.extra)}</b><span>exemplaires en trop</span><small>au-delà du premier</small></div>
-        <div class="lingot lingot--froid"><b>${num(t.missing)}</b><span>manquantes</span><small>sur ${t.catalogue} au catalogue</small></div>
+        <div class="lingot lingot--froid"><b>${num(but.manque)}</b><span>${but.cle ? 'à trouver' : 'manquantes'}</span><small>${but.cle ? `pour « ${esc(but.nom)} »` : `sur ${t.catalogue} au catalogue`}</small></div>
         <div class="lingot lingot--or"><span>valeur</span><b>${eur(t.value)}</b><small>catalogue entier : ${eur(t.catalogValue)}</small></div>
       </section>
 
@@ -252,42 +296,157 @@
     </section>`;
   }
 
-  /* ---------- mes séries et mes classeurs : la pile de classeurs ---------- */
-  // « Mes séries » : un classeur par série ; « Mes classeurs » : un par fois, chacun à sa couverture.
-  function viewSeries(classeurs) {
-    const t = totals();
-    const list = (classeurs ? K.mesClasseurs : K.mesSeries).map((s) => (s.courant ? { ...s, owned: t.distinct, ownedQty: s.niveau ? t.distinct : t.qty } : s));
-    const OFF = [6, 20, 0, 24, 10, 16];
-    const ROT = [-0.5, 0.45, -0.25, 0.6, -0.4, 0.3];
-    const spines = list.map((s, i) => {
-      const th = THEMES[s.theme] || THEMES.classique;
-      const done = s.owned >= s.total;
-      const p = done ? 100 : Math.floor((s.owned / s.total) * 100);
-      const h = Math.round(66 + ((s.total - 36) / (150 - 36)) * 30);
-      const v = s.voir;
-      return `<a class="spine${done ? ' is-complete' : ''}" href="#/classeur/1"${s.kb ? ` data-kb="${s.kb}"` : ''} aria-label="${esc(KB.libelleClasseur(s))}"
-          style="--from:${th.from};--to:${th.to};--ink:${th.ink};--accent:${th.accent};--kb-matiere:${s.matiere};--h:${h}px;--off:${OFF[i % 6]}px;--rot:${ROT[i % 6]}deg;--p:${p}%;--i:${i}">
-        <span class="spine-ring" aria-hidden="true"></span>
-        <span class="spine-code">${v.code ? esc(s.code) : ''}${s.fois ? `<i>${s.fois}</i>` : ''}</span>
-        <span class="spine-txt"><span class="spine-name">${esc(s.titre)}</span>${s.sous ? `<span class="spine-alias">${esc(s.sous)}</span>` : ''}</span>
-        <span class="spine-prog">${done ? '<span class="spine-stamp">Complète</span>' : ''}${v.pourcentage ? `<b>${p} %</b>` : ''}${v.cartes ? `<small>${s.owned} / ${s.total}</small>` : ''}${v.valeur ? `<small>${KB.eur(s.valueEur || 0)}</small>` : ''}</span>
-        <span class="spine-bar" aria-hidden="true"><i></i></span>
-      </a>`;
-    }).join('');
-    return `<section class="screen series">
-      <header class="screen-head">
-        <p class="kicker">L’étagère · ${plural(list.length, 'classeur', 'classeurs')}</p>
-        <h1 class="title">${classeurs ? 'Mes classeurs' : 'Mes séries'}</h1>
-        <p class="lede">${classeurs
-          ? `Une série faite deux fois, ce sont deux classeurs.${KB.texteClasseurs() ? ` ${esc(KB.texteClasseurs())}.` : ''}`
-          : 'Chaque classeur garde le métal de sa couleur. Touchez-en un pour l’ouvrir.'}</p>
+  /* ---------- mes séries et mes classeurs : le râtelier ---------- */
+  // Des livres ferrés, froids sur les côtés, qui passent un à un devant la gueule du four. « Mes séries » en
+  // range un par série, « Mes classeurs » un par fois. Le noyau fait défiler (KB.rayon) et écrit --d et --a
+  // sur chaque livre ; la chaleur, le pivot et l'écart s'en déduisent dans styles.css.
+  const codeLivre = (c) => c.kb || `classeur:${c.id}:${c.niveau || 1}`;
+
+  function livreHTML(c) {
+    const t = c.couverture, v = c.voir;
+    const plein = c.total > 0 && c.owned >= c.total;
+    // Le plus long mot règle le corps du titre : « Crépusculaire » tient sur une ligne, sans césure.
+    const mot = Math.max(...c.titre.split(/\s+/).map((m) => m.length));
+    const coeur = icon('i-coeur', 'lv-coeur');
+    return `<button type="button" class="livre${c.favori ? ' is-favori' : ''}" data-kb-livre="${c.cle}" data-kb="${codeLivre(c)}" aria-label="${esc(KB.libelleClasseur(c))}"
+        style="--from:${t.from};--to:${t.to};--ink:${t.ink};--accent:${t.accent};--matiere:${c.matiere};--fond:${c.fond};--p:${c.total ? Math.min(1, c.owned / c.total).toFixed(3) : 0};--mot:${mot}">
+      <span class="lv-corps">
+        <span class="lv-dos">
+          <span class="lv-code">${v.code ? esc(c.code) : ''}</span>
+          <span class="lv-nom">${esc(c.titre)}</span>
+          <span class="lv-pied">${coeur}<b>${c.fois}</b></span>
+          <i class="lv-coulee"></i>
+        </span>
+        <span class="lv-plat">
+          ${icon('i-flamme', 'lv-sceau')}
+          <span class="lv-tete">${v.code ? `<b class="lv-sigle">${esc(c.code)}</b>` : ''}${coeur}${c.fois ? `<b class="lv-fois">${c.fois}</b>` : ''}</span>
+          <span class="lv-titre">${esc(c.titre)}</span>
+          ${c.sous ? `<span class="lv-sous">${esc(c.sous)}</span>` : ''}
+          ${plein ? `<span class="brand">${icon('i-marteau')}<span>Complet</span></span>` : ''}
+          <span class="lv-mesure">
+            ${v.pourcentage ? `<b class="lv-part">${c.pct}<small>%</small></b>` : ''}
+            <span class="lv-compte">${c.objectif ? `<i>${esc(c.objectif.nom)}</i>` : ''}${v.cartes ? `<b>${num(c.owned)} / ${num(c.total)}</b>` : ''}${v.valeur ? `<b>${KB.eur(c.valueEur || 0)}</b>` : ''}</span>
+          </span>
+        </span>
+      </span>
+    </button>`;
+  }
+
+  /** Les flammes du four, taillées comme les lames du menu : [place, part de la hotte, largeur, sorte]. */
+  const FEU = [
+    [22, 0.55, 25, 'froide'], [79, 0.62, 25, 'froide'], [51, 0.86, 26, 'froide'],
+    [2, -0.6, 17, 'std'], [98, -0.8, 17, 'std'], [15, 0.14, 20, 'std'], [87, 0.22, 20, 'std'], [35, 0.62, 21, 'std'], [68, 0.5, 21, 'std'], [51, 0.72, 17, 'vive'],
+  ];
+  const feuHTML = () => FEU.map(([x, h, w, k], i) => `<svg class="lame" viewBox="-22 -100 44 100" preserveAspectRatio="none" style="--x:${x}%;--t:${h};--i:${i}"><g transform="rotate(-90)">${bladePaths(100, w, k)}</g></svg>`).join('');
+
+  function viewRatelier(quoi) {
+    S.quoi = quoi;
+    const n = (quoi === 'series' ? K.mesSeries : K.mesClasseurs).length;
+    const l = quoi === 'classeurs' && K.limiteClasseurs;
+    S.cherche = n > 1 && !!BIBLIO.etat().q;
+    return `<section class="screen ratelier">
+      <header class="rt-head">
+        <div>
+          <p class="kicker">${quoi === 'series' ? plural(n, 'série', 'séries') : plural(n, 'classeur', 'classeurs')}${l ? ` sur ${num(l.max)}` : ''}</p>
+          <h1 class="title">${TITLES[quoi]}</h1>
+        </div>
+        <button type="button" class="thermo-btn ch" data-kb="catalogue" aria-haspopup="dialog" aria-label="Suivre une autre série">${icon('i-plus')}<span>Série</span></button>
       </header>
-      <div class="pile">${spines}</div>
-      <div class="shelf" aria-hidden="true"><span></span><span></span></div>
-      <p class="pile-foot">${icon('i-etincelle')}${classeurs
-        ? '<a href="#/classeurs" data-kb="couvertures">Choisir les couvertures</a> de vos classeurs.'
-        : 'Suivre une autre série : <a href="#/series" data-kb="catalogue">les réglages</a>.'}</p>
+      ${n > 1 ? tamisHTML() : ''}
+      <div class="rt-scene" id="rt-scene">
+        <div class="four" aria-hidden="true"><div class="four-gueule"><div class="four-feu" id="four-feu">${feuHTML()}</div></div></div>
+        <div class="rayon" id="rayon" role="group" aria-label="${TITLES[quoi]}, à faire glisser"></div>
+        <div class="rayon-vide" id="rayon-vide" role="status"></div>
+        <div class="shelf" aria-hidden="true"><span></span><span></span></div>
+      </div>
+      <div class="rt-gestes sole" id="rt-gestes"></div>
     </section>`;
+  }
+
+  /** Filtrer, trier, chercher : une ligne. Chercher la recouvre, le temps d'écrire. */
+  function tamisHTML() {
+    const e = BIBLIO.etat();
+    return `<div class="tamis${S.cherche ? ' is-cherche' : ''}" id="tamis">
+      <div class="tamis-rail"><div class="rail" role="group" aria-label="Quels classeurs montrer">
+        ${BIBLIO.filtres(S.quoi).map((f) => `<button type="button" class="seg" data-act="biblio-filtre" data-biblio-filtre="${f.cle}" aria-pressed="${f.actif}"><b>${f.nom}</b><small>${f.n}</small></button>`).join('')}
+      </div></div>
+      <button type="button" class="thermo-btn ch" data-act="biblio-tri" data-biblio-tri>${triHTML()}</button>
+      <button type="button" class="icon-btn ch" data-act="biblio-chercher" data-biblio-chercher aria-label="Chercher un classeur">${icon('i-chercher')}</button>
+      <label class="search ch">${icon('i-chercher')}<span class="vh">Chercher un classeur par titre, série ou code</span>
+        <input type="search" data-biblio-q placeholder="Titre, série ou code" value="${esc(e.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+      <button type="button" class="icon-btn ch tamis-fermer" data-act="biblio-fermer" aria-label="Fermer la recherche">${icon('i-fermer')}</button>
+    </div>`;
+  }
+  const triHTML = () => `${icon('i-trier')}<span><span class="vh">Trier par : </span>${BIBLIO.tris().find((t) => t.actif).nom}</span>`;
+
+  /** Les livres seuls : le champ de recherche garde le doigt et le clavier. */
+  function dessinerRayon() {
+    const liste = S.livres = BIBLIO.liste(S.quoi);
+    const r = $('#rayon');
+    r.innerHTML = liste.map(livreHTML).join('');
+    r.classList.add('se-range');
+    clearTimeout(S.rangeTimer);
+    S.rangeTimer = setTimeout(() => r.classList.remove('se-range'), 700);
+    $('#rt-scene').classList.toggle('is-froid', !liste.length);
+    $('#rayon-vide').innerHTML = liste.length ? '' : `${EMBER}<p>${esc(BIBLIO.vide(S.quoi))}</p>`;
+    if (!liste.length) $('#rt-gestes').innerHTML = '';
+    S.rayon.maj();
+  }
+
+  /** Un livre entre devant le four : ses gestes passent sous le pouce, et le soufflet donne. */
+  function auFour(cle) {
+    const c = S.livres.find((x) => x.cle === cle);
+    if (!c) return;
+    $('#rt-gestes').innerHTML = `<button type="button" class="icon-btn ch rt-coeur" data-kb="favori:${c.cle}" aria-pressed="${c.favori}" aria-label="Favori : ${esc(c.titre)}">${icon('i-favori')}${icon('i-coeur')}</button>
+      <button type="button" class="thermo-btn ch" data-kb="couverture:${c.cle}" aria-haspopup="dialog">${icon('i-palette')}<span>Couverture</span></button>
+      <button type="button" class="btn-molten ch" data-kb="${codeLivre(c)}"><span>Ouvrir</span>${icon('i-suiv')}</button>`;
+    if (!calm()) $('#four-feu').animate([{ transform: 'none' }, { transform: 'scaleY(1.16)', offset: .3 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' });
+  }
+
+  function mountRatelier() {
+    S.rayon = KB.rayon($('#rayon'), { centre: auFour, memoire: S.quoi });
+    // Un seul classeur : pas de tamis, donc aucun moyen de défaire un filtre retenu d'avant.
+    if (!$('#tamis')) BIBLIO.regler({ filtre: 'tous', q: '' });
+    dessinerRayon();
+    const q = $('[data-biblio-q]');
+    if (q) q.addEventListener('input', () => { BIBLIO.regler({ q: q.value }); dessinerRayon(); });
+  }
+
+  function filtrerRatelier(bouton) {
+    BIBLIO.regler({ filtre: bouton.dataset.biblioFiltre });
+    majTamis();
+    bouton.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    dessinerRayon();
+  }
+  function trierRatelier(bouton) {
+    const tris = BIBLIO.tris();
+    const i = tris.findIndex((t) => t.actif);
+    BIBLIO.regler({ tri: tris[(i + 1) % tris.length].cle });
+    bouton.innerHTML = triHTML();
+    dessinerRayon();
+  }
+  function chercherRatelier(ouvre) {
+    const t = $('#tamis'), q = $('[data-biblio-q]');
+    S.cherche = ouvre;
+    t.classList.toggle('is-cherche', ouvre);
+    if (ouvre) { q.focus(); return; }
+    if (q.value) { q.value = ''; BIBLIO.regler({ q: '' }); dessinerRayon(); }
+    $('[data-biblio-chercher]').focus({ preventScroll: true });
+  }
+  function majTamis() {
+    for (const f of BIBLIO.filtres(S.quoi)) {
+      const b = $(`[data-biblio-filtre="${f.cle}"]`);
+      if (!b) continue;
+      b.setAttribute('aria-pressed', String(f.actif));
+      b.lastElementChild.textContent = f.n;
+    }
+  }
+  /** Un cœur posé ou retiré : le livre le porte, mais reste à sa place jusqu'au prochain tri. */
+  function coeurChange(cle, oui) {
+    const l = $(`[data-kb-livre="${cle}"]`);
+    if (!l) return;
+    l.classList.toggle('is-favori', oui);
+    majTamis();
   }
 
   /* ---------- classeur ---------- */
@@ -301,16 +460,19 @@
       const c = cs[i];
       if (!c) { slots.push('<span class="pocket is-void" aria-hidden="true"></span>'); continue; }
       if (c.qty > 0) {
-        slots.push(`<a class="pocket is-owned" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}${c.qty > 1 ? `, ${c.qty} exemplaires` : ''}">${pic(c, { cls: 'pocket-img' })}${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}</a>`);
+        slots.push(`<a class="pocket is-owned" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}${c.qty > 1 ? `, ${c.qty} exemplaires` : ''}">${pic(c, { cls: 'pocket-img' })}${c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}${tirageFroid(c)}</a>`);
       } else {
         slots.push(`<a class="pocket is-missing" href="#/carte/${c.index}" data-kb-poche="${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}, manquante">${EMBER}<span class="pocket-num">${pad(c.index)}</span><span class="pocket-name">${esc(c.name)}</span></a>`);
       }
     }
     const done = info.status === 'complete' && S.mark;
+    // Toutes les pochettes garnies et la page pas finie : ce sont des tirages qui manquent.
+    const compte = info.reste && info.owned === info.slots
+      ? `${plural(info.reste, 'carte', 'cartes')} à compléter` : `${info.owned} / ${info.slots} garnies`;
     return `<div class="sheet${done ? ' is-complete' : ''}" data-page="${p}">
       <div class="sheet-band">
         <span class="sheet-no">Page ${pad(p, 2)}</span>
-        ${done ? `<span class="brand" role="img" aria-label="Page complète">${icon('i-marteau')}<span>Complète</span></span>` : `<span class="sheet-count">${info.owned} / ${info.slots} garnies</span>`}
+        ${done ? `<span class="brand" role="img" aria-label="Page complète">${icon('i-marteau')}<span>Complète</span></span>` : `<span class="sheet-count">${compte}</span>`}
       </div>
       <div class="pockets" style="--cols:${SERIE.binder.cols}" data-cols="${SERIE.binder.cols}">${slots.join('')}</div>
     </div>`;
@@ -318,12 +480,12 @@
 
   function rangeText(p) {
     const cs = pageCards(p);
-    return `Cartes ${pad(cs[0].index)} à ${pad(cs[cs.length - 1].index)}`;
+    return cs.length ? `Cartes ${pad(cs[0].index)} à ${pad(cs[cs.length - 1].index)}` : 'Aucune carte';
   }
 
   function filHTML() {
     let s = '';
-    for (let p = 1; p <= PAGES; p++) {
+    for (let p = 1, n = pages(); p <= n; p++) {
       const st = pageInfo(p).status;
       s += `<i class="fil-${st}${p === S.page ? ' is-here' : ''}"></i>`;
     }
@@ -332,14 +494,14 @@
 
   function mapHTML() {
     let s = '';
-    for (let p = 1; p <= PAGES; p++) {
+    for (let p = 1, n = pages(); p <= n; p++) {
       const inf = pageInfo(p);
       const word = { complete: 'complète', partielle: 'incomplète', vide: 'vide' }[inf.status];
       s += `<button type="button" class="cru cru--${inf.status}${p === S.page ? ' is-here' : ''}" data-act="goto" data-page="${p}"
-          aria-label="Page ${p} : ${inf.owned} sur ${inf.slots}, ${word}"${p === S.page ? ' aria-current="page"' : ''}>
+          aria-label="Page ${p} : ${inf.owned} sur ${inf.slots} garnies, ${word}"${p === S.page ? ' aria-current="page"' : ''}>
         <span class="cru-n">${pad(p, 2)}</span>
         <span class="cru-c">${inf.owned}/${inf.slots}</span>
-        <span class="cru-g" style="--f:${((inf.owned / inf.slots) * 100).toFixed(0)}%" aria-hidden="true"><i></i></span>
+        <span class="cru-g" style="--f:${(100 - (inf.reste / (inf.slots || 1)) * 100).toFixed(0)}%" aria-hidden="true"><i></i></span>
       </button>`;
     }
     return s;
@@ -347,7 +509,9 @@
 
   function nextMissingLine() {
     const nm = nextMissing(S.page);
-    return nm ? `Prochaine : page ${nm.page}, n° ${nm.card.index} ${esc(nm.card.name)}` : 'Aucune carte ne manque : le classeur est plein.';
+    if (!nm) return 'Aucune carte ne manque : le classeur est plein.';
+    const m = BUT.manque(nm.card);
+    return `Prochaine : page ${nm.page}, n° ${nm.card.index} ${esc(nm.card.name)}${m.length ? ` (${esc(m.join(', '))})` : ''}`;
   }
 
   function viewClasseur() {
@@ -356,7 +520,7 @@
     return `<section class="screen classeur">
       <header class="cl-head">
         <div class="cl-title">
-          <p class="kicker">Classeur · ${esc(SERIE.code)} · ${SERIE.binder.rows} × ${SERIE.binder.cols}</p>
+          ${butHTML(true) || `<p class="kicker">Classeur · ${esc(SERIE.code)} · ${SERIE.binder.rows} × ${SERIE.binder.cols}</p>`}
           <h1 class="title title--cl">${esc(SERIE.name)}</h1>
         </div>
         <span class="cl-actions">
@@ -378,9 +542,9 @@
       <nav class="turn sole" aria-label="Tourner les pages">
         <button type="button" class="turn-btn ch" data-act="prev" aria-label="Page précédente"${p <= 1 ? ' disabled' : ''}>${icon('i-prec')}</button>
         <button type="button" class="turn-page ch" data-act="reglages" aria-controls="reglages" aria-expanded="${S.reglages}">
-          <span class="turn-n">Page <b id="turn-p">${p}</b> sur ${PAGES}</span><small>carte des pages</small>
+          <span class="turn-n">Page <b id="turn-p">${p}</b> sur ${pages()}</span><small>carte des pages</small>
         </button>
-        <button type="button" class="turn-btn ch" data-act="next" aria-label="Page suivante"${p >= PAGES ? ' disabled' : ''}>${icon('i-suiv')}</button>
+        <button type="button" class="turn-btn ch" data-act="next" aria-label="Page suivante"${p >= pages() ? ' disabled' : ''}>${icon('i-suiv')}</button>
       </nav>
 
       <div class="scrim${S.reglages ? ' is-open' : ''}" id="rg-scrim" data-act="reglages-close"${S.reglages ? '' : ' hidden'}></div>
@@ -410,7 +574,7 @@
     const tp = $('#turn-p'); if (tp) tp.textContent = p;
     const prev = $('[data-act=prev]'), next = $('[data-act=next]');
     if (prev) prev.disabled = p <= 1;
-    if (next) next.disabled = p >= PAGES;
+    if (next) next.disabled = p >= pages();
     const fil = $('#fil'); if (fil) fil.innerHTML = filHTML();
     const rg = $('#cl-range'); if (rg) rg.textContent = rangeText(p);
     const map = $('#creusets'); if (map) map.innerHTML = mapHTML();
@@ -427,7 +591,7 @@
   }
 
   function turnTo(p, dir, fromRoute) {
-    p = Math.min(PAGES, Math.max(1, p));
+    p = Math.min(pages(), Math.max(1, p));
     const frame = $('#frame');
     if (!frame || p === S.page) return;
     finishTurn();
@@ -457,7 +621,7 @@
 
   function turn(d) {
     const p = S.page + d;
-    if (p < 1 || p > PAGES) {
+    if (p < 1 || p > pages()) {
       const f = $('#frame');
       if (f && !calm()) { f.classList.remove('is-bump'); void f.offsetWidth; f.classList.add('is-bump'); }
       return;
@@ -512,13 +676,17 @@
   }
 
   /* ---------- mes cartes : grille et pyromètre ---------- */
-  function presetCount(p) { return cards.filter((c) => p.levels[Math.min(c.qty, 7)]).length; }
+  /** Les cartes d'un préréglage, ou celles que laisse passer la jauge réglée à la main. */
+  function garde(preset, levels) {
+    return (preset && preset.garde) || ((c) => levels[Math.min(c.qty, 7)]);
+  }
+  function presetCount(p) { return cards.filter(garde(p, p.levels())).length; }
   function levelCount(l) { return cards.filter((c) => Math.min(c.qty, 7) === l).length; }
 
   function filtered() {
     const f = S.f;
     const q = f.q.trim();
-    let list = cards.filter((c) => f.levels[Math.min(c.qty, 7)]);
+    let list = cards.filter(garde(PRESETS.find((p) => p.id === f.preset), f.levels));
     if (f.fav) list = list.filter((c) => c.favorites.includes(f.fav));
     if (q) {
       const m = q.match(/^0*(\d{1,3})(?:\s*\/\s*[A-Za-z0-9]*)?$/);
@@ -535,11 +703,11 @@
 
   function railHTML() {
     return PRESETS.map((p) => `<button type="button" class="seg seg--${p.id}" role="radio" aria-checked="${S.f.preset === p.id}" data-act="preset" data-id="${p.id}">
-      <b>${p.label}</b><small>${presetCount(p)}</small></button>`).join('');
+      <b>${p.label()}</b><small>${presetCount(p)}</small></button>`).join('');
   }
   function presetsHTML() {
     return PRESETS.map((p) => `<button type="button" class="pset ch${S.f.preset === p.id ? ' is-on' : ''}" role="radio" aria-checked="${S.f.preset === p.id}" data-act="preset" data-id="${p.id}">
-      <b>${p.label}</b><small>${presetCount(p)}</small></button>`).join('');
+      <b>${p.label()}</b><small>${presetCount(p)}</small></button>`).join('');
   }
   function thermoHTML() {
     let s = '';
@@ -570,7 +738,7 @@
     const own = c.qty > 0;
     const extra = { numero: '', valeur: eur(c.price), quantite: own ? `×${c.qty}` : 'aucun', date: own ? jour(c.lastAt) : '—' }[S.f.tri];
     return `<a class="tile${own ? '' : ' is-missing'}" href="#/carte/${c.index}" aria-label="N° ${c.index}, ${esc(c.name)}, ${own ? `${c.qty} exemplaire${c.qty > 1 ? 's' : ''}` : 'manquante'}">
-      <span class="tile-img">${pic(c, { lazy: true })}${own && c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}${own ? '' : '<span class="tile-cold">Manquante</span>'}</span>
+      <span class="tile-img">${pic(c, { lazy: true })}${own && c.qty > 1 ? `<span class="qty">×${c.qty}</span>` : ''}${tirageFroid(c)}${own ? '' : '<span class="tile-cold">Manquante</span>'}</span>
       <span class="tile-meta"><b>${pad(c.index)}</b><span>${esc(c.name)}</span></span>
       ${extra ? `<span class="tile-x">${extra}</span>` : ''}
     </a>`;
@@ -626,7 +794,7 @@
     const fav = FAVS.find((f) => f.id === S.f.fav);
     const res = $('#result');
     if (res) {
-      res.innerHTML = `<b>${plural(list.length, 'carte', 'cartes')}</b><span>${preset ? preset.label : 'Chaleur sur mesure'}${fav ? ` · ${esc(fav.name)}` : ''} · par ${tri.label.toLowerCase()}</span>`;
+      res.innerHTML = `<b>${plural(list.length, 'carte', 'cartes')}</b><span>${preset ? preset.label() : 'Chaleur sur mesure'}${fav ? ` · ${esc(fav.name)}` : ''} · par ${tri.label.toLowerCase()}</span>`;
     }
     const done = $('#pyro-done'); if (done) done.textContent = `Voir ${plural(list.length, 'carte', 'cartes')}`;
     const btn = $('.thermo-btn');
@@ -641,12 +809,12 @@
   function applyPreset(id) {
     const p = PRESETS.find((x) => x.id === id);
     S.f.preset = id;
-    S.f.levels = p.levels.slice();
+    S.f.levels = p.levels().slice();
   }
   function toggleLevel(l) {
     S.f.levels[l] = S.f.levels[l] ? 0 : 1;
     if (!S.f.levels.some(Boolean)) S.f.levels[l] = 1;
-    const match = PRESETS.find((p) => p.levels.every((v, i) => v === S.f.levels[i]));
+    const match = PRESETS.find((p) => p.levels().every((v, i) => v === S.f.levels[i]));
     S.f.preset = match ? match.id : '';
   }
 
@@ -668,11 +836,23 @@
   }
 
   /* ---------- fiche carte ---------- */
+  /** Chaque tirage dans son moule : coulé s'il est à moi, froid s'il manque à l'objectif. */
+  function tiragesHTML(c) {
+    const ts = BUT.tirages(c);
+    if (!ts.length) return '';
+    const etat = (t) => (t.n ? `×${t.n}` : t.manque ? 'à trouver' : 'aucun');
+    return `<button type="button" class="tirages" data-kb="tirages:${c.index}" aria-haspopup="dialog" aria-label="Tirages : ${esc(ts.map((t) => `${t.nom} ${etat(t)}`).join(', '))}. Modifier">
+      ${ts.map((t) => `<span class="moule${t.n ? ' is-coule' : t.manque ? ' is-froid' : ''}"><b>${esc(t.nom)}</b><i>${etat(t)}</i></span>`).join('')}</button>`;
+  }
+
   function viewCarte(r) {
     const c = byIndex.get(+r.arg);
     const own = c.qty > 0;
-    const prev = c.index > 1 ? c.index - 1 : cards.length;
-    const next = c.index < cards.length ? c.index + 1 : 1;
+    // Au bout de l'objectif (ou de la série), la flèche laisse sa place vide : la carte ne bouge pas.
+    const fleche = (sens, code, mot, ic) => {
+      const v = BUT.voisine(c, sens);
+      return v ? `<a class="fiche-nav ch" href="#/carte/${v.index}" data-kb-carte="${code}" aria-label="Carte ${mot}, n° ${v.index}">${icon(ic)}</a>` : '<span></span>';
+    };
     const fav0 = FAVS[0];
     const isFav = !!fav0 && c.favorites.includes(fav0.id);
     const pips = own ? `<span class="pips" aria-hidden="true">${'<i></i>'.repeat(Math.min(c.qty, 10))}</span>` : '';
@@ -682,12 +862,12 @@
         <span class="fiche-no">${esc(c.number)}</span>
       </header>
       <div class="enclume">
-        <a class="fiche-nav ch" href="#/carte/${prev}" data-kb-carte="precedente" aria-label="Carte précédente, n° ${prev}">${icon('i-prec')}</a>
+        ${fleche(-1, 'precedente', 'précédente', 'i-prec')}
         <figure class="fiche-fig${own ? '' : ' is-missing'}">
           ${pic(c, { alt: `${c.name}, carte n° ${c.number}` })}
           ${own ? (c.qty > 1 ? `<span class="qty qty--big">×${c.qty}</span>` : '') : '<figcaption class="fiche-cold">Manquante</figcaption>'}
         </figure>
-        <a class="fiche-nav ch" href="#/carte/${next}" data-kb-carte="suivante" aria-label="Carte suivante, n° ${next}">${icon('i-suiv')}</a>
+        ${fleche(1, 'suivante', 'suivante', 'i-suiv')}
         <svg class="anvil" viewBox="0 0 320 64" aria-hidden="true" focusable="false">
           <defs><linearGradient id="anv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5e4e"/><stop offset=".2" stop-color="#4a382e"/><stop offset="1" stop-color="#1d1512"/></linearGradient></defs>
           <path d="M18 8h210l74 8-64 12h-26l-16 16 22 18H104l22-18-16-16H50L18 18z" fill="url(#anv)" stroke="#8a6c5b" stroke-width="1.2"/>
@@ -700,6 +880,7 @@
         <button type="button" class="btn-iron ch${isFav ? ' is-on' : ''}" data-act="fav" data-i="${c.index}" aria-pressed="${isFav}">${icon('i-favori')}<span>Favori</span></button>
       </div>
       ${(c.qtyTotale || c.qty) ? `<div class="fiche-actions"><button type="button" class="btn-iron ch ceder" data-kb="ceder:${c.index}" aria-haspopup="dialog">${icon('i-echanges')}<span>Échanger, donner, vendre…</span></button></div>` : ''}
+      ${tiragesHTML(c)}
       <dl class="fiche-facts">
         <div><dt>Numéro</dt><dd class="dd-num">${esc(c.number)}</dd></div>
         <div><dt>Rareté</dt><dd>${esc(c.rarity)}</dd></div>
@@ -884,18 +1065,6 @@
   ];
   const HERE = { accueil: 'accueil', series: 'series', classeurs: 'classeurs', classeur: 'classeurs', cartes: 'cartes', carte: 'cartes', ajout: 'ajout' };
 
-  const FLAME_DEFS = `<defs>
-    <linearGradient id="fl-std-a" x1="0" x2="1"><stop offset="0" stop-color="#6e170e"/><stop offset=".35" stop-color="#d23a17"/><stop offset=".72" stop-color="#ff8a2a"/><stop offset="1" stop-color="#ffc24a"/></linearGradient>
-    <linearGradient id="fl-std-b" x1="0" x2="1"><stop offset="0" stop-color="#3e0e08"/><stop offset=".4" stop-color="#9c2216"/><stop offset=".8" stop-color="#f0591c"/><stop offset="1" stop-color="#ffab3a"/></linearGradient>
-    <linearGradient id="fl-std-c" x1="0" x2="1"><stop offset="0" stop-color="#ff9a2e" stop-opacity="0"/><stop offset=".55" stop-color="#ffc24a" stop-opacity=".8"/><stop offset="1" stop-color="#fff0c2"/></linearGradient>
-    <linearGradient id="fl-vive-a" x1="0" x2="1"><stop offset="0" stop-color="#b3261e"/><stop offset=".3" stop-color="#ff7a1f"/><stop offset=".65" stop-color="#ffc24a"/><stop offset="1" stop-color="#fff4dc"/></linearGradient>
-    <linearGradient id="fl-vive-b" x1="0" x2="1"><stop offset="0" stop-color="#7a1810"/><stop offset=".35" stop-color="#f0591c"/><stop offset=".8" stop-color="#ffb340"/><stop offset="1" stop-color="#ffe6a8"/></linearGradient>
-    <linearGradient id="fl-vive-c" x1="0" x2="1"><stop offset="0" stop-color="#ffd06a" stop-opacity=".2"/><stop offset=".5" stop-color="#fff0c2"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
-    <linearGradient id="fl-froide-a" x1="0" x2="1"><stop offset="0" stop-color="#2e130c"/><stop offset=".5" stop-color="#6e2414"/><stop offset="1" stop-color="#b8461c"/></linearGradient>
-    <linearGradient id="fl-froide-b" x1="0" x2="1"><stop offset="0" stop-color="#1c0b07"/><stop offset=".5" stop-color="#4e1a10"/><stop offset="1" stop-color="#8a3418"/></linearGradient>
-    <linearGradient id="fl-froide-c" x1="0" x2="1"><stop offset="0" stop-color="#ff7a1f" stop-opacity="0"/><stop offset="1" stop-color="#ff7a1f" stop-opacity=".55"/></linearGradient>
-  </defs>`;
-
   const pts = (arr) => `M${arr.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}Z`;
   function bladePaths(L, w, k) {
     // Une lame de flamme taillée à facettes : un flanc clair, un flanc d'ombre, un cœur.
@@ -920,7 +1089,7 @@
     const step = Math.max(54, Math.min(70, headroom / (n - 1)));
     const a = Math.min(210, W * 0.53);
     const b = 40 + (n - 1) * step + 26;
-    let svg = FLAME_DEFS, plates = '';
+    let svg = '', plates = '';
     FLAMES.forEach((f, i) => {
       const k = f.kind || 'std';
       const dy = 40 + i * step;
@@ -1111,9 +1280,16 @@
         const nm = nextMissing(S.page);
         setReglages(false);
         if (nm && nm.page !== S.page) turnTo(nm.page, nm.page > S.page ? 1 : -1);
-        if (nm) toast(`Page ${nm.page} : il manque le n° ${nm.card.index}, ${nm.card.name}.`);
+        if (nm) {
+          const m = BUT.manque(nm.card);
+          toast(`Page ${nm.page} : il manque ${m.length ? `« ${m.join(', ')} » au` : 'le'} n° ${nm.card.index}, ${nm.card.name}.`);
+        }
         break;
       }
+      case 'biblio-filtre': filtrerRatelier(el); break;
+      case 'biblio-tri': trierRatelier(el); break;
+      case 'biblio-chercher': chercherRatelier(true); break;
+      case 'biblio-fermer': chercherRatelier(false); break;
       case 'filtres': setDrawer(!S.drawer); break;
       case 'filtres-close': setDrawer(false); break;
       case 'preset': applyPreset(id); refreshCartes(); break;
@@ -1159,6 +1335,7 @@
       if (S.forge) { closeForge(); hub.focus(); return; }
       if (S.view === 'classeur' && S.reglages) { setReglages(false); return; }
       if (S.view === 'cartes' && S.drawer) { setDrawer(false); return; }
+      if (S.cherche && $('#tamis')) { chercherRatelier(false); return; }
     }
     if (S.view !== 'classeur' || S.forge || typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); turn(1); }
@@ -1171,6 +1348,8 @@
     resizeT = setTimeout(() => { if (S.forge) buildForge(); }, 120);
   });
 
+  BUT.quandChange(redessiner);
+  BIBLIO.quandChange(coeurChange);
   window.addEventListener('hashchange', route);
   applyHand();
   setHubState();

@@ -4,6 +4,7 @@ import { atLevel } from '../../src/features/cards/domain/atLevel.js';
 import { missingPrintings } from '../../src/features/cards/domain/missingPrintings.js';
 import { marketPrice } from '../../src/features/cards/domain/marketPrice.js';
 import { goalOf, progressOf } from '../../src/features/series/domain/goals.js';
+import { shelfBinders } from '../../src/features/series/domain/shelf.js';
 import { levelsAvailable, levelStats, nickname } from '../../src/features/series/domain/levels.js';
 import { seriesMeasures } from '../../src/features/series/domain/seriesMeasures.js';
 import { previewOf, settingsDraft, settingsPatch } from '../../src/features/series/domain/settingsDraft.js';
@@ -105,5 +106,20 @@ describe('objectifs d’une série', () => {
     assert.equal(missingPrintings({ quantity: 1, goalMissing: ['Reverse'] }), 'Reverse');
     assert.equal(missingPrintings({ quantity: 0, goalMissing: ['Standard', 'Reverse'] }), null);
     assert.equal(missingPrintings({ quantity: 2 }), null);
+  });
+});
+
+describe('étagère de « Mes séries »', () => {
+  const deux = serie({ _id: 'a', runs: 3, starred: [2] });
+  const une = serie({ _id: 'b', runs: 1, starred: [] });
+  const cles = (options) => shelfBinders([deux, une], options).map((b) => `${b.series._id}${b.level ?? ''}`);
+
+  it('repliée, un classeur par série ; dépliée, un par fois', () => {
+    assert.deepEqual(cles({ expand: false }), ['a', 'b']);
+    assert.deepEqual(cles({ expand: true }), ['a1', 'a2', 'a3', 'b1']);
+  });
+
+  it('les favoris sont des classeurs, pas des séries', () => {
+    assert.deepEqual(cles({ expand: true, starred: true }), ['a2']);
   });
 });

@@ -35,6 +35,15 @@ function parseHome(raw) {
   return level;
 }
 
+/** Les classeurs favoris : la liste entière des niveaux marqués, pour qu'un envoi répété ne change rien. */
+function parseStarred(raw) {
+  const levels = raw ?? [];
+  if (!Array.isArray(levels) || levels.some((n) => !Number.isInteger(n) || levelOf(n) !== n)) {
+    throw new HttpError(400, `Les classeurs favoris sont une liste d'entiers entre 1 et ${MAX_LEVELS}`);
+  }
+  return [...new Set(levels)].sort((a, b) => a - b);
+}
+
 /** Les couvertures. La couleur du classeur 1 est celle de la série partout : elle reste dans `theme`. */
 function parseBinderCovers(raw) {
   const { 1: first, ...others } = parseCovers(raw);
@@ -45,8 +54,8 @@ function parseBinderCovers(raw) {
 
 /**
  * Ce qu'un collectionneur règle **pour lui seul** : suivi, surnom, nombre de
- * fois, nom de chaque niveau, classeur, couvertures, objectif poursuivi. Seuls
- * les champs présents dans la demande sortent d'ici.
+ * fois, nom de chaque niveau, classeur, couvertures, favoris, objectif poursuivi.
+ * Seuls les champs présents dans la demande sortent d'ici.
  */
 export function parseSeriesSettings(body, series) {
   const given = (key) => body[key] !== undefined;
@@ -58,6 +67,7 @@ export function parseSeriesSettings(body, series) {
     ...(given('runLabels') ? { runLabels: parseRunLabels(body.runLabels) } : {}),
     ...(given('binder') ? { binder: normalizeBinder(body.binder) } : {}),
     ...(given('accueil') ? { accueil: parseHome(body.accueil) } : {}),
+    ...(given('starred') ? { starred: parseStarred(body.starred) } : {}),
     ...(given('theme') ? { theme: parseTheme(body.theme) } : {}),
     ...(given('covers') ? parseBinderCovers(body.covers) : {}),
     // Ce que montrent le classeur, le pourcentage et les manquantes ; null : toute la série.

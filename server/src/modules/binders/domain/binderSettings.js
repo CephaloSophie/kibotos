@@ -15,9 +15,11 @@ const labels = (raw) => Object.fromEntries(Object.entries(raw)
   .filter(([level, name]) => /^\d{1,2}$/.test(level) && typeof name === 'string')
   .map(([level, name]) => [level, name.slice(0, 40)]));
 
+const starredLevels = (raw) => [...new Set(raw.filter((n) => Number.isInteger(n) && n >= 1 && n <= 20))].sort((a, b) => a - b);
+
 /** Les réglages qu'un classeur importé précise pour cette série ; ceux qu'il tait restent en place. */
 export function binderSettings(settings, series) {
-  const { alias, runs, runLabels, binder, theme, goal, notes, tracked } = settings ?? {};
+  const { alias, runs, runLabels, binder, theme, goal, starred, notes, tracked } = settings ?? {};
   return {
     tracked: tracked !== false,
     ...(alias ? { alias: String(alias).slice(0, 80) } : {}),
@@ -26,6 +28,7 @@ export function binderSettings(settings, series) {
     ...(isObject(binder) ? { binder: pockets(binder) } : {}),
     ...(BINDER_THEMES.includes(theme) ? { theme } : {}),
     ...((series.goals ?? []).some((g) => g.key === goal) ? { goal } : {}),
+    ...(Array.isArray(starred) ? { starred: starredLevels(starred) } : {}),
     ...(notes ? { notes: String(notes).slice(0, 2000) } : {}),
   };
 }

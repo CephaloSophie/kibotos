@@ -11,20 +11,17 @@
   var AUJOURDHUI = K.today;
 
   /* ───────── Données en mémoire ───────── */
-  var cartes = K.cards.map(function (c) { return Object.assign({}, c, { favorites: c.favorites.slice() }); });
+  // Les cartes du noyau, pas une copie : KB.objectifs compte sur elles, un ajout s'y voit aussitôt.
+  var cartes = K.cards;
   var parIndex = new Map(cartes.map(function (c) { return [c.index, c]; }));
-  var themes = {}; K.binderThemes.forEach(function (t) { themes[t.key] = t; });
   var serieReelle = K.series.find(function (s) { return s.id === K.currentSeriesId; }) || K.series[0];
   var ROWS = serieReelle.binder.rows, COLS = serieReelle.binder.cols, PAR_PAGE = ROWS * COLS;
-  var NB_PAGES = Math.ceil(cartes.length / PAR_PAGE);
 
   var etat = {
     route: null,
-    page: 1,
     marquer: lireBool('mer.marquer', true),
     filtre: 'toutes', tri: 'numero', sens: 'asc', banc: null, q: '',
-    lot: [],
-    serie: serieReelle.id
+    lot: []
   };
   function lireBool(cle, defaut) { try { var v = localStorage.getItem(cle); return v === null ? defaut : v === '1'; } catch (e) { return defaut; } }
   function ecrireBool(cle, v) { try { localStorage.setItem(cle, v ? '1' : '0'); } catch (e) { /* rien */ } }
@@ -45,25 +42,51 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   function totaux() {
-    var t = { catalogue: cartes.length, distinct: 0, qty: 0, valeur: 0, doubles: 0, copiesDouble: 0, singles: 0 };
+    var t = { distinct: 0, qty: 0, valeur: 0, doubles: 0 };
     cartes.forEach(function (c) {
-      if (c.qty > 0) {
-        t.distinct++; t.qty += c.qty; t.valeur += c.price * c.qty;
-        if (c.qty > 1) { t.doubles++; t.copiesDouble += c.qty; } else t.singles++;
-      }
+      if (!c.qty) return;
+      t.distinct++; t.qty += c.qty; t.valeur += c.price * c.qty;
+      if (c.qty > 1) t.doubles++;
     });
     t.valeur = Math.round(t.valeur * 100) / 100;
     t.trop = t.qty - t.distinct;
-    t.manquantes = t.catalogue - t.distinct;
-    t.pct = Math.round(t.distinct / t.catalogue * 100);
     return t;
   }
 
-  function cartesDePage(p) { return cartes.slice((p - 1) * PAR_PAGE, p * PAR_PAGE); }
+  /* ───────── L'objectif poursuivi : ses cartes font les pages du classeur ───────── */
+  var objectifs = KB.objectifs;
+  function nbPages() { return Math.max(1, Math.ceil(objectifs.cartes().length / PAR_PAGE)); }
+  function cartesDePage(p) { return objectifs.cartes().slice((p - 1) * PAR_PAGE, p * PAR_PAGE); }
+  /** `vides` : pochettes sans carte ; `tirages` : ceux qui manquent à des cartes déjà là ; `faites` : plus rien à y trouver. */
   function statutPage(p) {
-    var cs = cartesDePage(p);
-    var owned = cs.filter(function (c) { return c.qty > 0; }).length;
-    return { page: p, owned: owned, slots: cs.length, status: owned === cs.length ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
+    var st = { page: p, slots: 0, vides: 0, faites: 0, tirages: [] };
+    cartesDePage(p).forEach(function (c) {
+      st.slots++;
+      if (!c.qty) st.vides++;
+      if (!objectifs.aTrouver(c)) st.faites++;
+      st.tirages = st.tirages.concat(objectifs.manque(c));
+    });
+    st.status = st.faites === st.slots ? 'complete' : st.vides === st.slots ? 'vide' : 'partielle';
+    return st;
+  }
+  /** Le tirage qui manque à une carte déjà là : « + Reverse », « + 2 tirages » ; la première lettre ou le nombre seul sur une petite pochette. */
+  function marqueTirage(c) {
+    var manque = objectifs.manque(c), n = manque.length;
+    if (!n) return '';
+    var signe = n > 1 ? n + '<i> tirages</i>' : esc(manque[0].charAt(0).toUpperCase()) + '<i>' + esc(manque[0].slice(1)) + '</i>';
+    return '<span class="tirage-manque" data-kb-manque="' + c.index + '" title="' + esc(manque.join(', ')) + ' à trouver">+ ' + signe + '</span>';
+  }
+  /** Ce qu'un lecteur d'écran dit d'une carte possédée. */
+  function direCarte(c) {
+    var manque = objectifs.manque(c);
+    return esc(c.name) + ', n° ' + pad3(c.index) + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + (manque.length ? ', ' + esc(manque.join(', ')) + ' à trouver' : '');
+  }
+  /** La fiole : l'objectif et son niveau d'eau, qui ouvre le choix. Rien sur une série sans objectif. */
+  function fiole() {
+    if (!objectifs.liste().length) return '';
+    var o = objectifs.actif(), pct = Math.floor(o.pct);
+    return '<button type="button" class="fiole" data-kb="objectifs" aria-haspopup="dialog" aria-label="' + esc(o.nom) + ' · ' + pct + ' % : changer d’objectif">' +
+      '<span class="fiole__verre"><span class="fiole__eau" style="--n:' + o.pct / 100 + '"></span><b>' + esc(o.nom) + '</b><span class="num">' + pct + ' %</span>' + ico('i-suiv') + '</span></button>';
   }
 
   /* ───────── La colonne d'eau : chaque écran a sa profondeur ───────── */
@@ -81,7 +104,7 @@
   function lieuTexte(nom) { var l = LIEUX[nom]; return l.lieu + ' · ' + fmtProf(l.prof); }
 
   /* Coquille Saint-Jacques vue de face : un éventail de côtes rayonnantes, la perle posée à côté de la charnière. */
-  function coquilleSVG() {
+  function coquilleSVG(vide) {
     var cx = 32, cy = 48, r = 34, n = 9, a0 = 200, a1 = 340, pts = [];
     for (var i = 0; i < n; i++) { var a = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a), a]); }
     var d = 'M' + cx + ' ' + cy + ' L' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
@@ -95,8 +118,8 @@
       '<path d="M32 48 L19 45 L17.5 53.5 L32 55 Z M32 48 L45 45 L46.5 53.5 L32 55 Z" fill="#E6D6DD" stroke="#7E6478" stroke-width="1.2" stroke-linejoin="round"/>' +
       '<path d="' + d + '" fill="url(#g-nacre)" stroke="#7E6478" stroke-width="1.3" stroke-linejoin="round"/>' +
       '<path d="' + d + '" fill="url(#g-nacre-eclat)" opacity=".7"/>' +
-      '<path d="' + cotes + '" fill="none" stroke="#A98CA2" stroke-width="1.1" stroke-linecap="round"/></g>' +
-      '<g class="perle"><circle cx="51" cy="51.5" r="6" fill="url(#g-perle)" stroke="#7F8EA6" stroke-width=".6"/><circle cx="49.2" cy="49.6" r="1.7" fill="#fff"/></g></svg>';
+      '<path d="' + cotes + '" fill="none" stroke="#A98CA2" stroke-width="1.1" stroke-linecap="round"/></g>' + (vide ? '' :
+      '<g class="perle"><circle cx="51" cy="51.5" r="6" fill="url(#g-perle)" stroke="#7F8EA6" stroke-width=".6"/><circle cx="49.2" cy="49.6" r="1.7" fill="#fff"/></g>') + '</svg>';
   }
 
   var MOT = 'Kib<span class="o">o<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1.4 7.6C3.6 7.6 4.6 2.1 8.2 1.6c2.4-.3 3.9 1.4 3.3 3.1-.5 1.3-2.2 1.4-2.6.4"/></svg></span>tos';
@@ -391,7 +414,7 @@
   }
 
   function ecranAccueil(el) {
-    var t = totaux();
+    var t = totaux(), o = objectifs.actif(), choix = objectifs.liste().length > 0;
     var possedees = cartes.filter(function (c) { return c.qty > 0; });
     var chere = possedees.slice().sort(function (a, b) { return b.price - a.price || a.index - b.index; })[0];
     var repetee = possedees.slice().sort(function (a, b) { return b.qty - a.qty || b.price - a.price || a.index - b.index; })[0];
@@ -406,6 +429,10 @@
         '<span class="tresor__k">' + k + '</span><span class="tresor__n">' + esc(c.name) + '</span><span class="tresor__v">' + v + '</span></a>';
     }
 
+    // Le grand chiffre est celui de l'objectif : il en porte le nom, et l'ouvre.
+    var progression = '<span class="hero__pct num">' + Math.floor(o.pct) + '<small> %</small></span>' +
+      '<span class="hero__label">' + (choix ? esc(o.nom) + ico('i-suiv') : 'progression') + '</span>';
+
     var ici = K.mesClasseurs.find(function (x) { return x.courant; }) || K.mesClasseurs[0];
     el.innerHTML = tete('accueil') +
       '<button type="button" class="classeur-affiche" data-kb="choisir-classeur" aria-haspopup="dialog">' +
@@ -415,11 +442,12 @@
       '<div class="hero">' +
         '<div class="hero__txt">' +
           '<h1 class="kicker">Tableau de bord</h1>' +
-          '<p class="hero__pct num" style="margin-top:14px">' + t.pct + '<small> %</small></p>' +
-          '<p class="hero__label">progression</p>' +
-          '<p class="hero__diff"><b class="num">' + t.distinct + '</b><span>/ ' + t.catalogue + ' <strong>cartes différentes</strong></span></p>' +
+          (choix
+            ? '<button type="button" class="hero__but" data-kb="objectifs" aria-haspopup="dialog" aria-label="' + Math.floor(o.pct) + ' %, ' + esc(o.nom) + ' : changer d’objectif">' + progression + '</button>'
+            : '<p class="hero__but">' + progression + '</p>') +
+          '<p class="hero__diff"><b class="num">' + o.owned + '</b><span>/ ' + o.total + ' <strong>' + (o.total > o.cartes ? 'cartes et tirages' : 'cartes différentes') + '</strong></span></p>' +
           '<p class="hero__serie">' + esc(serieReelle.name) + ' · <strong>' + serieReelle.code + '</strong></p>' +
-        '</div>' + echelleSVG(t.distinct, t.catalogue) +
+        '</div>' + echelleSVG(o.owned, o.total) +
       '</div>' +
       '<section class="releve" aria-labelledby="rel-t">' + isobathes() +
         '<div class="releve__tete"><h2 id="rel-t">Le relevé</h2><span>sondages du jour</span></div>' +
@@ -427,7 +455,7 @@
           '<div class="sondage" style="display:flex;flex-direction:column-reverse"><dt>exemplaires<span>doublons compris</span></dt><dd class="num">' + nb(t.qty) + '</dd></div>' +
           '<div class="sondage" style="display:flex;flex-direction:column-reverse"><dt>cartes en double<span>détenues plus d’une fois</span></dt><dd class="num">' + nb(t.doubles) + '</dd></div>' +
           '<div class="sondage" style="display:flex;flex-direction:column-reverse"><dt>exemplaires en trop<span>au-delà du premier</span></dt><dd class="num">' + nb(t.trop) + '</dd></div>' +
-          '<div class="sondage" style="display:flex;flex-direction:column-reverse"><dt>manquantes<span>sur ' + t.catalogue + ' au catalogue</span></dt><dd class="num">' + nb(t.manquantes) + '</dd></div>' +
+          '<div class="sondage" style="display:flex;flex-direction:column-reverse"><dt>manquantes<span>sur ' + o.total + (o.cle ? ', ' + esc(o.nom) : ' au catalogue') + '</span></dt><dd class="num">' + nb(o.manque) + '</dd></div>' +
           '<div class="sondage sondage--large"><dt>valeur<span>de tout ce qui est détenu</span></dt><dd class="num">' + eur(t.valeur) + '</dd></div>' +
         '</dl>' +
       '</section>' +
@@ -445,120 +473,210 @@
           '<figcaption class="sondes__legende">Chaque sonde descend d’autant de cartes : ×3 = détenues trois fois.</figcaption></figure>' +
       '</section>' +
       (prochaine ? '<a class="plonger-cta" href="#/classeur/' + prochaine + '">' + ico('i-hublot') +
-        '<span><strong>Plonger au classeur</strong><small>Prochaine pochette vide : page ' + prochaine + '</small></span>' + ico('i-suiv', 'fleche') + '</a>' : '');
+        '<span><strong>Plonger au classeur</strong><small>Prochaine carte à trouver : page ' + prochaine + '</small></span>' + ico('i-suiv', 'fleche') + '</a>' : '');
     return {};
   }
 
-  /* ════════════════════ Écran : mes séries (le récif) ════════════════════ */
-  function infoSerie(s) {
-    if (s.courant) {
-      var t = totaux();
-      return { owned: t.distinct, total: t.catalogue, qty: s.niveau ? t.distinct : t.qty, valeur: t.valeur };
+  /* ════════════════════ Écrans : mes séries (le récif), mes classeurs (le tombant) ════════════════════
+     La bibliothèque du bord : des journaux debout derrière leur fargue, le rebord qui les retient par
+     gros temps. La houle est immobile à l'écran, ce sont les livres qui la suivent en défilant : le CSS
+     y pose chaque livre d'après --d, le SVG y plie la fargue, et tous deux lisent ces nombres. */
+  // En largeurs de dos : la hauteur de la houle, son pas (en radians), la place que le livre sorti prend à ses voisins.
+  var HOULE = { creux: .24, pas: 1.08, ecart: 1.62 };
+
+  function houle(x) { return HOULE.creux * (1 - Math.cos(HOULE.pas * x)); }
+
+  /* Le bas du rayon : la fargue de bois et son laiton, sur le sable du récif qui se perd dans le bleu. */
+  function fargueSVG() {
+    var crete = 'M', rivets = '', x;
+    for (x = -12; x <= 12; x += .25) crete += x + ' ' + houle(x).toFixed(3) + ' ';
+    for (x = -11.6; x < 12; x += 2.9) rivets += '<circle cx="' + x.toFixed(1) + '" cy="' + (houle(x) + .34).toFixed(3) + '" r=".06"/>';
+    function algues(x0, sens) {
+      return [[0, .55], [.3, .72], [.62, .46], [-.28, .4]].map(function (a, i) {
+        var bx = x0 + a[0] * sens, p = (i % 2 ? -.16 : .16) * sens;
+        return '<path class="fargue__algue" stroke-width=".' + (i % 2 ? '08' : 13) + '" d="M' + bx + ' 1.1c' + p + ' ' + -a[1] * .35 + ' ' + -p + ' ' + -a[1] * .6 + ' ' + p * .4 + ' ' + -a[1] + '"/>';
+      }).join('');
     }
-    return { owned: s.owned, total: s.total, qty: s.ownedQty, valeur: s.valueEur };
+    return '<svg class="fargue" viewBox="-12 -.2 24 2" aria-hidden="true">' +
+      '<linearGradient id="sable-fond" gradientUnits="userSpaceOnUse" x1="0" y1=".15" x2="0" y2=".68"><stop stop-color="#C9B487"/><stop offset="1" stop-color="#4E7F88" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="algue-pied" gradientUnits="userSpaceOnUse" x1="0" y1=".55" x2="0" y2="1.1"><stop stop-color="#2FA59A"/><stop offset="1" stop-color="#0F6F72" stop-opacity="0"/></linearGradient>' +
+      '<path class="fargue__sable" fill="url(#sable-fond)" d="' + crete + 'V2H-12Z"/><path class="fargue__bois" d="' + crete + '"/><path class="fargue__veine" d="' + crete + '"/>' +
+      '<path class="fargue__laiton" d="' + crete + '"/><path class="fargue__reflet" d="' + crete + '"/><g class="fargue__rivets">' + rivets + '</g>' + algues(-3.75, 1) + algues(3.8, -1) + '</svg>';
   }
-  function varsTheme(s) {
-    var th = themes[s.theme] || themes.ocean;
-    return '--from:' + th.from + ';--to:' + th.to + ';--ink-d:' + th.ink + ';--acc:' + th.accent + ';--kb-matiere:' + (s.matiere || 'none') + ';';
+
+  function lienLivre(c) { return c.kb || 'classeur:' + c.id + ':' + (c.niveau || 1); }
+
+  /* Un journal de bord : son dos, sa couverture à angle droit, et le même niveau d'eau dans les deux. */
+  var TAILLES = [1, .95, .98, .925, .965];
+  function livreHTML(c) {
+    var v = c.voir, eau = '<span class="livre__eau"></span>';
+    var coeur = c.favori ? ico('i-coeur-plein', 'livre__coeur') : '', fois = c.fois ? '<span class="livre__fois num">' + c.fois + '</span>' : '';
+    var perle = c.total && c.owned >= c.total ? '<span class="pastille" aria-hidden="true"></span>' : '';
+    return '<div class="livre' + (c.couverture.light ? ' livre--clair' : '') + '" data-kb-livre="' + c.cle + '" ' +
+        'style="--fond:' + c.fond + ';--encre-l:' + c.couverture.ink + ';--acc:' + c.couverture.accent + ';--to:' + c.couverture.to + ';--n:' + (c.total ? c.owned / c.total : 0).toFixed(3) + ';--taille:' + TAILLES[(c.titre.length + c.cle.charCodeAt(c.cle.length - 3)) % 5] + '">' +
+      '<button type="button" class="livre__corps" data-kb="' + lienLivre(c) + '" aria-label="' + esc(KB.libelleClasseur(c)) + '">' +
+        '<span class="dos">' + eau +
+          '<span class="dos__haut">' + (v.code ? '<span class="dos__code">' + esc(c.code) + '</span>' : '') + fois + coeur + '</span>' +
+          '<b class="dos__titre">' + esc(c.titre) + '</b>' +
+          '<span class="dos__pied num">' + perle + (v.pourcentage ? c.pct + ' %' : v.cartes ? c.owned + '<br>/ ' + c.total : '') + '</span></span>' +
+        '<span class="plat">' + eau +
+          '<span class="plat__haut">' + (v.code ? '<span class="plat__code">' + esc(c.code) + '</span>' : '') + fois + coeur + '</span>' +
+          '<b class="plat__titre">' + esc(c.titre) + '</b>' + (c.sous ? '<i class="plat__sous">' + esc(c.sous) + '</i>' : '') +
+          '<span class="plat__pct num">' + c.pct + '<small> %</small>' + perle + '</span>' +
+          '<span class="plat__compte num"><b>' + c.owned + ' / ' + c.total + '</b>' + (c.objectif ? ' ' + esc(c.objectif.nom) : '') + '</span></span>' +
+      '</button></div>';
   }
-  /* « Mes séries » (un dos par série, ×N) et « Mes classeurs » (un dos par fois) : la même étagère. */
-  function ecranSeries(el, r) {
-    var mode = r && r.nom === 'classeurs' ? 'classeurs' : 'series';
-    var balance = [96, 88, 100, 84, 92, 90];
-    var classeurs = mode === 'classeurs' ? K.mesClasseurs : K.mesSeries;
-    if (!classeurs.some(function (c) { return c.cle === etat.serie; })) etat.serie = (classeurs.find(function (c) { return c.courant; }) || classeurs[0]).cle;
-    var dos = classeurs.map(function (s, i) {
-      var inf = infoSerie(s), pct = Math.round(inf.owned / inf.total * 100), v = s.voir;
-      return '<button type="button" class="dos" data-serie="' + s.cle + '" aria-pressed="' + (s.cle === etat.serie) + '" ' +
-        'aria-label="' + esc(KB.libelleClasseur(Object.assign({}, s, { owned: inf.owned }))) + '" ' +
-        'style="' + varsTheme(s) + '--h:' + balance[i % balance.length] + '%;--sway:' + (5.2 + i * 0.7).toFixed(1) + 's;--phase:-' + (i * 1.3).toFixed(1) + 's">' +
-        '<span class="dos__code">' + (v.code ? esc(s.code) : '') + '</span>' +
-        (s.fois ? '<span class="dos__runs">' + s.fois + '</span>' : '') +
-        '<span class="dos__nom"><b>' + esc(s.titre) + '</b>' + (s.sous ? '<i>' + esc(s.sous) + '</i>' : '') + '</span>' +
-        '<span class="dos__jauge"><span style="width:' + pct + '%"></span></span>' +
-        '<span class="dos__pct">' + (v.pourcentage ? pct + ' %' : v.cartes ? inf.owned + '/' + inf.total : '') + '</span></button>';
-    }).join('');
-    var compte = mode === 'classeurs' ? KB.texteClasseurs() : '';
-    el.innerHTML = tete(mode) +
-      (mode === 'classeurs'
-        ? '<div class="titre"><p class="kicker">' + lieuTexte('classeurs') + '</p><h1>Mes classeurs</h1>' +
-          '<p class="sous">' + (classeurs.length > 1 ? classeurs.length + ' classeurs reposent' : 'Un classeur repose') + ' au bord du tombant : une série faite deux fois en pose deux. Touchez un dos pour le sortir.</p>' +
-          (compte ? '<p class="sous sous--compte">' + esc(compte) + '</p>' : '') + '</div>'
-        : '<div class="titre"><p class="kicker">' + lieuTexte('series') + '</p><h1>Mes séries</h1>' +
-          '<p class="sous">' + (classeurs.length > 1 ? classeurs.length + ' séries ondulent' : 'Une série ondule') + ' sur le récif, chacune marquée du nombre de fois qu’on la fait. Touchez un dos pour le sortir.</p></div>') +
-      '<div class="recif"><div class="etagere" role="group" aria-label="Étagère des classeurs">' + dos + '</div><div class="rebord"></div></div>' +
-      '<div id="couv"></div>';
-    function couverture(anim) {
-      var s = classeurs.find(function (x) { return x.cle === etat.serie; });
-      var inf = infoSerie(s), pct = Math.round(inf.owned / inf.total * 100), v = s.voir;
-      var c = $('#couv', el);
-      c.innerHTML = '<article class="couverture' + (anim ? ' entre' : '') + '" style="' + varsTheme(s) + '" aria-labelledby="couv-t">' +
-        '<p class="couverture__code">' + (v.code ? '<span>' + esc(s.code) + '</span>' : '') + (s.demo ? 'série d’exemple' : 'série ' + esc(s.setNumber || s.code)) + (s.fois ? ' · ' + s.fois : '') + '</p>' +
-        '<h2 id="couv-t">' + esc(s.titre) + '</h2>' +
-        (s.sous ? '<p class="couverture__alias">' + esc(s.sous) + '</p>' : '') +
-        '<div class="couverture__chiffres">' +
-          '<div><b class="num">' + inf.owned + '<small style="font-size:.6em"> / ' + inf.total + '</small></b><span>cartes différentes</span></div>' +
-          '<div><b class="num">' + nb(inf.qty) + '</b><span>exemplaires</span></div>' +
-          '<div><b class="num">' + eur(inf.valeur) + '</b><span>valeur</span></div>' +
-        '</div>' +
-        '<div class="ligne-eau" role="img" aria-label="Progression ' + pct + ' %"><span style="width:' + pct + '%"></span></div>' +
-        '<p class="couverture__note">' + pct + ' % · ' + (s.niveau ? (s.runs > 1 ? 'classeur ' + s.niveau + ' sur ' + s.runs : 'faite une fois') : s.runs > 1 ? 'faite ' + s.runs + ' fois (×' + s.runs + ')' : 'faite une fois') +
-          (s.demo ? ' · son classeur ouvre celui de ' + esc(serieReelle.name) : '') + '</p>' +
-        '<div class="couverture__actions">' +
-        (s.courant
-          ? '<a class="bouton-plein" href="#/classeur/1">' + ico('i-hublot') + 'Ouvrir le classeur</a>'
-          : '<button type="button" class="bouton-plein" data-ouvrir="' + s.kb + '">' + ico('i-hublot') + 'Ouvrir le classeur</button>') +
-        (s.demo ? '' : '<button type="button" class="bouton-habit" data-ouvrir="couverture:' + s.id + ':' + (s.niveau || 1) + '">' + ico('i-perle') + 'Couverture</button>') +
-        '</div>' +
-        '</article>';
-      if (anim && !mvtReduit.matches) $('.couverture', c).animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+
+  function ecranBibliotheque(el, r) {
+    var quoi = r.nom, biblio = KB.bibliotheque, tous = quoi === 'classeurs' ? K.mesClasseurs : K.mesSeries;
+    var compte = quoi === 'classeurs' && KB.texteClasseurs() || pluriel(tous.length, quoi === 'classeurs' ? 'classeur' : 'série suivie', quoi === 'classeurs' ? 'classeurs' : 'séries suivies');
+    el.innerHTML = tete(quoi) +
+      '<div class="titre"><p class="kicker">' + lieuTexte(quoi) + '</p><h1>' + (quoi === 'classeurs' ? 'Mes classeurs' : 'Mes séries') + '</h1><p class="sous">' + esc(compte) + '</p></div>' +
+      (tous.length > 1 ? '<div class="reglette">' +
+        '<button type="button" class="bouton-rond" data-biblio-chercher aria-expanded="false" aria-label="Chercher un classeur">' + ico('i-loupe') + '</button>' +
+        '<button type="button" class="banc" data-biblio-tri></button>' +
+        '<div class="reglette__filtres" role="group" aria-label="Filtrer les classeurs"></div>' +
+        '<label class="recherche__champ">' + ico('i-loupe') + '<span class="vh">Chercher un classeur</span>' +
+          '<input type="search" data-biblio-q placeholder="Titre, série ou code" autocomplete="off" enterkeyhint="search">' +
+          '<button type="button" class="recherche__vider" data-biblio-fermer aria-label="Fermer la recherche">' + ico('i-fermer') + '</button></label>' +
+      '</div>' : '') +
+      '<div class="biblio" style="--creux:' + HOULE.creux + ';--pas:' + HOULE.pas + 'rad;--ecart:' + HOULE.ecart + '">' +
+        '<div class="biblio__rai" aria-hidden="true"></div>' +
+        '<div class="rayon" role="group" aria-label="' + (quoi === 'classeurs' ? 'Mes classeurs' : 'Mes séries') + '"><div class="rayon__file"></div></div>' +
+        '<div class="biblio__vide" role="status" hidden></div>' +
+      '</div>' +
+      '<div class="biblio__gestes">' +
+        '<button type="button" class="bouton-rond coeur" aria-label="Favori">' + ico('i-coeur') + ico('i-coeur-plein') + '</button>' +
+        '<button type="button" class="bouton-plein" data-geste="ouvrir">' + ico('i-hublot') + 'Ouvrir</button>' +
+        '<button type="button" class="bouton-ligne" data-geste="habiller">' + ico('i-palette') + 'Couverture</button>' +
+      '</div>' +
+      '<dl class="biblio__releve"></dl>';
+    var regle = $('.reglette', el), filtres = $('.reglette__filtres', el), champ = $('[data-biblio-q]', el);
+    var file = $('.rayon__file', el), vide = $('.biblio__vide', el), gestes = $('.biblio__gestes', el), releve = $('.biblio__releve', el);
+    var fargue = fargueSVG(), rayon = KB.rayon($('.rayon', el), { centre: montrer, memoire: quoi });
+
+    /* Le livre du centre : ses gestes et son relevé, sous la fargue. */
+    function montrer(cle) {
+      var c = tous.find(function (x) { return x.cle === cle; }), t = c.courant ? totaux() : null;
+      var coeur = $('.coeur', gestes), ouvrir = $('[data-geste="ouvrir"]', gestes);
+      coeur.dataset.kb = 'favori:' + cle;
+      coeur.setAttribute('aria-pressed', String(c.favori));
+      ouvrir.dataset.kb = lienLivre(c);
+      ouvrir.setAttribute('aria-label', 'Ouvrir ' + c.titre);
+      $('[data-geste="habiller"]', gestes).dataset.kb = 'couverture:' + c.id + ':' + (c.niveau || 1);
+      // Le classeur ouvert se compte sur les cartes en mémoire : son entrée date du chargement.
+      releve.innerHTML = '<div><dt>exemplaires</dt><dd class="num">' + nb(t ? (c.niveau ? t.distinct : t.qty) : c.ownedQty) + '</dd></div>' +
+        '<div><dt>valeur</dt><dd class="num">' + eur(t ? t.valeur : c.valueEur) + '</dd></div>';
     }
-    couverture(false);
-    el.addEventListener('click', function (e) {
-      var o = e.target.closest('[data-ouvrir]');
-      if (o) { KB.aller(o.dataset.ouvrir); return; }
-      var d = e.target.closest('.dos');
-      if (!d) return;
-      etat.serie = d.dataset.serie;
-      $$('.dos', el).forEach(function (x) { x.setAttribute('aria-pressed', String(x === d)); });
-      couverture(true);
-    });
-    return {};
+
+    function majReglette() {
+      if (!regle) return;
+      var tri = biblio.tris().find(function (t) { return t.actif; }), a = document.activeElement, tenu = filtres.contains(a) && a.dataset.biblioFiltre;
+      var bouton = $('[data-biblio-tri]', regle);
+      bouton.innerHTML = ico('i-descendant') + tri.nom;
+      bouton.setAttribute('aria-label', 'Tri : ' + tri.nom + ', passer au suivant');
+      filtres.innerHTML = biblio.filtres(quoi).map(function (f) {
+        return '<button type="button" class="banc" data-biblio-filtre="' + f.cle + '" aria-pressed="' + f.actif + '">' + f.nom + ' <em class="num">' + f.n + '</em></button>';
+      }).join('');
+      if (tenu) $('[data-biblio-filtre="' + tenu + '"]', filtres).focus({ preventScroll: true });
+    }
+
+    function places() {
+      var m = {};
+      $$('.livre', file).forEach(function (l) { var x = l.getBoundingClientRect().left; if (x > -200 && x < window.innerWidth + 200) m[l.dataset.kbLivre] = x; });
+      return m;
+    }
+    /* Les livres se rangent : ceux qui restent glissent à leur place, les autres remontent du fond, de proche en proche. */
+    function glisser(avant) {
+      var apres = places(), milieu = window.innerWidth / 2;
+      $$('.livre', file).forEach(function (l) {
+        var cle = l.dataset.kbLivre;
+        if (!(cle in apres)) return;
+        var depart = cle in avant ? { transform: 'translateX(' + (avant[cle] - apres[cle]) + 'px)' } : { transform: 'translateY(46%)', opacity: 0 };
+        l.animate([depart, { transform: 'none', opacity: 1 }], { duration: 420, delay: Math.min(160, Math.abs(apres[cle] - milieu) * .6), easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+      });
+    }
+
+    function dresser() {
+      // Un livre seul n'a pas de filtres : un filtre resté posé le cacherait sans recours.
+      var liste = regle ? biblio.liste(quoi) : tous;
+      file.innerHTML = fargue + liste.map(livreHTML).join('');
+      vide.hidden = liste.length > 0;
+      vide.innerHTML = liste.length ? '' : coquilleSVG(true) + '<p>' + esc(biblio.vide(quoi)) + '</p>';
+      gestes.inert = releve.inert = !liste.length;
+      majReglette();
+    }
+    function ranger() {
+      var avant = places();
+      dresser();
+      rayon.maj();
+      if (!mvtReduit.matches) glisser(avant);
+    }
+
+    function chercher(ouvrir) {
+      regle.classList.toggle('reglette--cherche', ouvrir);
+      $('[data-biblio-chercher]', regle).setAttribute('aria-expanded', String(ouvrir));
+      if (ouvrir) { champ.focus({ preventScroll: true }); return; }
+      if (champ.value) { champ.value = ''; biblio.regler({ q: '' }); ranger(); }
+      $('[data-biblio-chercher]', regle).focus({ preventScroll: true });
+    }
+
+    dresser();
+    if (regle) {
+      regle.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.biblioFiltre) { biblio.regler({ filtre: b.dataset.biblioFiltre }); ranger(); }
+        else if (b.hasAttribute('data-biblio-tri')) {
+          var tris = biblio.tris(), i = tris.findIndex(function (t) { return t.actif; });
+          biblio.regler({ tri: tris[(i + 1) % tris.length].cle }); ranger();
+        } else chercher(b.hasAttribute('data-biblio-chercher'));
+      });
+      champ.addEventListener('input', function () { biblio.regler({ q: champ.value }); ranger(); });
+      champ.addEventListener('keydown', function (e) { if (e.key === 'Enter') champ.blur(); });
+    }
+    return {
+      ranger: ranger,
+      echap: function () {
+        if (!regle || !regle.classList.contains('reglette--cherche')) return false;
+        chercher(false);
+        return true;
+      },
+      detruire: function () { biblio.regler({ q: '' }); }
+    };
   }
 
   /* ════════════════════ Écran : classeur (le hublot des abysses) ════════════════════ */
   function prochaineManquante(depuis) {
-    for (var k = 1; k <= NB_PAGES; k++) {
-      var p = ((depuis - 1 + k) % NB_PAGES + NB_PAGES) % NB_PAGES + 1;
-      if (depuis === 0) p = k;
+    for (var k = 1, n = nbPages(); k <= n; k++) {
+      var p = (depuis - 1 + k + n) % n + 1;
       if (statutPage(p).status !== 'complete') return p;
     }
     return null;
   }
 
   function htmlPoches(page) {
-    var h = '';
+    var h = '', rangees = cartesDePage(page);
     for (var k = 0; k < PAR_PAGE; k++) {
-      var i = (page - 1) * PAR_PAGE + k + 1, c = parIndex.get(i);
-      if (!c) { h += '<div class="poche poche--hors" aria-hidden="true"></div>'; continue; }
-      if (c.qty > 0) {
-        h += '<a class="poche" href="#/carte/' + i + '" aria-label="' + esc(c.name) + ', n° ' + pad3(i) + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + '">' +
-          '<img src="' + src(c) + '" alt="" decoding="async" draggable="false">' + (c.qty > 1 ? '<span class="poche__qte">×' + c.qty + '</span>' : '') + '</a>';
+      var c = rangees[k];
+      if (!c) h += '<div class="poche poche--hors" aria-hidden="true"></div>';
+      else if (c.qty > 0) {
+        h += '<a class="poche" href="#/carte/' + c.index + '" aria-label="' + direCarte(c) + '">' +
+          '<img src="' + src(c) + '" alt="" decoding="async" draggable="false">' + (c.qty > 1 ? '<span class="poche__qte">×' + c.qty + '</span>' : '') + marqueTirage(c) + '</a>';
       } else {
-        h += '<a class="poche poche--sable" href="#/carte/' + i + '" data-kb-poche="' + i + '" aria-label="Pochette vide : n° ' + pad3(i) + ', ' + esc(c.name) + ', manquante">' +
-          '<span class="no">' + pad3(i) + '</span><span class="nm">' + esc(c.name) + '</span></a>';
+        h += '<a class="poche poche--sable" href="#/carte/' + c.index + '" data-kb-poche="' + c.index + '" aria-label="Pochette vide : n° ' + pad3(c.index) + ', ' + esc(c.name) + ', manquante">' +
+          '<span class="no">' + pad3(c.index) + '</span><span class="nm">' + esc(c.name) + '</span></a>';
       }
     }
     return '<div class="poches" data-cols="' + COLS + '">' + h + '</div>';
   }
 
   function ecranClasseur(el, r, calque) {
-    var page = clamp(r.param || 1, 1, NB_PAGES);
-    etat.page = page;
+    var pages = nbPages(), page = clamp(r.param || 1, 1, pages);
     var tour = null;
     el.innerHTML = tete('classeur', '<button type="button" class="bouton-rond" data-kb="reglages-classeur" aria-label="Ce classeur : couverture, format, pochettes vides" aria-haspopup="dialog">' + ico('i-palette') + '</button>' +
       '<button type="button" class="bouton-rond bouton-rond--texte" data-act="reglages" aria-label="Les pages du classeur" aria-haspopup="dialog">' + ico('i-gouvernail') + '<span>Pages</span></button>', true) +
-      '<div class="classeur-tete"><div class="titre"><p class="kicker">Les abysses · ' + fmtProf(200) + '</p><h1>' + esc(serieReelle.name) + '</h1>' +
+      '<div class="classeur-tete"><div class="titre">' + (fiole() || '<p class="kicker">Les abysses · ' + fmtProf(200) + '</p>') + '<h1>' + esc(serieReelle.name) + '</h1>' +
       '<p class="sous">Classeur · ' + serieReelle.code + ' · ' + ROWS + ' × ' + COLS + ' pochettes</p></div></div>' +
       '<div class="hublot-zone">' +
         '<div class="hublot" id="hublot" style="--cols:' + COLS + ';--rows:' + ROWS + '">' +
@@ -570,7 +688,7 @@
         '</div>' +
         '<div class="pilote">' +
           '<button type="button" class="pilote__btn" data-act="prec" aria-label="Page précédente">' + ico('i-prec') + '</button>' +
-          '<div class="pilote__page"><div class="p">Page<b class="num" id="no-page">' + page + '</b>sur ' + NB_PAGES + '</div><div class="pilote__etat" id="etat-page"></div></div>' +
+          '<div class="pilote__page"><div class="p">Page<b class="num" id="no-page">' + page + '</b>sur ' + pages + '</div><div class="pilote__etat" id="etat-page"></div></div>' +
           '<button type="button" class="pilote__btn" data-act="suiv" aria-label="Page suivante">' + ico('i-suiv') + '</button>' +
         '</div>' +
       '</div>';
@@ -584,7 +702,7 @@
         '<div class="carte-pages__tete"><h3>Carte des pages</h3></div>' +
         '<p class="carte-pages__bilan" id="bilan"></p>' +
         '<div class="carte-pages" id="carte-pages"></div>' +
-        '<button type="button" class="bouton-plein" data-act="manquante">' + ico('i-plonger') + 'Aller à la prochaine manquante</button>' +
+        '<button type="button" class="bouton-plein" data-act="manquante">' + ico('i-plonger') + 'Aller à la prochaine à trouver</button>' +
       '</section>';
 
     var vitre = $('#vitre', el), hublot = $('#hublot', el), medaille = $('.perle-medaille', el);
@@ -593,29 +711,38 @@
     function majPage(anim) {
       $('#no-page', el).textContent = page;
       $('[data-act="prec"]', el).disabled = page <= 1;
-      $('[data-act="suiv"]', el).disabled = page >= NB_PAGES;
+      $('[data-act="suiv"]', el).disabled = page >= pages;
       var st = statutPage(page), comp = st.status === 'complete', marque = comp && etat.marquer;
       hublot.classList.toggle('complete', marque);
       var deja = !medaille.hidden;
       medaille.hidden = !marque;
       if (marque && (!deja || anim)) { var s = medaille.firstChild; medaille.replaceChild(s.cloneNode(true), s); }
-      var manque = st.slots - st.owned;
       $('#etat-page', el).className = 'pilote__etat' + (marque ? ' est-complete' : '');
-      $('#etat-page', el).innerHTML = comp ? (marque ? '<span class="pastille" aria-hidden="true"></span>' : '') + 'page complète' :
-        st.owned === 0 ? 'page vide · ' + pluriel(manque, 'manquante', 'manquantes') : pluriel(manque, 'pochette vide', 'pochettes vides');
+      $('#etat-page', el).innerHTML = comp ? (marque ? '<span class="pastille" aria-hidden="true"></span>' : '') + 'page complète' : direReste(st);
       majCarte();
+    }
+
+    /* Ce qui reste à trouver sur la page : les tirages s'y comptent sous la marque de leurs pochettes. */
+    function direReste(st) {
+      if (st.status === 'vide') return 'page vide · ' + pluriel(st.vides, 'manquante', 'manquantes');
+      var t = st.tirages, dit = st.vides ? [t.length ? pluriel(st.vides, 'vide', 'vides') : pluriel(st.vides, 'pochette vide', 'pochettes vides')] : [];
+      if (t.length) {
+        var memes = t.every(function (nom) { return nom === t[0]; });
+        dit.push('<span class="tirage-manque">+ ' + t.length + ' ' + (memes ? esc(t[0]) : 'tirages') + '</span>');
+      }
+      return dit.join(' · ');
     }
 
     function majCarte() {
       var sts = [], n = { complete: 0, partielle: 0, vide: 0 };
-      for (var p = 1; p <= NB_PAGES; p++) { var s = statutPage(p); sts.push(s); n[s.status]++; }
+      for (var p = 1; p <= pages; p++) { var s = statutPage(p); sts.push(s); n[s.status]++; }
       $('#bilan', calque).innerHTML = '<b>' + n.complete + '</b> ' + (n.complete > 1 ? 'complètes' : 'complète') + ' · <b>' + n.partielle + '</b> ' + (n.partielle > 1 ? 'incomplètes' : 'incomplète') + ' · <b>' + n.vide + '</b> ' + (n.vide > 1 ? 'vides' : 'vide');
       $('#carte-pages', calque).innerHTML = sts.map(function (s) {
         var lib = s.status === 'complete' ? 'complète' : s.status === 'vide' ? 'vide' : 'incomplète';
         return '<button type="button" class="case case--' + s.status + '" data-page="' + s.page + '"' + (s.page === page ? ' aria-current="page"' : '') +
-          ' aria-label="Page ' + s.page + ', ' + lib + ', ' + s.owned + ' sur ' + s.slots + '">' +
-          '<span class="case__eau" style="--niv:' + Math.round(s.owned / s.slots * 100) + '%"></span>' +
-          '<span class="case__no">' + s.page + '</span><span class="case__jauge">' + s.owned + '/' + s.slots + '</span>' +
+          ' aria-label="Page ' + s.page + ', ' + lib + ', ' + s.faites + ' sur ' + s.slots + '">' +
+          '<span class="case__eau" style="--niv:' + Math.round(s.faites / s.slots * 100) + '%"></span>' +
+          '<span class="case__no">' + s.page + '</span><span class="case__jauge">' + s.faites + '/' + s.slots + '</span>' +
           (s.status === 'complete' ? '<span class="case__perle" aria-hidden="true"></span>' : '') + '</button>';
       }).join('');
     }
@@ -682,10 +809,10 @@
 
     function allerA(p, opts) {
       opts = opts || {};
-      p = clamp(p, 1, NB_PAGES);
+      p = clamp(p, 1, pages);
       if (p === page) return;
       var dir = p > page ? 1 : -1;
-      page = p; etat.page = p;
+      page = p;
       if (!opts.depuisAdresse) remplacerAdresse('#/classeur/' + p + (feuilleOuverte ? '?reglages=1' : ''));
       KB.effet('page');
       vagueTourne(dir);
@@ -706,7 +833,7 @@
     }
 
     function luire() {
-      $$('.poche--sable', vitre).forEach(function (pc) { pc.classList.remove('luit'); void pc.offsetWidth; pc.classList.add('luit'); });
+      $$('.poche--sable, .poche:has(.tirage-manque)', vitre).forEach(function (pc) { pc.classList.remove('luit'); void pc.offsetWidth; pc.classList.add('luit'); });
     }
 
     function onClick(e) {
@@ -721,8 +848,8 @@
       else if (act === 'manquante') {
         var p = prochaineManquante(page);
         reglages(false);
-        if (!p) { bulle('Aucune pochette vide : le classeur est complet.'); return; }
-        if (p === page) { luire(); bulle('Cette page a encore des pochettes vides.'); return; }
+        if (!p) { bulle('Plus rien à trouver : le classeur est complet.'); return; }
+        if (p === page) { luire(); bulle('Il reste à trouver sur cette page.'); return; }
         allerA(p);
         setTimeout(luire, mvtReduit.matches ? 0 : 800);
         bulle('Plongée vers la page ' + p + '.');
@@ -774,8 +901,10 @@
     { id: 'toutes', label: 'Toutes', test: function () { return true; } },
     { id: 'possedees', label: 'Possédées', test: function (c) { return c.qty > 0; } },
     { id: 'double', label: 'En double', test: function (c) { return c.qty > 1; } },
-    { id: 'manquantes', label: 'Manquantes', test: function (c) { return c.qty === 0; } }
+    { id: 'manquantes', label: 'Manquantes', test: function (c) { return objectifs.aTrouver(c); } }
   ];
+  /** Avec un objectif, une carte déjà possédée peut rester à trouver (sa reverse) : « Manquantes » mentirait. */
+  function libelleFiltre(f) { return f.id === 'manquantes' && objectifs.actif().cle ? 'À trouver' : f.label; }
   var TRIS = [
     { id: 'numero', label: 'Numéro', pos: 'n', sens: 'asc', angle: 0 },
     { id: 'valeur', label: 'Valeur', pos: 'e', sens: 'desc', angle: 90 },
@@ -842,7 +971,7 @@
         '<button type="button" class="bouton-rond" data-act="fermer-sonar" aria-label="Fermer le sonar">' + ico('i-fermer') + '</button></div>' +
       '<p class="sonar__lbl">Profondeur · ce que je cherche</p>' +
       '<div class="profondeur" role="group" aria-label="Filtrer les cartes">' + FILTRES.map(function (f) {
-        return '<button type="button" class="palier" data-filtre="' + f.id + '"><span class="palier__plomb" aria-hidden="true"><i></i></span><b class="num" data-n="' + f.id + '"></b><span>' + f.label + '</span></button>';
+        return '<button type="button" class="palier" data-filtre="' + f.id + '"><span class="palier__plomb" aria-hidden="true"><i></i></span><b class="num" data-n="' + f.id + '"></b><span>' + libelleFiltre(f) + '</span></button>';
       }).join('') + '</div>' +
       '<div class="cap"><div><p class="sonar__lbl">Cap · trier par</p><div class="rose" role="group" aria-label="Trier par">' + roseSVG() +
         TRIS.map(function (t) { return '<button type="button" class="cap__pt cap__pt--' + t.pos + '" data-tri="' + t.id + '">' + t.label + '</button>'; }).join('') + '</div></div>' +
@@ -864,8 +993,8 @@
     function tuile(c) {
       var fav = c.favorites.length ? '<span class="tuile__fav" aria-hidden="true">' + ico('i-favori-plein') + '</span>' : '';
       if (c.qty > 0) {
-        return '<a class="tuile" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + pad3(c.index) + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + '">' +
-          '<span class="tuile__img"><img src="' + src(c) + '" alt="" loading="lazy" decoding="async">' + (c.qty > 1 ? '<span class="tuile__qte">×' + c.qty + '</span>' : '') + fav + '</span>' +
+        return '<a class="tuile" href="#/carte/' + c.index + '" aria-label="' + direCarte(c) + '">' +
+          '<span class="tuile__img"><img src="' + src(c) + '" alt="" loading="lazy" decoding="async">' + (c.qty > 1 ? '<span class="tuile__qte">×' + c.qty + '</span>' : '') + marqueTirage(c) + fav + '</span>' +
           '<span class="tuile__no"><span>' + pad3(c.index) + '</span><span>' + eur(c.price) + '</span></span><span class="tuile__nom">' + esc(c.name) + '</span></a>';
       }
       return '<a class="tuile tuile--manque" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + pad3(c.index) + ', manquante">' +
@@ -881,7 +1010,7 @@
       var f = FILTRES.find(function (x) { return x.id === etat.filtre; }), t = TRIS.find(function (x) { return x.id === etat.tri; });
       var banc = etat.banc && K.favorites.find(function (x) { return x.id === etat.banc; });
       $('#resume', el).innerHTML = '<strong class="num">' + liste.length + '</strong>' + (liste.length > 1 ? 'cartes' : 'carte') +
-        ' <span class="etiq">' + f.label + '</span> <span class="etiq">' + ico(etat.sens === 'asc' ? 'i-montant' : 'i-descendant') + t.label.toLowerCase() + '</span>' +
+        ' <span class="etiq">' + libelleFiltre(f) + '</span> <span class="etiq">' + ico(etat.sens === 'asc' ? 'i-montant' : 'i-descendant') + t.label.toLowerCase() + '</span>' +
         (banc ? ' <span class="etiq">' + esc(banc.name) + '</span>' : '') + (etat.q ? ' <span class="etiq">« ' + esc(etat.q) + ' »</span>' : '');
       $('#echos', calque).textContent = liste.length;
       var base = filtrees(true);
@@ -939,7 +1068,20 @@
   /* ════════════════════ Écran : fiche d'une carte ════════════════════ */
   function ecranCarte(el, r) {
     var c = parIndex.get(clamp(r.param || 1, 1, cartes.length));
-    var prec = c.index > 1 ? c.index - 1 : cartes.length, suiv = c.index < cartes.length ? c.index + 1 : 1;
+    var prec = objectifs.voisine(c, -1), suiv = objectifs.voisine(c, 1);
+    // Au bout de l'objectif, pas de bouton : le balayage du noyau n'y trouve rien à toucher.
+    function lienVoisine(v, sens) {
+      if (!v) return '';
+      return '<a class="scene__nav scene__nav--' + sens.charAt(0) + '" href="#/carte/' + v.index + '" data-kb-carte="' + sens + '" aria-label="Carte ' + (sens === 'suivante' ? sens : 'précédente') + ', n° ' + pad3(v.index) + '">' + ico(sens === 'suivante' ? 'i-suiv' : 'i-prec') + '</a>';
+    }
+    function ligneTirages() {
+      var tirages = objectifs.tirages(c);
+      if (!tirages.length) return '';
+      return '<div class="pleine-largeur"><dt>Tirages</dt><dd><button type="button" class="tirages" data-kb="tirages:' + c.index + '" aria-haspopup="dialog">' +
+        tirages.map(function (t) {
+          return '<span class="tirage' + (t.n ? '' : t.manque ? ' tirage--manque' : ' tirage--sans') + '">' + esc(t.nom) + ' <b class="num">' + (t.n ? '×' + t.n : t.manque ? 'à trouver' : 'aucun') + '</b></span>';
+        }).join('') + ico('i-suiv') + '</button></dd></div>';
+    }
     function rendre() {
       var manque = c.qty === 0, fav = c.favorites.indexOf(K.favorites[0].id) >= 0;
       var bulles = ''; for (var i = 0; i < Math.min(c.qty, 12); i++) bulles += '<i></i>';
@@ -947,10 +1089,10 @@
       el.innerHTML = '<div class="fiche-tete"><a class="remonter" href="' + rt.hash + '" data-kb="retour">' + ico(plus ? 'i-plonger' : 'i-retour') + (plus ? 'Redescendre ' : 'Remonter ') + rt.vers + '</a>' +
         '<span class="sonde">' + ico('i-sonde') + '<span class="vh">Profondeur : </span><span class="sonde__m" data-prof="40">' + fmtProf(40) + '</span></span></div>' +
         '<div class="scene">' +
-          '<a class="scene__nav scene__nav--p" href="#/carte/' + prec + '" data-kb-carte="precedente" aria-label="Carte précédente, n° ' + pad3(prec) + '">' + ico('i-prec') + '</a>' +
+          lienVoisine(prec, 'precedente') +
           '<div class="specimen' + (manque ? ' specimen--manque' : '') + '"><img src="' + src(c) + '" alt="Carte ' + esc(c.name) + ', n° ' + c.number + '" decoding="async">' +
             '<div class="specimen__lumiere" aria-hidden="true"></div>' + (manque ? '<div class="specimen__manque"><span>manquante</span></div>' : '') + '</div>' +
-          '<a class="scene__nav scene__nav--s" href="#/carte/' + suiv + '" data-kb-carte="suivante" aria-label="Carte suivante, n° ' + pad3(suiv) + '">' + ico('i-suiv') + '</a>' +
+          lienVoisine(suiv, 'suivante') +
         '</div>' +
         '<article class="cartel" aria-labelledby="nom-carte">' +
           '<p class="cartel__no num">N° ' + c.number + ' <span class="rarete">' + esc(c.rarity) + '</span></p>' +
@@ -958,6 +1100,7 @@
           '<dl>' +
             '<div><dt>Valeur</dt><dd class="gros num">' + eur(c.price) + '</dd></div>' +
             '<div><dt>Exemplaires</dt><dd class="gros num">' + (manque ? '0<small>manquante</small>' : '×' + c.qty + (c.qty > 1 ? '<small>' + eur(c.price * c.qty) + '</small>' : '')) + '</dd>' + (bulles ? '<div class="bulles-qte" aria-hidden="true">' + bulles + '</div>' : '') + '</div>' +
+            ligneTirages() +
             '<div class="pleine-largeur"><dt>Illustrateur</dt><dd>' + esc(c.illustrator) + '</dd></div>' +
             '<div class="pleine-largeur"><dt>Arrivée</dt><dd>' + (c.firstAt ? 'premier exemplaire le ' + dateFr(c.firstAt) + (c.lastAt && c.lastAt !== c.firstAt ? ', dernier le ' + dateFr(c.lastAt) : '') : 'pas encore remontée') + '</dd></div>' +
             '<div class="pleine-largeur"><dt>Favoris</dt><dd><div class="listes-fav" role="group" aria-label="Listes de favoris">' +
@@ -994,11 +1137,11 @@
     // Le balayage d'une carte à l'autre vient du noyau (data-kb-carte), sur toute la fiche.
     return {
       maj: function (r2) { return r2.param === c.index; },
-      sens: function (r2) { return r2.param === suiv ? 1 : r2.param === prec ? -1 : 1; },
+      sens: function (r2) { return prec && r2.param === prec.index ? -1 : 1; },
       touche: function (e) {
-        if (e.key === 'ArrowRight') { location.hash = '#/carte/' + suiv; return true; }
-        if (e.key === 'ArrowLeft') { location.hash = '#/carte/' + prec; return true; }
-        return false;
+        var vers = e.key === 'ArrowRight' ? suiv : e.key === 'ArrowLeft' ? prec : null;
+        if (vers) location.hash = '#/carte/' + vers.index;
+        return !!vers;
       }
     };
   }
@@ -1206,7 +1349,7 @@
   }
 
   /* ════════════════════ Routeur ════════════════════ */
-  var ECRANS = { accueil: ecranAccueil, series: ecranSeries, classeurs: ecranSeries, classeur: ecranClasseur, cartes: ecranCartes, carte: ecranCarte, ajout: ecranAjout };
+  var ECRANS = { accueil: ecranAccueil, series: ecranBibliotheque, classeurs: ecranBibliotheque, classeur: ecranClasseur, cartes: ecranCartes, carte: ecranCarte, ajout: ecranAjout };
   var main = $('#ecran'), courant = null, retourAjout = null;
 
   function lireHash() {
@@ -1214,7 +1357,7 @@
     if (!m || !ECRANS[m[1]]) return null;
     var nom = m[1], param = m[2] ? +m[2] : null;
     if ((nom === 'classeur' || nom === 'carte') && !param) param = 1;
-    if (nom === 'classeur') param = clamp(param, 1, NB_PAGES);
+    if (nom === 'classeur') param = clamp(param, 1, nbPages());
     if (nom === 'carte') param = clamp(param, 1, cartes.length);
     return { nom: nom, param: param, q: new URLSearchParams(m[3] || '') };
   }
@@ -1239,16 +1382,15 @@
     if (courant && courant.nom === r.nom && courant.api.maj && courant.api.maj(r)) {
       /* même écran : mis à jour sur place */
     } else {
-      changerEcran(r, prec);
+      changerEcran(r);
     }
     ouvrirMaree(r.q.get('menu') === '1', { maj: false });
     majMaree();
   }
 
-  function changerEcran(r, prec) {
-    var lieu = LIEUX[r.nom], ancien = courant;
-    var sens = ancien && ancien.api.sens ? ancien.api.sens(r) : 1;
-    document.body.dataset.zone = lieu.zone;
+  /** Dresse un écran et son calque, et en fait l'écran courant ; il se démonte par `demonter`. */
+  function monter(r) {
+    document.body.dataset.zone = LIEUX[r.nom].zone;
     document.body.classList.toggle('sans-maree', r.nom === 'ajout');
     var el = document.createElement('section');
     el.className = 'ecran ecran--' + r.nom;
@@ -1257,34 +1399,46 @@
     calque.className = 'calque';
     main.appendChild(el);
     document.body.appendChild(calque);
-    var api = ECRANS[r.nom](el, r, calque) || {};
-    courant = { nom: r.nom, el: el, calque: calque, api: api };
+    courant = { nom: r.nom, el: el, calque: calque, api: ECRANS[r.nom](el, r, calque) || {} };
+  }
+  function demonter(e) {
+    if (e.api.detruire) e.api.detruire();
+    e.calque.remove();
+  }
 
-    if (ancien) {
-      if (ancien.api.detruire) ancien.api.detruire();
-      if (r.nom === 'ajout' || r.nom === 'cartes' || r.nom === 'classeur') {
-        if (r.nom === 'ajout') document.body.classList.add('sans-maree');
-      }
-      var pa = LIEUX[ancien.nom].prof, pn = lieu.prof;
-      ancien.calque.remove();
-      if (mvtReduit.matches) { ancien.el.remove(); }
-      else {
-        var mouv = pn > pa ? 'bas' : pn < pa ? 'haut' : 'cote';
-        ancien.el.style.setProperty('--sens', sens); el.style.setProperty('--sens', sens);
-        ancien.el.classList.add(mouv === 'bas' ? 'sort-haut' : mouv === 'haut' ? 'sort-bas' : 'sort-cote');
-        el.classList.add(mouv === 'bas' ? 'entre-bas' : mouv === 'haut' ? 'entre-haut' : 'entre-cote');
-        ancien.el.setAttribute('aria-hidden', 'true'); ancien.el.inert = true;
-        setTimeout(function () { ancien.el.remove(); }, 460);
-        el.addEventListener('animationend', function fin(ev) { if (ev.target === el) { el.classList.remove('entre-bas', 'entre-haut', 'entre-cote'); el.removeEventListener('animationend', fin); } });
-        if (mouv !== 'cote') bullesPlongee(mouv === 'bas');
-        animerSonde(el, pa, pn);
-      }
-      if (r.nom !== 'ajout' && !(r.q.get('filtres') === '1' || r.q.get('reglages') === '1')) document.body.classList.remove('sans-maree');
-      if (r.nom === 'ajout') document.body.classList.add('sans-maree');
+  function changerEcran(r) {
+    var ancien = courant, sens = ancien && ancien.api.sens ? ancien.api.sens(r) : 1;
+    if (ancien) demonter(ancien);
+    monter(r);
+    var el = courant.el;
+    if (ancien && mvtReduit.matches) ancien.el.remove();
+    else if (ancien) {
+      var pa = LIEUX[ancien.nom].prof, pn = LIEUX[r.nom].prof;
+      var mouv = pn > pa ? 'bas' : pn < pa ? 'haut' : 'cote';
+      ancien.el.style.setProperty('--sens', sens); el.style.setProperty('--sens', sens);
+      ancien.el.classList.add(mouv === 'bas' ? 'sort-haut' : mouv === 'haut' ? 'sort-bas' : 'sort-cote');
+      el.classList.add(mouv === 'bas' ? 'entre-bas' : mouv === 'haut' ? 'entre-haut' : 'entre-cote');
+      ancien.el.setAttribute('aria-hidden', 'true'); ancien.el.inert = true;
+      setTimeout(function () { ancien.el.remove(); }, 460);
+      el.addEventListener('animationend', function fin(ev) { if (ev.target === el) { el.classList.remove('entre-bas', 'entre-haut', 'entre-cote'); el.removeEventListener('animationend', fin); } });
+      if (mouv !== 'cote') bullesPlongee(mouv === 'bas');
+      animerSonde(el, pa, pn);
     }
     var h = $('h1', el);
     document.title = (h ? h.textContent + ' · ' : '') + 'Kibôtos · Le grand large';
   }
+
+  /* Un objectif ou un tirage a changé : le même écran, redessiné à sa place, sans entrée d'historique. */
+  objectifs.quandChange(function (info) {
+    if (!courant) return;
+    var ancien = courant, haut = ancien.el.scrollTop;
+    if (ancien.nom === 'classeur') remplacerAdresse('#/classeur/' + info.page);
+    demonter(ancien);
+    ancien.el.remove();
+    monter(etat.route);
+    courant.el.scrollTop = haut;
+  });
+  KB.bibliotheque.quandChange(function () { if (courant && courant.api.ranger) courant.api.ranger(); });
 
   /* ───────── Clavier ───────── */
   document.addEventListener('keydown', function (e) {
