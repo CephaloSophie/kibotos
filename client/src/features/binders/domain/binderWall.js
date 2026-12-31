@@ -7,7 +7,7 @@
  * l'application mobile.
  */
 export const WALL_ORDERS = [
-  { key: 'place', label: 'Par emplacement' },
+  { key: 'place', label: 'Par lieu' },
   { key: 'name', label: 'De A à Z' },
   { key: 'progress', label: 'Par avancement' },
   { key: 'value', label: 'Par valeur' },

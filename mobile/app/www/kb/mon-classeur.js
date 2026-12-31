@@ -169,6 +169,14 @@
     ligne.appendChild(garde);
     debut.appendChild(ligne);
     dedans.appendChild(debut);
+    // Au grand classeur, une carte se prend et se pose : il montre ce qui est enregistré, d'où ce refus tant que rien ne l'est.
+    var mains = el('<button type="button" class="bouton bouton--large">Déplacer des cartes à la main</button>');
+    mains.addEventListener('click', function () {
+      if (!enreg.disabled) { KB.toast('Enregistrez d’abord ces réglages'); return; }
+      KB.fermerFeuille();
+      KB.livre.ouvrir({ ranger: true });
+    });
+    dedans.appendChild(mains);
     var remettre = el('<button type="button" class="bouton bouton--large">Remettre dans l’ordre des numéros</button>');
     remettre.addEventListener('click', function () { ranger('reset'); maj(); });
     remettre.maj = function () { var r = ranges(); remettre.hidden = !((r.blanks || []).length + (r.breaks || []).length + Object.keys(r.placed || {}).length); };

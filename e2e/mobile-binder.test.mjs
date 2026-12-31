@@ -118,6 +118,16 @@ describe('le grand classeur du téléphone', { concurrency: 3 }, () => {
       await livre(act('ranger-fini')).click();
       await livre(act('fermer')).click();
       await livre().waitFor({ state: 'detached' });
+    });
+
+    it('se range à la main depuis « Ce classeur » aussi', async () => {
+      const feuille = page.locator('#kb-systeme');
+      await page.evaluate(() => window.KB.aller('reglages-classeur'));
+      await feuille.getByText('Comment je range mes cartes').click();
+      await feuille.getByRole('button', { name: 'Déplacer des cartes à la main' }).click();
+      await livre(act('ranger-fini')).click();
+      await livre(act('fermer')).click();
+      await livre().waitFor({ state: 'detached' });
       assert.deepEqual(t.errors, []);
     });
   });
