@@ -2,20 +2,14 @@ import { col } from '../../../core/database/collections.js';
 import { countPrintings } from '../../collection/domain/printings.js';
 import { goalCardsMatch } from '../../series/domain/goalQuery.js';
 import { pocketEntries } from '../domain/pocketPlan.js';
-
-/** Les tirages qui ont chacun leur pochette : ceux que l'objectif demande, tous ceux de la carte sans objectif. */
-function printingsOf(card, goal) {
-  if (!goal) return card.versions ?? [];
-  const asked = card.goals?.find((g) => g.k === goal)?.v ?? [];
-  return (card.versions ?? []).filter((version) => asked.includes(version));
-}
+import { pocketPrintings } from '../domain/pocketPrintings.js';
 
 /** Ce qui se range dans ce classeur, dans l'ordre des numéros, sans rien dire de ce qu'on possède. */
 export async function loadBinderEntries({ seriesId, goal, binder }) {
   const cards = await col.cards().find({ seriesId, ...goalCardsMatch(goal) })
     .project({ index: 1, number: 1, ...(goal || binder.printings ? { versions: 1, goals: 1 } : {}) })
     .sort({ index: 1 }).limit(20000).toArray();
-  return { cards, entries: pocketEntries(cards, binder.printings, (card) => printingsOf(card, goal)) };
+  return { cards, entries: pocketEntries(cards, binder.printings, (card) => pocketPrintings(card, goal)) };
 }
 
 /**

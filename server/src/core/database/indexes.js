@@ -92,6 +92,8 @@ export async function ensureIndexes(database) {
     c('cards').createIndex({ seriesId: 1, name: 1 }, { name: 'series_name' }),
     c('cards').createIndex({ ownerId: 1, published: 1, categoryId: 1, searchName: 1 }, { name: 'visible_search' }),
     c('cards').createIndex({ rarity: 1 }, { name: 'rarity' }),
+    // La même, quand elle ne porte pas le code de sa série : son numéro et son nom.
+    c('cards').createIndex({ number: 1, searchName: 1 }, { name: 'number_name' }),
     // Lecture par la caméra : « DLR-fr-007/103 ». Pas unique : un brouillon
     // peut reprendre le code d'une série publiée, une série privée aussi.
     c('cards').createIndex(

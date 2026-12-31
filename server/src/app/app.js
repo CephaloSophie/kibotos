@@ -27,6 +27,7 @@ import { inventoryRoutes } from '../modules/inventory/inventory.routes.js';
 import { mediaRoutes } from '../modules/media/media.routes.js';
 import { movementsRoutes } from '../modules/movements/movements.routes.js';
 import { seriesRoutes } from '../modules/series/series.routes.js';
+import { tradebookRoutes } from '../modules/tradebook/tradebook.routes.js';
 
 const MOBILE_WWW = path.join(ROOT, 'mobile/app/www');
 
@@ -59,6 +60,7 @@ function apiRouter() {
   api.use('/inventory', inventoryRoutes);
   api.use('/movements', movementsRoutes);
   api.use('/binders', bindersRoutes);
+  api.use('/tradebook', tradebookRoutes);
   api.use('/economy', economyRoutes);
 
   api.use((_req, _res, next) => next(new HttpError(404, 'Route inconnue')));
