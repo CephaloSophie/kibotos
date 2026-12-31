@@ -386,6 +386,8 @@
     /** Les livres à montrer (entrées de KIBOTOS.mesClasseurs ou mesSeries), favoris en tête, dans l'ordre choisi. */
     liste: function (quoi) {
       if (serieAffichee()) majEtageres(serieAffichee());
+      // Un seul livre : les thèmes n'offrent plus de filtre, celui d'avant le cacherait sans recours.
+      if (mesLivres(quoi).length < 2) Object.assign(etatBiblio(), { filtre: 'tous', q: '' });
       var e = etatBiblio(), mots = sansAccent(e.q).split(/\s+/).filter(Boolean);
       var garde = FILTRES.find(function (f) { return f.cle === e.filtre; }).garde;
       var ordre = TRIS.find(function (t) { return t.cle === e.tri; }).ordre;
