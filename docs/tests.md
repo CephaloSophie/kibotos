@@ -82,8 +82,8 @@ de vrais serveurs sur des bases jetables et pilote le Chrome installé
 
 | Fichier | Parcours |
 |---|---|
-| `e2e/kibotos.test.mjs` | un visiteur feuillette la vitrine ; sur ordinateur et sur téléphone, un collectionneur crée son compte, ajoute une carte et la retrouve dans son classeur |
-| `e2e/backoffice.test.mjs` | un membre de l'équipe se connecte, ouvre chaque page du menu, et trouve une page au clavier |
+| `e2e/kibotos.test.mjs` | un visiteur feuillette la vitrine ; sur ordinateur et sur téléphone, un collectionneur crée son compte, ajoute une carte, la retrouve dans son classeur et choisit un objectif |
+| `e2e/backoffice.test.mjs` | un membre de l'équipe se connecte, ouvre chaque page du menu, trouve une page au clavier, et règle les objectifs d'une série |
 
 Un parcours échoue aussi si la page lève une erreur JavaScript.
 

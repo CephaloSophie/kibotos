@@ -44,10 +44,11 @@ npm run backoffice:test         # seulement le serveur et l'interface du back-of
 | Fichier de test | Ce qu'il couvre |
 |---|---|
 | `auth.test.ts` | connexion, droits, équipe, dernier super administrateur |
-| `catalog.test.ts` | circuit d'une série, import, joueurs et dons |
+| `catalog.test.ts` | circuit d'une série, import, objectifs, joueurs et dons |
 | `economy.test.ts` | réglages, versions, offres, publication vers un vrai Kibôtos |
 | `payments.test.ts` | clés chiffrées, jamais renvoyées, tests de clés simulés |
 | `publication.test.ts` | Kibôtos arrêté : rien de deviné, reprise ; base revenue en arrière |
+| `front/test/catalog/goals.test.ts` | les objectifs d'une série : positions, tirages, compte, proposition |
 | `front/test/navigation/` | le catalogue du menu (chaque page existe, son icône et sa permission aussi), la recherche, les favoris, l'arbre, les touches |
 | `front/test/shared/errors.test.ts` | ce qu'on montre d'une erreur du serveur |
 

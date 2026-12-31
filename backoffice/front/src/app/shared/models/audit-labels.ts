@@ -49,6 +49,7 @@ export const ACTION_LABELS: Record<string, string> = {
 export const FIELD_LABELS: Record<string, string> = {
   name: 'nom', code: 'code', setNumber: 'numéro de série', language: 'langue', categoryId: 'catégorie', releaseDate: 'date de sortie',
   printedTotal: 'total imprimé', booster: 'booster', source: 'source', priceSource: 'source des prix', notes: 'notes', index: 'position',
+  goals: 'objectifs', key: 'objectif', cards: 'cartes', note: 'note',
   number: 'numéro', rarity: 'rareté', illustrator: 'illustrateur', basePriceEur: 'prix source', versions: 'versions', image: 'visuel',
   role: 'rôle', status: 'état', displayName: 'nom affiché', email: 'adresse e-mail', maxBinders: 'limite de classeurs', slug: 'identifiant',
   publisher: 'éditeur', description: 'description', icon: 'icône', color: 'couleur', order: 'ordre',

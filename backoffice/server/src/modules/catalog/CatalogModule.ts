@@ -32,6 +32,7 @@ export class CatalogModule implements BackofficeModule {
     s.route(`/series/${ID}`).get(relay).patch(relayLong).delete(relayLong);
     s.route(`/series/${ID}/cards`).get(relay).post(relayLong);
     s.patch(`/series/${ID}/prices`, relayLong);
+    s.get(`/series/${ID}/goals`, relay);
     s.get(`/series/${ID}/history`, relay);
     s.post(`/series/${ID}/:action(withdraw|publish)`, relayLong);
     s.route('/categories').get(relay).post(relay);

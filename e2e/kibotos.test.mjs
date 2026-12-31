@@ -4,8 +4,8 @@ import { startServer } from '../server/test/helpers.js';
 import { DESKTOP, openBrowser, PHONE } from './support/browser.mjs';
 
 const SERIE = {
-  series: { name: 'Série d’essai', code: 'ESS', setNumber: '012', totalCards: 12 },
-  cards: Array.from({ length: 12 }, (_, i) => ({ number: `${String(i + 1).padStart(3, '0')}/012`, name: `Carte ${i + 1}`, priceEur: 1 })),
+  series: { name: 'Série d’essai', code: 'ESS', setNumber: '012', totalCards: 12, goals: [{ key: 'principal', cards: '1-10' }, { key: 'master', cards: '*', versions: ['Standard', 'Reverse'] }] },
+  cards: Array.from({ length: 12 }, (_, i) => ({ number: `${String(i + 1).padStart(3, '0')}/012`, name: `Carte ${i + 1}`, priceEur: 1, versions: ['Standard', 'Reverse'] })),
 };
 
 let kibotos;
@@ -27,7 +27,7 @@ describe('un visiteur', () => {
 
 for (const [nom, appareil] of [['ordinateur', DESKTOP], ['téléphone', PHONE]]) {
   describe(`un collectionneur, sur ${nom}`, () => {
-    it('crée son compte, ajoute une carte et la retrouve dans son classeur', async () => {
+    it('crée son compte, ajoute une carte, la retrouve dans son classeur et choisit un objectif', async () => {
       const { page, errors, context } = await browser.page(kibotos.base, appareil);
       const compte = `essai-${appareil === PHONE ? 'mobile' : 'bureau'}`;
 
@@ -63,6 +63,12 @@ for (const [nom, appareil] of [['ordinateur', DESKTOP], ['téléphone', PHONE]])
 
       await page.goto(`/series/${serie}?vue=classeur`);
       await page.getByTitle('007/012 — Carte 7 · 1 ex.').waitFor();
+
+      // Un objectif change ce que le classeur montre, et ce qui manque.
+      await page.getByRole('radio', { name: /Master set/ }).click();
+      await page.getByTitle('007/012 — Carte 7 · 1 ex. · à trouver : Reverse').waitFor();
+      await page.getByRole('radio', { name: /Set principal/ }).click();
+      await page.getByText('10 %').first().waitFor();
       assert.deepEqual(errors, []);
       await context.close();
     });

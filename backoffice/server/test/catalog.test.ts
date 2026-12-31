@@ -39,6 +39,21 @@ test('une série : saisie, envoyée au bon validateur, publiée, lue par un joue
   assert.ok(journal.some((l) => l.actor.username === 'eli'));
 });
 
+test('les objectifs d\'une série : quelles cartes, quels tirages, combien', async () => {
+  const { api } = await stack.member('buts');
+  const made = await api.post('/api/catalog/series/import', {
+    series: { name: 'Objectifs', code: 'OBJ', setNumber: 'OBJ' },
+    cards: cards.map((card, i) => ({ ...card, versions: i ? ['Standard'] : ['Standard', 'Reverse'] })),
+    categoryId: String(stack.kibotos.category._id),
+  });
+  const url = `/api/catalog/series/${made.data.seriesId}`;
+  const goals = [{ key: 'principal', cards: '1-2', versions: null, note: null }, { key: 'master', cards: '*', versions: ['Standard', 'Reverse'], note: 'Avec les reverses' }];
+  assert.equal((await api.patch(url, { goals })).status, 200);
+  const read = (await api.get(`${url}/goals`)).data;
+  assert.deepEqual([read.goals, read.counts.master, read.cards.length], [goals, { cards: 3, total: 4 }, 3]);
+  assert.equal((await api.patch(url, { goals: [{ key: 'master', cards: '9' }] })).status, 400, 'aucune carte à cette position');
+});
+
 test('un import passe en flux, et une route non prévue ne passe pas', async () => {
   const { api } = await stack.member('chef');
   const done = await api.post('/api/catalog/series/import', {

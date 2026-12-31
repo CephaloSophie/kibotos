@@ -10,6 +10,7 @@ import { DialogService } from '../../../shared/services/dialog.service';
 import { ReviewerPickerComponent } from '../components/reviewer-picker.component';
 import { SeriesCardsComponent } from '../components/series-cards.component';
 import { SeriesFormComponent } from '../components/series-form.component';
+import { SeriesGoalsComponent } from '../components/series-goals.component';
 import { SeriesHistoryComponent } from '../components/series-history.component';
 import { StatusBadgeComponent } from '../components/status-badge.component';
 import { ReviewTarget } from '../enums/review-target.enum';
@@ -19,11 +20,11 @@ import { ReviewService } from '../services/review.service';
 import { draftOf } from '../services/series-draft';
 import { SeriesService } from '../services/series.service';
 
-type Tab = 'cards' | 'details' | 'history';
+type Tab = 'cards' | 'details' | 'goals' | 'history';
 
 @Component({
   selector: 'bo-series-editor',
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, SignatureLineComponent, StatTileComponent, ReviewerPickerComponent, SeriesCardsComponent, SeriesFormComponent, SeriesHistoryComponent, StatusBadgeComponent],
+  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, SignatureLineComponent, StatTileComponent, ReviewerPickerComponent, SeriesCardsComponent, SeriesFormComponent, SeriesGoalsComponent, SeriesHistoryComponent, StatusBadgeComponent],
   template: `
     @if (series(); as s) {
       <k-page-header [title]="s.name" icon="library" [subtitle]="(s.category?.name ?? '') + ' · ' + s.setNumber + ' · ' + s.language">
@@ -49,6 +50,7 @@ type Tab = 'cards' | 'details' | 'history';
           @switch (tab()) {
             @case ('cards') { <bo-series-cards [series]="s" (changed)="load()" /> }
             @case ('details') { <bo-series-form [draft]="draft" [readonly]="!s.rights.edit" [busy]="busy()" (saved)="save(s, $event)" /> }
+            @case ('goals') { <bo-series-goals [series]="s" (changed)="load()" /> }
             @case ('history') { <bo-series-history [seriesId]="s._id" /> }
           }
         </div>
@@ -64,7 +66,7 @@ export class SeriesEditorComponent implements OnInit {
   private readonly router = inject(Router);
   readonly id = input.required<string>();
   readonly target = ReviewTarget.Series;
-  readonly tabs: { id: Tab; label: string }[] = [{ id: 'cards', label: 'Cartes' }, { id: 'details', label: 'Fiche' }, { id: 'history', label: 'Historique' }];
+  readonly tabs: { id: Tab; label: string }[] = [{ id: 'cards', label: 'Cartes' }, { id: 'details', label: 'Fiche' }, { id: 'goals', label: 'Objectifs' }, { id: 'history', label: 'Historique' }];
   readonly tab = signal<Tab>('cards');
   readonly series = signal<Series | null>(null);
   readonly sending = signal(false);

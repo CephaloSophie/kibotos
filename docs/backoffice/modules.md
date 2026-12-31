@@ -44,7 +44,7 @@ Routes du serveur sous `/api`. Toutes exigent une session, sauf
 
 **Catalogue** (`catalog.edit`), relayé à Kibôtos sous `/catalog` :
 `/series`, `/series/import`, `/series/:id`, `/series/:id/cards`,
-`/series/cards/:cardId`, `/series/:id/{prices,publish,withdraw,history}`,
+`/series/cards/:cardId`, `/series/:id/{prices,publish,withdraw,history,goals}`,
 `/categories`, `/categories/:id`, `/reviews`, `/reviews/:id/{approve,reject}`.
 Trois routes passent par le back-office, qui seul connaît l'équipe :
 `/reviewers`, `/{series,categories}/:id/submit` et `/reviews/:id/reassign`.
@@ -66,6 +66,24 @@ ou refusée avec un commentaire. Personne ne valide son propre envoi. Une
 catégorie se valide par un super administrateur. Chaque réponse porte
 `rights`, calculé par Kibôtos : un bouton absent est un bouton qui serait
 refusé. Détail des règles : [regles-metier.md](../regles-metier.md).
+
+## Les objectifs d'une série
+
+Onglet « Objectifs » de la fiche : le set principal, le master set et le master
+ultra set. Pour chacun, **quelles cartes** (des positions, « 1-103, 141 », ou
+« * »), **quels tirages** (un seul exemplaire suffit, ceux qu'on choisit, ou
+tous) et une phrase facultative. L'écran compte pendant qu'on règle ; Kibôtos
+refait le compte, et refuse un objectif qui ne désigne aucune carte.
+
+- « Proposer les objectifs habituels » part du total imprimé et des tirages des
+  cartes. Il n'existe pas de définition officielle : **à relire avant
+  d'enregistrer**.
+- Enregistrer passe par `PATCH /series/:id { goals }` : mêmes droits que le
+  reste de la fiche, journalisé.
+- Les règles pures sont dans `services/card-positions.ts` et
+  `services/goal-draft.ts` du module `catalog` de l'interface, testées par
+  `front/test/catalog/goals.test.ts` sur la même série que
+  `server/test/goals.test.js`.
 
 ## L'interface
 

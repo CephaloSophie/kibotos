@@ -3,6 +3,7 @@ import { ApiService, type QueryParams } from '../../../core/api/api.service';
 import type { Page } from '../../../core/api/page.model';
 import type { AuditLine } from '../../../shared/models/audit-line.model';
 import type { Card, CardDraft } from '../models/card.model';
+import type { Goal, SeriesGoals } from '../models/goal.model';
 import type { SeriesDraft } from '../models/series-draft.model';
 import type { Series, SeriesRow } from '../models/series.model';
 
@@ -21,6 +22,9 @@ export class SeriesService {
   publish(id: string): Promise<unknown> { return this.api.post(`/catalog/series/${id}/publish`); }
   history(id: string, page: number): Promise<Page<AuditLine>> { return this.api.get(`/catalog/series/${id}/history`, { page, limit: 30 }); }
   import(form: FormData): Promise<{ seriesId: string; cardsImported: number; imagesWritten: number; series: Series }> { return this.api.post('/catalog/series/import', form); }
+
+  goals(id: string): Promise<SeriesGoals> { return this.api.get(`/catalog/series/${id}/goals`); }
+  saveGoals(id: string, goals: readonly Goal[]): Promise<Series> { return this.api.patch(`/catalog/series/${id}`, { goals }); }
 
   cards(id: string, params: QueryParams): Promise<Page<Card>> { return this.api.get(`/catalog/series/${id}/cards`, params); }
   removeCard(cardId: string): Promise<unknown> { return this.api.delete(`/catalog/series/cards/${cardId}`); }
