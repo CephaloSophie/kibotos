@@ -721,7 +721,7 @@
     /* La bulle « +1 » : une seule à la fois, la nouvelle chasse l’ancienne. */
     '.bulle{position:absolute;left:50%;top:calc(var(--haut) + 62px);z-index:4;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:8px 16px 8px 8px;border-radius:999px;',
     'background:var(--ok-fonce);color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);transform:translateX(-50%);animation:bulle .42s cubic-bezier(.2,.9,.3,1.35)}',
-    '.bulle b{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:32px;padding:0 8px;border-radius:999px;background:#fff;color:var(--ok-fonce);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}',
+    '.bulle b{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:32px;padding:0 8px;border-radius:999px;background:#fff;color:var(--ok-fonce);font-size:17px;font-weight:var(--lecteur-graisse,800);font-variant-numeric:tabular-nums}',
     '.bulle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.bulle.neutre{background:#3f4652}.bulle.neutre b{color:#3f4652}',
     '.bulle.sortante{animation:bulle-sort .3s ease-in forwards}',
@@ -741,7 +741,7 @@
     '.lot{flex:none;display:flex;align-items:center;gap:8px}',
     '.compte{font-size:13px;font-weight:700;text-align:right;line-height:1.15;font-variant-numeric:tabular-nums}',
     '.compte small{display:block;font-size:12px;font-weight:600;opacity:.8}',
-    '.valider{min-height:48px;padding:0 16px;border-radius:calc(var(--r) * .7 + 4px);background:var(--b);color:var(--be);font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:6px}',
+    '.valider{min-height:48px;padding:0 16px;border-radius:calc(var(--r) * .7 + 4px);background:var(--b);color:var(--be);font-weight:var(--lecteur-graisse,800);font-size:15px;display:inline-flex;align-items:center;gap:6px}',
     '.valider svg{width:20px;height:20px}',
     '.valider:disabled{opacity:.45}',
     /* Le rideau : il couvre la caméra, son décor est celui du thème. */
@@ -763,15 +763,15 @@
     '.grande{position:relative;flex:1 1 auto;min-height:0;max-height:56svh;aspect-ratio:63/88;display:flex}',
     '.grande img{width:100%;height:100%;object-fit:contain;border-radius:4.6%/3.3%;box-shadow:0 26px 60px -18px rgba(0,0,0,.85),0 0 0 2px rgba(255,255,255,.12);animation:carte .55s cubic-bezier(.2,.9,.25,1.15);background:#0005}',
     '@keyframes carte{from{opacity:0;transform:perspective(900px) rotateY(-32deg) scale(.72) translateY(40px)}}',
-    '.grande b{position:absolute;right:-10px;top:-10px;min-width:54px;height:40px;padding:0 10px;border-radius:999px;background:var(--ok);color:#06210f;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px -4px rgba(0,0,0,.6);animation:bulle .5s .15s cubic-bezier(.2,.9,.3,1.5) backwards}',
+    '.grande b{position:absolute;right:-10px;top:-10px;min-width:54px;height:40px;padding:0 10px;border-radius:999px;background:var(--ok);color:#06210f;font-size:20px;font-weight:var(--lecteur-graisse,900);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px -4px rgba(0,0,0,.6);animation:bulle .5s .15s cubic-bezier(.2,.9,.3,1.5) backwards}',
     '.grande.attente b{background:var(--att);color:#2b1700}',
     '.legende{text-align:center;max-width:34ch}',
-    '.legende strong{display:block;font-size:20px;font-weight:800;line-height:1.2}',
+    '.legende strong{display:block;font-size:20px;font-weight:var(--lecteur-graisse,800);line-height:1.2}',
     '.legende span{display:block;margin-top:3px;font-size:14px;font-weight:600;opacity:.85}',
     '.legende em{display:block;margin-top:6px;font-style:normal;font-size:14px;font-weight:700;color:var(--att)}',
     '.actions{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1.35fr;gap:10px;animation:monte .4s .1s cubic-bezier(.2,.9,.3,1.2) backwards}',
     '@keyframes monte{from{opacity:0;transform:translateY(24px)}}',
-    '.actions button{min-height:58px;border-radius:calc(var(--r) * .7 + 6px);font-size:17px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}',
+    '.actions button{min-height:58px;border-radius:calc(var(--r) * .7 + 6px);font-size:17px;font-weight:var(--lecteur-graisse,800);display:inline-flex;align-items:center;justify-content:center;gap:8px}',
     '.actions button svg{width:24px;height:24px}',
     '.non{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}',
     '.oui{background:var(--ok-fonce);color:#fff}',
@@ -834,7 +834,7 @@
   }
 
   /* Les couleurs, la police et les rayons du thème : il les pose sur son champ de saisie. */
-  var VARIABLES = ['--lecteur-accent', '--lecteur-fond', '--lecteur-encre', '--lecteur-rayon', '--lecteur-police', '--lecteur-bouton', '--lecteur-bouton-encre'];
+  var VARIABLES = ['--lecteur-accent', '--lecteur-fond', '--lecteur-encre', '--lecteur-rayon', '--lecteur-police', '--lecteur-graisse', '--lecteur-bouton', '--lecteur-bouton-encre'];
   function habiller(hote, champ) {
     var cs = champ ? getComputedStyle(champ) : null;
     VARIABLES.forEach(function (v) {
@@ -899,7 +899,7 @@
       '.carte{position:relative;width:min(44vw,190px);aspect-ratio:63/88;border-radius:12px;border:3px solid var(--a);overflow:hidden;transition:opacity .25s,transform .3s}' +
       '.carte i{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--a));border-bottom:3px solid var(--a);animation:lit 1.1s ease-in-out infinite alternate}' +
       '@keyframes lit{from{transform:translateY(-90%)}}' +
-      'p{margin:0}strong{display:block;font-size:24px;font-weight:800}span{display:block;margin-top:6px;font-size:15px;opacity:.85}' +
+      'p{margin:0}strong{display:block;font-size:24px;font-weight:var(--lecteur-graisse,800)}span{display:block;margin-top:6px;font-size:15px;opacity:.85}' +
       ':host([data-phase="trouvee"]) .carte,:host([data-phase="trouvee"]) p{opacity:0;transform:scale(1.2)}' +
       ':host([data-phase="trouvee"]) i,:host([data-phase="rien"]) i{animation:none}' +
       '@media (prefers-reduced-motion:reduce){.carte i{animation:none}}',
