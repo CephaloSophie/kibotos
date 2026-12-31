@@ -633,3 +633,17 @@ html[data-motion-page="none"] .tpl-route {
     transition: none;
   }
 }
+
+/* ================================================== sur le papier
+   Un écran qui s'imprime pose un `.tpl-print-only` : lui seul sort. */
+.tpl-print-only { display: none; }
+
+@media print {
+  body:has(.tpl-print-only) { background: none; }
+  body:has(.tpl-print-only) * { visibility: hidden; }
+  .tpl-print-only,
+  body:has(.tpl-print-only) .tpl-print-only * { visibility: visible; }
+  .tpl-print-only { display: block; position: absolute; inset: 0 0 auto; color: black; font-size: 11pt; line-height: 1.5; }
+  .tpl-print-only h1 { font-size: 18pt; font-weight: 700; }
+  .tpl-print-only h2 { margin-top: 12pt; font-size: 12pt; font-weight: 700; break-after: avoid; }
+}

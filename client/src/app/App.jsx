@@ -15,6 +15,7 @@ import { Movements } from '../features/movements/pages/Movements.jsx';
 import { MySeries } from '../features/series/pages/MySeries.jsx';
 import { SeriesDetail } from '../features/series/pages/SeriesDetail.jsx';
 import { SeriesList } from '../features/series/pages/SeriesList.jsx';
+import { Tradebook } from '../features/tradebook/pages/Tradebook.jsx';
 import { Spinner } from '../shared/ui/Spinner.jsx';
 import { RedirectToShowcase } from './RedirectToShowcase.jsx';
 import { Layout } from './layout/Layout.jsx';
@@ -41,6 +42,7 @@ export function App() {
         <Route path="/series/:id" element={<SeriesDetail />} />
         <Route path="/collection" element={<Collection />} />
         <Route path="/doublons" element={<Duplicates />} />
+        <Route path="/carnet" element={<Tradebook />} />
         <Route path="/inventaire" element={<Inventory />} />
         <Route path="/echanges" element={<Movements />} />
         <Route path="/favoris" element={<Favorites />} />

@@ -18,45 +18,29 @@
   };
   function ico(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONES[n] + '</svg>'; }
 
-  /* ───── Ce que montre chaque onglet : quelles cartes, et le nombre qui compte ───── */
-  var ONGLETS = [
-    { cle: 'cherche', nom: 'Je cherche', garde: function (c) { return c.wanted > 0; }, n: function (c) { return c.wanted; }, tirages: function (c) { return (c.printings || []).map(court); }, vide: 'Rien à chercher ici : tout y est.' },
-    { cle: 'echange', nom: 'J’échange', garde: function (c) { return c.spare > 0; }, n: function (c) { return c.spare; }, tirages: function (c) { return comptes(c.spares); }, vide: 'Rien en trop ici : chaque carte a sa place dans vos classeurs.' },
-    { cle: 'tout', nom: 'Tout', garde: function () { return true; }, n: function (c) { return c.qty; }, tirages: function (c) { return comptes(c.held); }, vide: 'Aucune carte.' }
-  ];
-  function court(tirage) { return tirage.split(' (')[0]; }
-  /** « Standard ×2, Reverse ×1 » ; rien quand la carte n'a que des standards : le nombre seul suffit. */
-  function comptes(tirages) {
-    var noms = Object.keys(tirages || {});
-    return noms.length === 1 && court(noms[0]) === 'Standard' ? [] : noms.map(function (v) { return court(v) + ' ×' + tirages[v]; });
-  }
+  /* Quelles cartes dans chaque onglet, comment les chercher, la liste à envoyer : les règles du web (kb/regles.js). */
+  var R = window.KBRegles, ONGLETS = R.TRADE_TABS;
   function pluriel(n, mot) { return KB.nb(n) + ' ' + mot + (n > 1 ? 's' : ''); }
 
   var hote = null, racine = null, monde = null, choix = null, liste = [], montrees = 0, guetteur = null, minuteur = null, suite = null;
   var $ = function (q) { return racine.querySelector(q); };
-  function onglet() { return ONGLETS.find(function (o) { return o.cle === choix.onglet; }); }
+  function onglet() { return ONGLETS.find(function (o) { return o.key === choix.onglet; }); }
 
-  /* ───── Chercher : « 12 » est un numéro, « gira 7 » un nom et un numéro ───── */
-  function plat(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function repond(c, mots) {
-    var numero = String(c.number).split('/')[0].replace(/^0+(?=.)/, '').toLowerCase();
-    var texte = c.plat || (c.plat = plat(c.name + ' ' + c.serie.titre + ' ' + (c.serie.code || '')));
-    return mots.every(function (m) {
-      return /^\d+$/.test(m) ? numero === m.replace(/^0+(?=.)/, '') : m.indexOf('/') > 0 ? plat(c.number).indexOf(m) === 0 : texte.indexOf(m) >= 0 || plat(c.number).indexOf(m) === 0;
-    });
+    return R.matchesWords(c.number, c.plat || (c.plat = R.plainText(c.name + ' ' + c.serie.titre + ' ' + (c.serie.code || ''))), mots);
   }
   function filtrer() {
-    var o = onglet(), mots = plat(choix.q).split(/\s+/).filter(Boolean);
+    var o = onglet(), mots = R.searchWords(choix.q);
     var de = choix.serie ? (monde.series.find(function (s) { return s.id === choix.serie; }) || { cartes: [] }).cartes : monde.cartes();
-    liste = de.filter(function (c) { return o.garde(c) && (!mots.length || repond(c, mots)); });
+    liste = de.filter(function (c) { return o.keeps(c) && (!mots.length || repond(c, mots)); });
     if (choix.tri === 'valeur') liste.sort(function (a, b) { return b.price - a.price; });
     else if (choix.tri === 'nom') liste.sort(function (a, b) { return a.name.localeCompare(b.name, 'fr') || a.index - b.index; });
   }
 
   /* ───── La liste ───── */
   function htmlCarte(c) {
-    var o = onglet(), n = o.n(c), ts = o.tirages(c), absente = o.cle === 'tout' && !n;
-    var compte = absente ? (c.wanted ? 'manque' : '–') : o.cle === 'cherche' ? (n > 1 ? '×' + n : '') : '×' + n;
+    var o = onglet(), n = o.amount(c), ts = o.printings(c), absente = o.key === 'tout' && !n;
+    var compte = absente ? (c.wanted ? 'manque' : '–') : o.key === 'cherche' ? (n > 1 ? '×' + n : '') : '×' + n;
     var detail = ts.length ? ts.join(', ') : choix.tri === 'classeur' && !choix.q ? '' : c.serie.titre;
     return '<button type="button" class="cn-carte' + (absente ? ' cn-carte--absente' : '') + '" data-carte="' + esc(c.id) + '">' +
       '<img alt="" loading="lazy" decoding="async" src="' + esc(c.image) + '"><span class="cn-carte__texte"><b>' + esc(c.name) + '</b><span>' + esc(c.number) + (detail ? ' · ' + esc(detail) : '') + '</span></span>' +
@@ -82,33 +66,28 @@
     filtrer();
     var o = onglet(), zone = $('.cn-liste');
     ONGLETS.forEach(function (x) {
-      var b = $('[data-onglet="' + x.cle + '"]');
+      var b = $('[data-onglet="' + x.key + '"]');
       b.setAttribute('aria-selected', String(x === o));
-      b.querySelector('small').textContent = x.cle === 'tout' ? '' : KB.nb(monde.cartes().filter(x.garde).length);
+      b.querySelector('small').textContent = x.key === 'tout' ? '' : KB.nb(monde.cartes().filter(x.keeps).length);
     });
     [].slice.call(zone.children).forEach(function (x) { if (!x.classList.contains('cn-suite')) x.remove(); });
     zone.classList.toggle('cn-liste--images', choix.images);
     montrees = 0;
     if (liste.length) ajouterPage();
-    else $('.cn-suite').insertAdjacentHTML('beforebegin', '<p class="cn-vide">' + esc(choix.q ? 'Aucune carte pour « ' + choix.q + ' ».' : o.vide) + '</p>');
+    else $('.cn-suite').insertAdjacentHTML('beforebegin', '<p class="cn-vide">' + esc(choix.q ? 'Aucune carte pour « ' + choix.q + ' ».' : o.empty) + '</p>');
     zone.scrollTop = 0;
-    var total = liste.reduce(function (t, c) { return t + o.n(c); }, 0), valeur = liste.reduce(function (t, c) { return t + o.n(c) * c.price; }, 0);
-    $('.cn-total').textContent = pluriel(total, o.cle === 'cherche' ? 'carte' : 'exemplaire') + (o.cle === 'cherche' ? ' à trouver' : o.cle === 'echange' ? ' à échanger' : '') + ' · ' + KB.eur(valeur);
+    var total = liste.reduce(function (t, c) { return t + o.amount(c); }, 0), valeur = liste.reduce(function (t, c) { return t + o.amount(c) * c.price; }, 0);
+    $('.cn-total').textContent = pluriel(total, o.unit) + (o.goal ? ' ' + o.goal : '') + ' · ' + KB.eur(valeur);
     $('[data-act="images"]').innerHTML = ico(choix.images ? 'lignes' : 'images');
     $('[data-act="images"]').setAttribute('aria-label', choix.images ? 'Afficher en liste' : 'Montrer les cartes en grand');
   }
 
-  /* ───── La liste à envoyer : par série, les numéros seulement — ce qu'un collectionneur attend ───── */
   function texteListe() {
     var o = onglet(), parSerie = new Map();
     liste.forEach(function (c) { if (!parSerie.has(c.serie)) parSerie.set(c.serie, []); parSerie.get(c.serie).push(c); });
-    return o.nom.replace('’', '\'') + ' :\n' + Array.from(parSerie, function (x) {
-      var cartes = x[1].slice().sort(function (a, b) { return a.index - b.index; });
-      return '\n' + x[0].name + (x[0].code ? ' (' + x[0].code + (x[0].language ? ' ' + x[0].language : '') + ')' : '') + '\n' + cartes.map(function (c) {
-        var ts = o.tirages(c), n = o.n(c);
-        return String(c.number).split('/')[0] + (ts.length ? ' ' + ts.join(' + ') : n > 1 ? ' ×' + n : '');
-      }).join(', ');
-    }).join('\n');
+    return o.label + ' :\n' + R.tradeListLines(o, Array.from(parSerie, function (x) {
+      return { title: x[0].name + (x[0].code ? ' (' + [x[0].code, x[0].language].filter(Boolean).join(' ') + ')' : ''), cards: x[1] };
+    })).map(function (l) { return '\n' + l.title + '\n' + l.numbers; }).join('\n');
   }
   function partager() {
     if (!liste.length) { KB.toast('La liste est vide.'); return; }
@@ -124,11 +103,11 @@
   function ouvrirCarte(id) {
     var c = liste.find(function (x) { return x.id === id; });
     if (!c) return;
-    var tenus = comptes(c.held), l = M.lieu(c), carte = window.KIBOTOS && !monde.horsLigne;
+    var tenus = R.printingCounts(c.held), l = M.lieu(c), carte = window.KIBOTOS && !monde.horsLigne;
     var faits = [
       ['Exemplaires', c.qty ? '×' + c.qty + (tenus.length ? ' : ' + tenus.join(', ') : '') : 'aucun'],
-      c.wanted ? ['À trouver', (c.printings || []).map(court).join(', ') || String(c.wanted)] : null,
-      c.spare ? ['À échanger', ONGLETS[1].tirages(c).join(', ') || '×' + c.spare] : null,
+      c.wanted ? ['À trouver', ONGLETS[0].printings(c).join(', ') || String(c.wanted)] : null,
+      c.spare ? ['À échanger', ONGLETS[1].printings(c).join(', ') || '×' + c.spare] : null,
       ['Valeur', KB.eur(c.price)],
       l ? ['Dans le classeur', M.texteLieu(c)] : null
     ].filter(Boolean);
@@ -179,7 +158,7 @@
     racine = KB.el('<div class="livre carnet carnet--' + theme + '" lang="fr" role="dialog" aria-modal="true" aria-label="Carnet d’échange">' +
       '<div class="decor" aria-hidden="true"></div>' +
       '<header class="cn-tete"><h1>Carnet d’échange</h1><button type="button" class="cn-rond" data-act="partager" aria-label="Copier ou envoyer la liste">' + ico('partager') + '</button><button type="button" class="cn-rond" data-act="fermer" aria-label="Fermer le carnet">' + ico('fermer') + '</button></header>' +
-      '<div class="cn-onglets" role="tablist" aria-label="Quelles cartes">' + ONGLETS.map(function (o) { return '<button type="button" role="tab" data-onglet="' + o.cle + '">' + o.nom + ' <small></small></button>'; }).join('') + '</div>' +
+      '<div class="cn-onglets" role="tablist" aria-label="Quelles cartes">' + ONGLETS.map(function (o) { return '<button type="button" role="tab" data-onglet="' + o.key + '">' + o.label + ' <small></small></button>'; }).join('') + '</div>' +
       '<div class="cn-outils"><label class="cn-champ">' + ico('loupe') + '<input type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Numéro ou nom" aria-label="Chercher un numéro, un nom ou une série"></label>' +
         '<button type="button" class="cn-bouton" data-act="viser">' + ico('viser') + 'Viser</button></div>' +
       '<div class="cn-filtres"><select data-choix="serie" aria-label="Classeur"></select><select data-choix="tri" aria-label="Ordre"><option value="classeur">Par classeur</option><option value="valeur">Par valeur</option><option value="nom">Par nom</option></select>' +
@@ -257,7 +236,7 @@
   window.KBCarnet = {
     ouvrir: ouvrir, echanger: echanger,
     /** Une carte répond-elle à cette recherche ? Les mêmes mots partout. */
-    repond: function (c, q) { return repond(c, plat(q).split(/\s+/).filter(Boolean)); },
+    repond: function (c, q) { return repond(c, R.searchWords(q)); },
     ouvert: function () { return !!racine; },
     /** Le bouton retour d'Android : la carte, puis le carnet. */
     retour: function () { return fermerCarte() || fermer(); }

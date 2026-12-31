@@ -1,6 +1,6 @@
 // Recopie dans www/kb/regles.js les règles que le téléphone partage avec le
 // serveur et le web : où chaque carte se range, ce qu'une pochette laisse voir,
-// ce que donne une couleur libre. L'application mobile n'a pas d'étape de build,
+// ce que donne une couleur libre, ce qu'on cherche et ce qu'on échange. L'application mobile n'a pas d'étape de build,
 // elle ne peut pas les importer. À relancer après toute modification :
 //   node mobile/app/tools/regles.mjs
 // server/test/binder-themes.test.js échoue tant que la copie n'est pas à jour.
@@ -15,6 +15,8 @@ const SOURCES = [
   'server/src/modules/binders/domain/seeThrough.js',
   'server/src/modules/tradebook/domain/tradeNeeds.js',
   'client/src/features/binders/domain/freeCover.js',
+  'client/src/features/tradebook/domain/tradeSearch.js',
+  'client/src/features/tradebook/domain/tradeTabs.js',
 ];
 
 export function copieDesRegles() {

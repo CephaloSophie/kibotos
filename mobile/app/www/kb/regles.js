@@ -341,5 +341,86 @@ function freeCover(value) {
 return { isFreeColor, inkOn, freeCover };
 })();
 
-window.KBRegles = { arrangedFor, pocketEntries, planPockets, volumeOf, leadingBlanks, arrangePockets, seeThroughPosition, tradeNeeds, isFreeColor, inkOn, freeCover };
+/* ───── client/src/features/tradebook/domain/tradeSearch.js ───── */
+const { plainText, searchWords, matchesWords } = (() => {
+/*
+ * Retrouver une carte à une table d'échange : « 12 » est un numéro, « gira 7 »
+ * un nom et un numéro, « 12/103 » les deux ensemble.
+ *
+ * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
+ * l'application mobile.
+ */
+const withoutZeros = (text) => text.replace(/^0+(?=.)/, '');
+
+/** Sans accent ni majuscule. */
+const plainText = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+const searchWords = (text) => plainText(text).split(/\s+/).filter(Boolean);
+
+/** `text` : le nom de la carte et celui de sa série, passés une fois pour toutes par `plainText`. */
+function matchesWords(number, text, words) {
+  const printed = plainText(number);
+  return words.every((word) => {
+    if (/^\d+$/.test(word)) return withoutZeros(printed.split('/')[0]) === withoutZeros(word);
+    if (word.indexOf('/') > 0) return withoutZeros(printed).indexOf(withoutZeros(word)) === 0;
+    return text.indexOf(word) >= 0 || printed.indexOf(word) === 0;
+  });
+}
+return { plainText, searchWords, matchesWords };
+})();
+
+/* ───── client/src/features/tradebook/domain/tradeTabs.js ───── */
+const { printingCounts, TRADE_TABS, tradeListLines } = (() => {
+/*
+ * Les trois listes du carnet d'échange : quelles cartes, et le nombre qui compte.
+ * `card` : { qty, held, wanted, printings, spare, spares }, tel que
+ * `/tradebook/cards` le donne.
+ *
+ * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
+ * l'application mobile.
+ */
+const shortPrinting = (version) => version.split(' (')[0];
+
+/** « Standard ×2 », « Reverse ×1 » ; rien quand la carte n'a que des standards : le nombre suffit. */
+function printingCounts(counts) {
+  const names = Object.keys(counts || {});
+  if (names.length === 1 && shortPrinting(names[0]) === 'Standard') return [];
+  return names.map((version) => `${shortPrinting(version)} ×${counts[version]}`);
+}
+
+const TRADE_TABS = [
+  {
+    key: 'cherche', label: 'Je cherche', unit: 'carte', goal: 'à trouver', empty: 'Rien à chercher ici : tout y est.',
+    keeps: (card) => card.wanted > 0, amount: (card) => card.wanted, printings: (card) => (card.printings || []).map(shortPrinting),
+  },
+  {
+    key: 'echange', label: 'J’échange', unit: 'exemplaire', goal: 'à échanger', empty: 'Rien en trop ici : chaque carte a sa place dans vos classeurs.',
+    keeps: (card) => card.spare > 0, amount: (card) => card.spare, printings: (card) => printingCounts(card.spares),
+  },
+  {
+    key: 'tout', label: 'Tout', unit: 'exemplaire', goal: '', empty: 'Aucune carte.',
+    keeps: () => true, amount: (card) => card.qty, printings: (card) => printingCounts(card.held),
+  },
+];
+
+/**
+ * La liste à envoyer ou à imprimer : par série, les numéros seulement — ce
+ * qu'un collectionneur attend. `groups` : [{ title, cards }].
+ */
+function tradeListLines(tab, groups) {
+  return groups.map(({ title, cards }) => ({
+    title,
+    numbers: [...cards].sort((a, b) => a.index - b.index).map((card) => {
+      const printings = tab.printings(card);
+      const amount = tab.amount(card);
+      const number = String(card.number).split('/')[0];
+      if (printings.length) return `${number} ${printings.join(' + ')}`;
+      return amount > 1 ? `${number} ×${amount}` : number;
+    }).join(', '),
+  }));
+}
+return { printingCounts, TRADE_TABS, tradeListLines };
+})();
+
+window.KBRegles = { arrangedFor, pocketEntries, planPockets, volumeOf, leadingBlanks, arrangePockets, seeThroughPosition, tradeNeeds, isFreeColor, inkOn, freeCover, plainText, searchWords, matchesWords, printingCounts, TRADE_TABS, tradeListLines };
 })();
