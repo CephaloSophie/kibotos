@@ -1180,8 +1180,9 @@ arrière : **`deploy/README.md`**.
 - **`KIBOTOS_ENV=prod`** doit figurer dans ce `.env` (exigé depuis la 2.6.0) :
   `npm run deploy` s'arrête avant de rien copier sinon.
 - **Mettre à jour** : `git push origin main`, puis `npm run deploy -- --avec-backoffice`
-  (ou `--sans-backoffice` : le site n'a alors plus d'administration ; le
-  back-office n'est pas encore installé sur le serveur). **Ce qui
+  (ou `--sans-backoffice` : le site n'a alors plus d'administration). **La
+  première fois** : `bash deploy/installer-backoffice.sh <identifiant>`, qui
+  installe aussi le back-office. **Ce qui
   part est `origin/main`** (depuis la 2.0.6), extrait par `git archive` et
   construit dans un dossier temporaire ; le script refuse si ce dossier n'est
   pas exactement `origin/main` (rien de non commité, rien de non poussé). Il
