@@ -95,6 +95,25 @@ describe('lots', () => {
   });
 });
 
+describe('écritures simultanées', () => {
+  it('n\'en perd aucune : seize « + » d\'un coup font seize exemplaires', async () => {
+    const plus = () => alice.client.post(`/api/collection/cards/${cards[0]}/increment`, { delta: 1 });
+    const answers = await Promise.all(Array.from({ length: 16 }, plus));
+    assert.deepEqual([...new Set(answers.map((res) => res.status))], [200]);
+    assert.deepEqual(await quantities(), { 1: 16 });
+    assert.equal((await stats()).ownedQty, 16);
+  });
+
+  it('une écriture refusée laisse passer la suivante', async () => {
+    const [refused, accepted] = await Promise.all([
+      alice.client.post('/api/collection/batches', { lines: [] }),
+      alice.client.post('/api/collection/batches', { lines: [{ cardId: cards[1], quantity: 1 }] }),
+    ]);
+    assert.deepEqual([refused.status, accepted.status], [400, 201]);
+    assert.deepEqual(await quantities(), { 2: 1 });
+  });
+});
+
 describe('échanges et sorties', () => {
   const give = (body) => alice.client.post('/api/movements', body);
 
@@ -108,11 +127,46 @@ describe('échanges et sorties', () => {
       assert.equal(res.data.priceEur, kind === 'sale' ? 0.1 : null, 'une vente vaut 10 centimes par défaut');
 
       assert.equal((await alice.client.del(`/api/movements/${res.data._id}`)).status, 200);
-      assert.deepEqual(Object.keys(await snapshot()), Object.keys(previous));
-      assert.deepEqual(await quantities(), { 1: 3, 2: 1 });
+      assert.deepEqual(await snapshot(), previous, 'les mêmes exemplaires, à leur date');
       assert.equal((await alice.client.del(`/api/movements/${res.data._id}`)).status, 400, 'une seule fois');
     });
   }
+
+  it('rend aussi la note, les étiquettes et les favoris d\'une carte partie en entier', async () => {
+    const list = await alice.client.post('/api/favorites', { name: 'À garder' });
+    const favoriteId = String(list.data._id);
+    await alice.client.post('/api/collection/batches', {
+      lines: [{ cardId: cards[2], quantity: 1, acquiredAt: '2026-01-05T12:00:00.000Z', note: 'Offerte', tags: ['rare'], favoriteIds: [favoriteId] }],
+    });
+    const read = async () => {
+      const { copies, tags, favoriteIds } = await col.items().findOne({ userId: alice.user._id, cardId: new ObjectId(cards[2]) });
+      return { copies, tags, favoriteIds: favoriteIds.map(String) };
+    };
+    const previous = await read();
+    const gift = await give({ kind: 'gift', outCardId: cards[2], quantity: 1 });
+    assert.deepEqual(await quantities(), {});
+    const [listed] = (await alice.client.get('/api/movements')).data.data;
+    assert.equal(listed.out.copies, undefined, 'l\'historique n\'a pas à les porter');
+    assert.equal((await alice.client.del(`/api/movements/${gift.data._id}`)).status, 200);
+    assert.deepEqual(await read(), previous);
+    assert.deepEqual([previous.tags, previous.copies[0].note], [['rare'], 'Offerte']);
+    await alice.client.del(`/api/favorites/${favoriteId}`);
+  });
+
+  it('une annulation refusée ne retire rien : la carte reçue reste', async () => {
+    await own({ 1: 1 });
+    // Une carte cédée puis dépubliée ne peut plus revenir.
+    const { insertedId } = await col.cards().insertOne({
+      seriesId: new ObjectId(), index: 1, name: 'Dépubliée', number: '1/1', ownerId: null, published: true, versions: [],
+    });
+    await alice.client.post('/api/collection/batches', { lines: [{ cardId: String(insertedId), quantity: 1 }] });
+    const trade = await give({ kind: 'trade', outCardId: String(insertedId), inCardId: cards[4] });
+    assert.equal(trade.status, 201, JSON.stringify(trade.data));
+    await col.cards().updateOne({ _id: insertedId }, { $set: { published: false } });
+    assert.equal((await alice.client.del(`/api/movements/${trade.data._id}`)).status, 400);
+    assert.deepEqual(await quantities(), { 1: 1, 5: 1 });
+    await col.cards().deleteOne({ _id: insertedId });
+  });
 
   it('cède les exemplaires les plus récents : le premier garnit le classeur', async () => {
     const at = (day) => `2026-01-${day}T12:00:00.000Z`;

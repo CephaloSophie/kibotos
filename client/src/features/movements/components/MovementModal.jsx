@@ -9,10 +9,12 @@ import { Textarea } from '../../../shared/ui/Textarea.jsx';
 import { useToast } from '../../../shared/ui/ToastProvider.jsx';
 import { MOVEMENT_HELP, MOVEMENT_ICONS } from '../domain/movementHelp.js';
 import { DEFAULT_SALE_PRICE, MOVEMENT_KINDS } from '../domain/movementKinds.js';
+import { cedable, heldPrintings, possiblePrintings } from '../domain/printingOptions.js';
 import { useMovementMutations } from '../movementMutations.js';
 import { IncomingPicker } from './IncomingPicker.jsx';
 import { MovementRecap } from './MovementRecap.jsx';
 import { OutgoingCard } from './OutgoingCard.jsx';
+import { PrintingField } from './PrintingField.jsx';
 
 /**
  * Céder une carte : échange, don, vente ou perte.
@@ -28,6 +30,8 @@ export function MovementModal({ open, card, onClose, defaultKind = 'trade' }) {
 
   const [kind, setKind] = useState(defaultKind);
   const [quantity, setQuantity] = useState(1);
+  const [outVersion, setOutVersion] = useState('');
+  const [inVersion, setInVersion] = useState('');
   const [person, setPerson] = useState('');
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
@@ -41,10 +45,11 @@ export function MovementModal({ open, card, onClose, defaultKind = 'trade' }) {
     setQuantity(1);
     setPerson(''); setPlace(''); setNote(''); setPrice('');
     setIncoming(null); setConfirming(false);
+    setOutVersion(''); setInVersion('');
   }, [open, defaultKind, card?._id]);
 
   const meta = MOVEMENT_KINDS[kind];
-  const max = card?.quantity ?? 1;
+  const max = cedable(card, outVersion);
   const ready = !!card && (!meta.needsIn || incoming);
 
   const submit = async () => {
@@ -54,6 +59,8 @@ export function MovementModal({ open, card, onClose, defaultKind = 'trade' }) {
         outCardId: card._id,
         inCardId: incoming?._id ?? undefined,
         quantity,
+        outVersion: outVersion || undefined,
+        inVersion: (meta.needsIn && inVersion) || undefined,
         person: person.trim() || undefined,
         place: place.trim() || undefined,
         note: note.trim() || undefined,
@@ -96,6 +103,7 @@ export function MovementModal({ open, card, onClose, defaultKind = 'trade' }) {
       {confirming ? (
         <MovementRecap
           kind={kind} card={card} incoming={incoming} quantity={quantity}
+          outVersion={outVersion} inVersion={inVersion}
           person={person} place={place} note={note}
           price={kind === 'sale' ? (price === '' ? DEFAULT_SALE_PRICE : Number(price)) : null}
         />
@@ -125,11 +133,21 @@ export function MovementModal({ open, card, onClose, defaultKind = 'trade' }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <OutgoingCard card={card} />
             {meta.needsIn
-              ? <IncomingPicker value={incoming} onPick={setIncoming} excludeId={card._id} />
+              ? <IncomingPicker value={incoming} onPick={(next) => { setIncoming(next); setInVersion(''); }} excludeId={card._id} />
               : null}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
+            <PrintingField
+              label="Quel tirage part" automatic="Un double d'abord" options={heldPrintings(card)}
+              value={outVersion} onChange={(version) => { setOutVersion(version); setQuantity(1); }}
+            />
+            {meta.needsIn ? (
+              <PrintingField
+                label="Quel tirage arrive" options={possiblePrintings(incoming)}
+                value={inVersion} onChange={setInVersion}
+              />
+            ) : null}
             {max > 1 ? (
               <Field label="Combien d'exemplaires" hint={`Vous en avez ${max}`}>
                 <Select value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>

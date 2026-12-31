@@ -55,7 +55,7 @@ export function IncomingPicker({ value, onPick, excludeId }) {
     <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-1)] p-3">
       <div className="mb-2 text-xs uppercase tracking-wide text-slate-400">Elle arrive</div>
       <Select value={seriesId} onChange={(e) => setSeriesId(e.target.value)} className="mb-2">
-        <option value="">Dans mes séries suivies…</option>
+        <option value="">Tout le catalogue</option>
         {options.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
       </Select>
       <div className="relative">

@@ -3,12 +3,14 @@ import { money } from '../../../shared/format/numbers.js';
 import { CardVisual } from '../../cards/components/CardVisual.jsx';
 import { MOVEMENT_KINDS } from '../domain/movementKinds.js';
 
-export function MovementRecap({ kind, card, incoming, quantity, person, place, note, price }) {
+const named = (card, version) => `${card.number} · ${card.name}${version ? ` · ${version}` : ''}`;
+
+export function MovementRecap({ kind, card, incoming, quantity, outVersion, inVersion, person, place, note, price }) {
   const meta = MOVEMENT_KINDS[kind];
   const lines = [
     ['Opération', meta.label],
-    ['Carte cédée', `${card.number} · ${card.name}`],
-    incoming ? ['Carte reçue', `${incoming.number} · ${incoming.name}`] : null,
+    ['Carte cédée', named(card, outVersion)],
+    incoming ? ['Carte reçue', named(incoming, inVersion)] : null,
     ['Exemplaires', String(quantity)],
     price !== null ? ['Prix de vente', money(price)] : null,
     person ? ['Avec', person] : null,

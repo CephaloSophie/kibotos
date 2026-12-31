@@ -86,17 +86,25 @@ export function assignVersions(copies, card, wanted) {
  * les plus récents**. Quand des tirages sont précisés, on cède d'abord un
  * tirage détenu en double : donner une carte ne fait pas perdre la reverse
  * d'un master set tant qu'il reste une carte ordinaire en trop.
+ *
+ * `version` : on a dit lequel part. `movementId` : ceux qu'un mouvement avait
+ * fait entrer partent d'abord, quand on l'annule.
  */
-export function splitCopies(copies, cardVersions, quantity) {
+export function splitCopies(copies, cardVersions, quantity, { version = null, movementId = null } = {}) {
   const kept = (copies ?? []).slice().sort(oldestFirst);
   const nameOf = (copy) => printingOf(copy, cardVersions);
   const held = new Map();
   for (const copy of kept) held.set(nameOf(copy), (held.get(nameOf(copy)) ?? 0) + 1);
 
+  const preferences = [
+    (copy) => movementId !== null && String(copy.movementId) === String(movementId),
+    (copy) => (version === null ? held.get(nameOf(copy)) > 1 : nameOf(copy) === version),
+    () => true,
+  ];
   const removed = [];
   while (removed.length < quantity && kept.length) {
-    const spare = kept.findLastIndex((copy) => held.get(nameOf(copy)) > 1);
-    const [gone] = kept.splice(spare < 0 ? kept.length - 1 : spare, 1);
+    const next = preferences.map((prefers) => kept.findLastIndex(prefers)).find((i) => i >= 0);
+    const [gone] = kept.splice(next, 1);
     held.set(nameOf(gone), held.get(nameOf(gone)) - 1);
     removed.unshift(gone);
   }

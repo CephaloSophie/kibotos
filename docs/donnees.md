@@ -255,8 +255,8 @@ Index : `user_created`.
 | `userId`, `categoryId` | |
 | `kind` | `trade` · `gift` · `sale` · `loss` |
 | `at`, `createdAt` | date du mouvement (automatique), date d'écriture |
-| `out` | `{ cardId, seriesId, setNumber, quantity, card }` : ce qui sort |
-| `in` | la même chose pour la carte reçue (échange seulement), sinon `null` |
+| `out` | `{ cardId, seriesId, setNumber, quantity, card }` : ce qui sort ; `versions` : ses tirages, s'ils sont dits ; `copies` et `lost` : de quoi tout remettre à l'annulation, jamais envoyés par la liste |
+| `in` | `cardId`… `card` et `versions` de la carte reçue (échange seulement), sinon `null` |
 | `person`, `place`, `note` | facultatifs |
 | `priceEur` | vente : 0,10 € par défaut |
 | `cancelled`, `cancelledAt` | un mouvement annulé remet la collection dans l'état d'avant |

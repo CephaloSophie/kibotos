@@ -2,6 +2,7 @@ import { col } from '../../../core/database/collections.js';
 import { HttpError } from '../../../core/http/HttpError.js';
 import { round2 } from '../../../core/numbers.js';
 import { cardSnapshot } from '../../cards/domain/cardSnapshot.js';
+import { parseVersion } from '../../collection/domain/printings.js';
 import { addCopies, loadCard, toDate } from '../../collection/services/copies.js';
 import { refreshUserSeriesStatsMany } from '../../series/services/userStats.js';
 import { KINDS } from '../domain/kinds.js';
@@ -11,7 +12,8 @@ import { removeForMovement } from './removeForMovement.js';
  * Enregistre un mouvement et l'applique à la collection.
  *
  * Corps attendu : `kind`, `outCardId`, `inCardId` (échange), `quantity`,
- * `person`, `place`, `note`, `priceEur` (vente), `at` (sinon maintenant).
+ * `person`, `place`, `note`, `priceEur` (vente), `at` (sinon maintenant), et les
+ * tirages `outVersion` (sinon : un tirage en double d'abord) et `inVersion`.
  */
 export async function createMovement({ user, body }) {
   const kind = String(body?.kind ?? '').trim();
@@ -32,6 +34,9 @@ export async function createMovement({ user, body }) {
     }
   }
 
+  const outVersion = parseVersion(body?.outVersion, outCard);
+  const inVersion = inCard ? parseVersion(body?.inVersion, inCard) : null;
+
   let priceEur = null;
   if (kind === 'sale') {
     const raw = body?.priceEur;
@@ -47,7 +52,7 @@ export async function createMovement({ user, body }) {
     kind,
     at,
     out: side(outCard, quantity),
-    in: inCard ? side(inCard, quantity) : null,
+    in: inCard ? { ...side(inCard, quantity), ...(inVersion ? { versions: Array(quantity).fill(inVersion) } : {}) } : null,
     person: trim(body?.person, 120),
     place: trim(body?.place, 120),
     note: trim(body?.note, 600),
@@ -59,11 +64,11 @@ export async function createMovement({ user, body }) {
   const { insertedId } = await col.movements().insertOne(doc);
 
   // On retire d'abord : si la collection ne suit pas, rien n'a été ajouté.
-  const versions = await removeForMovement(userId, insertedId, outCard._id, quantity);
+  const versions = await removeForMovement(userId, insertedId, outCard._id, quantity, outVersion);
   if (versions) doc.out.versions = versions;
 
   if (inCard) {
-    await addCopies(userId, inCard, quantity, { acquiredAt: at, movementId: insertedId });
+    await addCopies(userId, inCard, quantity, { acquiredAt: at, movementId: insertedId, version: inVersion });
   }
 
   await refreshUserSeriesStatsMany(userId, [outCard.seriesId, inCard?.seriesId].filter(Boolean));

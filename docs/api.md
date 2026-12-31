@@ -146,7 +146,7 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 
 | Méthode | Chemin | Corps ou paramètres | Effet |
 |---|---|---|---|
-| POST | `/movements` | `{ kind: 'trade'\|'gift'\|'sale'\|'loss', outCardId, quantity, inCardId? (échange), priceEur? (vente, 0,10 par défaut), at?, person?, place?, note? }` | retire les exemplaires les plus récents, ajoute la carte reçue |
+| POST | `/movements` | `{ kind: 'trade'\|'gift'\|'sale'\|'loss', outCardId, quantity, inCardId? (échange), outVersion?, inVersion? (tirages), priceEur? (vente, 0,10 par défaut), at?, person?, place?, note? }` | retire les exemplaires les plus récents (un tirage en double d'abord, ou celui de `outVersion`), ajoute la carte reçue |
 | GET | `/movements` | `kind`, `seriesId`, `cardId`, `active=true`, `page`, `limit` | historique et totaux |
 | DELETE | `/movements/:id` | | **annule** : remet exactement l'état d'avant |
 

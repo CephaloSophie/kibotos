@@ -1688,7 +1688,13 @@
     var c = carte(ref);
     if (!c) return;
     if (!c.qtyTotale) { toast('Vous n’avez pas encore cette carte : rien à céder.'); return; }
-    var etat = { kind: 'trade', quantity: 1, recue: null, prix: '', person: '', place: '', note: '' };
+    var tenus = objectifs.tirages(c).filter(function (t) { return t.n; });
+    var etat = { kind: 'trade', quantity: 1, part: '', recue: null, arrive: '', prix: '', person: '', place: '', note: '' };
+    /** Combien peuvent partir : tous, ou ceux du tirage choisi. */
+    function cedables() {
+      var t = tenus.find(function (x) { return x.nom === etat.part; });
+      return Math.min(99, t ? t.n : c.qtyTotale);
+    }
     var corps = el('<div class="reglages"></div>');
     var tete = el('<section class="section"><div class="serie serie--fixe">' + (c.image ? '<img class="mini-carte" src="' + esc(c.image) + '" alt="">' : '') +
       '<span class="serie__texte"><span class="serie__nom">' + esc(c.name) + '</span><span class="serie__meta">n° ' + esc(c.number) +
@@ -1713,8 +1719,18 @@
     corps.appendChild(recap);
 
     // Les champs gardent ce qu'on a tapé d'un type à l'autre : seuls ceux du type changent.
-    var champQte = el('<label class="champ"><span>Combien d’exemplaires</span><input type="number" inputmode="numeric" min="1" max="' + Math.min(99, c.qtyTotale) + '" value="1"></label>');
-    champQte.querySelector('input').addEventListener('input', function (e) { etat.quantity = Math.max(1, Math.min(Math.min(99, c.qtyTotale), Number(e.target.value) || 1)); majRecap(); });
+    var champQte = el('<label class="champ"><span>Combien d’exemplaires</span><input type="number" inputmode="numeric" min="1" max="' + cedables() + '" value="1"></label>');
+    champQte.querySelector('input').addEventListener('input', function (e) { etat.quantity = Math.max(1, Math.min(cedables(), Number(e.target.value) || 1)); majRecap(); });
+    /** Un tirage à choisir, en puces ; `surChoix` reçoit son nom. */
+    function choixTirage(titre, options, choisi, surChoix) {
+      var b = el('<div class="champ"><span>' + titre + '</span><div class="puces" role="radiogroup" aria-label="' + titre + '"></div></div>');
+      options.forEach(function (o) {
+        var p = el('<button type="button" class="puce" role="radio" aria-checked="' + (o.nom === choisi) + '">' + esc(o.texte) + '</button>');
+        p.addEventListener('click', function () { surChoix(o.nom); });
+        b.lastElementChild.appendChild(p);
+      });
+      return b;
+    }
     var champPrix = el('<label class="champ"><span>Prix de vente, par exemplaire (€)</span><input type="text" inputmode="decimal" placeholder="0,10" autocomplete="off"></label>');
     champPrix.querySelector('input').addEventListener('input', function (e) { etat.prix = e.target.value; majRecap(); });
     var recherche = el('<div class="catalogue"><label class="champ"><span>La carte reçue en échange</span><input type="search" inputmode="search" autocomplete="off" placeholder="Nom ou numéro"></label><div class="catalogue__liste" aria-live="polite"></div></div>');
@@ -1745,9 +1761,10 @@
             '<span class="serie__texte"><span class="serie__nom">' + esc(x.name) + '</span><span class="serie__meta">n° ' + esc(x.number) + ' · ' + esc(x.seriesName || x.setNumber || '') +
             (x.quantity ? ' · déjà ×' + x.quantity : '') + '</span></span></button>');
           l.addEventListener('click', function () {
-            etat.recue = { _id: String(x._id), name: x.name, number: x.number };
+            etat.recue = { _id: String(x._id), name: x.name, number: x.number, versions: x.versions || [] };
+            etat.arrive = '';
             [].forEach.call(resultats.children, function (y) { y.setAttribute('aria-checked', String(y === l)); });
-            majRecap();
+            dessiner();
           });
           resultats.appendChild(l);
         });
@@ -1767,6 +1784,7 @@
         methode: 'POST',
         corps: {
           kind: etat.kind, outCardId: c.id, inCardId: etat.recue ? etat.recue._id : undefined, quantity: etat.quantity,
+          outVersion: etat.part || undefined, inVersion: (etat.kind === 'trade' && etat.arrive) || undefined,
           priceEur: etat.kind === 'sale' ? prix : undefined,
           person: etat.person || undefined, place: etat.place || undefined, note: etat.note || undefined
         }
@@ -1780,8 +1798,8 @@
     function majRecap() {
       var m = MOUVEMENTS.find(function (x) { return x.cle === etat.kind; });
       var q = etat.quantity, ex = q + ' exemplaire' + (q > 1 ? 's' : '');
-      var phrase = m.verbe + ' ' + ex + ' de « ' + c.name + ' »';
-      if (etat.kind === 'trade') phrase += etat.recue ? ' contre « ' + etat.recue.name + ' » (n° ' + etat.recue.number + ')' : ' contre une carte à choisir';
+      var phrase = m.verbe + ' ' + ex + ' de « ' + c.name + ' »' + (etat.part ? ' en ' + etat.part : '');
+      if (etat.kind === 'trade') phrase += etat.recue ? ' contre « ' + etat.recue.name + ' »' + (etat.arrive ? ' en ' + etat.arrive : '') + ' (n° ' + etat.recue.number + ')' : ' contre une carte à choisir';
       if (etat.kind === 'sale') {
         var p = etat.prix.trim() ? Number(etat.prix.replace(',', '.')) : 0.1;
         phrase += ' à ' + (isFinite(p) ? eur(p) : '—') + ' l’exemplaire';
@@ -1796,8 +1814,23 @@
       confirmer = false;
       [].forEach.call(genres.children, function (o) { o.setAttribute('aria-checked', String(o.dataset.v === etat.kind)); });
       details.innerHTML = '';
-      if (c.qtyTotale > 1) details.appendChild(champQte);
-      if (etat.kind === 'trade') details.appendChild(recherche);
+      if (tenus.length > 1) {
+        details.appendChild(choixTirage('Quel tirage part', [{ nom: '', texte: 'Un double d’abord' }].concat(tenus.map(function (t) { return { nom: t.nom, texte: t.nom + ' ×' + t.n }; })), etat.part, function (nom) {
+          etat.part = nom;
+          etat.quantity = 1;
+          dessiner();
+        }));
+      }
+      champQte.querySelector('input').max = cedables();
+      champQte.querySelector('input').value = etat.quantity;
+      if (cedables() > 1) details.appendChild(champQte);
+      if (etat.kind === 'trade') {
+        details.appendChild(recherche);
+        var arrivees = etat.recue ? etat.recue.versions : [];
+        if (arrivees.length > 1) {
+          details.appendChild(choixTirage('Quel tirage arrive', arrivees.map(function (v) { return { nom: v, texte: v }; }), etat.arrive || arrivees[0], function (nom) { etat.arrive = nom; dessiner(); }));
+        }
+      }
       if (etat.kind === 'sale') details.appendChild(champPrix);
       details.appendChild(libres);
       majRecap();
@@ -1810,6 +1843,12 @@
   /* ───────── Historique : les lots d'ajout et les mouvements, annulables ───────── */
   var fmtJour = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   function quand(d) { try { return fmtJour.format(new Date(d)); } catch (e) { return ''; } }
+
+  /** « , Reverse » : les tirages d'un côté du mouvement, s'ils ont été dits. */
+  function tiragesDe(cote) {
+    var noms = ((cote && cote.versions) || []).filter(function (v, i, tous) { return v && tous.indexOf(v) === i; });
+    return noms.length ? ', ' + noms.join(', ') : '';
+  }
 
   function historique(onglet) {
     var corps = el('<div class="reglages"></div>');
@@ -1864,8 +1903,8 @@
           r.data.forEach(function (m) {
             var sortie = m.out && m.out.card ? m.out.card : {};
             var entree = m.in && m.in.card ? m.in.card : null;
-            var texte = (NOMS_MOUVEMENT[m.kind] || m.kind) + ' · ' + (m.out ? m.out.quantity : 1) + ' × ' + (sortie.name || '') + ' (n° ' + (sortie.number || '') + ')' +
-              (entree ? ' contre ' + entree.name + ' (n° ' + entree.number + ')' : '');
+            var texte = (NOMS_MOUVEMENT[m.kind] || m.kind) + ' · ' + (m.out ? m.out.quantity : 1) + ' × ' + (sortie.name || '') + ' (n° ' + (sortie.number || '') + tiragesDe(m.out) + ')' +
+              (entree ? ' contre ' + entree.name + ' (n° ' + entree.number + tiragesDe(m.in) + ')' : '');
             var meta = [quand(m.at), m.person, m.place, m.kind === 'sale' && m.priceEur !== null ? eur(m.priceEur) + ' l’exemplaire' : null, m.note].filter(Boolean).join(' · ');
             var ligne = el('<div class="serie serie--fixe serie--colonne' + (m.cancelled ? ' serie--annulee' : '') + '"><span class="serie__texte"><span class="serie__nom">' + esc(texte) + '</span>' +
               '<span class="serie__meta">' + esc(meta) + (m.cancelled ? ' · annulé' : '') + '</span></span>' +

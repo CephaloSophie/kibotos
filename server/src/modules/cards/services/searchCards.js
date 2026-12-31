@@ -30,7 +30,7 @@ export async function searchCards({ scope, query }) {
   const cards = await col.cards().find(filter, {
     projection: {
       name: 1, number: 1, index: 1, image: 1, remoteImage: 1, priceEur: 1,
-      basePriceEur: 1, rarity: 1, seriesId: 1, setNumber: 1, seriesName: 1,
+      basePriceEur: 1, rarity: 1, seriesId: 1, setNumber: 1, seriesName: 1, versions: 1,
     },
   }).sort({ setNumber: 1, index: 1 }).limit(limit).toArray();
 

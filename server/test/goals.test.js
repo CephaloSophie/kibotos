@@ -161,6 +161,27 @@ describe('objectifs d\'une série', () => {
     assert.equal((await objectif(alice, 'master')).owned, 5);
   });
 
+  it('échange le tirage qu\'on désigne, et l\'annulation le rend', async () => {
+    const lea = await app.makeUser('lea-tirages');
+    const tenus = async (n) => (await lea.client.get(`/api/collection/cards/${cartes[n]}`)).data.copies.map((c) => c.version ?? 'Standard').sort();
+    await lea.client.post('/api/collection/batches', {
+      lines: [{ cardId: cartes[1], quantity: 1, version: 'Reverse' }, { cardId: cartes[1], quantity: 2 }, { cardId: cartes[0], quantity: 1, version: 'Reverse' }],
+    });
+    const echange = (body) => lea.client.post('/api/movements', { kind: 'trade', outCardId: cartes[1], inCardId: cartes[0], ...body });
+
+    assert.equal((await echange({ outVersion: 'Reverse', quantity: 2 })).status, 400, 'une seule reverse');
+    assert.equal((await echange({ outVersion: 'Dorée' })).status, 400, 'tirage inconnu');
+    assert.deepEqual(await tenus(1), ['Reverse', 'Standard', 'Standard'], 'un refus ne retire rien');
+
+    const fait = await echange({ outVersion: 'Reverse', inVersion: 'Reverse' });
+    assert.equal(fait.status, 201, JSON.stringify(fait.data));
+    assert.deepEqual([fait.data.out.versions, fait.data.in.versions], [['Reverse'], ['Reverse']]);
+    assert.deepEqual([await tenus(1), await tenus(0)], [['Standard', 'Standard'], ['Reverse', 'Reverse']]);
+
+    assert.equal((await lea.client.del(`/api/movements/${fait.data._id}`)).status, 200);
+    assert.deepEqual([await tenus(1), await tenus(0)], [['Reverse', 'Standard', 'Standard'], ['Reverse']]);
+  });
+
   it('filtre les cartes et leurs compteurs, tirages manquants compris', async () => {
     const liste = async (q) => (await alice.client.get(`/api/series/${serie}/cards?${q}`)).data;
     assert.equal((await liste('goal=principal')).meta.total, 4);

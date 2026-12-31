@@ -22,7 +22,8 @@ export async function listMovements({ user, scope, query }) {
   if (query.active === 'true') filter.cancelled = { $ne: true };
 
   const [data, total, totals] = await Promise.all([
-    col.movements().find(filter).sort({ at: -1, _id: -1 }).skip(page.skip).limit(page.limit).toArray(),
+    // Les exemplaires gardés ne servent qu'à l'annulation.
+    col.movements().find(filter, { projection: { 'out.copies': 0, 'out.lost': 0 } }).sort({ at: -1, _id: -1 }).skip(page.skip).limit(page.limit).toArray(),
     col.movements().countDocuments(filter),
     col.movements().aggregate([
       { $match: { userId, cancelled: { $ne: true }, ...(scope.categoryId ? { categoryId: scope.categoryId } : {}) } },

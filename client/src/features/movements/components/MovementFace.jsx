@@ -2,6 +2,7 @@ import { imageUrl } from '../../cards/domain/imageUrl.js';
 
 export function MovementFace({ side, tone, label }) {
   const image = imageUrl(side?.card);
+  const printings = [...new Set((side?.versions ?? []).filter(Boolean))].join(', ');
   return (
     <div className="flex min-w-0 items-center gap-2">
       {image ? (
@@ -13,7 +14,7 @@ export function MovementFace({ side, tone, label }) {
           {label}
         </div>
         <div className="truncate text-sm text-slate-100">{side?.card?.name ?? 'Carte'}</div>
-        <div className="text-xs text-slate-500">{side?.card?.number}</div>
+        <div className="text-xs text-slate-500">{side?.card?.number}{printings ? ` · ${printings}` : ''}</div>
       </div>
     </div>
   );

@@ -182,8 +182,8 @@ priceEur (valeur retenue) = basePriceEur (prix source) × 1,6, arrondi au centim
   retire rien.
 - Une série **importée** sans classeur libre entre quand même, **sans être
   suivie**, avec un `warning` : les cartes ne se perdent jamais.
-- Deux écritures simultanées peuvent dépasser d'un classeur (pas de
-  transactions).
+- Deux demandes simultanées du même compte passent l'une après l'autre : la
+  seconde voit ce que la première a fait.
 - **Vérifié par** `binder-quota.test.js`.
 
 ## Visibilité (§ 18 « Séries privées »)
@@ -252,12 +252,17 @@ de test.
   carte, `needsIn`), `gift`, `sale` (`DEFAULT_SALE_PRICE` = 0,10 €),
   `loss`.
 - On **retire d'abord** ; si la collection ne suit pas, rien n'est ajouté.
-- **Annuler** (`DELETE /movements/:id`) remet les quantités d'avant : la carte
-  cédée revient, la carte reçue repart.
-- **Limite connue** : l'exemplaire rendu porte la date du mouvement, pas sa date
-  d'acquisition d'origine, et perd sa note ; si c'était le dernier, la carte
-  perd aussi ses étiquettes et ses listes de favoris. L'échange garde en
-  mémoire la carte, pas ses exemplaires.
+- **Quel tirage part** (`outVersion`) : celui qu'on désigne, sinon un tirage
+  détenu en double d'abord, le plus récent (`splitCopies`). **Quel tirage
+  arrive** : `inVersion`, sinon la carte ordinaire.
+- **Annuler** (`DELETE /movements/:id`) remet exactement l'état d'avant : le
+  mouvement garde les exemplaires partis (`out.copies`) et, si c'étaient les
+  derniers, les étiquettes, favoris et note de la carte (`out.lost`). La carte
+  reçue repart, les exemplaires entrés par ce mouvement d'abord.
+- **On vérifie avant de retirer** : si la carte cédée ne peut plus revenir
+  (retirée du catalogue), l'annulation est refusée et rien ne bouge.
+- Un mouvement d'avant la 2.8.0 n'a pas gardé ses exemplaires : ils reviennent
+  à la date du mouvement, sans leur note.
 - Le client confirme avant d'écrire (`MovementModal.jsx` ; feuille
   « Céder cette carte » sur le mobile).
 - **Vérifié par** `collection.test.js` (« échanges et sorties »).
