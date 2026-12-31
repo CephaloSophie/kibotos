@@ -144,7 +144,10 @@ Ce qu'elle écrit, et qui ne doit être nulle part ailleurs :
 - `/opt/kibotos/backoffice/server/.env` (600) : `BACKOFFICE_MONGO_URL`,
   `BACKOFFICE_MASTER_KEY` — **à garder ailleurs aussi** — et la même clé de
   service ;
-- `/etc/nginx/conf.d/backoffice.kibotos.cephalosophie.com.conf`.
+- `/etc/nginx/conf.d/kibotos.cephalosophie.com_backoffice.conf`, copie de
+  `deploy/nginx/backoffice.kibotos.cephalosophie.com.conf`. Ce nom compte :
+  Nginx sert les adresses inconnues par le premier fichier dans l'ordre
+  alphabétique, et `backoffice…` aurait pris cette place à un autre site.
 
 Ensuite, chaque mise à jour se fait par `npm run deploy -- --avec-backoffice`.
 

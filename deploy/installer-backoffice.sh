@@ -122,17 +122,24 @@ fi
 etape "Adresse : https://$DOMAINE"
 serveur '' <<'DISTANT'
 set -euo pipefail
-SITE=/etc/nginx/conf.d/$DOMAINE.conf
+# Nginx sert les adresses inconnues par le premier fichier dans l'ordre alphabétique :
+# « backoffice… » passerait devant les autres sites, « kibotos… » reste à sa place.
+SITE=/etc/nginx/conf.d/kibotos.cephalosophie.com_backoffice.conf
+PRECEDENT=/root/kibotos-backoffice.conf.precedent
 SOURCE=$DOSSIER/deploy/nginx/$DOMAINE.conf
 CERTIFICAT=/etc/letsencrypt/live/$DOMAINE/fullchain.pem
 nginx -t 2>/dev/null || { echo 'La configuration de Nginx est déjà en erreur, avant Kibôtos : rien n’a été touché.' >&2; exit 1; }
 
+defaut() { echo | openssl s_client -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -fingerprint 2>/dev/null || true; }
+DEFAUT=$(defaut)
+rm -f "$PRECEDENT"
+
 poser() {
-  [ ! -f "$SITE" ] || cp -p "$SITE" "/root/$DOMAINE.conf.precedent"
+  [ ! -f "$SITE" ] || cp -p "$SITE" "$PRECEDENT"
   cat > "$SITE"
   if nginx -t 2>/tmp/kibotos-nginx.txt; then systemctl reload nginx; return; fi
   cat /tmp/kibotos-nginx.txt >&2
-  if [ -f "/root/$DOMAINE.conf.precedent" ]; then mv "/root/$DOMAINE.conf.precedent" "$SITE"; else rm -f "$SITE"; fi
+  if [ -f "$PRECEDENT" ]; then mv "$PRECEDENT" "$SITE"; else rm -f "$SITE"; fi
   echo 'Site refusé par Nginx : retiré, les autres sites n’ont pas été rechargés.' >&2; exit 1
 }
 
@@ -157,6 +164,11 @@ CONF
   certbot certonly --webroot -w /var/www/certbot -d "$DOMAINE" --non-interactive
 fi
 cmp -s "$SOURCE" "$SITE" || poser < "$SOURCE"
+sleep 2 # Nginx recharge en arrière-plan
+if [ "$DEFAUT" != "$(defaut)" ]; then
+  rm -f "$SITE"; systemctl reload nginx
+  echo 'Le back-office devenait le site par défaut du serveur, à la place d’un autre : site retiré.' >&2; exit 1
+fi
 for _ in $(seq 1 15); do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAINE/" || true)
   [ "$CODE" = 200 ] && exit 0
