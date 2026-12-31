@@ -3,6 +3,47 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.7.0 — 31 décembre 2026
+
+### Finir une série : set principal, master set, master ultra set
+
+Version mineure : trois fonctions nouvelles ; les données s'enrichissent sans
+rien changer de ce qui existe.
+
+- **Trois objectifs par série**, réglés dans le back-office (fiche d'une
+  série, onglet « Objectifs ») : quelles cartes, quels tirages, combien. Chaque
+  collectionneur choisit celui qu'il poursuit, ou toute la série : le
+  classeur, le pourcentage et les cartes à trouver suivent, sur le web et dans
+  les sept thèmes mobiles.
+- **Les tirages comptent** : un exemplaire peut être une reverse. Une
+  pochette garnie dont la reverse manque porte une marque ; la fiche d'une
+  carte dit combien on a de chaque tirage, en ajoute un, ou corrige.
+  Un exemplaire dont on n'a rien dit reste « Standard » : rien à ressaisir.
+- **Règne Delta** : 103, 228 (141 cartes et 87 reverses), 234.
+  **30ᵉ Anniversaire** : 128, 158, 191. Sources et réserves dans
+  `docs/regles-metier.md`. Dates de sortie et trois illustrateurs complétés.
+- Les compteurs de toujours (exemplaires, doublons, valeur…) ne changent pas.
+
+### Une bibliothèque qui défile
+
+- **« Mes classeurs » et « Mes séries » du mobile** : un rayon de livres à
+  l'horizontale, dessiné pour chacun des sept thèmes ; celui du milieu sort
+  et montre sa couverture. Avant, douze classeurs se partageaient la largeur
+  de l'écran, à 20 px chacun.
+- **Filtres** (favoris, en cours, complets, à commencer), **tri** (récents,
+  avancement, nom, valeur) et **recherche**.
+- **Classeurs favoris** : un cœur par classeur, partagé entre le web et le
+  téléphone ; filtre « Favoris » dans « Mes séries » du web.
+
+### Le lecteur de cartes dit qu'on peut relâcher
+
+- Dès que les photos sont prises, un **rideau** aux couleurs du thème cache la
+  caméra : « C'est bon, relâchez », avec un déclic et une petite vibration.
+  La carte reconnue s'affiche ensuite en grand, sur ce décor
+  (`mobile/LECTEUR.md`, section 18).
+- Dans un navigateur aussi : trois clichés, puis l'analyse derrière le rideau.
+- Le lecteur respecte le réglage des vibrations, qu'il ignorait.
+
 ## 2.6.0 — 23 décembre 2026
 
 ### Refonte de l'architecture, des environnements et des contrôles

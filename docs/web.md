@@ -177,8 +177,15 @@ Dans `client/src/features/`, sauf mention contraire.
 | `collection/components/FilterBar.jsx` | filtres et tris, liés à l'URL |
 | `board/components/Board.jsx` · `shared/charts/` | le tableau de bord unique ; les graphiques SVG |
 | `series/components/SeriesSettings.jsx` · `settings/` | réglages d'une série, une rubrique par fichier |
+| `series/components/GoalPicker.jsx` · `collection/components/detail/CardPrintings.jsx` | choisir l'objectif d'une série, avec l'avancement de chacun ; les tirages d'une carte |
+| `series/components/SeriesShelf.jsx` · `StarBinder.jsx` | l'étagère de « Mes séries », et le cœur d'un classeur |
 | `movements/components/MovementModal.jsx` | céder une carte, avec confirmation |
 | `inventory/components/InventorySession.jsx` | un pointage |
+
+`features/series/domain/goals.js` : `progressOf(series, level, key)`, **le** seul
+endroit qui dit où en est un classeur pour l'objectif poursuivi ;
+`features/cards/domain/missingPrintings.js`, les tirages qui manquent à une carte
+détenue ; `features/series/domain/shelf.js`, les classeurs à ranger.
 
 `features/binders/domain/binderThemes.js` : les 24 couvertures (seize couleurs
 et huit matières) et `autoThemeKey()`. **Source** de la copie du mobile : après

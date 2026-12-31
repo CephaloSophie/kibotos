@@ -1,7 +1,7 @@
 import {
   ArrowLeftRight, BookOpen, Boxes, Calculator, ClipboardCheck, Copy, Download, Gem, Image,
   Layers, LayoutDashboard, Palette, Plus, Scan, Settings2, Shield, SlidersHorizontal,
-  Smartphone, Sparkles, Star, UserRound,
+  Smartphone, Sparkles, Star, Target, UserRound,
 } from 'lucide-react';
 
 /**
@@ -63,6 +63,7 @@ export const SECTIONS = [
       ['Intégrations', 'Publicité AdMob pour Android et iPhone, comptes Google Play et App Store. Ces réglages attendent encore leur moitié dans l\'application mobile.'],
       ['Qui a fait quoi, et quand', 'Chaque modification porte le nom de son auteur, la date et l\'heure ; le journal garde le détail avant → après.'],
       ['Prix des cartes', 'Fixés par le super administrateur ; la valeur retenue (+60 %) suit dans toutes les collections.'],
+      ['Objectifs d\'une série', 'Ce que demandent le set principal, le master set et le master ultra set de chaque série : quelles cartes (en intervalles, par rareté ou une par une), quels tirages, et combien cela fait. Tout se corrige, et l\'avancement de chaque collectionneur suit.'],
       ['Booster d\'une série', 'Combien de cartes un lot d\'ajout accepte pour cette série (1 à 50, 50 sans réglage), et si une carte répétée compte à chaque fois. Règne Delta : 10 cartes différentes.'],
     ],
   },
@@ -92,7 +93,21 @@ export const SECTIONS = [
       ['Combien de classeurs', 'En tête de « Mes séries » : les classeurs occupés et la limite du compte. Une série de plus au-delà est refusée avec la raison ; importée, elle entre quand même, sans être suivie.'],
       ['Un classeur par fois', 'Une série faite deux fois, c\'est deux classeurs, chacun à sa couverture. Déplié, l\'étagère les montre tous ; replié, un seul classeur marqué ×2. Une carte ne garnit jamais deux classeurs à la fois : le 1ᵉʳ exemplaire va au premier, le 2ᵉ au second.'],
       ['Mes séries en liste, replié ou déplié', 'Replié : une ligne par série avec le nombre de fois. Déplié : une entrée par fois.'],
+      ['Classeurs favoris', 'Un cœur sur chaque classeur, partagé avec le téléphone, et un filtre « Favoris » pour ne voir qu\'eux.'],
       ['Un nom par série et par fois', 'Surnom libre pour la série, et un nom pour chaque classeur. Le nom officiel reste affiché et non modifiable.'],
+    ],
+  },
+  {
+    title: 'Finir une série : trois objectifs',
+    icon: Target,
+    to: '/mes-series',
+    items: [
+      ['Set principal, master set, master ultra set', 'Trois façons de finir une série : les cartes du total imprimé ; toutes les cartes numérotées avec leurs reverses ; et tous les tirages spéciaux. Vous choisissez la vôtre, ou toute la série.'],
+      ['Un pourcentage par objectif', 'Chaque objectif dit où vous en êtes et combien il reste à trouver, sur la fiche de la série, dans « Mes séries » et sur le téléphone.'],
+      ['Le classeur de l\'objectif', 'Il ne contient que ses cartes, dans l\'ordre, sans pochette de trop. Les manquantes, la carte des pages et les pages complètes suivent.'],
+      ['Standard ou reverse', 'Un exemplaire peut être une reverse. Une pochette garnie dont la reverse manque porte une marque ; la fiche de la carte ajoute un tirage, ou corrige l\'un des vôtres.'],
+      ['Rien à ressaisir', 'Un exemplaire dont on n\'a rien dit compte comme le tirage standard. Vos totaux, vos doublons et votre valeur ne changent pas.'],
+      ['Règne Delta et 30ᵉ Anniversaire', 'Déjà réglées : 103, 228 et 234 pour Règne Delta ; 128, 158 et 191 pour le 30ᵉ Anniversaire. Aucune définition officielle n\'existe : le back-office peut les changer.'],
     ],
   },
   {
@@ -250,14 +265,15 @@ export const SECTIONS = [
       ['Céder une carte sur le téléphone', 'Depuis sa fiche : échanger, donner, vendre ou déclarer perdue, avec la carte reçue, le prix, avec qui, où ; un récapitulatif à confirmer. L\'historique des ajouts et des sorties s\'ouvre depuis « Mes cartes » et les Réglages, chaque ligne annulable.'],
       ['Lisible par tous', 'Dans les sept thèmes, aucun texte sous 11 px, des mots simples sur les chiffres et les actions — le thème habille, il ne cache rien —, et les boutons disent ce qu\'ils ouvrent.'],
       ['Balayer d\'une carte à l\'autre', 'Sur la fiche d\'une carte, un geste du doigt vers la gauche ou la droite passe à la suivante ou à la précédente.'],
-      ['Sons et vibrations', 'Chaque thème a sa voix — décharge électrique, papier, bulle, sable, enclume, tampon, bips 8 bits — pour une page tournée, une carte ajoutée, un lot validé. Volume, moments et vibration se règlent dans les Réglages ; 0 % fait le silence. Aucun fichier de son : le téléphone les synthétise.'],
-      ['Mes séries et Mes classeurs sur le téléphone', 'Deux écrans dans les sept thèmes : « Mes séries », un classeur par série marqué ×N ; « Mes classeurs », un par fois, chacun à sa couverture et marqué « Classeur 2 sur 3 », avec la limite du compte. Ouvrir le classeur 2 montre la série au niveau 2, sous un bandeau qui le rappelle.'],
+      ['Sons et vibrations', 'Chaque thème a sa voix — décharge électrique, papier, bulle, sable, enclume, tampon, bips 8 bits — pour une page tournée, une carte ajoutée, une carte prise à la caméra, un lot validé. Volume, moments et vibration se règlent dans les Réglages ; 0 % fait le silence. Aucun fichier de son : le téléphone les synthétise.'],
+      ['Mes séries et Mes classeurs sur le téléphone', 'Deux écrans dans les sept thèmes : « Mes séries », un classeur par série marqué ×N ; « Mes classeurs », un par fois, chacun à sa couverture et marqué « Classeur 2 sur 3 », avec la limite du compte. Ils se rangent comme des livres sur un rayon qui défile à l\'horizontale : celui du milieu sort et montre sa couverture. Ouvrir le classeur 2 montre la série au niveau 2, sous un bandeau qui le rappelle.'],
+      ['Retrouver un classeur', 'Recherche par nom, filtres (favoris, en cours, complets, à commencer) et tri (récents, avancement, nom, valeur). Un cœur garde vos classeurs préférés en tête.'],
       ['Revenir d\'une carte agrandie', 'Le bouton de la fiche ramène à la page d\'où vous l\'avez ouverte — la page du classeur, « Mes cartes »… — et dit laquelle, même après avoir fait défiler les cartes suivantes, et même après de longues séances.'],
       ['Beaucoup de cartes', 'L\'accueil groupe les cartes détenues de nombreuses fois par tranches (5–9, 10–19… 200+) ; les grandes valeurs et les marques d\'exemplaires tiennent dans l\'écran.'],
       ['La couverture de chaque classeur', 'Couleur ou matière, titre et informations se choisissent pour n\'importe quel classeur, depuis « Mes classeurs » ou les Réglages, quelle que soit la série affichée.'],
       ['Lot et booster', 'L\'écran Ajouter s\'arrête au booster de la série, au clavier comme à la caméra.'],
-      ['Version', 'Une seule version pour tout Kibôtos (2.5.0), affichée dans le web, le back-office et le mobile, et écrite partout par une seule commande.'],
-      ['Lecteur de cartes', 'Sur l\'écran Ajouter, le bouton caméra ouvre un viseur plein écran. Posez une carte dans le cadre, même de travers : six images sont prises en une seconde, et vous pouvez relâcher pendant l\'analyse. La carte reconnue entre dans le lot (« +1 » en vert, « +2 » si elle y est déjà) et s\'affiche en grand : Confirmer, ou Annuler. Couleurs et gestes guident, sans texte à lire : vert reconnue, orange à refaire, bleu autre série. Dans l\'application Android, ML Kit lit la carte sur le téléphone, nom compris ; aucune image ne quitte le téléphone.'],
+      ['Version', 'Une seule version pour tout Kibôtos (2.7.0), affichée dans le web, le back-office et le mobile, et écrite partout par une seule commande.'],
+      ['Lecteur de cartes', 'Sur l\'écran Ajouter, le bouton caméra ouvre un viseur plein écran. Posez une carte dans le cadre, même de travers : six images sont prises en une seconde, puis un rideau aux couleurs du thème cache la caméra, avec un déclic et une petite vibration : c\'est bon, vous pouvez relâcher. La carte reconnue entre dans le lot (« +1 » en vert, « +2 » si elle y est déjà) et s\'affiche en grand : Confirmer, ou Annuler. Couleurs et gestes guident, sans texte à lire : vert reconnue, orange à refaire, bleu autre série. Dans l\'application Android, ML Kit lit la carte sur le téléphone, nom compris ; aucune image ne quitte le téléphone.'],
       ['Identifiant de carte', 'Chaque carte porte sa référence complète, comme imprimée : DLR-fr-007/103 pour Apireine — code de la série, langue, numéro.'],
       ['Bouton retour', 'Sur Android, il referme d\'abord la caméra ou une feuille ouverte, puis revient à l\'écran précédent.'],
     ],

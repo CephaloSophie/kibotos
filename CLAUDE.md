@@ -43,7 +43,7 @@ La **documentation technique** est dans **`docs/`** : `docs/README.md` dit
 par où commencer (architecture, environnements, données, API, règles métier,
 sécurité, web, back-office dans `docs/backoffice/`, mobile, vitrine, tests,
 exploitation, recettes pour faire évoluer le code). Elle est relevée dans le
-code de la 2.6.0 : quand elle diverge du code, le code fait foi, et le document
+code de la 2.7.0 : quand elle diverge du code, le code fait foi, et le document
 se corrige dans la même modification. `npm run docs:check` échoue si un
 document cite un fichier qui n'existe pas.
 
@@ -221,8 +221,8 @@ celui qui la fait, quel que soit le nombre de comptes.
 | `users` | comptes : identifiant, nom affiché, rôle, statut, `categoryIds` (collections choisies), `activeCategoryId`, `maxBinders` (limite de classeurs propre au compte, `null` = défaut) |
 | `sessions` | empreinte SHA-256 du jeton (jamais le jeton), expiration TTL, client (`web` ou `mobile`), navigateur |
 | `categories` | Pokémon, One Piece… : nom, `slug`, `publisher` (éditeur), icône, couleur, ordre, statut |
-| `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `booster` (section 18), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
-| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `covers` (couverture de chaque classeur, section 7), `accueil` (classeur de l'accueil du mobile), `stats` |
+| `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `booster` (section 18), `goals` (objectifs, section 6), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
+| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `covers` (couverture de chaque classeur, section 7), `accueil` (classeur de l'accueil du mobile), `goal` (objectif poursuivi), `starred` (classeurs favoris), `stats` |
 | `cards` | le catalogue, une ligne par carte, avec `categoryId`, `ownerId`, `published` |
 | `items` | **ce qu'un compte possède** : `quantity`, `copies[]` (une entrée datée par exemplaire), `tags`, `favoriteIds`, et un instantané `card` pour que les tris globaux soient servis par un index |
 | `batches` | lots d'ajout, annulables |
@@ -277,6 +277,32 @@ Modèle central, à comprendre avant de toucher aux séries.
   `levelQty = max(0, quantity − (N − 1))`.
 - Invariant vérifié par les tests : **somme des `levels[].owned` = `ownedQty`**.
 
+### Objectifs : set principal, master set, master ultra set
+
+Demandé par l'architecte le 30 décembre 2026 (2.7.0). Une série se finit de
+trois façons ; le back-office dit **quelles cartes et quels tirages** chacune
+demande (`series.goals`), chaque collectionneur choisit la sienne
+(`userSeries.goal`), ou aucune.
+
+- `cards` : `*` ou des **positions** (`1-103, 141`). `versions` : `null` (une
+  carte compte une fois), une liste, ou `*` (chaque tirage demandé que la
+  carte a compte un point).
+- **Un objectif ne change aucun compteur** de la section 5 : son avancement
+  vit à côté, dans `userSeries.stats.goals`.
+- **Tirage d'un exemplaire** : `items.copies[].version`. Non précisé = le
+  premier tirage de la carte : rien à migrer, rien à ressaisir. Les tirages ne
+  se comptent qu'au niveau 1.
+- Le classeur d'un objectif ne contient que ses cartes, dans l'ordre. **Une
+  pochette = une carte** : une reverse manquante se marque sur la pochette
+  garnie, elle n'en occupe pas une seconde.
+- **Règne Delta** : 103 · 228 (141 cartes + 87 reverses) · 234.
+  **30ᵉ Anniversaire** : 128 · 158 · 191. **Aucune définition officielle
+  n'existe** : ces réglages se corrigent dans le back-office ; sources et
+  réserves dans `docs/regles-metier.md`.
+- Mobile : le noyau fait le calcul et ouvre la feuille ; **chaque thème dessine
+  son commutateur**. Une page de classeur ne se déduit plus de l'index :
+  `KB.objectifs.cartes()` et `KB.objectifs.page()`.
+
 ## 7. Nommage des séries
 
 - Le **nom officiel** (`series.name`) vient de l'import. Il est **toujours
@@ -323,6 +349,9 @@ Chaque classeur a sa **couverture**, choisie par le collectionneur :
 - **Étagère de « Mes séries »** : repliée, un classeur par série, marqué ×N ;
   dépliée (« Un classeur par fois »), un classeur par niveau, chacun à sa
   couverture, qui ouvre le classeur à ce niveau (`?vue=classeur&level=n`).
+- **Classeurs favoris** (2.7.0) : un cœur par classeur
+  (`userSeries.starred` = les niveaux), sur le web et le mobile ; à ne pas
+  confondre avec l'étoile du classeur de l'accueil (section 18).
 - Chaque couverture est **mesurée** par `server/test/binder-themes.test.js` :
   nom ≥ 4,5:1 (aussi sous la fenêtre d'étiquette) et accent ≥ 3:1, sur les
   deux extrémités du dégradé, grain et matière compris. Une couverture
@@ -410,8 +439,9 @@ Pas de librairie : du SVG écrit à la main dans `client/src/shared/charts/`.
   et qui se referme dès qu'on choisit une page.
 - **Pages complètes** (`markComplete`, option à cocher) : une marque
   « Complète » et un liseré sur chaque page dont toutes les pochettes sont
-  garnies, au niveau affiché.
-- **Carte des pages** : `pageMap` (`{ page, owned, slots, status }`, statut
+  garnies, au niveau affiché. Avec un objectif, il faut aussi que plus aucun
+  tirage demandé n'y manque.
+- **Carte des pages** : `pageMap` (`{ page, owned, slots, status, incomplete? }`, statut
   `complete | partial | empty`) et `pageStats` (`complete`, `partial`,
   `empty`, dont la somme vaut `pages`) sont calculés par le serveur à chaque
   réponse. Une case par page, avec sa jauge ; un clic y mène.
@@ -908,7 +938,7 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   `navigation.entries()`), juste à toute longueur ; la chaîne ne sert plus
   que de repli. Vérifié après 60 écrans dans les sept thèmes.
 - **Sons et vibrations** (2.1.0) : `KB.effet('page' | 'ajout' | 'lot' |
-  'refus')`. Chaque thème a sa voix, **synthétisée par WebAudio** dans
+  'prise' | 'refus')`. Chaque thème a sa voix, **synthétisée par WebAudio** dans
   `kb.js` (`VOIX`) : aucun fichier de son (règle 4). Le noyau joue lui-même
   le changement d'écran, le lot validé, le refus du booster et le +1 d'une
   fiche ; chaque thème appelle `KB.effet('page')` en tournant la page et
@@ -941,6 +971,12 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   série faite plusieurs fois : sans lui, ses classeurs portaient le même
   titre. `K.limiteClasseurs` (`GET /series/binders`) donne « 2 classeurs sur
   3 », `KB.texteClasseurs()` la phrase.
+- **La bibliothèque** (2.7.0) : dans les sept thèmes, les deux étagères sont
+  un **rayon de livres qui défile à l'horizontale** ; celui du milieu sort et
+  montre sa couverture. Recherche, filtres (favoris, en cours, complets, à
+  commencer), tri, cœur : `KB.bibliotheque`, `KB.rayon` (`docs/mobile.md`).
+  Avant, tous les classeurs se partageaient la largeur de l'écran : douze
+  classeurs, 20 px chacun.
 - **Ouvrir le classeur n** (`data-kb="classeur:<id>:<n>"`, `KB.ouvrirClasseur`) :
   le deck est présenté au niveau n (`qty = max(0, quantité − (n − 1))`, la
   vraie quantité dans `qtyTotale`), sous un bandeau système « Classeur n ·
@@ -1003,6 +1039,10 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   seul. Les consignes sont des **couleurs et des gestes** (vert reconnue,
   orange à refaire, bleu autre série ; les coins qui s'écartent = « Plus
   loin »), jamais une phrase à lire en visant.
+- **Le rideau** (2.7.0) : les images prises, une scène **opaque**, dessinée
+  pour chaque thème (`themes/<id>/analyse.js`), cache la caméra, avec un déclic
+  et une vibration : « C'est bon, relâchez ». La caméra ne se revoit qu'à la
+  réponse (`mobile/LECTEUR.md`, section 18).
 - **La carte reconnue entre aussitôt dans le lot** (bulle verte « +1 », « +2 »
   si déjà prise ; une bulle chasse l'autre) et s'affiche **en grand** :
   **Confirmer** la garde, **Annuler** la retire, puis la carte suivante. Le
@@ -1140,8 +1180,8 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.6.0 au
-23 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
+**Une seule source : `version` du `package.json` racine** (2.7.0 au
+31 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
   `client/`, `backoffice/server/`, `backoffice/front/` et `mobile/app/`
@@ -1167,7 +1207,8 @@ du serveur**, en local
 comme en ligne : `npm run deploy`, qui relance `kibotos`, les applique donc
 d'elle-même, après la sauvegarde automatique du démarrage. Chacune est
 idempotente : reconnaissable à ses données (prix, identifiants) ou marquée
-dans la collection `migrations` (boosters, `categories-2.2.0`).
+dans la collection `migrations` (boosters, `categories-2.2.0`,
+`objectifs-2.7.0-<code>`).
 
 ## 21. Vitrine
 
@@ -1524,3 +1565,23 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     côté interface. L'application se comporte comme avant ; les quelques écarts
     voulus sont dans `CHANGELOG.md`. L'application mobile n'était pas dans la
     demande : elle n'a pas été touchée.
+
+48. **Finir une série** (2.7.0, 30 décembre 2026) : une série est un set
+    principal, un master set ou un master ultra set ; des filtres, surtout
+    pour le 30ᵉ Anniversaire et Règne Delta, avec le pourcentage et les cartes
+    manquantes par objectif, sans perturber le design de chaque thème ; le
+    back-office dit lesquels, combien de cartes et lesquelles ; les données
+    des deux séries vérifiées auprès de sources officielles ou fiables.
+49. **Une bibliothèque** (2.7.0) : sur le mobile, les classeurs comme des
+    livres dans une bibliothèque, avec un défilement horizontal ; des
+    filtres, retrouver facilement un classeur, en marquer en favori. Chaque
+    thème traité à part.
+50. **Relâcher la carte** (2.7.0) : dès que les photos sont prises, un écran
+    aux couleurs du thème cache la caméra, avec une petite vibration et un
+    son, pour qu'on comprenne qu'on peut relâcher et que l'analyse est en
+    cours.
+51. **Un seul tronc, `mainV2`** (2.7.0, 31 décembre 2026) : les branches de
+    l'architecte et celles de Claude réunies en une, à partir de la 2.6.0 ; les
+    trois fonctions ci-dessus écrites dans son architecture, l'onglet
+    « Objectifs » dans le nouveau back-office. Toutes les décisions déléguées
+    à Claude, « soigneusement, à chaque changement » ; `main` n'est pas touchée.

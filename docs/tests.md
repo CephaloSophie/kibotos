@@ -61,6 +61,7 @@ côté ce qui compile ou demande MongoDB.
 | `collection.test.js` | 13 | compteurs (25 exemplaires en double sur 4 cartes), lots et leur annulation, échanges et sorties, pointage, import refusé en bloc, export au prix source |
 | `api.test.js` | 36 | authentification, rôles, circuit de validation d'une série, catégories, séries privées et isolement, santé |
 | `economy.test.js` | 20 | rien ne change sans publication ; publication refusée en bloc ; diamants une fois par jour ; achats simultanés, `opId` rejoué, opération interrompue reprise ; capacité des classeurs ; scans |
+| `goals.test.js` | 18 | objectifs d'une série : règles et refus, avancement par objectif et par niveau, tirages des exemplaires (cédés, perdus, rendus), compteurs de la section 5 inchangés, classeur, pages complètes et manquantes d'un objectif, canal du back-office, migration (une fois, sans écraser) |
 | `booster.test.js` | 11 | booster d'une série : lot refusé avant écriture, série par série ; correction de ligne ; couvertures de chaque classeur |
 | `mobile.test.js` | 8 | jeton sans CSRF, deck d'un seul tenant, 404 sur la série privée d'un autre, liens signés, CORS de l'application native, `/mobile/` sans cache, caméra et moteur à `/mobile/` seulement, administration fermée au mobile |
 | `binder-quota.test.js` | 7 | limite de classeurs : hausse refusée sans écriture, baisse toujours permise, limite propre journalisée, import sans classeur libre |
@@ -68,6 +69,7 @@ côté ce qui compile ou demande MongoDB.
 | `environment.test.js` | 6 | les cinq environnements : ports et bases distincts, ordre des sources, base refusée si ce n'est pas la bonne |
 | `vitrine.test.js` | 6 | `/` selon la session, `Vary: Cookie`, `/decouvrir`, pages HTML sans cache |
 | `categories-accueil.test.js` | 5 | migration des catégories (une seule fois), éditeur journalisé, classeur de l'accueil |
+| `classeurs-favoris.test.js` | 4 | cœur par classeur : liste sans doublon, refus, filtre, isolement des comptes, export |
 | `binder-themes.test.js` | 3 | les trois listes de couvertures concordent (serveur, web, mobile) ; contraste de chacune |
 | `version.test.js` | 2 | la version est la même partout |
 | `migrate-boosters.test.js` | 1 | la migration des boosters ne passe qu'une fois |
