@@ -4,13 +4,12 @@
  * Les deux interfaces sont compilées dans un dossier temporaire, puis servies
  * par de vrais serveurs sur des bases jetables. Chrome doit être installé.
  */
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { abort, log, ok } from './lib/console.mjs';
+import { abort, fail, log, ok } from './lib/console.mjs';
 import { runAll } from './lib/tasks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,9 +28,15 @@ ok(`${builds.length} interfaces compilées`);
 
 // Le serveur du back-office est en TypeScript : tsx le lit sans le compiler.
 const tsx = createRequire(path.join(ROOT, 'backoffice/server/package.json')).resolve('tsx');
-const { status } = spawnSync(process.execPath, ['--import', pathToFileURL(tsx).href, '--test', '--test-concurrency=2', 'e2e/*.test.mjs'], {
-  cwd: ROOT,
-  stdio: 'inherit',
-  env: { ...process.env, KIBOTOS_CLIENT_DIST: web, BACKOFFICE_FRONT_DIST: path.join(backoffice, 'browser') },
-});
-process.exitCode = status ?? 1;
+const env = { ...process.env, KIBOTOS_CLIENT_DIST: web, BACKOFFICE_FRONT_DIST: path.join(backoffice, 'browser') };
+const files = readdirSync(path.join(ROOT, 'e2e')).filter((name) => name.endsWith('.test.mjs'));
+
+// Un lanceur par fichier : la base jetable porte son numéro. Partagée, le
+// premier parcours fini la viderait sous les pieds de l'autre.
+const results = await runAll(files.map((name) => ({
+  command: process.execPath, args: ['--import', pathToFileURL(tsx).href, '--test', '--test-reporter=spec', `e2e/${name}`], cwd: ROOT, env,
+})), ({ output }) => console.log(output.trimEnd()));
+
+const passed = results.length > 0 && results.every((r) => r.ok);
+(passed ? ok : fail)(`${results.filter((r) => r.ok).length} fichiers de parcours réussis sur ${files.length}`);
+process.exitCode = passed ? 0 : 1;

@@ -88,6 +88,9 @@ de vrais serveurs sur des bases jetables et pilote le Chrome installé
 | `e2e/backoffice.test.mjs` | un membre de l'équipe se connecte, ouvre chaque page du menu, trouve une page au clavier, et règle les objectifs d'une série |
 
 Un parcours échoue aussi si la page lève une erreur JavaScript.
+Les deux fichiers passent en même temps, chacun par son lanceur : la base jetable
+porte le numéro du lanceur, et partagée, l'un la viderait pendant que l'autre
+s'en sert.
 
 ## Écrire un test
 
