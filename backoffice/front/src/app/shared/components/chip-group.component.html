@@ -1,0 +1,17 @@
+<div class="chip-group" role="tablist" [attr.aria-label]="ariaLabel">
+  @for (item of items; track item.value) {
+    <button role="tab"
+            type="button"
+            [class.active]="value === item.value"
+            [class.success]="item.variant === 'success'"
+            [class.warning]="item.variant === 'warning'"
+            [class.danger]="item.variant === 'danger'"
+            [style.--seg-color]="item.color || 'var(--primary)'"
+            [attr.aria-selected]="value === item.value"
+            (click)="select(item.value)">
+      @if (item.icon) { <k-icon [name]="item.icon" [size]="12" /> }
+      {{ item.label }}
+      @if (item.count !== undefined) { <span class="seg-count">{{ item.count }}</span> }
+    </button>
+  }
+</div>

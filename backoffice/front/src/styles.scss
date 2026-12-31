@@ -1,0 +1,25 @@
+/* =============================================================================
+ * BACK-OFFICE · styles.scss — l'habillage commun.
+ * -----------------------------------------------------------------------------
+ * La palette de la maison Cephalo Sophie : bleu nuit profond et or, partagée
+ * avec le back-office Kýdos. Chaque feuille de `styles/` a un seul sujet ;
+ * l'ordre compte : les jetons, puis les éléments, puis les écrans.
+ * ========================================================================== */
+@use 'styles/tokens';
+@use 'styles/themes';
+@use 'styles/navigation-tokens';
+@use 'styles/base';
+@use 'styles/forms';
+@use 'styles/buttons';
+@use 'styles/cards';
+@use 'styles/badges';
+@use 'styles/tables';
+@use 'styles/page';
+@use 'styles/notices';
+@use 'styles/navigation';
+@use 'styles/accessibility';
+@use 'styles/layout';
+
+/* Polices servies par Kibôtos (npm), jamais par un CDN. */
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';

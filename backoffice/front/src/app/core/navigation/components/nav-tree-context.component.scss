@@ -1,0 +1,7 @@
+.ctx { position: fixed; z-index: 80; min-width: 240px; padding: 6px; background: var(--pop-bg); border: 1px solid var(--border-strong);
+  border-radius: 12px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; }
+.mi { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; font: inherit; font-size: 13px;
+  color: var(--nav-fg-strong); background: none; border: 0; text-align: left; cursor: pointer; }
+.mi:hover, .mi:focus-visible { background: var(--nav-hover-bg); }
+.mi:focus-visible { outline: 2px solid var(--nav-focus); outline-offset: -2px; }
+.mi kbd { margin-left: auto; font: 600 10px var(--font-mono); padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; color: var(--pop-muted); }

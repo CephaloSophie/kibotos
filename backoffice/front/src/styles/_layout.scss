@@ -1,0 +1,31 @@
+/* Grilles, champs, filtres et onglets des pages. */
+.stack { display: flex; flex-direction: column; gap: var(--sp-4); }
+.stack > .card + .card { margin-top: 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--sp-3); }
+.info-box + .stack, .warning-box + .stack, .danger-box + .stack, .warning-box + .danger-box, .warning-box + form, .danger-box + .stack, .info-box + .card, .warning-box + .card { margin-top: var(--sp-4); }
+.kpis > k-stat-tile { display: grid; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--sp-4); }
+.form-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.form-field.wide { grid-column: 1 / -1; }
+.form-field > label { margin: 0; }
+.form-field small { color: var(--text-muted); font-size: var(--fs-xs); line-height: 1.45; }
+.form-check { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--text-primary); cursor: pointer; }
+.form-check input { margin-top: 3px; }
+.form-check small { display: block; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 400; }
+.section-title { font-size: var(--fs-md); font-weight: 700; margin: 0 0 var(--sp-1); }
+.section-sub { color: var(--text-muted); font-size: var(--fs-sm); margin: 0 0 var(--sp-4); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin-bottom: var(--sp-4); }
+.filters select, .filters > input { width: auto; min-width: 150px; }
+.search-box { position: relative; display: flex; align-items: center; min-width: min(260px, 100%); }
+.search-box k-icon { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
+.search-box input { padding-left: 36px; }
+.table-card { padding: 0; overflow-x: auto; }
+th.num, td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cell-sub { display: block; color: var(--text-muted); font-size: var(--fs-xs); }
+.strong { color: var(--text-primary); font-weight: 650; }
+.btn-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+.btn-row.end { justify-content: flex-end; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: var(--sp-4); overflow-x: auto; }
+.tabs button { background: none; padding: 10px 14px; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 600; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button:hover { color: var(--text-primary); }
+.tabs button[aria-selected="true"] { color: var(--nav-active-fg); border-color: var(--primary); }

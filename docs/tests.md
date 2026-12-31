@@ -1,41 +1,100 @@
 # Tests et qualité
 
-## Lancer
+## Avant de proposer du code
 
 ```sh
-npm test
+npm run check       # tout ce qui doit être vrai : 14 étapes, moins d'une minute
+npm run e2e         # si un écran a changé : les parcours, dans un vrai Chrome
 ```
 
-`node --test --test-concurrency=1 'server/test/*.test.js'` : les fichiers
-passent **un par un**. MongoDB doit tourner (port 27019 en local).
+`npm run check` lance en parallèle les tests, les compilations et les contrôles
+ci-dessous, et n'écrit **rien** dans le projet : les compilations vont dans un
+dossier temporaire, les tests sur des bases jetables. L'intégration continue
+(`.github/workflows/ci.yml`) lance ces deux mêmes commandes à chaque demande de
+fusion et à chaque arrivée sur `main`.
 
-- Base **jetable** : `kibotos_autotest_<pid du lanceur>`, partagée par les
-  fichiers d'une exécution et **vidée** par chacun au début et à la fin.
-  L'exécution suivante supprime celles des exécutions terminées. Jamais la
-  base réelle, jamais `pokedex_test`.
-- Pourquoi une seule base, vidée plutôt que recréée : chaque base ouvre
-  environ 170 fichiers dans MongoDB, qui ne les referme qu'une minute après
-  sa suppression ; MongoDB s'est arrêté net deux fois (« too many open
-  files », 18 décembre 2026).
+| Étape | Ce qu'elle contrôle | Seule |
+|---|---|---|
+| `api` | le serveur de Kibôtos | `npm test` |
+| `backoffice` | le serveur du back-office, face à un vrai Kibôtos | `npm run backoffice:test` |
+| `web` | les règles du web et de la vitrine | `npm --prefix client test` |
+| `navigation` | le menu, la recherche et la lecture d'erreurs du back-office | `npm --prefix backoffice/front test` |
+| `build-web` · `build-backoffice` | les deux interfaces compilent | `npm run build` · `npm run backoffice:build` |
+| `types-serveur` · `types-front` | les types du back-office | `npm run check -- types-front` |
+| `lint` | erreurs, code mort, taille et complexité (`eslint.config.js`) | `npm run lint` |
+| `architecture` | les frontières entre couches ([architecture.md](architecture.md#les-couches-et-ce-qui-les-garde)) | `npm run architecture` |
+| `docs` | chaque fichier cité par la documentation existe | `npm run docs:check` |
+| `contraste-studio` · `contraste-atelier` | les couleurs des modèles d'affichage | `node client/src/templates/check-contrast.mjs studio` |
+| `licences` | `/licences` et la liste du mobile disent les dépendances distribuées telles qu'elles sont ([juridique.md](juridique.md), sujet 10) | `npm run licences:check` |
+| `version` | la version est la même partout | `npm run version:check` |
+
+`npm run check -- lint api` ne lance que ces étapes ; `-- --rapide` laisse de
+côté ce qui compile ou demande MongoDB.
+
+## Quel test pour quoi
+
+| Vous changez… | Écrivez |
+|---|---|
+| une règle (`domain/`) | un test sans base ni écran : `server/test/domain.test.js`, `client/test/`, `backoffice/front/test/` |
+| une route, un droit, une écriture | un test d'API dans `server/test/` ou `backoffice/server/test/`, refus compris |
+| un parcours entier | un scénario dans `e2e/`, rarement : c'est le plus lent |
+
+## Les bases jetables
+
+- `npm test` lance **trois** lanceurs à la fois ; chacun a sa base,
+  `kibotos_autotest_<pid du lanceur>`, partagée par ses fichiers, qui passent
+  un par un et la **vident** au début et à la fin. L'exécution suivante
+  supprime celles des exécutions terminées. Jamais la base réelle, ni
+  `pokedex_test`.
+- Pourquoi vider plutôt que recréer : chaque base ouvre environ 170 fichiers
+  dans MongoDB, qui ne les referme qu'une minute après sa suppression ;
+  MongoDB s'est arrêté net deux fois (« too many open files »,
+  18 décembre 2026).
 - Visuels : un dossier temporaire pour `storage/` ; les visuels écrits dans
   `public/images/s/` sont retirés à la fin.
+- MongoDB doit tourner (port 27019 en local).
 
-Au 22 décembre 2026 : **108 tests**, tous réussis (2.4.0).
-
-## Les fichiers
+## Les tests du serveur de Kibôtos
 
 | Fichier | Tests | Ce qu'il vérifie |
 |---|---|---|
+| `domain.test.js` | 19 | les règles pures, sur les exemples de l'architecte : niveaux, valeur, pochettes transparentes, classeur, part en classeur, format d'import |
+| `collection.test.js` | 17 | compteurs (25 exemplaires en double sur 4 cartes), lots et leur annulation, écritures simultanées, échanges et sorties rendus à l'identique, pointage, import refusé en bloc, export au prix source |
 | `api.test.js` | 36 | authentification, rôles, circuit de validation d'une série, catégories, séries privées et isolement, santé |
+| `economy.test.js` | 20 | rien ne change sans publication ; publication refusée en bloc ; diamants une fois par jour ; achats simultanés, `opId` rejoué, opération interrompue reprise ; capacité des classeurs ; scans |
+| `goals.test.js` | 20 | objectifs d'une série : règles et refus, avancement par objectif et par niveau, tirages des exemplaires (saisis dans un lot, cédés, perdus, rendus), compteurs de la section 5 inchangés, classeur, pages complètes et manquantes d'un objectif, canal du back-office, migration (une fois, sans écraser) |
+| `delete-account.test.js` | 5 | supprimer son compte : mot de passe et identifiant exigés, tout ce qui est à lui part (visuels et sauvegardes compris), rien de ce qui est aux autres, journal anonymisé, suppression interrompue reprise |
+| `backup.test.js` | 7 | copie complète du jour (une par jour, rotation), restauration dans une base neuve seulement, plafond de place des visuels privés |
 | `booster.test.js` | 11 | booster d'une série : lot refusé avant écriture, série par série ; correction de ligne ; couvertures de chaque classeur |
-| `mobile.test.js` | 8 | jeton sans CSRF, deck d'un seul tenant (dont `Σ levels.owned = ownedQty`), 404 sur la série privée d'un autre, liens signés, CORS de l'application native, `/mobile/` sans cache, caméra et moteur à `/mobile/` seulement, administration fermée au mobile |
-| `binder-quota.test.js` | 7 | limite de classeurs : 3 par défaut, hausse refusée sans écriture, baisse toujours permise, limite propre journalisée, défaut réglable, import sans classeur libre |
-| `identifiers.test.js` | 6 | identifiant `DLR-fr-007/103` : forme, posé à l'import, dans le deck, retrouvé seulement par qui voit la carte, suit les changements de code, rattrapage unique |
+| `mobile.test.js` | 8 | jeton sans CSRF, deck d'un seul tenant, 404 sur la série privée d'un autre, liens signés, CORS de l'application native, `/mobile/` sans cache, caméra et moteur à `/mobile/` seulement, administration fermée au mobile |
+| `binder-quota.test.js` | 7 | limite de classeurs : hausse refusée sans écriture, baisse toujours permise, limite propre journalisée, import sans classeur libre |
+| `identifiers.test.js` | 6 | identifiant `DLR-fr-007/103` : forme, import, deck, visibilité, changement de code, rattrapage unique |
+| `environment.test.js` | 6 | les cinq environnements : ports et bases distincts, ordre des sources, base refusée si ce n'est pas la bonne |
 | `vitrine.test.js` | 6 | `/` selon la session, `Vary: Cookie`, `/decouvrir`, pages HTML sans cache |
-| `categories-accueil.test.js` | 5 | migration `categories-2.2.0` (une seule fois), éditeur journalisé, classeur de l'accueil : série suivie seulement, un par collection, retiré quand on ne suit plus |
+| `categories-accueil.test.js` | 5 | migration des catégories (une seule fois), éditeur journalisé, classeur de l'accueil |
+| `classeurs-favoris.test.js` | 4 | cœur par classeur : liste sans doublon, refus, filtre, isolement des comptes, export |
 | `binder-themes.test.js` | 3 | les trois listes de couvertures concordent (serveur, web, mobile) ; contraste de chacune |
 | `version.test.js` | 2 | la version est la même partout |
 | `migrate-boosters.test.js` | 1 | la migration des boosters ne passe qu'une fois |
+
+Ceux du back-office : [backoffice/contribuer.md](backoffice/contribuer.md#vérifier).
+
+## Les parcours dans un navigateur
+
+`npm run e2e` compile les deux interfaces dans un dossier temporaire, démarre
+de vrais serveurs sur des bases jetables et pilote le Chrome installé
+(`playwright-core` : aucun navigateur n'est téléchargé).
+
+| Fichier | Parcours |
+|---|---|
+| `e2e/kibotos.test.mjs` | un visiteur feuillette la vitrine ; sur ordinateur et sur téléphone, un collectionneur crée son compte, ajoute une carte et sa reverse, les retrouve dans son classeur et choisit un objectif |
+| `e2e/mobile.test.mjs` | **chacun des sept thèmes** : chaque écran sans erreur ni débordement, la bibliothèque, un lot au clavier avec une reverse, l'accord avant la caméra, une carte lue (faux greffon natif, `support/phone.mjs`), la reverse manquante trouvée et le retour au classeur |
+| `e2e/backoffice.test.mjs` | un membre de l'équipe se connecte, ouvre chaque page du menu, trouve une page au clavier, et règle les objectifs d'une série |
+
+Un parcours échoue aussi si la page lève une erreur JavaScript.
+Les fichiers passent en même temps, chacun par son lanceur : la base jetable
+porte le numéro du lanceur, et partagée, l'un la viderait pendant que l'autre
+s'en sert. Les sept thèmes passent trois à la fois, chacun avec son compte.
 
 ## Écrire un test
 
@@ -88,40 +147,24 @@ Règles :
 
 ## Ce qui n'est pas couvert
 
-Ce qui suit n'a **aucun test automatique** dans le dépôt. `CLAUDE.md` dit
-de certains points qu'ils sont « vérifiés par les tests » (§ 5, 6, 9) ou
-« par `binder-ui` » : ces tests ne sont pas dans `server/test/`, et
-`binder-ui` n'existe nulle part dans le dépôt. Ce sont les premiers tests à
-écrire avant de restructurer ces parties.
-
-| Sujet | Ce qu'il faudrait vérifier |
+| Sujet | Où en est-on |
 |---|---|
-| Compteurs (`buildStats`) | `ownedQty = singles + duplicatedCopies`, `ownedDistinct = singles + duplicatedCards`, l'exemple de `CLAUDE.md` § 5 (25 exemplaires en double sur 4 cartes) |
-| Pochettes transparentes (`seeThroughPosition`) | les cinq exemples de `CLAUDE.md` § 9 |
-| Classeur | double page (page 1 seule, dos final), `find`, `seek`, `pageMap`, `pageStats` |
-| Mouvements | échange, don, vente (0,10 € par défaut), perte, et l'annulation qui remet l'état d'avant |
-| Inventaire | pointage, clôture alignée (pertes) ou non, anomalies |
-| Lots | annuler une ligne, annuler un lot |
-| Import de collection | refus en bloc sans `format`, `merge` et `replace` |
-| Valeur | `priceEur = basePriceEur × 1,6` à l'import ; export au prix source |
-| Front web, administration, vitrine, mobile | aucun test d'interface automatique ; les vérifications ont été faites à la main ou par Chrome sans écran, au fil des versions |
-
-## Autres contrôles
-
-| Commande | Contrôle |
-|---|---|
-| `node client/src/templates/check-contrast.mjs <modèle>` | contraste des couleurs d'un modèle d'affichage (`studio`, `atelier`) |
-| `npm run version:check` | la version est la même partout |
-| `npm --prefix client run build` | le front compile (pas de linter ni de vérification de types dans le projet) |
+| **L'allure de l'application mobile** | les parcours vérifient ce qu'elle fait dans les sept thèmes, pas si c'est beau ni lisible ; à regarder à chaque changement d'écran |
+| L'APK, la caméra, ML Kit | seulement sur un vrai téléphone (`mobile/LECTEUR.md`) |
+| Les écrans un par un, dans chaque modèle et chaque thème | les parcours n'en ouvrent qu'une partie, dans Chrome seulement |
+| `npm run deploy` | jamais essayé automatiquement contre un vrai serveur |
+| La charge | mesurée une fois, à la main ([backoffice/architecture.md](backoffice/architecture.md#charge)) |
+| Google Play, App Store, AdMob | tests de clés simulés : aucun vrai compte |
 
 ## Vérifier à la main
 
-Sur la **base de test** seulement :
+Dans l'environnement **`test`** seulement :
 
 ```sh
-MONGO_DB=pokedex_test PORT=4100 node server/src/index.js
+KIBOTOS_ENV=test npm start          # http://127.0.0.1:4100
+KIBOTOS_ENV=test npm run backoffice # http://127.0.0.1:4150
 ```
 
-puis <http://127.0.0.1:4100> (web), `/admin`, `/mobile/`, `/decouvrir`.
-Pour le front en rechargement à chaud contre cette base :
-`VITE_API_PORT=4100 npm --prefix client run dev`.
+puis `/boutique`, `/mobile/`, `/decouvrir`. Pour la remplir d'une copie de
+votre collection : `npm run env:clone -- --to test`
+([environnements.md](environnements.md#remplir-une-base-de-travail)).

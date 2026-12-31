@@ -4,22 +4,23 @@
  * Les listes de favoris de départ sont créées avec chaque compte.
  * Usage : node scripts/seed.mjs [fichier.json ...] [--replace]
  */
-import { readFile, readdir } from 'node:fs/promises';
-// Charge .env s'il existe (Node >= 20.6).
-try { process.loadEnvFile(new URL('../.env', import.meta.url)); } catch { /* optionnel */ }
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-const { connect, close } = await import('../server/src/db.js');
-const { importSeries } = await import('../server/src/import.js');
-const { ensureDefaultCategory } = await import('../server/src/migrate-multiuser.js');
+import { loadEnvironment, ROOT } from '../server/src/core/config/environment.js';
+import { readArgs } from './lib/args.mjs';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
+loadEnvironment();
+const { connect, close } = await import('../server/src/core/database/connection.js');
+const { importSeries } = await import('../server/src/modules/series/services/importSeries.js');
+const { ensureDefaultCategory } = await import('../server/src/modules/categories/services/ensureDefaultCategory.js');
+
 const DATA_DIR = path.join(ROOT, 'data');
 
-const mode = process.argv.includes('--replace') ? 'replace' : 'merge';
-const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const { flag, positional } = readArgs();
+const mode = flag('--replace') ? 'replace' : 'merge';
 
 async function listFiles() {
-  if (args.length) return args.map((a) => path.resolve(a));
+  if (positional.length) return positional.map((a) => path.resolve(a));
   const entries = await readdir(DATA_DIR).catch(() => []);
   return entries.filter((f) => f.endsWith('.json')).sort().map((f) => path.join(DATA_DIR, f));
 }

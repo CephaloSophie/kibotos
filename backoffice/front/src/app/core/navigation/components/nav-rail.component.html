@@ -1,0 +1,35 @@
+<ul class="rail" role="menubar" aria-orientation="vertical" aria-label="Rubriques" (keydown)="onKey($event)">
+  @for (t of tiles(); track t.id; let i = $index) {
+    <li role="none">
+      <button type="button" role="menuitem" class="rail-tile acc" [style.--acc]="t.color" [class.current]="t.current" [class.open]="openId() === t.id"
+              [attr.aria-label]="t.label" aria-haspopup="true" [attr.aria-expanded]="openId() === t.id" [attr.tabindex]="i === focusIndex() ? 0 : -1"
+              [attr.data-testid]="'nav-rail-' + t.id" [title]="t.label"
+              (mouseenter)="hover(t.id)" (mouseleave)="leave()" (click)="pin(t.id)" (focus)="focusIndex.set(i)">
+        <k-icon [name]="t.icon" [size]="19" [filled]="t.id === 'favorites'" />
+      </button>
+    </li>
+    @if (i === 0) { <li role="separator" class="sep"></li> }
+  }
+</ul>
+
+@if (openId(); as id) {
+  <div class="flyout acc" role="group" [attr.aria-label]="flyoutTitle()" [style.--acc]="flyoutColor()" [style.top.px]="flyoutTop()"
+       (mouseenter)="cancelClose()" (mouseleave)="leave()" (keydown)="onFlyoutKey($event)" data-testid="nav-flyout">
+    <div class="fly-head">
+      <span class="tile"><k-icon [name]="flyoutIcon()" [size]="16" [filled]="id === 'favorites'" /></span>
+      <div><b>{{ flyoutTitle() }}</b>@if (flyoutDesc()) { <small>{{ flyoutDesc() }}</small> }</div>
+    </div>
+    @if (id === 'favorites') {
+      <ul class="fav-list">
+        @for (e of nav.favoriteEntries(); track e.id) {
+          <li><a class="fav-link acc" [style.--acc]="e.sectionColor" href="#" (click)="$event.preventDefault(); nav.open(e)" [title]="e.label">
+            <k-icon [name]="e.icon" [size]="15" /><span>{{ nav.chipLabel(e) }}</span></a></li>
+        } @empty {
+          <li class="empty">Ajoutez vos pages avec ☆ — elles apparaissent ici et dans la barre du haut.</li>
+        }
+      </ul>
+    } @else {
+      <k-nav-tree [only]="id" />
+    }
+  </div>
+}

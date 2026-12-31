@@ -1,7 +1,7 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
-import { PNG, col, startServer } from './helpers.js';
+import { PNG, actorHeader, col, reviewerOf, startServer } from './helpers.js';
 
 /*
  * Parcours complet de l'API, sur une base jetable : comptes et sessions,
@@ -119,30 +119,40 @@ describe('authentification', () => {
 });
 
 describe('rôles', () => {
-  it('ferme l\'administration aux collectionneurs', async () => {
-    assert.equal((await alice.client.get('/api/admin/overview')).status, 403);
+  it('n\'expose l\'administration à personne sur l\'API publique', async () => {
+    for (const qui of [alice, superadmin]) {
+      for (const url of ['/api/admin/overview', '/api/v1/admin/overview', '/api/service/overview', '/service/overview']) {
+        const res = await qui.client.get(url);
+        assert.ok(res.status === 404 || !String(res.text).startsWith('{'), `${url} : ${res.status}`);
+      }
+    }
   });
 
-  it('ouvre l\'administration aux contributeurs, pas la gestion des comptes', async () => {
-    assert.equal((await editor.client.get('/api/admin/overview')).status, 200);
-    assert.equal((await editor.client.get('/api/admin/users')).status, 403);
-    assert.equal((await admin.client.get('/api/admin/users')).status, 403);
-    assert.equal((await superadmin.client.get('/api/admin/users')).status, 200);
+  it('ferme le canal de service sans la bonne clé, ou sans auteur', async () => {
+    const appel = (headers) => fetch(`${app.serviceBase}/service/overview`, { headers }).then((r) => r.status);
+    const cle = process.env.KIBOTOS_SERVICE_KEY;
+    assert.equal(await appel({}), 401);
+    assert.equal(await appel({ 'x-kibotos-service-key': `${cle}x`, 'x-kibotos-actor': actorHeader(superadmin.user) }), 401);
+    assert.equal(await appel({ 'x-kibotos-service-key': cle }), 400);
+    assert.equal(await appel({ 'x-kibotos-service-key': cle, 'x-kibotos-actor': actorHeader(alice.user) }), 400, 'un collectionneur n\'est pas de l\'équipe');
+    assert.equal(await appel({ 'x-kibotos-service-key': cle, 'x-kibotos-actor': actorHeader(editor.user) }), 200);
   });
 
-  it('le super administrateur ne peut pas se rétrograder', async () => {
-    const res = await superadmin.client.patch(`/api/admin/users/${superadmin.user._id}`, { role: 'admin' });
-    assert.equal(res.status, 400);
+  it('ouvre le canal aux contributeurs, pas la gestion des comptes', async () => {
+    assert.equal((await editor.staff.get('/service/overview')).status, 200);
+    assert.equal((await editor.staff.get('/service/players')).status, 403);
+    assert.equal((await admin.staff.get('/service/players')).status, 403);
+    assert.equal((await superadmin.staff.get('/service/players')).status, 200);
   });
 
   it('un compte désactivé est déconnecté aussitôt', async () => {
     const c = app.client();
     await c.login('bob', bob.password);
-    const off = await superadmin.client.patch(`/api/admin/users/${bob.user._id}`, { status: 'disabled' });
+    const off = await superadmin.staff.patch(`/service/players/${bob.user._id}`, { status: 'disabled' });
     assert.equal(off.status, 200);
     assert.equal((await c.get('/api/auth/me')).status, 401);
     assert.equal((await app.client().post('/api/auth/login', { username: 'bob', password: bob.password })).status, 403);
-    await superadmin.client.patch(`/api/admin/users/${bob.user._id}`, { status: 'active' });
+    await superadmin.staff.patch(`/service/players/${bob.user._id}`, { status: 'active' });
     await bob.client.login('bob', bob.password);
   });
 });
@@ -153,7 +163,7 @@ describe('circuit de validation d\'une série', () => {
   let reviewId;
 
   it('un contributeur crée un brouillon et y ajoute des cartes', async () => {
-    const res = await editor.client.post('/api/admin/series', {
+    const res = await editor.staff.post('/service/series', {
       categoryId: catId(), name: 'Aube de test', setNumber: 'AUB', language: 'FR',
     });
     assert.equal(res.status, 201);
@@ -162,24 +172,24 @@ describe('circuit de validation d\'une série', () => {
     seriesId = res.data._id;
     app.created.series.push(seriesId);
 
-    const c1 = await editor.client.post(`/api/admin/series/${seriesId}/cards`, {
+    const c1 = await editor.staff.post(`/service/series/${seriesId}/cards`, {
       name: 'Pikachu de test', basePriceEur: 1, rarity: 'Commune', imageBase64: PNG,
     });
     assert.equal(c1.status, 201);
     assert.equal(c1.data.priceEur, 1.6, 'valeur retenue = prix source + 60 %');
     assert.match(c1.data.image, /^images\/s\//);
     cardId = c1.data._id;
-    const c2 = await editor.client.post(`/api/admin/series/${seriesId}/cards`, { name: 'Salamèche de test', rarity: 'Rare' });
+    const c2 = await editor.staff.post(`/service/series/${seriesId}/cards`, { name: 'Salamèche de test', rarity: 'Rare' });
     assert.equal(c2.status, 201);
 
-    const list = await editor.client.get(`/api/admin/series/${seriesId}/cards?rarity=Rare`);
+    const list = await editor.staff.get(`/service/series/${seriesId}/cards?rarity=Rare`);
     assert.equal(list.data.data.length, 1);
     assert.equal(list.data.data[0].name, 'Salamèche de test');
   });
 
   it('rejette un visuel qui n\'est pas une image', async () => {
     const fake = `data:image/png;base64,${Buffer.from('<svg onload=alert(1)>').toString('base64')}`;
-    const res = await editor.client.post(`/api/admin/series/${seriesId}/cards`, { name: 'Piège', imageBase64: fake });
+    const res = await editor.staff.post(`/service/series/${seriesId}/cards`, { name: 'Piège', imageBase64: fake });
     assert.equal(res.status, 400);
   });
 
@@ -188,45 +198,46 @@ describe('circuit de validation d\'une série', () => {
   });
 
   it('on envoie à un rôle supérieur, jamais à un pair', async () => {
-    const reviewers = await editor.client.get('/api/admin/reviews/reviewers');
-    const names = reviewers.data.data.map((u) => u.username).sort();
-    assert.deepEqual(names, ['adam', 'sophie']);
+    const partial = await editor.staff.post(`/service/series/${seriesId}/submit`, { assignedTo: String(admin.user._id) });
+    assert.equal(partial.status, 400, 'un identifiant seul ne dit pas le rôle');
+    const absent = await editor.staff.post(`/service/series/${seriesId}/submit`, { assignedTo: { ...reviewerOf(admin), status: 'disabled' } });
+    assert.equal(absent.status, 400, 'un membre désactivé ne valide pas');
 
-    const toPeer = await editor.client.post(`/api/admin/series/${seriesId}/submit`, { assignedTo: editor2.user._id });
+    const toPeer = await editor.staff.post(`/service/series/${seriesId}/submit`, { assignedTo: reviewerOf(editor2) });
     assert.equal(toPeer.status, 400);
 
-    const ok = await editor.client.post(`/api/admin/series/${seriesId}/submit`, { assignedTo: admin.user._id, message: 'Prête' });
+    const ok = await editor.staff.post(`/service/series/${seriesId}/submit`, { assignedTo: reviewerOf(admin), message: 'Prête' });
     assert.equal(ok.status, 201);
     reviewId = ok.data._id;
   });
 
   it('l\'envoi arrive chez la personne assignée, et seulement elle', async () => {
-    const box = await admin.client.get('/api/admin/reviews?box=assigned');
+    const box = await admin.staff.get('/service/reviews?box=assigned');
     assert.equal(box.data.pendingForMe, 1);
     assert.equal(box.data.data[0].submittedBy.displayName, 'Eva');
 
-    const editAttempt = await editor.client.patch(`/api/admin/series/${seriesId}`, { name: 'Changée' });
+    const editAttempt = await editor.staff.patch(`/service/series/${seriesId}`, { name: 'Changée' });
     assert.equal(editAttempt.status, 403, 'en validation, l\'auteur ne modifie plus');
 
-    const noComment = await admin.client.post(`/api/admin/reviews/${reviewId}/reject`, {});
+    const noComment = await admin.staff.post(`/service/reviews/${reviewId}/reject`, {});
     assert.equal(noComment.status, 400, 'un refus se justifie');
   });
 
   it('refusée, corrigée, renvoyée, puis validée', async () => {
-    const rej = await admin.client.post(`/api/admin/reviews/${reviewId}/reject`, { comment: 'Ajoutez la date de sortie' });
+    const rej = await admin.staff.post(`/service/reviews/${reviewId}/reject`, { comment: 'Ajoutez la date de sortie' });
     assert.equal(rej.status, 200);
-    const s1 = await editor.client.get(`/api/admin/series/${seriesId}`);
+    const s1 = await editor.staff.get(`/service/series/${seriesId}`);
     assert.equal(s1.data.status, 'rejected');
     assert.equal(s1.data.rejection.comment, 'Ajoutez la date de sortie');
 
-    assert.equal((await editor.client.patch(`/api/admin/series/${seriesId}`, { releaseDate: '2026-01-15' })).status, 200);
-    const again = await editor.client.post(`/api/admin/series/${seriesId}/submit`, { assignedTo: admin.user._id });
+    assert.equal((await editor.staff.patch(`/service/series/${seriesId}`, { releaseDate: '2026-01-15' })).status, 200);
+    const again = await editor.staff.post(`/service/series/${seriesId}/submit`, { assignedTo: reviewerOf(admin) });
     assert.equal(again.status, 201);
 
-    const selfApprove = await editor.client.post(`/api/admin/reviews/${again.data._id}/approve`);
+    const selfApprove = await editor.staff.post(`/service/reviews/${again.data._id}/approve`);
     assert.equal(selfApprove.status, 403);
 
-    const ok = await admin.client.post(`/api/admin/reviews/${again.data._id}/approve`, { comment: 'Parfait' });
+    const ok = await admin.staff.post(`/service/reviews/${again.data._id}/approve`, { comment: 'Parfait' });
     assert.equal(ok.status, 200);
     assert.equal(ok.data.decidedBy.displayName, 'Adam');
 
@@ -236,16 +247,16 @@ describe('circuit de validation d\'une série', () => {
   });
 
   it('une série publiée ne se modifie plus que par le super administrateur', async () => {
-    assert.equal((await editor.client.patch(`/api/admin/series/${seriesId}`, { name: 'X' })).status, 403);
-    assert.equal((await admin.client.patch(`/api/admin/series/${seriesId}`, { name: 'X' })).status, 403);
-    assert.equal((await admin.client.patch(`/api/admin/series/cards/${cardId}`, { basePriceEur: 10 })).status, 403);
+    assert.equal((await editor.staff.patch(`/service/series/${seriesId}`, { name: 'X' })).status, 403);
+    assert.equal((await admin.staff.patch(`/service/series/${seriesId}`, { name: 'X' })).status, 403);
+    assert.equal((await admin.staff.patch(`/service/series/cards/${cardId}`, { basePriceEur: 10 })).status, 403);
   });
 
   it('un prix changé se propage aux collections et au journal', async () => {
     const add = await alice.client.post('/api/collection/batches', { lines: [{ cardId, quantity: 2 }] });
     assert.equal(add.status, 201);
 
-    const res = await superadmin.client.patch(`/api/admin/series/cards/${cardId}`, { basePriceEur: 10 });
+    const res = await superadmin.staff.patch(`/service/series/cards/${cardId}`, { basePriceEur: 10 });
     assert.equal(res.status, 200);
     assert.equal(res.data.priceEur, 16);
     assert.equal(res.data.collectors, 1);
@@ -257,7 +268,7 @@ describe('circuit de validation d\'une série', () => {
     const state = await col.userSeries().findOne({ userId: alice.user._id, seriesId: item.seriesId });
     assert.equal(state.stats.valueEur, 32, 'valeur de la série recalculée pour le collectionneur');
 
-    const log = await admin.client.get('/api/admin/audit?type=card&action=card.price');
+    const log = await admin.staff.get('/service/audit?type=card&action=card.price');
     const entry = log.data.data[0];
     assert.equal(entry.actor.displayName, 'Sophie');
     assert.deepEqual(entry.changes, [{ field: 'basePriceEur', from: 1, to: 10 }]);
@@ -265,28 +276,28 @@ describe('circuit de validation d\'une série', () => {
   });
 
   it('une série possédée ne se supprime pas', async () => {
-    assert.equal((await superadmin.client.del(`/api/admin/series/${seriesId}`)).status, 409);
+    assert.equal((await superadmin.staff.del(`/service/series/${seriesId}`)).status, 409);
   });
 
   it('un contributeur ne lit que ses propres actions au journal', async () => {
-    const own = await editor.client.get('/api/admin/audit');
+    const own = await editor.staff.get('/service/audit');
     assert.ok(own.data.data.length > 0);
     assert.ok(own.data.data.every((e) => e.actor.username === 'eva'));
   });
 
   it('l\'auteur peut retirer un envoi avant décision', async () => {
-    const draft = await editor.client.post('/api/admin/series', { categoryId: catId(), name: 'Retirée', setNumber: 'RET' });
+    const draft = await editor.staff.post('/service/series', { categoryId: catId(), name: 'Retirée', setNumber: 'RET' });
     app.created.series.push(draft.data._id);
-    await editor.client.post(`/api/admin/series/${draft.data._id}/cards`, { name: 'Une carte' });
-    await editor.client.post(`/api/admin/series/${draft.data._id}/submit`, { assignedTo: superadmin.user._id });
-    const w = await editor.client.post(`/api/admin/series/${draft.data._id}/withdraw`);
+    await editor.staff.post(`/service/series/${draft.data._id}/cards`, { name: 'Une carte' });
+    await editor.staff.post(`/service/series/${draft.data._id}/submit`, { assignedTo: reviewerOf(superadmin) });
+    const w = await editor.staff.post(`/service/series/${draft.data._id}/withdraw`);
     assert.equal(w.status, 200);
-    const s = await editor.client.get(`/api/admin/series/${draft.data._id}`);
+    const s = await editor.staff.get(`/service/series/${draft.data._id}`);
     assert.equal(s.data.status, 'draft');
   });
 
   it('import JSON d\'une série au catalogue, en brouillon', async () => {
-    const res = await editor.client.post('/api/admin/series/import', {
+    const res = await editor.staff.post('/service/series/import', {
       categoryId: catId(),
       series: { setNumber: 'IMP', name: 'Importée', language: 'FR' },
       cards: [
@@ -306,19 +317,19 @@ describe('catégories', () => {
   let categoryId;
 
   it('un contributeur propose, seul un super administrateur valide', async () => {
-    const res = await editor.client.post('/api/admin/categories', { name: 'One Piece', icon: '🏴‍☠️' });
+    const res = await editor.staff.post('/service/categories', { name: 'One Piece', icon: '🏴‍☠️' });
     assert.equal(res.status, 201);
     assert.equal(res.data.status, 'draft');
     categoryId = res.data._id;
 
-    const toAdmin = await editor.client.post(`/api/admin/categories/${categoryId}/submit`, { assignedTo: admin.user._id });
+    const toAdmin = await editor.staff.post(`/service/categories/${categoryId}/submit`, { assignedTo: reviewerOf(admin) });
     assert.equal(toAdmin.status, 400);
 
-    const sent = await editor.client.post(`/api/admin/categories/${categoryId}/submit`, { assignedTo: superadmin.user._id });
+    const sent = await editor.staff.post(`/service/categories/${categoryId}/submit`, { assignedTo: reviewerOf(superadmin) });
     assert.equal(sent.status, 201);
 
-    assert.equal((await admin.client.post(`/api/admin/reviews/${sent.data._id}/approve`)).status, 403);
-    assert.equal((await superadmin.client.post(`/api/admin/reviews/${sent.data._id}/approve`)).status, 200);
+    assert.equal((await admin.staff.post(`/service/reviews/${sent.data._id}/approve`)).status, 403);
+    assert.equal((await superadmin.staff.post(`/service/reviews/${sent.data._id}/approve`)).status, 200);
 
     const list = await alice.client.get('/api/categories');
     assert.ok(list.data.data.some((c) => c.slug === 'one-piece'));
@@ -337,7 +348,7 @@ describe('catégories', () => {
   });
 
   it('le super administrateur crée et publie d\'un coup', async () => {
-    const res = await superadmin.client.post('/api/admin/categories', { name: 'Football' });
+    const res = await superadmin.staff.post('/service/categories', { name: 'Football' });
     assert.equal(res.data.status, 'published');
   });
 });
@@ -366,7 +377,7 @@ describe('séries privées et isolement', () => {
 
   it('elle reste invisible des autres, visuels compris', async () => {
     assert.equal((await bob.client.get(`/api/series/${privateId}`)).status, 404);
-    assert.equal((await admin.client.get(`/api/admin/series/${privateId}`)).status, 404, 'ni au catalogue de l\'administration');
+    assert.equal((await admin.staff.get(`/service/series/${privateId}`)).status, 404, 'ni au catalogue de l\'administration');
     assert.equal((await bob.client.get(`/${privateCard.image}`)).status, 404);
     assert.equal((await app.client().get(`/${privateCard.image}`)).status, 404);
     const own = await alice.client.get(`/${privateCard.image}`);

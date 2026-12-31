@@ -1,0 +1,49 @@
+/* =============================================================================
+ * Navigation — jetons du menu, de l'en-tête et des popovers.
+ * Contrastes calculés (WCAG 2.x) sur `--bg-panel` de chaque thème : tous les
+ * textes de navigation ≥ 4,5.
+ * ========================================================================== */
+:root {
+  --nav-w: 272px;
+  --nav-rail-w: 64px;
+  --hd-row1: 56px;
+  --hd-row2: 40px;
+  --nav-sec-h: 36px;
+  --nav-row-h: 32px;
+  --nav-sub-h: 28px;
+  --nav-bg: var(--bg-panel);
+  --nav-fg: var(--text-secondary);
+  --nav-fg-strong: var(--text-primary);
+  --nav-muted: #8191aa;
+  --nav-hover-bg: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  --nav-sep: var(--border);
+  --nav-guide: color-mix(in srgb, var(--text-primary) 16%, transparent);
+  --nav-active-fg: var(--primary);
+  --nav-focus: var(--primary);
+  --acc-ink-mix: 100%;
+  --acc-tint-mix: 16%;
+  --on-acc: #0b1220;
+  --bar-bg: color-mix(in srgb, var(--bg-panel) 55%, var(--bg-app));
+  --pop-bg: var(--bg-elevated);
+  /* Texte secondaire des popovers : `--nav-muted` rapproché du texte principal
+   * (sur `--bg-elevated`, plus clair que le panneau, il resterait sous 4,5). */
+  --pop-muted: color-mix(in srgb, var(--nav-muted) 72%, var(--text-primary));
+  --scrim: rgba(3, 7, 15, 0.55);
+  /* Encre des actions « Créer » (badge, rangée de l'Accueil) : vert lisible (AA) sur chaque thème. */
+  --nav-create: var(--success);
+}
+:root[data-density="compact"] { --nav-sec-h: 32px; --nav-row-h: 28px; --nav-sub-h: 24px; }
+:root[data-theme="dark"]   { --nav-muted: #8a93a1; --nav-active-fg: var(--primary-light); }
+:root[data-theme="light"]  { --nav-muted: #5e6673; --nav-active-fg: #8a6a20; --nav-focus: #8a6a20; --nav-guide: #d5dbe5;
+                             --acc-ink-mix: 45%; --acc-tint-mix: 12%; --scrim: rgba(15, 23, 42, 0.32); --nav-create: #15803d; }
+:root[data-theme="mac"]    { --nav-muted: #6e6e73; --nav-active-fg: #0058b0; --nav-focus: #0058b0; --nav-guide: #cdcdd3;
+                             --acc-ink-mix: 45%; --acc-tint-mix: 12%; --scrim: rgba(0, 0, 0, 0.28); --bar-bg: rgba(255, 255, 255, 0.6);
+                             --nav-create: #15803d; }
+:root[data-theme="ubuntu"] { --nav-muted: #b0949f; --nav-active-fg: var(--primary-light); }
+
+/* Accent de rubrique : la couleur du catalogue, posée en ligne (`--acc`), devient
+ * une ENCRE lisible (AA) et une TEINTE de fond, selon le thème. */
+.acc {
+  --acc-ink: color-mix(in srgb, var(--acc, var(--primary)) var(--acc-ink-mix), var(--text-primary));
+  --acc-tint: color-mix(in srgb, var(--acc, var(--primary)) var(--acc-tint-mix), transparent);
+}

@@ -1,0 +1,80 @@
+/* =============================================================================
+ * Thèmes — chaque thème RÉÉCRIT les tokens sur `:root[data-theme=…]`.
+ * On ne change JAMAIS les tokens ailleurs. Ajouter un thème = ajouter un
+ * bloc ici + une entrée dans UiService.THEMES.
+ * ========================================================================== */
+
+/* --- SOMBRE (contraste plus neutre, accent bleu) ------------------------- */
+:root[data-theme="dark"] {
+  --primary: #4f8cff; --primary-dark: #3f74dd; --primary-light: #7aa8ff;
+  --primary-glow: rgba(79, 140, 255, 0.18);
+  --bg-app: #0d0f12; --bg-panel: #14171c; --bg-card: #1a1e24; --bg-card-hover: #21262d;
+  --bg-input: #10131a; --bg-elevated: #262b33;
+  --text-primary: #eef2f7; --text-secondary: #a8b0bd; --text-muted: #6d7684; --text-inverse: #0d0f12;
+  --border: #23272e; --border-strong: #333944; --border-focus: rgba(79, 140, 255, 0.5);
+  --shadow-gold: 0 0 24px rgba(79, 140, 255, 0.18);
+}
+:root[data-theme="dark"] body::before {
+  background: radial-gradient(1200px 800px at 30% 10%, rgba(79, 140, 255, 0.05), transparent 60%);
+}
+
+/* --- CLAIR (fond blanc-cassé, texte foncé, garde l'accent or Kibôtos) ------ */
+:root[data-theme="light"] {
+  --primary: #b48a2c; --primary-dark: #8a6a20; --primary-light: #d3a749;
+  --primary-glow: rgba(180, 138, 44, 0.14);
+  --bg-app: #f6f8fb; --bg-panel: #ffffff; --bg-card: #ffffff; --bg-card-hover: #f0f3f8;
+  --bg-input: #f9fafc; --bg-elevated: #ffffff;
+  --text-primary: #101827; --text-secondary: #465064; --text-muted: #6b7280; --text-inverse: #ffffff;
+  --border: #e3e7ee; --border-strong: #cfd5df; --border-focus: rgba(180, 138, 44, 0.4);
+  --success: #16a34a; --success-bg: rgba(22, 163, 74, 0.10);
+  --warning: #d97706; --warning-bg: rgba(217, 119, 6, 0.10);
+  --danger: #dc2626;  --danger-bg: rgba(220, 38, 38, 0.10);
+  --info: #2563eb;    --info-bg: rgba(37, 99, 235, 0.10);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 14px 40px rgba(15, 23, 42, 0.15);
+  --shadow-gold: 0 0 20px rgba(180, 138, 44, 0.15);
+}
+:root[data-theme="light"] body::before {
+  background: radial-gradient(1200px 800px at 30% 10%, rgba(180, 138, 44, 0.04), transparent 60%);
+}
+
+/* --- macOS (chrome clair, accent bleu Apple, cartes très plates) --------- */
+:root[data-theme="mac"] {
+  --primary: #0071e3; --primary-dark: #0058b0; --primary-light: #339cff;
+  --primary-glow: rgba(0, 113, 227, 0.14);
+  --bg-app: #ececee; --bg-panel: rgba(255, 255, 255, 0.82); --bg-card: #ffffff;
+  --bg-card-hover: #f5f5f7; --bg-input: #f5f5f7; --bg-elevated: #ffffff;
+  --text-primary: #1d1d1f; --text-secondary: #4b4b52; --text-muted: #86868b; --text-inverse: #ffffff;
+  --border: #d2d2d7; --border-strong: #b0b0b7; --border-focus: rgba(0, 113, 227, 0.5);
+  --success: #34c759; --success-bg: rgba(52, 199, 89, 0.14);
+  --warning: #ff9500; --warning-bg: rgba(255, 149, 0, 0.14);
+  --danger: #ff3b30;  --danger-bg: rgba(255, 59, 48, 0.14);
+  --info: #007aff;    --info-bg: rgba(0, 122, 255, 0.14);
+  --radius-sm: 8px; --radius: 12px; --radius-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.16);
+  --shadow-gold: 0 0 20px rgba(0, 113, 227, 0.12);
+}
+:root[data-theme="mac"] body::before {
+  background: radial-gradient(1200px 800px at 30% 10%, rgba(0, 113, 227, 0.05), transparent 60%);
+}
+
+/* --- Ubuntu (aubergine profond, accent orange) --------------------------- */
+:root[data-theme="ubuntu"] {
+  --primary: #e95420; --primary-dark: #c04216; --primary-light: #f47543;
+  --primary-glow: rgba(233, 84, 32, 0.18);
+  --bg-app: #2c001e; --bg-panel: #3b0821; --bg-card: #4a0e2b; --bg-card-hover: #571336;
+  --bg-input: #2b0018; --bg-elevated: #5f1a3f;
+  --text-primary: #f8f4f2; --text-secondary: #d3b8c4; --text-muted: #a08794; --text-inverse: #2c001e;
+  --border: #5a1636; --border-strong: #7a2450; --border-focus: rgba(233, 84, 32, 0.5);
+  --success: #77b83c; --success-bg: rgba(119, 184, 60, 0.14);
+  --warning: #efb73e; --warning-bg: rgba(239, 183, 62, 0.14);
+  --danger: #ef4444;  --danger-bg: rgba(239, 68, 68, 0.14);
+  --info: #6aa8ef;    --info-bg: rgba(106, 168, 239, 0.14);
+  --shadow-gold: 0 0 24px rgba(233, 84, 32, 0.22);
+}
+:root[data-theme="ubuntu"] body::before {
+  background: radial-gradient(1200px 800px at 30% 10%, rgba(233, 84, 32, 0.06), transparent 60%);
+}

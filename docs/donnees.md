@@ -1,9 +1,10 @@
 # Modèle de données
 
-Une base MongoDB : `pokedex` en local, `kibotos` en ligne, `pokedex_test`
-pour les essais, `kibotos_autotest_<pid>` pour `npm test`. Pas d'ODM : le
-pilote officiel (`mongodb` 6), et des collections décrites ici. Les index
-sont créés au démarrage par `ensureIndexes()` (`server/src/db.js`), qui
+Une base MongoDB par environnement ([environnements.md](environnements.md)) :
+`pokedex` en local, `kibotos` en ligne, `pokedex_test` pour les essais ; et des
+bases jetables `kibotos_autotest_<pid>` pour `npm test`. Pas d'ODM : le
+pilote officiel (`mongodb` 7), et des collections décrites ici. Les index
+sont créés au démarrage par `ensureIndexes()` (`server/src/core/database/indexes.js`), qui
 retire aussi les index du prototype mono-utilisateur (`LEGACY_INDEXES`).
 
 > **Règle absolue.** `items`, `batches`, `favorites`, `userSeries`,
@@ -24,12 +25,12 @@ users 1──n userSeries (une par série)  │
   │ 1──n batches, movements, inventories, favorites, sessions
   │
 reviews ─── cible une série ou une catégorie du catalogue
-auditLogs ─ une ligne par écriture de l'administration
+auditLogs ─ une ligne par écriture de l'équipe sur le catalogue
 ```
 
 Toutes les dates sont des `Date` BSON. Une **signature** est l'objet figé
 `{ _id, username, displayName, role }` d'un compte au moment de l'action
-(`actorOf()` dans `audit.js`) : elle reste lisible si le compte change de
+(`actorOf()`, `modules/audit/services/audit.js`) : elle reste lisible si le compte change de
 nom.
 
 ## Comptes
@@ -41,9 +42,9 @@ nom.
 | `username` | chaîne | identifiant, `^[a-z0-9][a-z0-9._-]{2,31}$`, unique |
 | `displayName` | chaîne | nom affiché, 60 caractères |
 | `email` | chaîne, facultatif | unique quand présent |
-| `passwordHash` | chaîne | scrypt (`auth/passwords.js`) ; **jamais** renvoyé par l'API |
+| `passwordHash` | chaîne | scrypt (`auth/domain/passwords.js`) ; **jamais** renvoyé par l'API |
 | `role` | `user` · `editor` · `admin` · `superadmin` | voir [securite.md](securite.md) |
-| `status` | `active` · `disabled` | un compte désactivé est déconnecté sur-le-champ |
+| `status` | `active` · `disabled` · `deleting` | un compte désactivé est déconnecté sur-le-champ ; `deleting` : suppression en cours, reprise chaque minute si un arrêt l'a coupée |
 | `categoryIds` | ObjectId[] | les collections choisies (Pokémon, One Piece…) |
 | `activeCategoryId` | ObjectId ou `null` | la collection affichée ; `null` = toutes |
 | `maxBinders` | entier ou absent | limite de classeurs propre au compte ; absent = le défaut |
@@ -51,7 +52,7 @@ nom.
 
 Index : `uniq_username`, `uniq_email` (partiel), `role_status`, `created`.
 
-Ce que l'API montre d'un compte : `publicUser()` (`users.js`), qui ajoute
+Ce que l'API montre d'un compte : `publicUser()` (`users/domain/publicUser.js`), qui ajoute
 `roleLabel` et `permissions`.
 
 ### `sessions`
@@ -95,6 +96,8 @@ Seules les catégories **publiées** sont proposées aux collectionneurs.
 | `printedTotal`, `releaseDate`, `source`, `priceSource`, `pricesUpdatedAt`, `notes` | fiche |
 | `logo`, `imageBaseDir` | chemin du logo ; dossier des visuels |
 | `booster` | `{ size: 1–50, countRepeats }` ou `null` (= 50, répétitions non comptées) |
+| `goals` | objectifs réglés dans le back-office : `[{ key: principal\|master\|ultra, cards: '*' ou '1-103, 141' (positions), versions: null, liste ou '*', note }]` ([règles](regles-metier.md#objectifs-dune-série)) |
+| `goalCounts` | `{ principal: { cards, total } … }`, recalculé par `syncSeriesGoals` |
 | `status` | `draft` · `pending` · `published` · `rejected` (une série privée est toujours `published`) |
 | `totalCards`, `catalogValueEur` | ce que la série dit d'elle-même, recalculé par `refreshSeriesCatalog` |
 | `review` | `{ _id, assignedTo, submittedBy, submittedAt }` pendant une validation |
@@ -114,9 +117,11 @@ catégorie et langue), `visible_cat_name`, `visible_name`,
 | `setNumber`, `seriesCode`, `seriesName` | recopiés de la série |
 | `index` | position dans la série (1, 2, 3…), unique par série |
 | `number` | numéro imprimé (« 007/103 ») |
-| `identifier` | `DLR-fr-007/103` (`identifiers.js`), recalculé avec la série |
+| `identifier` | `DLR-fr-007/103` (`cards/domain/cardIdentifier.js`), recalculé avec la série |
 | `name`, `searchName` | nom, et nom sans accents en minuscules (`normalize()`) |
-| `rarity`, `illustrator`, `versions[]` | |
+| `rarity`, `illustrator` | |
+| `versions[]` | les tirages qui existent (« Standard », « Reverse »…) ; le **premier** est celui d'un exemplaire dont on n'a rien dit |
+| `goals[]` | **recopié de la série** : `[{ k: 'principal' }, { k: 'master', v: ['Standard', 'Reverse'] }]` ; `v` seulement si l'objectif demande au moins deux tirages de la carte |
 | `basePriceEur` | **prix source** |
 | `priceEur` | **valeur retenue** = prix source + 60 % (`marketPrice()`) |
 | `currency` | « EUR » |
@@ -148,12 +153,12 @@ Index : `status_assignee`, `submitter`, `target`.
 
 ### `auditLogs`
 
-Le journal de l'administration, **jamais purgé**.
+Le journal du catalogue et des joueurs, **jamais purgé**. Le back-office a le sien, pour ses propres réglages.
 
 | Champ | Sens |
 |---|---|
 | `at`, `actor` (signature, `null` pour une migration) | |
-| `action` | `series.update`, `card.price`, `review.reassign`, `user.update`… (liste dans `ACTIONS`, `client/src/admin/adminApi.js`) |
+| `action` | `series.update`, `card.price`, `review.reassign`, `user.update`… (liste dans `ACTIONS`, `backoffice/front/src/app/shared/models/audit-labels.ts`) |
 | `target` | `{ type, id, label, seriesId }` |
 | `changes[]` | `{ field, before, after }`, calculé par `diff()` |
 | `comment`, `meta` | |
@@ -179,16 +184,20 @@ carte.
 | `runLabels` | `{ "2": "Reverse" }` : nom de chaque niveau |
 | `theme` | couverture du classeur 1 (une des 24 clés), `null` = automatique |
 | `covers` | `{ "2": { theme, layout, title, show[] } }` : couverture des classeurs suivants |
-| `binder` | réglages du classeur : `{ rows, cols (1–6), spread (1 ou 2), transparent }` (`normalizeBinder`, `routes/series.js`) |
+| `binder` | réglages du classeur : `{ rows, cols (1–6), spread (1 ou 2), transparent }` (`normalizeBinder`, `binders/domain/binderLayout.js`) |
 | `accueil` | niveau du classeur d'accueil du mobile, ou `null` ; un seul par compte et catégorie |
+| `goal` | l'objectif poursuivi (`principal`, `master`, `ultra`), `null` = toute la série |
+| `starred` | classeurs favoris : les niveaux marqués d'un cœur (`[1, 3]`) |
 | `notes` | |
 | `stats` | compteurs (ci-dessous), recalculés après chaque écriture |
 
-`stats` (`buildStats()` dans `lib.js`) : `ownedDistinct`, `ownedQty`,
+`stats` (`buildStats()`, `series/domain/stats.js`) : `ownedDistinct`, `ownedQty`,
 `singles`, `duplicatedCards`, `duplicatedCopies`, `extraCopies`, `missing`,
 `completion` (en %), `valueEur`, `duplicatedValueEur`, `catalogValueEur`,
 `maxCopies` et `levels[]` = `{ level, owned, missing, completion }` pour
-chaque niveau.
+chaque niveau. `stats.goals[<clé>]` = `{ cards, total, owned, missing,
+completion, levels[] }` : l'avancement de chaque objectif, à côté de ces
+compteurs, qu'il ne change jamais.
 
 Index : `uniq_user_series`, `user_tracked`, `user_cat_tracked`, `series`.
 
@@ -198,15 +207,16 @@ Index : `uniq_user_series`, `user_tracked`, `user_cat_tracked`, `series`.
 |---|---|
 | `userId`, `cardId` | unique ensemble |
 | `seriesId`, `categoryId`, `setNumber` | pour filtrer sans jointure |
-| `card` | **instantané** de la carte (`cardSnapshot()`) : nom, `searchName`, numéro, index, rareté, illustrateur, `priceEur`, `basePriceEur`, image, versions, code et nom de la série |
+| `card` | **instantané** de la carte (`cardSnapshot()`) : nom, `searchName`, numéro, index, rareté, illustrateur, `priceEur`, `basePriceEur`, image, versions, objectifs, code et nom de la série |
 | `copies[]` | un exemplaire daté : `{ _id, acquiredAt, note, batchId, lineId, movementId, condition?, version? }` |
+| `copies[].version` | le tirage de l'exemplaire ; absent = le premier de `card.versions` |
 | `quantity` | **toujours** `copies.length` |
 | `firstAcquiredAt`, `lastAcquiredAt` | du plus ancien et du plus récent exemplaire |
 | `tags[]`, `favoriteIds[]`, `note` | |
 | `createdAt`, `updatedAt` | |
 
 Une ligne dont il ne reste aucun exemplaire est **supprimée** par
-`persist()` (`collection-write.js`) : c'est la seule suppression normale,
+`persist()` (`collection/services/copies.js`) : c'est la seule suppression normale,
 celle d'une carte qu'on ne possède plus.
 
 Index : `uniq_user_card`, `card`, `user_series`, `user_tags`, `user_favs`,
@@ -230,7 +240,7 @@ Index : `uniq_user_name`, `user_order`.
 | Champ | Sens |
 |---|---|
 | `userId`, `createdAt`, `note` | |
-| `lines[]` | `{ _id, cardId, seriesId, quantity, acquiredAt, note, previousQuantity, wasNew, card }` |
+| `lines[]` | `{ _id, cardId, seriesId, quantity, version?, acquiredAt, note, previousQuantity, wasNew, card }` ; `version` : le tirage, absent si c'est celui par défaut |
 | `totals` | `{ lines, copies, newCards, valueEur }` |
 
 Les exemplaires d'un lot portent `batchId` et `lineId` : annuler une ligne
@@ -245,8 +255,8 @@ Index : `user_created`.
 | `userId`, `categoryId` | |
 | `kind` | `trade` · `gift` · `sale` · `loss` |
 | `at`, `createdAt` | date du mouvement (automatique), date d'écriture |
-| `out` | `{ cardId, seriesId, setNumber, quantity, card }` : ce qui sort |
-| `in` | la même chose pour la carte reçue (échange seulement), sinon `null` |
+| `out` | `{ cardId, seriesId, setNumber, quantity, card }` : ce qui sort ; `versions` : ses tirages, s'ils sont dits ; `copies` et `lost` : de quoi tout remettre à l'annulation, jamais envoyés par la liste |
+| `in` | `cardId`… `card` et `versions` de la carte reçue (échange seulement), sinon `null` |
 | `person`, `place`, `note` | facultatifs |
 | `priceEur` | vente : 0,10 € par défaut |
 | `cancelled`, `cancelledAt` | un mouvement annulé remet la collection dans l'état d'avant |
@@ -268,12 +278,27 @@ Index : `user_at`, `user_kind_at`, `user_out_card`, `user_in_card`,
 
 Index : `user_started`, `user_status_started`.
 
+## Économie
+
+Écrites par le module `server/src/modules/economy/` seulement. Détail et garanties :
+[backoffice/donnees.md](backoffice/donnees.md).
+
+| Collection | Contenu | Index |
+|---|---|---|
+| `wallets` | un document par compte : diamants, VIP, scans, classeurs obtenus | `uniq_user`, `vip` |
+| `walletOps` | le grand livre | `uniq_user_op`, `user_at`, `pending` |
+| `scanDays` | scans d'un compte pour un jour | `uniq_user_day`, `ttl_expires` |
+| `economyDays` | totaux du jour | `_id` = le jour |
+
+`wallets` et `walletOps` sont des **données de joueurs** : jamais supprimées
+sans accord.
+
 ## Système
 
 | Collection | Contenu |
 |---|---|
 | `migrations` | `{ _id: <nom>, at }` : les migrations déjà passées (`boosters-2.0.5`, `categories-2.2.0`) |
-| `settings` | un document par sujet ; aujourd'hui `{ _id: 'comptes', maxBinders }` (classeurs par compte, par défaut 3) |
+| `settings` | un document par sujet ; `{ _id: 'comptes', maxBinders }` (l'ancien défaut, 3, tant que le back-office n'a rien publié) ; `{ _id: 'economie', revision, hash, payload }` (la dernière publication reçue) |
 
 ## Invariants
 
@@ -282,7 +307,7 @@ défaut, même si l'écran a l'air juste.
 
 | Invariant | Où il est tenu |
 |---|---|
-| `items.quantity === items.copies.length` | `recompute()` (`collection-write.js`) |
+| `items.quantity === items.copies.length` | `recompute()` (`collection/services/copies.js`) |
 | `ownedQty = singles + duplicatedCopies` | `buildStats()` |
 | `ownedDistinct = singles + duplicatedCards` | `buildStats()` |
 | `extraCopies = ownedQty − ownedDistinct` | `buildStats()` |
@@ -290,23 +315,28 @@ défaut, même si l'écran a l'air juste.
 | `priceEur = round2(basePriceEur × 1,6)` | `marketPrice()` ; l'export rend `basePriceEur` |
 | `cards.ownerId`, `cards.published` = ceux de la série | `importSeries`, `publishTarget` |
 | `items.card` reflète la carte du catalogue | `syncItemSnapshots()` après chaque retouche |
+| `cards.goals` et `items.card.goals` = ce que `series.goals` demande | `syncSeriesGoals()`, à chaque `refreshSeriesCatalog` |
 | un seul `userSeries.accueil` non nul par compte et catégorie | `PATCH /series/:id` |
-| `Σ runs des séries suivies ≤ limite de classeurs`, sauf baisse de limite | `assertBinderRoom()` |
+| chaque classeur suivi a un emplacement assez grand, sauf baisse de limite | `binderRoom()` (`binders/services/binderQuota.js`) |
+| un `opId` ne compte qu'une fois par compte ; débit et livraison en une écriture | `runOperation()` (`economy/services/wallet.js`) |
 
 ## Migrations de données
 
-Elles passent **au démarrage** (`server/src/index.js`), après la sauvegarde
-automatique, dans cet ordre. Chacune est **idempotente** : la relancer ne
+Elles vivent dans `server/src/bootstrap/migrations/`, une par fichier, et
+passent **au démarrage** (`bootstrap/prepareData.js`), après la sauvegarde
+automatique, dans l'ordre de `migrations/index.js`. Chacune est **idempotente** : la relancer ne
 change rien.
 
 | Migration | Fichier | Se reconnaît à |
 |---|---|---|
-| catégorie par défaut (Pokémon) | `migrate-multiuser.js` → `ensureDefaultCategory` | son `slug` |
-| valeur retenue (+60 %) | `migrate-prices.js` | la présence de `basePriceEur` |
-| identifiants de carte | `identifiers.js` → `migrateIdentifiers` | la présence de `identifier` |
-| booster de 10 pour les séries d'avant la 2.0.5 | `migrate-boosters.js` | la marque `boosters-2.0.5` |
-| éditeurs, Yu-Gi-Oh!, Panini, Topps | `migrate-categories.js` | la marque `categories-2.2.0` |
-| rapport des données sans propriétaire | `migrate-multiuser.js` → `legacyDataReport` | n'écrit rien ; `npm run setup:admin` les rattache |
+| catégorie par défaut (Pokémon) | `modules/categories/services/ensureDefaultCategory.js`, avant la sauvegarde | son `slug` |
+| valeur retenue (+60 %) | `migratePrices.js` | la présence de `basePriceEur` |
+| identifiants de carte | `migrateIdentifiers.js` | la présence de `identifier` |
+| booster de 10 pour les séries d'avant la 2.0.5 | `migrateBoosters.js` | la marque `boosters-2.0.5` |
+| éditeurs, Yu-Gi-Oh!, Panini, Topps | `migrateCategories.js` | la marque `categories-2.2.0` |
+| objectifs de Règne Delta et du 30ᵉ Anniversaire | `migrateGoals.js` | une marque par série, `objectifs-2.7.0-DLR` et `objectifs-2.7.0-30C` ; ne touche pas une série déjà réglée |
+| nom cherchable des comptes | `migrateUserSearch.js` | la présence de `searchName` |
+| rapport des données sans propriétaire | `adoptLegacyData.js` → `legacyDataReport` | n'écrit rien ; `npm run setup:admin` les rattache |
 
 Pour en écrire une nouvelle : [contribuer.md](contribuer.md#une-migration-de-données).
 
@@ -314,8 +344,8 @@ Pour en écrire une nouvelle : [contribuer.md](contribuer.md#une-migration-de-do
 
 | Format | Sert à | Code |
 |---|---|---|
-| `pokedex-collection/1` | exporter et recharger ce qu'un compte possède ; **refusé en entier** sans cette clé | `collection-io.js` ; `README.md`, « Format exigé » |
-| JSON de série (+ ZIP ou base64) | importer une série | `import.js` → `validateSeriesPayload` ; `README.md`, « Importer une série » |
-| `kibotos-binder/1` | exporter et recharger un classeur (série privée comprise) | `routes/binders.js` |
-| sauvegarde de compte | `backups/collection-<compte>-<horodatage>.json`, au format `pokedex-collection/1` | `scripts/backup.mjs` |
+| `pokedex-collection/1` | exporter et recharger ce qu'un compte possède ; **refusé en entier** sans cette clé | `modules/collection/domain/collectionFormat.js` ; `README.md`, « Format exigé » |
+| JSON de série (+ ZIP ou base64) | importer une série | `modules/series/domain/seriesPayload.js` ; `README.md`, « Importer une série » |
+| `kibotos-binder/1` | exporter et recharger un classeur (série privée comprise) | `modules/binders/domain/binderFile.js` |
+| sauvegarde de compte | `backups/collection-<compte>-<horodatage>.json`, au format `pokedex-collection/1` | `scripts/backup.mjs`, `server/src/modules/backup/` |
 | sauvegarde complète | `backups/raw/`, EJSON de chaque collection | `npm run backup:full` |

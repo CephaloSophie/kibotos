@@ -1,0 +1,54 @@
+/* La forge */
+.sim--feu {
+  --ecran: #120c0a;
+  --classeur: #241a15;
+  --classeur-rayon: .6em;
+  --classeur-ombre: inset 0 0 0 .15em #3d2e26, 0 .5em 1.4em rgba(0, 0, 0, .6);
+  --planche: #241a15;
+  --poche: #17100d;
+  --poche-rayon: .35em;
+  --vide: #17100d;
+  --vide-bord: inset 0 0 0 .16em rgba(255, 122, 31, .55);
+  --fleche: #2a1f1a;
+  --fleche-encre: #ff7a1f;
+  --fleche-rayon: .5em;
+  --fleche-bord: inset 0 0 0 .14em #8a6c5b;
+  --repere: #3d2e26;
+  --repere-actif: #ffc24a;
+}
+.sim--feu .sim__vide { outline: .16em dashed rgba(255, 122, 31, .6); outline-offset: -.5em; box-shadow: none; }
+.sim--feu .sim__decor { background: radial-gradient(ellipse 90% 30% at 50% 108%, rgba(255, 122, 31, .4), transparent 70%); }
+.sim--feu .sim__haut i { border-radius: .1em; }
+.sim--feu .est-en-tour .sim__planche--nouvelle { animation: feu-revele .64s cubic-bezier(.45, .05, .3, 1) both, feu-refroidit .9s ease-out both; }
+.sim--feu .est-en-tour[data-sens='arriere'] .sim__planche--nouvelle { animation-name: feu-revele-g, feu-refroidit; }
+.sim--feu .est-en-tour .sim__planche--ancienne { animation: feu-roussit .64s forwards; }
+.sim--feu .sim__effet::before {
+  content: '';
+  position: absolute;
+  top: -3%;
+  bottom: -3%;
+  width: .7em;
+  background: linear-gradient(90deg, transparent, #ffc24a 35%, #fff4dc 50%, #ff7a1f 65%, transparent);
+  box-shadow: 0 0 1.6em .6em rgba(255, 122, 31, .7);
+  animation: feu-bord .64s cubic-bezier(.45, .05, .3, 1) both;
+}
+.sim--feu [data-sens='arriere'] .sim__effet::before { animation-name: feu-bord-g; }
+.sim--feu .sim__effet i {
+  position: absolute;
+  top: calc(12% + var(--k) * 12%);
+  width: .5em;
+  height: .5em;
+  border-radius: 50%;
+  background: #ffc24a;
+  box-shadow: 0 0 .6em #ff7a1f;
+  animation: feu-braise .64s cubic-bezier(.45, .05, .3, 1) both;
+}
+.sim--feu [data-sens='arriere'] .sim__effet i { animation-name: feu-braise-g; }
+@keyframes feu-revele { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes feu-revele-g { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes feu-refroidit { from { filter: sepia(.7) saturate(1.8) brightness(1.2) hue-rotate(-14deg); } to { filter: none; } }
+@keyframes feu-roussit { to { filter: brightness(.5) sepia(.5); } }
+@keyframes feu-bord { from { left: 100%; } to { left: -2%; } }
+@keyframes feu-bord-g { from { left: -2%; } to { left: 100%; } }
+@keyframes feu-braise { 0% { left: 100%; opacity: 0; } 15% { opacity: 1; } 100% { left: 0; transform: translate(-1em, -3em); opacity: 0; } }
+@keyframes feu-braise-g { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 100% { left: 100%; transform: translate(1em, -3em); opacity: 0; } }

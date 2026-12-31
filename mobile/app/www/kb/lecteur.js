@@ -1,8 +1,9 @@
 /* Kibôtos mobile — le lecteur de cartes par la caméra.
  *
  * Un viseur plein écran, le cadre d'une carte au milieu. Dès qu'une carte y entre, même mal
- * posée, une rafale de 6 images est prise en une seconde ; l'utilisateur peut alors relâcher,
- * les images sont lues pendant qu'une barre balaie la carte. La carte reconnue entre aussitôt
+ * posée, une rafale de 6 images est prise en une seconde ; un déclic, une petite vibration, et
+ * un rideau aux couleurs du thème tombe sur la caméra : l'utilisateur peut relâcher, les images
+ * se lisent derrière (themes/<id>/analyse.js, voir « Le rideau »). La carte reconnue entre aussitôt
  * dans le lot (« +1 » en vert) et s'affiche en grand : « Confirmer » la garde, « Annuler »
  * la retire ; puis la carte suivante. Les consignes passent par des couleurs et des gestes,
  * pas par des phrases : on ne lit pas en visant. Architecture : mobile/LECTEUR.md, section 17.
@@ -49,6 +50,10 @@
   var PAUSE_MS = 120000;                 // la batterie compte (et la chaleur : section 16)
   var BULLE_MS = 2600;
   var RETOUR_MS = 1300;                  // un signal (illisible, floue) reste affiché
+  var RIDEAU_MIN = 700;                  // le rideau reste au moins ce temps : plus court, il ferait un éclair
+  var RIDEAU_TROUVEE = 280, RIDEAU_RIEN = 420; // sa fin : la carte arrive, ou c'est à refaire
+  var RIDEAU_MAX = 9000;                 // sans réponse du moteur, il se relève de lui-même
+  var CLICHES_N = 3, CLICHES_MS = 140;   // la rafale du navigateur : trois images de plus, puis le rideau
   var CLE_CAMERA = 'kb.lecteur.camera';
   var LANGUES = ['FR', 'EN', 'DE', 'IT', 'ES', 'PT', 'NL', 'PL', 'RU', 'JA', 'JP', 'KO', 'ZH', 'CN', 'TW', 'ID', 'TH'];
 
@@ -59,10 +64,7 @@
   }
   function lireRetenu(cle) { try { return localStorage.getItem(cle); } catch (x) { return null; } }
   function retenir(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (x) { /* navigation privée */ } }
-  function plugin() {
-    var C = window.Capacitor;
-    return KB.natif && C && C.Plugins && C.Plugins.KbCamera && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('KbCamera') ? C.Plugins.KbCamera : null;
-  }
+  function plugin() { return KB.lecteur.natif(); }
 
   /* ───────── Le moteur ───────── */
   var moteur = null;
@@ -712,11 +714,12 @@
     '.rond[aria-pressed="true"]{background:var(--a);color:#111}',
     '.viseur[data-etat="sombre"] .lampe:not([aria-pressed="true"]){animation:appel 1s ease-in-out infinite;color:var(--att)}',
     '@keyframes appel{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--att) 45%,transparent)}}',
+    '.scans{flex:none;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.55);font-size:12px;font-weight:700;white-space:nowrap}',
     '.serie{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:700;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.92}',
     /* La bulle « +1 » : une seule à la fois, la nouvelle chasse l’ancienne. */
     '.bulle{position:absolute;left:50%;top:calc(var(--haut) + 62px);z-index:4;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:8px 16px 8px 8px;border-radius:999px;',
     'background:var(--ok-fonce);color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);transform:translateX(-50%);animation:bulle .42s cubic-bezier(.2,.9,.3,1.35)}',
-    '.bulle b{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:32px;padding:0 8px;border-radius:999px;background:#fff;color:var(--ok-fonce);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}',
+    '.bulle b{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:32px;padding:0 8px;border-radius:999px;background:#fff;color:var(--ok-fonce);font-size:17px;font-weight:var(--lecteur-graisse,800);font-variant-numeric:tabular-nums}',
     '.bulle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.bulle.neutre{background:#3f4652}.bulle.neutre b{color:#3f4652}',
     '.bulle.sortante{animation:bulle-sort .3s ease-in forwards}',
@@ -736,9 +739,21 @@
     '.lot{flex:none;display:flex;align-items:center;gap:8px}',
     '.compte{font-size:13px;font-weight:700;text-align:right;line-height:1.15;font-variant-numeric:tabular-nums}',
     '.compte small{display:block;font-size:12px;font-weight:600;opacity:.8}',
-    '.valider{min-height:48px;padding:0 16px;border-radius:calc(var(--r) * .7 + 4px);background:var(--b);color:var(--be);font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:6px}',
+    '.valider{min-height:48px;padding:0 16px;border-radius:calc(var(--r) * .7 + 4px);background:var(--b);color:var(--be);font-weight:var(--lecteur-graisse,800);font-size:15px;display:inline-flex;align-items:center;gap:6px}',
     '.valider svg{width:20px;height:20px}',
     '.valider:disabled{opacity:.45}',
+    /* Le rideau : il couvre la caméra, son décor est celui du thème. */
+    '.rideau{position:absolute;inset:0;z-index:4;overflow:hidden;background:var(--f);animation:tombe .34s cubic-bezier(.2,.8,.2,1)}',
+    '.rideau.leve{animation:leve .26s ease-in forwards;pointer-events:none}',
+    '.decor{position:absolute;inset:0;display:block}',
+    '@keyframes tombe{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}',
+    '@keyframes leve{to{opacity:0;transform:translateY(-4%)}}',
+    '.viseur[data-rideau="analyse"] .haut{z-index:5}',
+    '.viseur[data-rideau] .serie,.viseur[data-rideau] .lampe{visibility:hidden}',
+    '.viseur[data-rideau] .pastille{display:none}',
+    /* La carte reconnue s'affiche sur le décor du thème ; le flou coûterait cher sur un fond qui bouge. */
+    '.viseur[data-rideau] .confirmation{background:rgba(4,6,10,.72);backdrop-filter:none;-webkit-backdrop-filter:none}',
+    '.dit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
     /* La carte reconnue, en grand : confirmer ou annuler. */
     '.confirmation{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:calc(var(--haut) + 56px) 16px calc(var(--bas) + 14px);',
     'background:rgba(4,6,10,.64);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:voile .25s ease-out}',
@@ -746,15 +761,20 @@
     '.grande{position:relative;flex:1 1 auto;min-height:0;max-height:56svh;aspect-ratio:63/88;display:flex}',
     '.grande img{width:100%;height:100%;object-fit:contain;border-radius:4.6%/3.3%;box-shadow:0 26px 60px -18px rgba(0,0,0,.85),0 0 0 2px rgba(255,255,255,.12);animation:carte .55s cubic-bezier(.2,.9,.25,1.15);background:#0005}',
     '@keyframes carte{from{opacity:0;transform:perspective(900px) rotateY(-32deg) scale(.72) translateY(40px)}}',
-    '.grande b{position:absolute;right:-10px;top:-10px;min-width:54px;height:40px;padding:0 10px;border-radius:999px;background:var(--ok);color:#06210f;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px -4px rgba(0,0,0,.6);animation:bulle .5s .15s cubic-bezier(.2,.9,.3,1.5) backwards}',
+    '.grande b{position:absolute;right:-10px;top:-10px;min-width:54px;height:40px;padding:0 10px;border-radius:999px;background:var(--ok);color:#06210f;font-size:20px;font-weight:var(--lecteur-graisse,900);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px -4px rgba(0,0,0,.6);animation:bulle .5s .15s cubic-bezier(.2,.9,.3,1.5) backwards}',
     '.grande.attente b{background:var(--att);color:#2b1700}',
     '.legende{text-align:center;max-width:34ch}',
-    '.legende strong{display:block;font-size:20px;font-weight:800;line-height:1.2}',
+    '.legende strong{display:block;font-size:20px;font-weight:var(--lecteur-graisse,800);line-height:1.2}',
     '.legende span{display:block;margin-top:3px;font-size:14px;font-weight:600;opacity:.85}',
     '.legende em{display:block;margin-top:6px;font-style:normal;font-size:14px;font-weight:700;color:var(--att)}',
+    /* Standard ou Reverse : seulement si la carte existe en plusieurs tirages. */
+    '.tirages{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:460px}',
+    '.tirages[hidden]{display:none}',
+    '.tirages button{min-height:44px;max-width:100%;padding:6px 18px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:var(--lecteur-graisse,700);line-height:1.2;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34)}',
+    '.tirages button[aria-checked="true"]{background:#fff;color:#0b0f17;box-shadow:0 0 0 3px var(--a)}',
     '.actions{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1.35fr;gap:10px;animation:monte .4s .1s cubic-bezier(.2,.9,.3,1.2) backwards}',
     '@keyframes monte{from{opacity:0;transform:translateY(24px)}}',
-    '.actions button{min-height:58px;border-radius:calc(var(--r) * .7 + 6px);font-size:17px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}',
+    '.actions button{min-height:58px;border-radius:calc(var(--r) * .7 + 6px);font-size:17px;font-weight:var(--lecteur-graisse,800);display:inline-flex;align-items:center;justify-content:center;gap:8px}',
     '.actions button svg{width:24px;height:24px}',
     '.non{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}',
     '.oui{background:var(--ok-fonce);color:#fff}',
@@ -767,7 +787,7 @@
     '.second svg{width:20px;height:20px}',
     '.roue{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--a);animation:roue .9s linear infinite}',
     '@keyframes roue{to{transform:rotate(360deg)}}',
-    '@media (prefers-reduced-motion:reduce){.coin,.cadre,.balayage,.sortie,.pastille svg,.roue,.bulle,.grande img,.grande b,.actions,.vignette,.confirmation{animation:none!important}}'
+    '@media (prefers-reduced-motion:reduce){.coin,.cadre,.balayage,.sortie,.pastille svg,.roue,.bulle,.grande img,.grande b,.actions,.vignette,.confirmation,.rideau{animation:none!important}.rideau.leve{opacity:0}}'
   ].join('');
 
   function construire(natif) {
@@ -783,6 +803,7 @@
         '<div class="haut">' +
           '<button type="button" class="rond fermer" aria-label="Fermer la caméra">' + ICONES.fermer + '</button>' +
           '<span class="serie"></span>' +
+          '<span class="scans" hidden></span>' +
           '<button type="button" class="rond lampe" aria-label="Lampe" aria-pressed="false" hidden>' + ICONES.lampe + '</button>' +
         '</div>' +
         '<div class="plateau">' +
@@ -790,9 +811,11 @@
           '<div class="lot"><span class="compte"></span>' +
             '<button type="button" class="valider valider-lot" disabled>' + ICONES.valider + 'Valider</button></div>' +
         '</div>' +
+        '<div class="rideau" hidden><div class="decor" aria-hidden="true"></div></div><p class="dit" role="status" aria-live="assertive"></p>' +
         '<div class="confirmation" hidden>' +
           '<div class="grande"><img alt=""><b></b></div>' +
           '<p class="legende"><strong></strong><span></span><em hidden></em></p>' +
+          '<div class="tirages" role="radiogroup" aria-label="Tirage" hidden></div>' +
           '<div class="actions">' +
             '<button type="button" class="non">' + ICONES.annuler + '<span>Annuler</span></button>' +
             '<button type="button" class="oui">' + ICONES.valider + '<span>Confirmer</span></button>' +
@@ -808,14 +831,15 @@
     var $ = function (s) { return ombre.querySelector(s); };
     return {
       hote: hote, ombre: ombre, viseur: $('.viseur'), scene: $('.scene'), video: $('video'), cadre: $('.cadre'), pastille: $('.pastille'),
-      serie: $('.serie'), lampe: $('.lampe'), vignettes: $('.vignettes'), compte: $('.compte'), validerLot: $('.valider-lot'),
-      confirmation: $('.confirmation'), grande: $('.grande'), legende: $('.legende'),
+      serie: $('.serie'), scans: $('.scans'), lampe: $('.lampe'), vignettes: $('.vignettes'), compte: $('.compte'), validerLot: $('.valider-lot'),
+      rideau: $('.rideau'), decor: $('.decor'), dit: $('.dit'),
+      confirmation: $('.confirmation'), grande: $('.grande'), legende: $('.legende'), tirages: $('.tirages'),
       prepa: $('.prepa'), refus: $('.refus'), refusTxt: $('.refus-txt'), pause: $('.pause'), $: $
     };
   }
 
   /* Les couleurs, la police et les rayons du thème : il les pose sur son champ de saisie. */
-  var VARIABLES = ['--lecteur-accent', '--lecteur-fond', '--lecteur-encre', '--lecteur-rayon', '--lecteur-police', '--lecteur-bouton', '--lecteur-bouton-encre'];
+  var VARIABLES = ['--lecteur-accent', '--lecteur-fond', '--lecteur-encre', '--lecteur-rayon', '--lecteur-police', '--lecteur-graisse', '--lecteur-bouton', '--lecteur-bouton-encre'];
   function habiller(hote, champ) {
     var cs = champ ? getComputedStyle(champ) : null;
     VARIABLES.forEach(function (v) {
@@ -857,7 +881,107 @@
     e.tenuJusqua = Date.now() + RETOUR_MS;
   }
   function signalTenu() { return etat && etat.tenuJusqua && Date.now() < etat.tenuJusqua; }
-  function vibrer(motif) { if (navigator.vibrate) { try { navigator.vibrate(motif); } catch (x) { /* rien */ } } }
+  function vibrer(motif) { KB.vibrer(motif); }
+
+  /* ───────── Le rideau : les photos sont prises, on peut relâcher ─────────
+   * Chaque thème le dessine dans themes/<id>/analyse.js, chargé à l'ouverture du viseur :
+   *
+   *   window.KBAnalyse = {
+   *     style: '…',   // CSS, seul dans son Shadow DOM : aucun style du thème n'y entre, aucun n'en sort
+   *     html: '…',    // le décor, avec [data-mot="relachez"] et [data-mot="analyse"], que le lecteur remplit
+   *     phase: function (racine, phase) {}   // facultatif : un décor animé par du code
+   *   };
+   *
+   * :host occupe tout l'écran, opaque. Il porte data-phase :
+   *   « analyse »  les images se lisent (0,7 s au moins) : le décor montre que ça travaille ;
+   *   « trouvee »  la carte arrive en grand par-dessus : en 0,28 s le milieu se vide, plus rien ne tourne ;
+   *   « rien »     illisible, ou d'une autre série : le décor dit non, puis la caméra revient.
+   * et --lu, de 0 à 1 : la part des images déjà lues. Les variables --lecteur-* du thème y valent.
+   * Les mots sont les mêmes dans les sept thèmes : pendant un geste, on ne déchiffre pas. */
+  var MOTS_RIDEAU = { relachez: 'C’est bon, relâchez', analyse: 'Analyse de la carte…' };
+  var DECOR = {
+    style: ':host{display:grid;place-content:center;justify-items:center;gap:26px;background:var(--f);color:var(--e);text-align:center}' +
+      '.carte{position:relative;width:min(44vw,190px);aspect-ratio:63/88;border-radius:12px;border:3px solid var(--a);overflow:hidden;transition:opacity .25s,transform .3s}' +
+      '.carte i{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--a));border-bottom:3px solid var(--a);animation:lit 1.1s ease-in-out infinite alternate}' +
+      '@keyframes lit{from{transform:translateY(-90%)}}' +
+      'p{margin:0}strong{display:block;font-size:24px;font-weight:var(--lecteur-graisse,800)}span{display:block;margin-top:6px;font-size:15px;opacity:.85}' +
+      ':host([data-phase="trouvee"]) .carte,:host([data-phase="trouvee"]) p{opacity:0;transform:scale(1.2)}' +
+      ':host([data-phase="trouvee"]) i,:host([data-phase="rien"]) i{animation:none}' +
+      '@media (prefers-reduced-motion:reduce){.carte i{animation:none}}',
+    html: '<div class="carte"><i></i></div><p><strong data-mot="relachez"></strong><span data-mot="analyse"></span></p>'
+  };
+  var decorTheme = null;
+  /** Le décor du thème, une fois pour toutes ; sans fichier, ou s'il est cassé, celui du noyau. */
+  function chargerDecor() {
+    if (!decorTheme) {
+      decorTheme = new Promise(function (ok) {
+        if (window.KBAnalyse) { ok(window.KBAnalyse); return; }
+        var s = document.createElement('script');
+        s.src = 'analyse.js';
+        s.onload = s.onerror = function () { ok(window.KBAnalyse || DECOR); };
+        document.head.appendChild(s);
+      });
+    }
+    return decorTheme;
+  }
+  function poserDecor(e, decor) {
+    var racine = e.ui.decor.shadowRoot || e.ui.decor.attachShadow({ mode: 'open' });
+    e.decor = decor;
+    racine.innerHTML = '<style>*{box-sizing:border-box}' + decor.style + '</style>' + decor.html;
+    Object.keys(MOTS_RIDEAU).forEach(function (m) {
+      [].forEach.call(racine.querySelectorAll('[data-mot="' + m + '"]'), function (x) { x.textContent = MOTS_RIDEAU[m]; });
+    });
+  }
+  function phaseRideau(e, phase) {
+    e.ui.viseur.setAttribute('data-rideau', phase);
+    e.ui.decor.setAttribute('data-phase', phase);
+    if (e.decor && e.decor.phase) { try { e.decor.phase(e.ui.decor.shadowRoot, phase); } catch (x) { signaler('erreur', { erreur: 'décor : ' + x.message }); } }
+  }
+  /** Les photos sont prises : un déclic, une petite vibration, et le décor du thème cache la caméra. */
+  function baisserRideau(e) {
+    if (e.rideau) return;
+    e.rideau = Date.now();
+    e.ui.rideau.classList.remove('leve');
+    e.ui.rideau.hidden = false;
+    avancerRideau(e, 0);
+    phaseRideau(e, 'analyse');
+    e.ui.dit.textContent = MOTS_RIDEAU.relachez + '. ' + MOTS_RIDEAU.analyse;
+    KB.effet('prise');
+    clearTimeout(e.minuteurRideau);
+    e.minuteurRideau = setTimeout(function () { signaler('erreur', { erreur: 'aucune réponse du moteur' }); sansReponse(e); }, RIDEAU_MAX);
+  }
+  function avancerRideau(e, part) { if (e.rideau) e.ui.decor.style.setProperty('--lu', Math.min(1, part).toFixed(2)); }
+  /**
+   * La lecture est finie. Trouvée : la carte s'affiche sur le décor, qui reste jusqu'à la réponse.
+   * Rien : le décor le dit, puis la caméra revient avec sa consigne. Sans rideau, tout de suite.
+   */
+  function finirRideau(e, trouvee, suite) {
+    if (!e.rideau) { suite(); return; }
+    clearTimeout(e.minuteurRideau);
+    e.minuteurRideau = setTimeout(function () {
+      if (etat !== e) return;
+      avancerRideau(e, 1);
+      phaseRideau(e, trouvee ? 'trouvee' : 'rien');
+      e.minuteurRideau = setTimeout(function () {
+        if (etat !== e) return;
+        if (!trouvee) leverRideau(e);
+        suite();
+      }, trouvee ? RIDEAU_TROUVEE : RIDEAU_RIEN);
+    }, Math.max(0, RIDEAU_MIN - (Date.now() - e.rideau)));
+  }
+  function leverRideau(e) {
+    clearTimeout(e.minuteurRideau);
+    if (!e.rideau) return;
+    e.rideau = null;
+    e.ui.dit.textContent = '';
+    e.ui.viseur.removeAttribute('data-rideau');
+    e.ui.rideau.classList.add('leve');
+    e.minuteurRideau = setTimeout(function () {
+      e.ui.rideau.hidden = true;
+      // Rien ne tourne derrière la caméra : le décor revient à neuf la prochaine fois.
+      if (e.decor) poserDecor(e, e.decor);
+    }, 280);
+  }
 
   /** La bulle : « +1 Giratina », en vert ; une nouvelle remplace l'ancienne. */
   function bulle(nombre, texte, neutre) {
@@ -948,6 +1072,7 @@
     var em = ui.legende.querySelector('em');
     em.hidden = !plein;
     em.textContent = plein ? 'Lot plein : validez-le pour ajouter cette carte.' : '';
+    montrerTirages(plein ? null : carte);
     var oui = ui.$('.oui'), non = ui.$('.non');
     oui.classList.toggle('lot-plein', plein);
     oui.lastChild.textContent = plein ? 'Valider le lot' : revue ? 'Garder' : 'Confirmer';
@@ -963,6 +1088,28 @@
     ui.grande.querySelector('img').style.animation = '';
     pauseLecture(e);
     setTimeout(function () { if (etat === e && !ui.confirmation.hidden) oui.focus({ preventScroll: true }); }, 60);
+  }
+  /** Les tirages de la carte, le sien choisi : un toucher le change, sans rien confirmer. */
+  function montrerTirages(carte) {
+    var boite = etat.ui.tirages, versions = (carte && carte.versions) || [];
+    var ligne = versions.length > 1 ? KB.lot.ligne(carte) : null;
+    boite.hidden = !ligne;
+    boite.textContent = '';
+    if (!ligne) return;
+    versions.forEach(function (v) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(KB.lot.dernier(ligne) === v));
+      b.textContent = v;
+      b.addEventListener('click', function () {
+        KB.lot.dernier(ligne, v);
+        [].forEach.call(boite.children, function (x) { x.setAttribute('aria-checked', String(x === b)); });
+        vibrer(12);
+        signaler('tirage', { carte: carte.id, tirage: v });
+      });
+      boite.appendChild(b);
+    });
   }
   function fermerConfirmation() {
     var e = etat;
@@ -1024,10 +1171,42 @@
     fermerConfirmation();
     e.attente = null;
     if (!attente) { reprendreLecture(e, null); return true; }
-    if (oui) signaler('confirme', { carte: attente.carte.id, numero: attente.carte.number });
+    if (oui) compterScan(attente.carte);
     else retirerUne(attente.carte);
     reprendreLecture(e, attente.carte);
     return true;
+  }
+
+  /* ───────── Les scans du jour ─────────
+     Une carte confirmée compte pour un scan. Le compte se fait après coup, sans faire attendre :
+     la carte est déjà dans le lot. À zéro, le viseur se referme ; le clavier reste libre. */
+  function compterScan(carte) {
+    var e = etat;
+    KB.requete('/economy/scans', { methode: 'POST', corps: { scanId: KB.nouvelleOperation() } }).then(function (s) {
+      suivreScans(e, s);
+    }, function (err) {
+      if (err.code === 'limite-scans') finDesScans(e, err.message);
+      // Sans réseau ou face à un serveur plus ancien, on ne retient pas le collectionneur.
+    });
+    signaler('confirme', { carte: carte.id, numero: carte.number });
+  }
+  function suivreScans(e, s) {
+    if (etat !== e || !s || s.limit === null || s.limit === undefined) return;
+    e.ui.scans.hidden = false;
+    e.ui.scans.textContent = s.remaining + (s.remaining > 1 ? ' scans' : ' scan');
+    e.ui.scans.setAttribute('aria-label', 'Encore ' + s.remaining + ' cartes à scanner aujourd’hui');
+    if (s.remaining <= 0) finDesScans(e, 'Vos scans du jour sont utilisés. La saisie au clavier reste libre.');
+  }
+  function finDesScans(e, message) {
+    if (etat !== e) return;
+    // Une carte affichée en grand attend une réponse : elle n'est pas encore comptée, on la retire.
+    var attente = e.attente;
+    if (attente && !attente.plein && !e.ui.confirmation.hidden) retirerUne(attente.carte);
+    fermerConfirmation();
+    e.attente = null;
+    signaler('limite');
+    fermer(true);
+    KB.toast(message);
   }
 
   function validerLot() {
@@ -1096,13 +1275,17 @@
     if (d.rafale !== e.rafale) return;
     if (type === 'prise') {
       // Les images sont prises : l'utilisateur peut relâcher, la lecture continue sans lui.
+      // Reconnue avant la fin de la rafale : la carte s'affiche déjà, sans rideau.
+      if (e.phase !== 'rafale') return;
       e.mesures.prise = d.ms;
       poser('analyse');
-      vibrer(12);
+      baisserRideau(e);
+      avancerRideau(e, e.lectures.length / RAFALE_N);
       signaler('prise', { ms: d.ms, n: d.n });
     } else if (type === 'lecture') {
       if (e.phase !== 'rafale') return;
       e.lectures.push(d);
+      avancerRideau(e, e.lectures.length / RAFALE_N);
       e.mesures.lecture = d.ms;
       e.mesures.nettete = d.nettete;
       var id = identifier(e.lectures, e.savoir, false);
@@ -1124,22 +1307,31 @@
 
   /** Une rafale finie (ou arrêtée tôt) : la carte, ou un signal, et la veille reprend. */
   function conclure(e, id) {
-    e.phase = 'veille';
+    e.phase = 'conclusion';
     e.presents = 0;
     var nets = e.lectures.map(function (d) { return d.nettete || 0; }).sort(function (a, b) { return a - b; });
     var lignes = Math.max.apply(null, e.lectures.map(function (d) { return (d.lignes || []).length; }).concat([0]));
     signaler('rafale', { decision: id && (id.carte ? id.carte.number : id.autre), mode: id && id.mode, lues: e.lectures.length, nettete: nets[nets.length - 1] || 0, lignes: lignes });
-    if (id && id.carte) {
-      e.motsDepart = e.motsVeille;
-      reconnue(id.carte, { mode: id.mode, moteur: 'mlkit' });
-      return;
-    }
-    natifMode(e, 'veille');
-    if (id && id.autre) { e.attenteDepart = id.autre; e.motsDepart = e.motsVeille; autreSerie(id.autre); return; }
-    if (nets.length && nets[nets.length - 1] < SEUIL_FLOU_NATIF) { signalerUnMoment('floue'); vibrer([20, 60, 20]); return; }
-    // Du texte, mais ni numéro ni nom : on le dit, et on recommence seul.
-    if (lignes >= PRESENCE_LIGNES) { signalerUnMoment('illisible'); vibrer([20, 60, 20]); return; }
-    poser('cherche');
+    finirRideau(e, !!(id && id.carte), function () {
+      e.phase = 'veille';
+      if (id && id.carte) {
+        e.motsDepart = e.motsVeille;
+        reconnue(id.carte, { mode: id.mode, moteur: 'mlkit' });
+        return;
+      }
+      natifMode(e, 'veille');
+      if (id && id.autre) { e.attenteDepart = id.autre; e.motsDepart = e.motsVeille; autreSerie(id.autre); return; }
+      if (nets.length && nets[nets.length - 1] < SEUIL_FLOU_NATIF) { signalerUnMoment('floue'); vibrer([20, 60, 20]); return; }
+      // Du texte, mais ni numéro ni nom : on le dit, et on recommence seul.
+      if (lignes >= PRESENCE_LIGNES) { signalerUnMoment('illisible'); vibrer([20, 60, 20]); return; }
+      poser('cherche');
+    });
+  }
+  /** Le moteur ne répond plus (ou, dans un navigateur, les clichés n'ont rien donné) : on recommence. */
+  function sansReponse(e) {
+    if (e.natif) { plugin().stop().catch(function () {}); conclure(e, null); return; }
+    e.cliches = null;
+    finirRideau(e, false, function () { signalerUnMoment('illisible'); vibrer([20, 60, 20]); });
   }
 
   /** La veille : y a-t-il une carte dans le cadre ? Si oui, deux fois de suite, la rafale. */
@@ -1343,37 +1535,72 @@
     if (etat !== e || e.enPause || jeton !== e.jeton) return;
     var suite = function (ms) { e.minuteur = setTimeout(function () { boucle(e, jeton); }, ms); };
     var v = e.ui.video;
-    if (e.occupe || v.readyState < 2 || !v.videoWidth) { suite(120); return; }
+    if (e.occupe || e.enCliches || v.readyState < 2 || !v.videoWidth) { suite(120); return; }
     if (Date.now() - e.derniereLecture > PAUSE_MS) { mettreEnPause(); return; }
-    if (!e.ui.confirmation.hidden) { suite(250); return; }
+    // Le rideau finit de tomber ou de se lever : rien à lire.
+    if (e.rideau && !e.cliches) { suite(120); return; }
 
-    var debutCapture = performance.now();
-    var vue = empreinte(e), emp = vue.sig;
-    // Quatre façons de lire, à tour de rôle : clair sur sombre ou l'inverse, et deux bandes
-    // (la carte n'est jamais posée au millimètre dans le cadre).
-    var tour = e.tour++, inverser = tour % 2 === 1, variante = (tour >> 1) % BANDES.length;
-    var cadre = vue.cadre, zone = BANDES[variante];
-    var toile = bande(v, {
-      x: cadre.x + zone.x0 * cadre.w, y: cadre.y + zone.y0 * cadre.h,
-      w: (zone.x1 - zone.x0) * cadre.w, h: (zone.y1 - zone.y0) * cadre.h
-    }, e.toileBande, inverser, { min: HAUTEUR_BANDE_MIN, max: HAUTEUR_BANDE_MAX });
-    var mesure = { capture: Math.round(performance.now() - debutCapture), nettete: toile.nettete };
-    e.mesures.capture = mesure.capture;
-    e.mesures.nettete = mesure.nettete;
+    // Derrière le rideau, on lit les clichés ; sinon, ce que voit la caméra, quatre façons à tour
+    // de rôle : clair sur sombre ou l'inverse, et deux bandes (la carte n'est jamais posée au
+    // millimètre dans le cadre).
+    var c;
+    if (e.cliches) {
+      if (!e.cliches.length) { sansReponse(e); suite(120); return; }
+      c = e.cliches.shift();
+    } else {
+      var tour = e.tour++;
+      c = cliche(e, tour % 2 === 1, (tour >> 1) % BANDES.length, e.toileBande);
+    }
+    e.mesures.capture = c.mesure.capture;
+    e.mesures.nettete = c.mesure.nettete;
     e.occupe = true;
     var debut = Date.now();
-    e.moteur.recognize(toile).then(function (r) {
+    e.moteur.recognize(c.toile).then(function (r) {
       if (etat !== e) return;
       e.occupe = false;
       e.mesures.lecture = Date.now() - debut;
       if (e.enPause || jeton !== e.jeton) return;
-      traiter(e, r.data.text, emp, Date.now() - debut, (inverser ? 'i' : 'n') + variante, mesure);
+      if (e.cliches) avancerRideau(e, 1 - e.cliches.length / CLICHES_N);
+      traiter(e, r.data.text, c.emp, Date.now() - debut, c, c.mesure);
       suite(40);
     }, function () {
       if (etat !== e) return;
       e.occupe = false;
       suite(400);
     });
+  }
+
+  /** Une image de la caméra, prête à lire : la bande de la référence, et l'empreinte de l'illustration. */
+  function cliche(e, inverser, variante, toile) {
+    var debut = performance.now(), vue = empreinte(e), cadre = vue.cadre, zone = BANDES[variante];
+    bande(e.ui.video, {
+      x: cadre.x + zone.x0 * cadre.w, y: cadre.y + zone.y0 * cadre.h,
+      w: (zone.x1 - zone.x0) * cadre.w, h: (zone.y1 - zone.y0) * cadre.h
+    }, toile, inverser, { min: HAUTEUR_BANDE_MIN, max: HAUTEUR_BANDE_MAX });
+    return {
+      toile: toile, emp: vue.sig, inverser: inverser, variante: variante,
+      mesure: { capture: Math.round(performance.now() - debut), nettete: toile.nettete }
+    };
+  }
+  /**
+   * Une première lecture a donné une carte : encore trois images, puis le rideau. La lecture qui
+   * a réussi montre la bonne façon de lire (sens et bande) : on la garde, et on tente l'inverse
+   * entre les deux. Ces images suffisent à confirmer ; l'utilisateur n'a plus à tenir la carte.
+   */
+  function prendreCliches(e, passe) {
+    var pris = [];
+    e.enCliches = true;
+    poser('vise');
+    (function suivant() {
+      if (etat !== e || e.enPause || !e.enCliches) { e.enCliches = false; return; }
+      pris.push(cliche(e, pris.length === 1 ? !passe.inverser : passe.inverser, passe.variante, document.createElement('canvas')));
+      if (pris.length < CLICHES_N) { setTimeout(suivant, CLICHES_MS); return; }
+      e.enCliches = false;
+      e.cliches = pris;
+      poser('analyse');
+      baisserRideau(e);
+      signaler('prise', { n: pris.length });
+    })();
   }
 
   /** 2 décisions sur les 3 dernières ; le texte seul, sans image pour confirmer, 3 sur 3. */
@@ -1398,7 +1625,7 @@
     while (e.exactesVues.length > 4) e.exactesVues.shift();
     var arrondi = function (x) { return typeof x === 'number' ? Math.round(x * 1000) / 1000 : null; };
     signaler('lecture', {
-      texte: brut, vote: vote, ms: duree, passe: passe, moteur: 'tesseract',
+      texte: brut, vote: vote, ms: duree, passe: (passe.inverser ? 'i' : 'n') + passe.variante, moteur: 'tesseract',
       capture: mesure && mesure.capture, nettete: mesure && mesure.nettete,
       candidats: lu.candidats.map(function (x) { return x.carte.number; }), exactes: lu.exactes.map(function (c) { return c.number; }),
       mode: choix && choix.mode, score: choix && arrondi(choix.s), marge: choix && arrondi(choix.marge)
@@ -1414,7 +1641,11 @@
     var stable = majoritaire(e.votes);
     var carte = null, mode = null;
     if (stable && stable.indexOf('a:') === 0) {
-      if (stable !== e.bloque) { e.bloque = stable; e.reference = emp; e.ecarts = 0; e.votes = []; autreSerie(stable.slice(2)); }
+      if (stable !== e.bloque) {
+        e.bloque = stable; e.reference = emp; e.ecarts = 0; e.votes = [];
+        e.cliches = null;
+        finirRideau(e, false, function () { autreSerie(stable.slice(2)); });
+      }
       return;
     }
     if (stable) { carte = e.savoir.parId.get(stable.slice(2)); mode = choix && choix.mode; }
@@ -1427,9 +1658,12 @@
     if (carte && !(e.bloque && e.bloque.slice(2) === String(carte.id))) {
       e.votes = []; e.exactesVues = [];
       e.reference = emp;
-      reconnue(carte, { mode: mode, moteur: 'tesseract' });
+      e.cliches = null;
+      finirRideau(e, true, function () { reconnue(carte, { mode: mode, moteur: 'tesseract' }); });
       return;
     }
+    if (e.rideau) return;
+    if (!e.bloque && (vote || lu.exactes.length === 1)) { prendreCliches(e, passe); return; }
     if (signalTenu()) return;
     if (e.bloque) { poser('suivante'); return; }
     if (e.flous >= 3) { signalerUnMoment('floue'); e.flous = 0; return; }
@@ -1440,6 +1674,7 @@
   function webPause(e) { e.enConfirmation = true; }
   function webReprendre(e, carte) {
     e.enConfirmation = false;
+    e.cliches = null;
     e.tenuJusqua = 0;
     e.votes = []; e.exactesVues = [];
     e.derniereLecture = Date.now();
@@ -1454,7 +1689,7 @@
 
   /* ───────── Le cycle ───────── */
   function pauseLecture(e) { if (e.natif) natifPause(e); else webPause(e); }
-  function reprendreLecture(e, carte) { if (e.natif) natifReprendre(e, carte); else webReprendre(e, carte); }
+  function reprendreLecture(e, carte) { leverRideau(e); if (e.natif) natifReprendre(e, carte); else webReprendre(e, carte); }
 
   function lancer() {
     var e = etat;
@@ -1496,6 +1731,9 @@
     var e = etat;
     if (!e || e.enPause) return;
     e.enPause = true;
+    e.enCliches = false;
+    e.cliches = null;
+    leverRideau(e);
     if (e.natif) arreterNatif(e); else arreterCamera(e);
     e.ui.pause.hidden = false;
     poser('pause');
@@ -1541,6 +1779,8 @@
     var s = savoir.serie;
     ui.serie.textContent = [s.name, s.code, savoir.langue].filter(Boolean).join(' · ');
     document.body.appendChild(ui.hote);
+    poserDecor(etat, DECOR);
+    chargerDecor().then(function (d) { var e = etat; if (e && e.ui === ui && !e.rideau) poserDecor(e, d); });
     document.documentElement.classList.add('kb-scan');
     rendrePlateau(null);
 
@@ -1561,6 +1801,8 @@
     window.addEventListener('resize', etat.auRedimensionnement);
     document.addEventListener('visibilitychange', quandCache);
     etat.surveillance = setInterval(surveiller, 5000);
+    var ouvert = etat;
+    KB.requete('/economy/scans').then(function (s) { suivreScans(ouvert, s); }, function () { /* serveur d'avant la 2.5.0 : sans limite */ });
     lancer();
   }
 
@@ -1574,6 +1816,7 @@
     if (!versClavier && !e.ui.confirmation.hidden) { repondre(true); return true; }
     if (e.natif) arreterNatif(e); else arreterCamera(e);
     clearTimeout(e.minuteurBulle);
+    clearTimeout(e.minuteurRideau);
     clearInterval(e.surveillance);
     window.removeEventListener('resize', e.auRedimensionnement);
     document.removeEventListener('visibilitychange', quandCache);
@@ -1613,6 +1856,17 @@
         confirmation: !e.ui.confirmation.hidden,
         reglages: lire('getSettings'), capacites: lire('getCapabilities')
       };
+    },
+    /** Pour les essais : fige le rideau dans une phase (« analyse », « trouvee », « rien ») ; null le lève. */
+    rideau: function (phase, lu) {
+      var e = etat;
+      if (!e) return false;
+      if (!phase) { leverRideau(e); return true; }
+      baisserRideau(e);
+      clearTimeout(e.minuteurRideau);
+      avancerRideau(e, lu === undefined ? 0.5 : lu);
+      phaseRideau(e, phase);
+      return true;
     },
     /** Pour les essais : répondre à la carte affichée en grand, comme d'un toucher. */
     repondre: function (oui) { return repondre(!!oui); },

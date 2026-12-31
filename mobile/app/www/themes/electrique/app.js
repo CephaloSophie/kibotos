@@ -24,14 +24,15 @@
   const shortDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   const icon = (id, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
-  /* ---------- données (copie de travail de window.KIBOTOS) ---------- */
-  const cards = K.cards.map((c) => Object.assign({}, c, { favorites: c.favorites.slice(), seq: 0 }));
+  /* ---------- données ----------
+     Les cartes du noyau, pas une copie : KB.objectifs compte dessus, un ajout doit s'y voir aussitôt. */
+  const cards = K.cards;
+  cards.forEach((c) => { c.seq = 0; });
   const byIdx = new Map(cards.map((c) => [c.index, c]));
   const S = K.series.find((s) => s.id === K.currentSeriesId) || K.series[0];
   const THEMES = {};
   K.binderThemes.forEach((t) => { THEMES[t.key] = t; });
   const ROWS = S.binder.rows, COLS = S.binder.cols, PER = ROWS * COLS;
-  const PAGES = Math.ceil(cards.length / PER);
   const FAVS = K.favorites;
   const FAV_MAIN = FAVS[0];
   const src = (c) => K.imageBase + c.image;
@@ -66,15 +67,22 @@
     return {
       catalogue, distinct, qty, dupCards, dupCopies,
       singles: distinct - dupCards, extra: qty - distinct, missing: catalogue - distinct,
-      value: Math.round(value * 100) / 100, pct: Math.round((distinct / catalogue) * 100),
+      value: Math.round(value * 100) / 100,
     };
   }
-  const pageCards = (p) => cards.slice((p - 1) * PER, p * PER);
+  // L'objectif poursuivi, ou null si la série n'en propose pas : aucun contrôle alors.
+  const but = () => (KB.objectifs.liste().length ? KB.objectifs.actif() : null);
+  const pct = (o) => Math.floor(o.pct);
+  // Le classeur suit l'objectif : ses pochettes, donc ses pages, changent avec lui.
+  const pages = () => Math.max(1, Math.ceil(KB.objectifs.cartes().length / PER));
+  const pageCards = (p) => KB.objectifs.cartes().slice((p - 1) * PER, p * PER);
   function pageInfo(p) {
     const list = pageCards(p);
     const owned = list.filter((c) => c.qty > 0).length;
-    const status = owned === 0 ? 'empty' : owned === list.length ? 'complete' : 'partial';
-    return { p, list, owned, slots: list.length, status };
+    const reste = list.filter((c) => KB.objectifs.aTrouver(c)).length;
+    const status = !owned ? 'empty' : reste ? 'partial' : 'complete';
+    // Une carte garnie dont un tirage manque compte pour moitié dans la charge de la page.
+    return { p, list, owned, slots: list.length, status, charge: (owned + list.length - reste) / 2 / (list.length || 1) };
   }
   // La dernière arrivée : d'abord ce qui a été ajouté pendant la visite, puis la date de première acquisition.
   function lastArrival() {
@@ -86,13 +94,13 @@
   const WORDMARK = 'KIB<svg class="wm-o" viewBox="0 0 100 100" aria-hidden="true"><path class="ring" d="M30.4 26.8A35 35 0 1 0 69.6 26.8"/><path class="bar" d="M50 4V50"/></svg>TOS';
 
   function topbar() {
-    const t = totals();
-    const lit = Math.round((t.distinct / t.catalogue) * 10);
+    const o = KB.objectifs.actif();
+    const lit = Math.round(o.pct / 10);
     let cells = '';
     for (let i = 0; i < 10; i++) cells += `<i class="${i < lit ? 'on' : ''}"></i>`;
     return `<header class="top">
       <a class="brand" href="#/accueil" aria-label="Kibôtos, tableau de bord">${WORDMARK}</a>
-      <div class="pill" role="img" aria-label="Collection chargée à ${t.pct} %"><span class="pill-cells">${cells}</span><b>${t.pct} %</b></div>
+      <div class="pill" role="img" aria-label="${esc(o.nom)} : ${pct(o)} %"><span class="pill-cells">${cells}</span><b>${pct(o)} %</b></div>
     </header>`;
   }
   const head = (q, title, sub) => `<div class="head">
@@ -106,10 +114,13 @@
      ====================================================================== */
 
   /* ---------- accueil ---------- */
+  const lcd = (v, unit) => `<span class="lcd"><span class="digits"><span class="ghost" aria-hidden="true">${v.replace(/\d/g, '8')}</span><span class="val">${v}</span></span>${unit ? `<span class="unit"> ${unit}</span>` : ''}</span>`;
   function vAccueil() {
     const t = totals();
+    const o = KB.objectifs.actif(), vise = but();
     const SEG = 28;
-    const lit = Math.round((t.distinct / t.catalogue) * SEG);
+    const lit = Math.round((o.pct / 100) * SEG);
+    const unites = o.total > o.cartes ? 'cartes et tirages' : 'cartes différentes';
     let seg = '';
     for (let i = 0; i < SEG; i++) seg += `<i class="${i < lit - 1 ? 'on' : i === lit - 1 ? 'edge' : ''}"></i>`;
 
@@ -125,7 +136,6 @@
     // Une tranche s'écrit sur deux lignes, coupée avant le tiret : « ×10 / –19 ».
     const axe = (d) => (d.min === d.max ? '×' + d.min : d.max === Infinity ? '×' + d.min + '+' : `×${d.min}<br>–${d.max}`);
 
-    const lcd = (v, unit) => `<span class="lcd"><span class="digits"><span class="ghost" aria-hidden="true">${v.replace(/\d/g, '8')}</span><span class="val">${v}</span></span>${unit ? `<span class="unit"> ${unit}</span>` : ''}</span>`;
     const mod = (label, v, note, preset, cls) => `<a class="mod ${cls || ''}" href="#/cartes" data-preset="${preset}">
         <span class="mod-label">${label}</span>${lcd(v)}<span class="mod-note">${note}</span></a>`;
     const pick = (k, c, v) => `<a class="pick" href="#/carte/${c.index}">
@@ -142,13 +152,15 @@
         <span class="bs-go">${icon('i-switch')}Changer</span>
       </button>
       <div class="hero">
-        <div class="hero-top"><span class="tagline">cartes différentes</span><span class="mono" style="font-size:12px;color:var(--tx3)">${t.catalogue} au catalogue</span></div>
+        <div class="hero-top">${vise
+          ? `<button class="hero-but" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ${esc(vise.nom)}, ${pct(vise)} %. En changer">${icon('i-objectif')}<span class="tagline">${esc(vise.nom)}</span></button><span class="hero-u">${unites}</span>`
+          : `<span class="tagline">${unites}</span><span class="hero-u">${o.total} au catalogue</span>`}</div>
         <div class="hero-num">
-          <span><span class="big">${t.distinct}</span><span class="of">/ ${t.catalogue}</span></span>
-          <span class="hero-pct"><b>${t.pct} %</b><span>progression</span></span>
+          <span><span class="big">${o.owned}</span><span class="of">/ ${o.total}</span></span>
+          <span class="hero-pct"><b>${pct(o)} %</b><span>progression</span></span>
         </div>
-        <div class="charge" role="img" aria-label="Progression : ${t.pct} %, ${t.distinct} cartes différentes sur ${t.catalogue}">${seg}</div>
-        <div class="hero-foot"><span>Progression de la série</span><a href="#/cartes" data-preset="missing">${t.missing} manquantes →</a></div>
+        <div class="charge" role="img" aria-label="Progression : ${pct(o)} %, ${o.owned} ${unites} sur ${o.total}">${seg}</div>
+        <div class="hero-foot"><span>${vise && vise.cle ? 'Progression de l’objectif' : 'Progression de la série'}</span><a href="#/cartes" data-preset="missing">${o.manque} ${o.cle ? 'à trouver' : 'manquantes'} →</a></div>
       </div>
 
       <h2 class="sec-h">Compteurs <small>ce que vous détenez</small></h2>
@@ -156,7 +168,7 @@
         ${mod('exemplaires', int(t.qty), 'doublons compris', 'owned')}
         ${mod('cartes en double', int(t.dupCards), 'au moins 2 fois', 'dup')}
         ${mod('exemplaires en trop', int(t.extra), 'au-delà du premier', 'dup', 'warn')}
-        ${mod('manquantes', int(t.missing), 'pochettes vides', 'missing', 'warn')}
+        ${o.cle ? mod('à trouver', int(o.manque), unites, 'missing', 'warn') : mod('manquantes', int(o.manque), 'pochettes vides', 'missing', 'warn')}
         <a class="mod wide" href="#/cartes" data-preset="value" aria-label="valeur : ${eur(t.value)}">
           <span class="mod-l"><span class="mod-label">valeur</span><span class="mod-note">exemplaires compris</span></span>
           ${lcd(nf2.format(t.value), '€')}
@@ -191,65 +203,195 @@
     });
   }
 
-  /* ---------- mes séries ---------- */
-  function binderHTML(s, wide) {
-    const th = THEMES[s.theme] || THEMES.classique;
-    const p = s.owned / s.total;
-    const pct = Math.round(p * 100);
-    const lit = Math.round(p * 10);
-    let g = '';
-    for (let i = 0; i < 10; i++) g += `<i class="${i < lit ? 'on' : ''}"></i>`;
-    const v = s.voir;
-    const style = `--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink};--b-acc:${th.accent};--kb-matiere:${s.matiere}`;
-    const href = '#/classeur/' + (s.courant ? state.page : 1);
-    const kb = s.kb ? ` data-kb="${s.kb}"` : '';
-    const full = s.owned >= s.total;
-    const label = KB.libelleClasseur(s);
-    const lbl = `<span class="lbl">
-        <span class="lbl-top"><span class="b-code">${v.code ? esc(s.code) : ''}</span>${s.fois ? `<span class="b-runs">${s.fois}</span>` : ''}</span>
-        <span class="b-name">${esc(s.titre)}</span>
-        ${s.sous ? `<span class="b-alias">${esc(s.sous)}</span>` : ''}
-      </span>`;
-    const cartes = v.cartes ? `<span>${s.owned} / ${s.total}</span>` : '';
-    const valeur = v.valeur ? `<span>${KB.eur(s.valueEur || 0)}</span>` : '';
-    const spine = '<span class="spine" aria-hidden="true"><i></i><i></i><i></i></span>';
-    if (wide) {
-      return `<a class="binder wide" href="${href}"${kb} style="${style}" aria-label="${esc(label)}">${spine}
-        <span class="cover">
-          <span class="bw-l">${lbl}<span class="b-fill"></span><span class="b-gauge" aria-hidden="true">${g}</span>
-            <span class="b-stats">${cartes}<span>${int(s.ownedQty)} ex.</span>${valeur}</span></span>
-          <span class="bw-r"><span class="mono" style="font-size:12px;font-weight:700;letter-spacing:.08em">COMPLÉTÉ</span><span class="bw-pct">${v.pourcentage ? pct + ' %' : ''}</span>
-            <span class="bw-open">Ouvrir ${icon('i-next')}</span></span>
-        </span></a>`;
-    }
-    return `<a class="binder" href="${href}"${kb} style="${style}" aria-label="${esc(label)}">${spine}
-      <span class="cover">${lbl}
-        ${full ? '<span class="b-full">Chargé 100 %</span>' : ''}
-        <span class="b-fill"></span>
-        <span class="b-gauge" aria-hidden="true">${g}</span>
-        <span class="b-stats">${cartes}${v.pourcentage ? `<span>${pct} %</span>` : ''}${valeur}</span>
-      </span></a>`;
-  }
-  // « Mes séries » : un classeur par série ; « Mes classeurs » : un par fois, chacun à sa couverture.
-  function vSeries(classeurs) {
-    const t = totals();
-    const list = (classeurs ? K.mesClasseurs : K.mesSeries).map((s) => (s.courant ? Object.assign({}, s, { owned: t.distinct, ownedQty: s.niveau ? t.distinct : t.qty }) : s));
-    const main = list[0];
-    const rest = list.slice(1);
-    let rows = `<div class="shelf-row wide">${binderHTML(main, true)}</div>`;
-    for (let i = 0; i < rest.length; i += 2) rows += `<div class="shelf-row">${rest.slice(i, i + 2).map((s) => binderHTML(s, false)).join('')}</div>`;
-    const full = list.filter((s) => s.owned >= s.total).length;
-    return `${topbar()}
-    <section class="screen">
-      ${head(classeurs ? 'Q3' : 'Q2', classeurs ? 'Mes classeurs' : 'Mes séries', `${list.length} ${plural(list.length, 'classeur', 'classeurs')} · ${full ? full + ' ' + plural(full, 'complet', 'complets') : 'aucun complet'}`)}
-      <div class="shelf">${rows}</div>
-      ${classeurs
-        ? `<p class="shelf-note">${KB.texteClasseurs() ? `${esc(KB.texteClasseurs())}. ` : ''}Une série faite deux fois tient dans deux classeurs : <a href="#/classeurs" data-kb="couvertures">choisir leurs couvertures</a>.</p>`
-        : '<p class="shelf-note">Chaque classeur garde la couleur de son catalogue. Suivre une autre série : <a href="#/series" data-kb="catalogue">réglages</a>.</p>'}
-    </section>`;
+  /* ---------- mes séries, mes classeurs : la baie ----------
+     Chaque classeur est une lame enfichée dans une baie. De chant, elle montre son repère, son nom et sa
+     colonne de segments ; au centre elle sort de la baie, pivote et présente sa façade, contacts allumés.
+     Le noyau (KB.rayon) écrit --d et --a sur chaque lame, styles.css en tire tout le mouvement. */
+  const SEG_LAME = 16;
+  const baie = { quoi: 'classeurs', liste: [], rayon: null };
+
+  const etatLame = (c) => (!c.owned ? 'empty' : c.owned >= c.total ? 'complete' : 'partial');
+  // Un segment dès la première carte ; le dernier ne s'allume que lorsque tout y est.
+  const segments = (c) => ({ empty: 0, complete: SEG_LAME, partial: Math.min(SEG_LAME - 1, Math.max(1, Math.round(c.owned / c.total * SEG_LAME))) }[etatLame(c)]);
+  const ouvre = (c) => c.kb || `classeur:${c.id}:${c.niveau || 1}`;
+
+  function lameHTML(c) {
+    const th = c.couverture;
+    const code = c.voir.code ? esc(c.code) : '';
+    const fois = c.fois ? `<span class="b-runs">${esc(c.fois)}</span>` : '';
+    const coeur = icon('i-coeur', 'coeur');
+    return `<div class="lame ${etatLame(c)}${c.favori ? ' aimee' : ''}" data-kb-livre="${esc(c.cle)}" style="--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink};--kb-matiere:${c.matiere};--lit:${segments(c)}">
+      <button class="lame-bloc" type="button" data-kb="${esc(ouvre(c))}" aria-label="${esc(KB.libelleClasseur(c))}">
+        <span class="lame-dos">
+          <span class="dos-code">${code}</span>
+          <span class="dos-nom"><span>${esc(c.titre)}</span></span>
+          <i class="dos-vu"></i>
+          <span class="dos-bas">${coeur}${fois}</span>
+        </span>
+        <span class="lame-face">
+          <span class="spine"><i></i><i></i><i></i></span>
+          <span class="cover">
+            <span class="lbl">
+              <span class="lbl-top"><span class="b-code">${code}</span>${fois}</span>
+              <span class="b-name">${esc(c.titre)}</span>
+              ${c.sous ? `<span class="b-alias">${esc(c.sous)}</span>` : ''}
+            </span>
+            <span class="face-vide">${coeur}</span>
+            <span class="face-lcd">
+              <span class="fl-t">${c.objectif ? esc(c.objectif.nom) : c.voir.valeur ? KB.eur(c.valueEur) : 'complété'}</span>
+              <span class="fl-n"><b>${c.pct}<small> %</small></b><span>${c.owned} / ${c.total}</span></span>
+              <i class="fl-vu"></i>
+            </span>
+          </span>
+          <i class="face-contacts"></i>
+        </span>
+      </button></div>`;
   }
 
+  // Une seule ligne : les filtres sur un bornier qui défile, le tri, et la recherche qui prend toute la place.
+  function commandeHTML() {
+    const { q } = KB.bibliotheque.etat();
+    return `<div class="bb" id="bb"${q ? ' data-cherche' : ''}>
+      <div class="bb-filtres" id="bb-filtres" role="group" aria-label="Classeurs à montrer">${filtresHTML()}</div>
+      <button class="bb-btn bb-tri" type="button" data-biblio-tri></button>
+      <button class="bb-btn" type="button" data-biblio-chercher aria-controls="bb-q" aria-label="Chercher un classeur">${icon('i-search')}</button>
+      <label class="search bb-q" id="bb-q">${icon('i-search')}<span class="sr">Chercher un classeur</span>
+        <input type="search" data-biblio-q enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nom ou code" value="${esc(q)}">
+        <button class="clear-q" type="button" data-act="biblio-fermer" aria-label="Fermer la recherche">${icon('i-close', 'ic-s')}</button>
+      </label>
+    </div>`;
+  }
+  const filtresHTML = () => KB.bibliotheque.filtres(baie.quoi).map((f) => `<button type="button" data-biblio-filtre="${f.cle}" aria-pressed="${f.actif}">${f.nom}<b>${f.n}</b></button>`).join('');
+  function direTri() {
+    const t = KB.bibliotheque.tris().find((x) => x.actif);
+    const b = $('[data-biblio-tri]');
+    b.innerHTML = `${icon('i-sort-desc')}<span>${t.nom}</span>`;
+    b.setAttribute('aria-label', `Tri : ${t.nom}. Passer au suivant`);
+  }
+
+  // « Mes séries » : une lame par série ; « Mes classeurs » : une par fois, chacune à sa couverture.
+  function vBaie(quoi) {
+    baie.quoi = quoi;
+    const tous = quoi === 'series' ? K.mesSeries : K.mesClasseurs;
+    const full = tous.filter((c) => etatLame(c) === 'complete').length;
+    const classeurs = quoi === 'classeurs';
+    const note = classeurs ? esc(KB.texteClasseurs()) : 'Suivre une autre série : <a href="#/series" data-kb="catalogue">catalogue</a>';
+    return `${topbar()}
+    <section class="screen biblio">
+      ${head(classeurs ? 'Q3' : 'Q2', classeurs ? 'Mes classeurs' : 'Mes séries', `${tous.length} ${classeurs ? plural(tous.length, 'classeur', 'classeurs') : plural(tous.length, 'série', 'séries')} · ${full || 'aucun'} ${plural(full, 'complet', 'complets')}`)}
+      ${tous.length > 1 ? commandeHTML() : ''}
+      <div class="baie" id="baie">
+        <div class="baie-voyants" id="baie-voyants" aria-hidden="true"></div>
+        <span class="baie-tension" aria-hidden="true"></span>
+        <div class="baie-rayon" id="baie-rayon" role="group" aria-label="${classeurs ? 'Mes classeurs' : 'Mes séries'}"></div>
+        <p class="baie-vide" id="baie-vide"></p>
+      </div>
+      <div class="baie-cmd" id="baie-cmd"></div>
+      <div class="mods" id="baie-releve"></div>
+      ${note ? `<p class="shelf-note">${note}</p>` : ''}
+      <p class="sr" id="baie-dit" aria-live="polite"></p>
+    </section>`;
+  }
+  function bindBaie() {
+    baie.rayon = KB.rayon($('#baie-rayon'), { centre: presenter, memoire: baie.quoi });
+    remplirBaie();
+    if (!$('#bb')) return;
+    direTri();
+    const q = $('[data-biblio-q]');
+    q.addEventListener('input', () => reglerBaie({ q: q.value }));
+  }
+  function reglerBaie(choix) {
+    KB.bibliotheque.regler(choix, baie.quoi);
+    remplirBaie(!!choix.tri);
+    const n = baie.liste.length;
+    $('#baie-dit').textContent = n ? `${n} ${plural(n, 'classeur', 'classeurs')}` : '';
+  }
+
+  // Remplit la baie et anime le rangement ; `enTete` : on se place sur la première lame (un autre tri).
+  function remplirBaie(enTete) {
+    const r = $('#baie-rayon'), avant = new Map(lamesVues().map((v) => [v.cle, v.x]));
+    const list = baie.liste = KB.bibliotheque.liste(baie.quoi);
+    r.innerHTML = list.map(lameHTML).join('');
+    $('#baie-voyants').innerHTML = list.map((c) => `<i class="${etatLame(c)}"></i>`).join('');
+    $('#baie-voyants').classList.toggle('dense', list.length > 40);
+    $('.biblio').classList.toggle('vide', !list.length);
+    $('#baie-vide').textContent = list.length ? '' : KB.bibliotheque.vide(baie.quoi);
+    baie.rayon.maj();
+    const x = r.scrollLeft;
+    if (enTete && list.length) baie.rayon.aller(list[0].cle, 'auto');
+    // Le noyau replace les lames à l'image qui suit un défilement : on mesure après lui, avant de peindre.
+    if (r.scrollLeft === x) rangerLames(avant);
+    else r.addEventListener('scroll', () => requestAnimationFrame(() => rangerLames(avant)), { once: true });
+  }
+  const lamesVues = () => $$('.lame-bloc').map((bloc) => {
+    const b = bloc.getBoundingClientRect();
+    return { bloc, cle: bloc.parentNode.dataset.kbLivre, x: b.left + b.width / 2 };
+  }).filter((v) => v.x > -60 && v.x < window.innerWidth + 60);
+  // Une lame déjà vue glisse à sa nouvelle place ; une nouvelle s'enfiche par le haut, du centre vers les bords.
+  function rangerLames(avant) {
+    if (!motion()) return;
+    const milieu = window.innerWidth / 2;
+    lamesVues().forEach(({ bloc, cle, x }) => {
+      if (avant.has(cle)) {
+        const dx = avant.get(cle) - x;
+        if (dx) bloc.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: 300, easing: 'cubic-bezier(.2, .9, .2, 1)' });
+      } else {
+        bloc.parentNode.animate([{ transform: 'translateY(-26px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+          { duration: 260, delay: Math.abs(x - milieu) * 0.7, easing: 'cubic-bezier(.3, 1.3, .5, 1)', fill: 'backwards' });
+      }
+    });
+  }
+
+  function commanderBaie(el) {
+    if (el.dataset.biblioFiltre) {
+      $$('[data-biblio-filtre]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+      el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: motion() ? 'smooth' : 'auto' });
+      reglerBaie({ filtre: el.dataset.biblioFiltre });
+    } else if ('biblioTri' in el.dataset) {
+      const t = KB.bibliotheque.tris();
+      reglerBaie({ tri: t[(t.findIndex((x) => x.actif) + 1) % t.length].cle });
+      direTri();
+    } else {
+      $('#bb').setAttribute('data-cherche', '');
+      $('[data-biblio-q]').focus();
+    }
+  }
+
+  // La lame du centre : son voyant, ses commandes, son relevé.
+  function presenter(cle) {
+    const i = baie.liste.findIndex((c) => c.cle === cle), c = baie.liste[i];
+    $$('#baie-voyants .cur').forEach((v) => v.classList.remove('cur'));
+    $('#baie-voyants').children[i].classList.add('cur');
+    $('#baie-cmd').innerHTML = `
+      <button class="btn-volt" type="button" data-kb="${esc(ouvre(c))}" aria-label="Ouvrir ${esc(c.titre)}">Ouvrir${icon('i-next')}</button>
+      <button class="btn-set" type="button" data-kb="couverture:${esc(c.id)}:${c.niveau || 1}" aria-haspopup="dialog">${icon('i-palette')}Couverture</button>
+      <button class="btn-set carre" type="button" data-kb="favori:${esc(cle)}" aria-pressed="${c.favori}" aria-label="Favori">${icon('i-coeur', 'coeur')}</button>`;
+    const releve = (nom, v, unit) => `<div class="mod"><span class="mod-label">${nom}</span>${lcd(v, unit)}</div>`;
+    $('#baie-releve').innerHTML = releve('exemplaires', int(c.ownedQty)) + releve('valeur', nf2.format(c.valueEur || 0), '€');
+  }
+
+  // Un cœur : la lame le porte aussitôt, sans changer de place ; elle ne sort que du filtre des favoris.
+  KB.bibliotheque.quandChange((cle, favori) => {
+    const lame = $$('.lame').find((l) => l.dataset.kbLivre === cle);
+    if (!lame) return;
+    if (!favori && KB.bibliotheque.etat().filtre === 'favoris') remplirBaie();
+    else {
+      lame.classList.toggle('aimee', favori);
+      lame.firstElementChild.setAttribute('aria-label', KB.libelleClasseur(baie.liste.find((c) => c.cle === cle)));
+    }
+    if ($('#bb')) $('#bb-filtres').innerHTML = filtresHTML();
+  });
+
   /* ---------- classeur ---------- */
+  // Un tirage manque à une carte déjà garnie : une plaquette soudée sur la piste, sous la pochette.
+  // Une initiale dans une petite pochette, le mot entier dans une grande (styles.css).
+  function tirageHTML(c) {
+    const m = KB.objectifs.manque(c);
+    if (!m.length) return '';
+    const dit = `Il manque : ${esc(m.join(', '))}`;
+    const [court, long] = m.length > 1 ? [m.length, m.length + ' tirages'] : [m[0].charAt(0), m[0]];
+    return `<span class="tirage" role="img" data-kb-manque="${c.index}" title="${dit}" aria-label="${dit}">+<i>${esc(court)}</i><b> ${esc(long)}</b></span>`;
+  }
   function cellHTML(c, eager) {
     const load = eager ? 'eager' : 'lazy';
     if (c.qty > 0) {
@@ -262,21 +404,25 @@
     let h = '';
     for (let i = 0; i < PER; i++) {
       const c = list[i];
-      h += c ? `<div class="slot">${cellHTML(c, true)}</div>` : '<div class="slot"><span class="cell void" aria-hidden="true"></span></div>';
+      h += c ? `<div class="slot">${cellHTML(c, true)}${tirageHTML(c)}</div>` : '<div class="slot"><span class="cell void" aria-hidden="true"></span></div>';
     }
     return h;
   }
   function stripHTML() {
     let h = '';
-    for (let p = 1; p <= PAGES; p++) {
+    for (let p = 1; p <= pages(); p++) {
       const i = pageInfo(p);
-      h += `<i class="${i.status}${p === state.page ? ' cur' : ''}" style="--p:${(i.owned / i.slots).toFixed(2)}"></i>`;
+      h += `<i class="${i.status}${p === state.page ? ' cur' : ''}" style="--p:${i.charge.toFixed(2)}"></i>`;
     }
     return h;
   }
   function vClasseur(page) {
     state.page = page;
-    const th = THEMES[S.theme];
+    const th = THEMES[S.theme], vise = but();
+    const ident = `<span class="bh-code" aria-hidden="true">${S.code}</span>
+          <span class="bh-t"><b>${esc(S.name)}</b><span>${vise
+            ? `${icon('i-objectif')}<i class="long">${esc(vise.nom)}</i><i class="court">${esc(vise.court)}</i> · ${pct(vise)} %`
+            : `Q3 · classeur ${ROWS} × ${COLS}`}</span></span>`;
     let vias = '';
     for (let x = 1; x < COLS; x++) for (let y = 1; y < ROWS; y++) vias += `<span class="via" style="--x:${x};--y:${y}"></span>`;
     let bars = '';
@@ -286,14 +432,15 @@
     for (let x = 1; x < COLS; x++) pistes.push(`linear-gradient(var(--trace), var(--trace)) calc(var(--o) + var(--cw) * ${x} + var(--gap) * ${x - 0.5} - 1px) 0 / 2px 100% no-repeat`);
     return `<section class="screen bscreen" style="--b-from:${th.from};--b-to:${th.to};--b-ink:${th.ink};--cols:${COLS};--rows:${ROWS}">
       <header class="bhead">
-        <div class="bh-id"><span class="bh-code" aria-hidden="true">${S.code}</span>
-          <div class="bh-t"><b>${esc(S.name)}</b><span>Q3 · classeur ${ROWS} × ${COLS}</span></div></div>
+        ${vise
+          ? `<button class="bh-id" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="${esc(S.name)}. Objectif : ${esc(vise.nom)}, ${pct(vise)} %. En changer">${ident}</button>`
+          : `<div class="bh-id">${ident}</div>`}
         <span class="bh-actions">
           <button class="btn-set carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">${icon('i-palette')}</button>
           <button class="btn-set" type="button" data-act="settings" aria-haspopup="dialog">${icon('i-sliders')}Pages</button>
         </span>
       </header>
-      <div class="pstrip" id="pstrip" aria-hidden="true">${stripHTML()}</div>
+      <div class="pstrip${pages() > 40 ? ' dense' : ''}" id="pstrip" aria-hidden="true">${stripHTML()}</div>
       <div class="pcb" id="pcb" role="group" aria-label="Page du classeur">
         <span class="lattice" aria-hidden="true" style="background:${pistes.join(',') || 'none'}"></span>${vias}
         <span class="hole a"></span><span class="hole b"></span><span class="hole c"></span><span class="hole d"></span>
@@ -311,18 +458,19 @@
   function binderChrome(surge) {
     const pcb = $('#pcb');
     if (!pcb) return;
-    const info = pageInfo(state.page);
-    $('#pg-lcd').innerHTML = `Page <b>${state.page}</b> sur ${PAGES}`;
+    const info = pageInfo(state.page), n = pages();
+    $('#pg-lcd').innerHTML = `Page <b>${state.page}</b> sur ${n}`;
     const [prev, next] = $$('.pager .pg');
     prev.disabled = state.page <= 1;
-    next.disabled = state.page >= PAGES;
+    next.disabled = state.page >= n;
     $('#pstrip').innerHTML = stripHTML();
-    const first = (state.page - 1) * PER + 1;
-    $('#pg-read').innerHTML = `<span>cartes ${pad(first)} → ${pad(first + info.slots - 1)}</span><span><b class="${info.status}">${info.owned}/${info.slots}</b> garnies</span><span>← balayer →</span>`;
+    const first = info.list[0], last = info.list[info.slots - 1];
+    const tirages = info.list.reduce((n, c) => n + KB.objectifs.manque(c).length, 0);
+    $('#pg-read').innerHTML = `<span>${first ? `cartes ${pad(first.index)} → ${pad(last.index)}` : 'aucune carte'}</span><span><b class="${info.status}">${info.owned}/${info.slots}</b> garnies</span><span>${tirages ? `<b>${tirages}</b> ${plural(tirages, 'tirage manque', 'tirages manquent')}` : '← balayer →'}</span>`;
     const charged = state.markComplete && info.status === 'complete';
     const was = pcb.classList.contains('charged');
     pcb.classList.toggle('charged', charged);
-    pcb.setAttribute('aria-label', `Page ${state.page} sur ${PAGES} : ${info.owned} pochettes garnies sur ${info.slots}${charged ? ', page complète' : ''}`);
+    pcb.setAttribute('aria-label', `Page ${state.page} sur ${n} : ${info.owned} pochettes garnies sur ${info.slots}${charged ? ', page complète' : ''}`);
     if (charged && surge && motion()) {
       pcb.classList.remove('surge');
       void pcb.offsetWidth;
@@ -370,7 +518,7 @@
   }
   function goPage(p, dir) {
     const pcb = $('#pcb');
-    if (p < 1 || p > PAGES) {
+    if (p < 1 || p > pages()) {
       if (pcb && motion()) { pcb.classList.remove('bump'); void pcb.offsetWidth; pcb.classList.add('bump'); }
       return;
     }
@@ -406,15 +554,17 @@
   /* ---------- coffret de réglages ---------- */
   let sheetOpen = false;
   function nextMissingPage(from) {
-    for (let k = 1; k <= PAGES; k++) {
-      const p = ((from - 1 + k) % PAGES) + 1;
-      if (pageCards(p).some((c) => c.qty === 0)) return p;
+    const n = pages();
+    for (let k = 1; k <= n; k++) {
+      const p = ((from - 1 + k) % n) + 1;
+      if (pageCards(p).some((c) => KB.objectifs.aTrouver(c))) return p;
     }
     return null;
   }
   function sheetHTML() {
     const infos = [];
-    for (let p = 1; p <= PAGES; p++) infos.push(pageInfo(p));
+    for (let p = 1; p <= pages(); p++) infos.push(pageInfo(p));
+    const vise = KB.objectifs.actif().cle;
     const n = { complete: 0, partial: 0, empty: 0 };
     infos.forEach((i) => { n[i.status]++; });
     const word = { complete: 'complète', partial: 'incomplète', empty: 'vide' };
@@ -423,23 +573,23 @@
       let g = '';
       for (let k = 0; k < PER; k++) {
         const c = i.list[k];
-        g += c ? `<i class="${c.qty > 0 ? 'on' : ''}"></i>` : '<i style="opacity:0"></i>';
+        g += c ? `<i class="${c.qty > 0 ? (KB.objectifs.aTrouver(c) ? 'mi' : 'on') : ''}"></i>` : '<i style="opacity:0"></i>';
       }
       return `<button class="pm ${i.status}" type="button" data-act="goto" data-page="${i.p}"${i.p === state.page ? ' aria-current="page"' : ''} aria-label="Page ${i.p} : ${i.owned} sur ${i.slots}, ${word[i.status]}">
         <span class="pm-t">${pad(i.p, 2)}<small>${i.owned}/${i.slots}</small></span><span class="pm-g" aria-hidden="true">${g}</span></button>`;
     };
     return `<div class="sh-head">
-        <div><h2 id="sheet-title">Réglages du classeur</h2><small class="mono">${S.code} · ${esc(S.name)} · page ${state.page} sur ${PAGES}</small></div>
+        <div><h2 id="sheet-title">Réglages du classeur</h2><small class="mono">${S.code} · ${esc(S.name)} · page ${state.page} sur ${infos.length}</small></div>
         <button class="btn-x" type="button" data-act="settings-close" aria-label="Fermer les réglages">${icon('i-close')}</button>
       </div>
       <button class="row-switch" type="button" role="switch" aria-checked="${state.markComplete}" data-act="mark">
-        <span><b>Marquer les pages complètes</b><small>Toutes les pochettes garnies : la page s’allume, « chargée à 100 % ».</small></span>
+        <span><b>Marquer les pages complètes</b><small>${vise ? 'Plus rien à trouver' : 'Toutes les pochettes garnies'} : la page s’allume, « chargée à 100 % ».</small></span>
         <span class="rocker" aria-hidden="true"><i></i></span>
       </button>
       <div class="pm-h"><h3>Carte des pages</h3><span class="mono" style="font-size:12px;color:var(--tx3)">un toucher y mène</span></div>
       <p class="pm-sum"><span style="--k:var(--arc)">${n.complete} ${plural(n.complete, 'complète', 'complètes')}</span> · <span style="--k:var(--volt)">${n.partial} ${plural(n.partial, 'incomplète', 'incomplètes')}</span> · <span style="--k:#3A4450">${n.empty} ${plural(n.empty, 'vide', 'vides')}</span></p>
       <div class="pmap">${infos.map(pm).join('')}</div>
-      <button class="btn-wide" type="button" data-act="next-missing"${nm ? '' : ' disabled'}>${icon('i-skip')}<span>Aller à la prochaine manquante</span><small>${nm ? 'p. ' + pad(nm, 2) : '—'}</small></button>`;
+      <button class="btn-wide" type="button" data-act="next-missing"${nm ? '' : ' disabled'}>${icon('i-skip')}<span>Aller à la prochaine ${vise ? 'à trouver' : 'manquante'}</span><small>${nm ? 'p. ' + pad(nm, 2) : '—'}</small></button>`;
   }
   function openSheet(fromHash) {
     if (sheetOpen) return;
@@ -467,7 +617,8 @@
 
   /* ---------- mes cartes ---------- */
   const SORTS = [['number', 'Numéro', 'asc'], ['value', 'Valeur', 'desc'], ['qty', 'Quantité', 'desc'], ['date', 'Date', 'desc']];
-  const STATES = [['all', 'Toutes'], ['owned', 'Possédées'], ['missing', 'Manquantes'], ['dup', 'En double']];
+  // Un objectif poursuivi demande aussi des tirages : on ne cherche plus des « manquantes ».
+  const etats = () => [['all', 'Toutes'], ['owned', 'Possédées'], ['missing', KB.objectifs.actif().cle ? 'À trouver' : 'Manquantes'], ['dup', 'En double']];
   function matchQ(c, q) {
     const m = q.match(/^0*(\d+)\s*(\/\s*[A-Za-z0-9]*)?$/);
     if (m) {
@@ -482,7 +633,7 @@
     const q = f.q.trim();
     let list = cards;
     if (f.state === 'owned') list = list.filter((c) => c.qty > 0);
-    else if (f.state === 'missing') list = list.filter((c) => c.qty === 0);
+    else if (f.state === 'missing') list = list.filter((c) => KB.objectifs.aTrouver(c));
     else if (f.state === 'dup') list = list.filter((c) => c.qty > 1);
     if (f.favs.length) list = list.filter((c) => c.favorites.some((id) => f.favs.includes(id)));
     if (q) list = list.filter((c) => matchQ(c, q));
@@ -492,7 +643,7 @@
   }
   function stateCount(k) {
     const t = totals();
-    return { all: t.catalogue, owned: t.distinct, missing: t.missing, dup: t.dupCards }[k];
+    return { all: t.catalogue, owned: t.distinct, missing: cards.filter((c) => KB.objectifs.aTrouver(c)).length, dup: t.dupCards }[k];
   }
   function cmdHTML() {
     const f = state.f;
@@ -502,7 +653,7 @@
       <div class="cmd-sec">
         <h3 class="cmd-h">État <b>un seul à la fois</b></h3>
         <div class="brk-row" role="radiogroup" aria-label="État des cartes">
-          ${STATES.map(([k, l]) => `<button class="mbrk" type="button" role="radio" aria-checked="${f.state === k}" data-act="f-state" data-v="${k}">
+          ${etats().map(([k, l]) => `<button class="mbrk" type="button" role="radio" aria-checked="${f.state === k}" data-act="f-state" data-v="${k}">
             <span class="mbrk-slot" aria-hidden="true"><span class="mbrk-lever"></span></span><span class="mbrk-l">${l}</span><span class="mbrk-n">${stateCount(k)}</span></button>`).join('')}
         </div>
       </div>
@@ -541,8 +692,10 @@
     const inner = c.qty > 0
       ? `<span class="cell on"><img src="${src(c)}" alt="" width="444" height="620" loading="lazy" decoding="async"></span>`
       : `<span class="cell off"><span class="led"></span><span class="num">${pad(c.index)}</span><span class="nm">${esc(c.name)}</span></span>`;
-    return `<a class="tile" href="#/carte/${c.index}" aria-label="${esc(c.name)}, n° ${c.number}, ${c.qty > 0 ? c.qty + ' ' + plural(c.qty, 'exemplaire', 'exemplaires') : 'manquante'}">${inner}
-      <span class="tile-f" aria-hidden="true"><span>${pad(c.index)}</span>${state.f.sort === 'value' ? `<span class="eur">${eur(c.price)}</span>` : c.qty > 0 ? `<b>×${c.qty}</b>` : '<span class="zero">manque</span>'}</span></a>`;
+    // Parmi les cartes à trouver, une carte déjà possédée dit le tirage qu'on lui cherche.
+    const m = state.f.state === 'missing' ? KB.objectifs.manque(c) : [];
+    return `<a class="tile" href="#/carte/${c.index}" aria-label="${esc(c.name)}, n° ${c.number}, ${c.qty > 0 ? c.qty + ' ' + plural(c.qty, 'exemplaire', 'exemplaires') : 'manquante'}${m.length ? `, il manque : ${esc(m.join(', '))}` : ''}">${inner}
+      <span class="tile-f" aria-hidden="true"><span>${pad(c.index)}</span>${state.f.sort === 'value' ? `<span class="eur">${eur(c.price)}</span>` : m.length ? `<b>+ ${m.length > 1 ? m.length : esc(m[0])}</b>` : c.qty > 0 ? `<b>×${c.qty}</b>` : '<span class="zero">manque</span>'}</span></a>`;
   }
   function renderGrid() {
     const g = $('#grid');
@@ -618,7 +771,8 @@
   /* ---------- fiche carte ---------- */
   function vCarte(i) {
     const c = byIdx.get(i);
-    const prev = byIdx.get(i - 1), next = byIdx.get(i + 1);
+    const prev = KB.objectifs.voisine(c, -1), next = KB.objectifs.voisine(c, 1);
+    const tirages = KB.objectifs.tirages(c);
     const isFav = c.favorites.includes(FAV_MAIN.id);
     const favs = FAVS.filter((f) => c.favorites.includes(f.id));
     let pips = '';
@@ -646,6 +800,8 @@
         <button class="btn-volt" type="button" data-act="add-one" data-i="${c.index}">${icon('i-plus')}Ajouter un exemplaire</button>
         <button class="btn-fav" type="button" data-act="fav" data-i="${c.index}" aria-pressed="${isFav}">${icon(isFav ? 'i-flag-on' : 'i-flag')}Favori</button>
       </div>
+      ${tirages.length ? `<button class="tirages" type="button" data-kb="tirages:${c.index}" aria-haspopup="dialog">
+        <span class="tr-l">${tirages.map((t) => `<span class="tr${t.manque ? ' manque' : t.n ? ' on' : ''}">${esc(t.nom)} <b>${t.manque ? 'à trouver' : t.n ? '×' + t.n : '0'}</b></span>`).join('')}</span>${icon('i-next')}</button>` : ''}
       ${(c.qtyTotale || c.qty) ? `<div class="actions"><button class="btn-fav btn-cede" type="button" data-kb="ceder:${c.index}" aria-haspopup="dialog">${icon('i-trade')}Échanger, donner, vendre…</button></div>` : ''}
       <article class="nameplate">
         <div class="np-top"><span>Fiche de la carte</span><span>${S.code} · ${pad(c.index)}</span></div>
@@ -729,7 +885,7 @@
         const c = byIdx.get(l.i);
         return `<li class="lot-row${state.flash === l.i ? ' flash' : ''}">
           <span class="lot-th"><img src="${src(c)}" alt="" width="444" height="620"><span class="lot-pos" aria-hidden="true">${pad(k + 1, 2)}</span></span>
-          <span class="lot-t"><b>${esc(c.name)}</b><span>${c.number} · ${c.qty ? 'déjà ×' + c.qty : 'nouvelle'}</span></span>
+          <span class="lot-t"><b>${esc(c.name)}</b><span>${c.number} · ${c.qty ? 'déjà ×' + c.qty : 'nouvelle'}</span>${KB.lot.puce(l)}</span>
           <span class="stepper">
             <button type="button" data-act="lot-dec" data-i="${c.index}" aria-label="${l.n === 1 ? 'Retirer du lot' : 'Un exemplaire de moins'} : ${esc(c.name)}">${icon('i-minus')}</button>
             <output aria-label="${l.n} ${plural(l.n, 'exemplaire', 'exemplaires')}">${l.n}</output>
@@ -786,7 +942,7 @@
   }
   function validateLot() {
     if (!state.lot.length) return;
-    KB.ajouterLot(state.lot.map((l) => ({ index: l.i, qty: l.n })));
+    KB.ajouterLot(state.lot.map((l) => ({ index: l.i, qty: l.n, tirages: l.tirages })));
     let copies = 0, fresh = 0;
     const lines = state.lot.length;
     state.lot.slice().reverse().forEach((l) => {
@@ -835,6 +991,7 @@
         if (at >= 0) { state.lot[at].n--; if (!state.lot[at].n) state.lot.splice(at, 1); }
         renderLot();
       },
+      ligne: (c) => state.lot.find((l) => l.i === c.index),
       valider: validateLot,
     });
     input.addEventListener('input', () => { state.sel = 0; renderSugg(); });
@@ -874,10 +1031,10 @@
   const $menu = $('#menu'), breaker = $('#breaker'), lever = $('#lever');
 
   function buildMenu() {
-    const t = totals();
+    const t = totals(), o = KB.objectifs.actif();
     const r = cur.name;
     const mains = [
-      { key: 'accueil', q: 'Q1', href: '#/accueil', ic: 'i-home', label: 'Accueil', meta: `${t.distinct} / ${t.catalogue}`, side: 'left' },
+      { key: 'accueil', q: 'Q1', href: '#/accueil', ic: 'i-home', label: 'Accueil', meta: `${o.owned} / ${o.total}`, side: 'left' },
       { key: 'series', q: 'Q2', href: '#/series', ic: 'i-series', label: 'Mes séries', meta: `${K.mesSeries.length} ${plural(K.mesSeries.length, 'série', 'séries')}`, side: 'right' },
       { key: 'classeurs', q: 'Q3', href: '#/classeurs', ic: 'i-binder', label: 'Mes classeurs', meta: `${K.mesClasseurs.length} ${plural(K.mesClasseurs.length, 'classeur', 'classeurs')}`, side: 'left' },
       { key: 'cartes', q: 'Q4', href: '#/cartes', ic: 'i-cards', label: 'Mes cartes', meta: `${int(t.qty)} exemplaires`, side: 'right' },
@@ -1067,7 +1224,7 @@
     if (name === 'classeur') {
       let n = parseInt(arg, 10);
       if (!(n >= 1)) n = state.page || 1;
-      arg = Math.min(PAGES, Math.max(1, n));
+      arg = Math.min(pages(), Math.max(1, n));
     } else if (name === 'carte') {
       const n = parseInt(arg, 10);
       if (!byIdx.has(n)) return null;
@@ -1087,20 +1244,23 @@
   function go(hash) {
     if (location.hash === hash) onRoute(); else location.hash = hash;
   }
-  function render(r) {
+  // `surPlace` : on refait l'écran sous les yeux, sans remonter en haut ni prendre le focus.
+  function render(r, surPlace) {
     document.body.classList.forEach((c) => { if (c.indexOf('route-') === 0) document.body.classList.remove(c); });
     document.body.classList.add('route-' + r.name);
     if (cmdOpen) cmdOpen = false;
     const v = $('#view');
-    const html = { accueil: vAccueil, series: () => vSeries(false), classeurs: () => vSeries(true), classeur: () => vClasseur(r.arg), cartes: vCartes, carte: () => vCarte(r.arg), ajout: vAjout }[r.name]();
+    const html = { accueil: vAccueil, series: () => vBaie('series'), classeurs: () => vBaie('classeurs'), classeur: () => vClasseur(r.arg), cartes: vCartes, carte: () => vCarte(r.arg), ajout: vAjout }[r.name]();
     v.innerHTML = html;
-    window.scrollTo(0, 0);
+    if (!surPlace) window.scrollTo(0, 0);
     if (r.name === 'accueil') lcdSelfTest();
+    else if (r.name === 'series' || r.name === 'classeurs') bindBaie();
     else if (r.name === 'classeur') { binderChrome(false); bindPcb(); }
     else if (r.name === 'cartes') bindCartes();
     else if (r.name === 'ajout') bindAjout();
     const titles = { accueil: 'Tableau de bord', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur · page ' + r.arg, cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
     document.title = `${titles[r.name]} · Kibôtos`;
+    if (surPlace) return;
     if (state.nav > 0 && r.name !== 'ajout') v.focus({ preventScroll: true });
     state.nav++;
   }
@@ -1128,6 +1288,17 @@
     syncOverlays(r);
   }
 
+  // Un autre objectif, un tirage déclaré : le même écran, au même endroit, sans entrée d'historique.
+  KB.objectifs.quandChange(({ page }) => {
+    if (cur.name === 'classeur') history.replaceState(null, '', location.hash.replace(/^#\/classeur(\/\d+)?/, '#/classeur/' + page));
+    const r = parse(), y = window.scrollY;
+    cur.key = r.name + '/' + (r.arg != null ? r.arg : '');
+    render(r, true);
+    syncOverlays(r);
+    if (sheetOpen) $('#sheet-in').innerHTML = sheetHTML();
+    window.scrollTo(0, y);
+  });
+
   /* ---------- message ---------- */
   let toastT;
   function toast(msg, warn) {
@@ -1141,6 +1312,8 @@
 
   /* ---------- événements ---------- */
   document.addEventListener('click', (e) => {
+    const biblio = e.target.closest('[data-biblio-filtre], [data-biblio-tri], [data-biblio-chercher]');
+    if (biblio) { commanderBaie(biblio); return; }
     const el = e.target.closest('[data-act], [data-preset], a[href^="#/"]');
     if (!el) return;
     const inMenu = !!el.closest('#menu');
@@ -1180,7 +1353,7 @@
         const p = nextMissingPage(state.page);
         closeSheet();
         if (p) goPage(p, p > state.page ? 1 : -1);
-        else toast('Aucune pochette vide : le classeur est complet.');
+        else toast('Plus rien à trouver : le classeur est complet.');
         break;
       }
       case 'f-state': state.f.state = el.dataset.v; syncCmd(); break;
@@ -1207,6 +1380,13 @@
       }
       case 'filters-close': setCmd(false); $('#cmd-btn').focus(); break;
       case 'q-clear': { const q = $('#q'); q.value = ''; state.f.q = ''; el.hidden = true; renderGrid(); q.focus(); break; }
+      case 'biblio-fermer': {
+        e.preventDefault();
+        $('#bb').removeAttribute('data-cherche');
+        if ($('[data-biblio-q]').value) { $('[data-biblio-q]').value = ''; reglerBaie({ q: '' }); }
+        $('[data-biblio-chercher]').focus();
+        break;
+      }
       case 'back':
         if (state.nav > 1) { e.preventDefault(); history.back(); }
         break;

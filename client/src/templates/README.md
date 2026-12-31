@@ -290,5 +290,5 @@ Les composants et `index.css` lisent directement : `--surface-*`, `--line`,
 modèle doit **toutes** les définir — le plus sûr est de partir d'une copie.
 
 La couverture du classeur ne vient pas du modèle mais de la **couleur de
-catalogue** de chaque série (`client/src/binderThemes.js`) :
+catalogue** de chaque série (`client/src/features/binders/domain/binderThemes.js`) :
 `--tpl-binder-cover` n'est plus lu.

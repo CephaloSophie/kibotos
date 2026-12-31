@@ -31,15 +31,19 @@ mobile/app/
   www/
     index.html            page d'entrée : charge kb/kb.js puis kb/entree.js
     kb/
-      kb.js               le noyau (≈ 2 070 lignes)
+      kb.js               le noyau (≈ 2 560 lignes)
+      accord.js           l'accord demandé avant ML Kit (APK, à la demande)
+      compte.js           supprimer son compte (chargé à la demande)
+      licences.js, .json  les licences des logiciels et des polices ; la liste est écrite par `npm run licences`
       entree.js           serveur (APK), connexion, inscription, choix des collections et du thème
-      lecteur.js          le lecteur de cartes, chargé à la demande (≈ 1 650 lignes)
+      lecteur.js          le lecteur de cartes, chargé à la demande (≈ 1 840 lignes)
       kb-systeme.css      styles des écrans du noyau (dans un Shadow DOM)
       icone.svg, sans-visuel.svg, fonts/
     themes/<id>/
       index.html          la coquille du thème ; charge ../../kb/kb.js avec data-theme="<id>"
-      app.js              le thème (1 060 à 1 440 lignes)
+      app.js              le thème (1 210 à 1 700 lignes)
       styles.css, favicon.svg, fonts/
+      analyse.js          le rideau du lecteur, dans ce thème ; chargé à l'ouverture de la caméra
     vendor/tesseract/     moteur de lecture du navigateur, copié par tools/vendor.mjs
   android/                projet Android généré par Capacitor, avec :
     app/src/main/java/com/cephalosophie/kibotos/
@@ -49,6 +53,7 @@ mobile/app/
     couvertures.mjs       recopie les 24 couvertures de client/src/binderThemes.js dans kb.js
     icones.mjs            icône et écran de démarrage Android, tirés de www/kb/icone.svg
     serveur.mjs           écrit SERVEUR_PAR_DEFAUT dans kb.js (npm run mobile:serveur)
+    tiers.json            polices et bibliothèques Android embarquées, pour `npm run licences`
     vendor.mjs            copie Tesseract.js dans www/vendor/ (chemins locaux, pas de CDN)
 ```
 
@@ -92,11 +97,11 @@ Construit par `chargerDonnees()`. Le thème n'appelle jamais l'API pour lire.
 
 | Champ | Contenu |
 |---|---|
-| `cards[]` | les cartes de la série affichée : `id`, `index`, `number`, `identifier`, `name`, `rarity`, `illustrator`, `price`, `image` (adresse complète), `qty` (**au niveau affiché**), `qtyTotale`, `favorites[]`, `firstAt`, `lastAt` |
-| `series[]` | les séries suivies, **l'affichée en premier** : `id`, `code`, `setNumber`, `name`, `alias`, `theme`, `covers`, `runLabels`, `runs`, `booster`, `total`, `owned`, `ownedQty`, `valueEur`, `binder` (format borné à 4 × 4), `accueil`, `levels`, `dos`, `language`, `printedTotal` |
+| `cards[]` | les cartes de la série affichée : `id`, `index`, `number`, `identifier`, `name`, `rarity`, `illustrator`, `price`, `image` (adresse complète), `qty` (**au niveau affiché**), `qtyTotale`, `favorites[]`, `firstAt`, `lastAt`, `versions[]` (tirages qui existent), `tirages` (combien j'en ai de chacun), `buts[]` (objectifs qui la demandent) |
+| `series[]` | les séries suivies, **l'affichée en premier** : `id`, `code`, `setNumber`, `name`, `alias`, `theme`, `covers`, `runLabels`, `runs`, `booster`, `total`, `owned`, `ownedQty`, `valueEur`, `binder` (format borné à 4 × 4), `accueil`, `levels`, `buts[]` et `but` (objectifs, et celui qu'on poursuit), `favoris[]` (niveaux au cœur), `dos`, `language`, `printedTotal` |
 | `currentSeriesId`, `niveau`, `niveauTitre` | la série et le classeur affichés |
 | `totals` | compteurs de la série au niveau affiché |
-| `mesSeries`, `mesClasseurs` | les deux étagères (`construireClasseurs`) : une entrée par série (×N) ou par fois, avec `couverture`, `matiere`, `titre`, `sous`, `serieNom`, `fois`, `voir`, `kb` |
+| `mesSeries`, `mesClasseurs` | les deux étagères (`construireClasseurs`) : une entrée par série (×N) ou par fois, avec `couverture`, `matiere`, `titre`, `sous`, `serieNom`, `fois`, `voir`, `kb`, `owned` / `total` / `pct` (de l'objectif poursuivi), `objectif`, `favori`, `ouvert` |
 | `limiteClasseurs` | `{ used, max, remaining, custom }` |
 | `lot` | `{ max, compteRepetitions }` : le booster de la série |
 | `favorites[]` | `{ id, name, color, count }` |
@@ -112,14 +117,71 @@ savoir.
 
 | Groupe | Fonctions |
 |---|---|
-| Écrire | `ajouterLot([{ index \| card, qty }])` → `POST /collection/batches` ; `ajouterExemplaire(ref, ±1)` → `…/increment` ; `favori(ref, listeId, mettre)` ; `peutFavori(ref)` |
+| Écrire | `ajouterLot([{ index \| card, qty, tirages? }])` → `POST /collection/batches` ; `ajouterExemplaire(ref, ±1)` → `…/increment` ; `favori(ref, listeId, mettre)` ; `peutFavori(ref)` |
 | Booster | `KB.booster.max()`, `repetitions()`, `charge(lignes, cle)`, `plein(lignes, cle)`, `accepte(lignes, cle, nouvelle)`, `unite()`, `refus()` ; `cle` nomme le champ de quantité des lignes du thème |
 | Naviguer | `aller(code)` (les codes `data-kb`), `ouvrirSerie(id)`, `ouvrirClasseur(id, n)`, `retourFiche()` (libellé du retour), `reglages(onglet?)`, `historique()`, `ceder(index)` |
+| Objectifs | `KB.objectifs` (ci-dessous) |
+| Bibliothèque | `KB.bibliotheque`, `KB.rayon` (ci-dessous) |
 | Classeurs | `habiller(id, n)` (couverture), `reglagesClasseur()`, `choisirClasseur()`, `couverture(...)`, `libelleClasseur(...)`, `texteClasseurs()`, `formatsClasseur`, `fantome(index)`, `htmlFantome(index)` |
-| Affichage | `toast(texte, ton)`, `effet('page' \| 'ajout' \| 'lot' \| 'refus')` (son et vibration du thème), `repartition(cartes)` (groupes d'exemplaires au-delà de 8), `eur()`, `nb()`, `esc()`, `el(html)` |
+| Affichage | `toast(texte, ton)`, `effet('page' \| 'ajout' \| 'lot' \| 'prise' \| 'refus')` (son et vibration du thème), `vibrer(motif)` (seulement si le collectionneur le veut), `repartition(cartes)` (groupes d'exemplaires au-delà de 8), `eur()`, `nb()`, `esc()`, `el(html)` |
 | Feuilles du noyau | `ouvrirFeuille`, `fermerFeuille`, `couche`, `blocThemes`, `indisponible` |
-| Lecteur | `KB.lecteur.brancher({ ajouter, retirer, valider })`, `KB.lecteur.ouvrir()`, `fermer()`, `actif()` |
+| Tirage, dans le lot | `KB.lot.puce(ligne)` : le bouton « Standard », « Reverse », « 1 Reverse · 1 Standard » à poser dans la ligne (`''` si la carte n'a qu'un tirage) ; un toucher passe à la combinaison suivante. `ligne.tirages` (un nom par exemplaire, `null` = ordinaire) vit sur la ligne du thème et part avec elle |
+| Lecteur | `KB.lecteur.brancher({ ajouter, retirer, valider, ligne })`, `KB.lecteur.ouvrir()`, `fermer()`, `actif()` |
 | Session et serveur | `version`, `natif`, `serveur()`, `definirServeur()`, `requete(chemin, options)`, `connecter`, `inscrire`, `moi`, `deconnecter`, `mettreAJourCompte`, `themes`, `themeCourant`, `changerTheme`, `urlTheme(id, ancre)` |
+
+### Les objectifs — `KB.objectifs`
+
+Le serveur dit quelles cartes et quels tirages chaque objectif demande ; le
+noyau **recompte sur les cartes en mémoire** : l'écran répond sans réseau et
+reste juste après un ajout. Les mêmes règles que `goals.js`.
+
+| Appel | Rend |
+|---|---|
+| `liste()` | les objectifs, « Toute la série » en tête : `{ cle, nom, court, note, cartes, total, owned, manque, pct, actif }` ; `[]` si la série n'en a pas |
+| `actif()` | celui qu'on poursuit, toujours défini (`cle` null = toute la série) |
+| `cartes()` | les cartes **du classeur**, dans l'ordre des pochettes |
+| `page(index)`, `voisine(ref, ±1)` | la page d'une carte (`null` hors de l'objectif) ; la carte d'après ou d'avant |
+| `manque(ref)`, `aTrouver(ref)`, `tirages(ref)` | tirages manquants d'une carte possédée ; reste-t-il à trouver ; combien de chaque tirage |
+| `choisir(cle)` | change d'objectif : aussitôt à l'écran, puis `PATCH { goal }` |
+| `quandChange(fn)` | le thème s'y redessine : `fn({ raison: 'objectif' \| 'tirage', page })`, `page` gardant en vue la carte qu'on regardait |
+
+**Piège** : une page de classeur ne se déduit plus de `index`. Tout ce qui
+pagine part de `cartes()` et de `page()` ; `K.cards` reste la série entière,
+pour « Mes cartes », l'ajout et la caméra.
+
+### La bibliothèque — `KB.bibliotheque` et `KB.rayon`
+
+« Mes classeurs » et « Mes séries » sont un **rayon de livres qui défile à
+l'horizontale**. Le noyau filtre, cherche, trie et retient ; chaque thème
+dessine ses livres.
+
+- `KB.bibliotheque` : `filtres(quoi)` (tous, favoris, en cours, complets, à
+  commencer), `tris()` (récents, avancement, nom, valeur), `etat()`,
+  `regler({ filtre, tri, q }, quoi)`, `liste(quoi)` (favoris en tête),
+  `vide(quoi)` (la phrase d'une liste vide), `favori(cle)`,
+  `quandChange(fn)`. `quoi` : `'classeurs'` ou `'series'`.
+- `KB.rayon(conteneur, { centre, memoire })` : écrit sur chaque
+  `[data-kb-livre]`, image par image, sa distance au centre `--d` (en
+  largeurs de livre) et `--a` (absolue, bornée à 1), et la classe
+  `est-centre`. **Tout l'effet s'écrit en CSS** avec des `transform`.
+  Toucher un livre de côté l'amène au centre, celui du centre s'ouvre ; un
+  cran se sent sous le doigt ; les flèches du clavier marchent ; la place est
+  retenue (`sessionStorage`).
+- **Un seul livre** : les thèmes n'offrent alors plus de filtre, et `liste()`
+  oublie celui d'avant, qui l'aurait caché.
+- Ce que devient un classeur : une lame enfichée dans une baie (Électrique),
+  un volume d'herbier où pousse une plante (Plante), un livre de bord sous
+  l'eau (Mer), une stèle dans le sable (Sable), un livre ferré devant le four
+  (Feu), un carnet cousu (Craft), une cartouche de jeu (Arcade).
+- La largeur d'un livre est **fixe** : la faire varier selon `--d`
+  déplacerait le défilement qui la calcule.
+
+### Le rideau du lecteur — `themes/<id>/analyse.js`
+
+`window.KBAnalyse = { style, html, phase? }` : la scène qui cache la caméra
+pendant l'analyse, dans son propre Shadow DOM. Contrat complet dans
+`lecteur.js`, « Le rideau », et [LECTEUR.md](../mobile/LECTEUR.md), section
+18. Sans ce fichier, le noyau a un rideau à lui.
 
 ### Les codes `data-kb`
 
@@ -134,7 +196,11 @@ Un élément du thème portant `data-kb="<code>"` est intercepté par le noyau
 | `couvertures`, `couverture:<id>:<n>` | toutes les couvertures ; celle d'un classeur |
 | `reglages-classeur` | « Ce classeur » : couverture, format, pochettes vides |
 | `choisir-classeur` | changer le classeur de l'accueil |
+| `objectifs` | choisir l'objectif de la série, et la liste de ce qui reste à trouver |
+| `tirages:<index>` | les tirages d'une carte : en ajouter un, ou dire que l'un des siens est une reverse |
+| `favori:<cle>` | le cœur d'un classeur (`cle` = `<série>:<niveau>`) |
 | `ceder:<index>` | échanger, donner, vendre, déclarer perdue |
+| `tirage-lot:<index>` | le tirage d'une ligne du lot en cours (posé par `KB.lot.puce`) |
 | `historique` | lots et mouvements, annulables |
 | `retour` | revenir d'une fiche à la page d'où on l'a ouverte |
 | `camera` | ouvrir le lecteur de cartes |
@@ -143,7 +209,9 @@ Un élément du thème portant `data-kb="<code>"` est intercepté par le noyau
 Autres marques posées par un thème : `data-kb-poche="<index>"` (pochette
 vide : le noyau y pose la carte vue en transparence, `.kb-fantome`),
 `data-kb-carte="precedente|suivante"` (balayer d'une fiche à l'autre),
-`data-kb-champ` (champ de saisie que le lecteur remplace).
+`data-kb-champ` (champ de saisie que le lecteur remplace),
+`data-kb-livre="<cle>"` (un livre du rayon), `data-kb-manque="<index>"`
+(pochette garnie dont un tirage manque).
 
 ## Écrans du noyau
 
@@ -152,6 +220,17 @@ et le lecteur vivent dans un **Shadow DOM** (`#kb-systeme`, styles de
 `kb-systeme.css`) : aucun style de thème ne les atteint, et ils n'en
 altèrent aucun. Un thème s'en sert sans en connaître le contenu, et
 l'habille seulement par des variables (`--lecteur-*`).
+
+## Boutique et scans (2.5.0)
+
+- `connexionDuJour()` (`kb.js`) reçoit les diamants du jour une fois la page
+  prête ; `KB.economie()` rend le dernier état connu.
+- **`boutique.js`**, chargé à la demande : `data-kb="boutique"`,
+  `KB.aller('boutique')`, ou les Réglages. Un premier toucher demande
+  confirmation, le second achète.
+- **`lecteur.js`** déclare un scan quand la carte entre dans le lot, montre le
+  reste dans l'en-tête du viseur, et ne s'ouvre plus à zéro : la saisie au
+  clavier reste libre.
 
 ## Mémoire locale
 
@@ -163,8 +242,12 @@ l'habille seulement par des variables (`--lecteur-*`).
 | `kb.serie.<compte>.<catégorie ou tout>` | série affichée (`cleSerie()`) |
 | `kb.niveau.<série>` | classeur affiché de la série |
 | `kb.son.volume`, `kb.son.quand`, `kb.vibration` | sons et vibrations |
+| `kb.biblio` | filtre et tri de la bibliothèque |
+| `kb.vus.<compte>` | quand chaque classeur a été ouvert sur ce téléphone (tri « Récents ») |
 | `kb.lecteur.camera` | caméra retenue par le lecteur web |
+| `kb.lecteur.accord` | `oui` ou `non` aux mesures de ML Kit ; absent tant que rien n'est répondu |
 | `sessionStorage kb.lance.*` | classeur d'accueil déjà appliqué dans cette session |
+| `sessionStorage kb.rayon.*` | le livre au centre de chaque rayon |
 | `sessionStorage kb.parcours` | chaîne de l'historique, repli de `retourFiche()` |
 
 ## Navigateur ou APK

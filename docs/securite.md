@@ -1,11 +1,12 @@
 # Sécurité
 
 Comptes, sessions, rôles, en-têtes et cloisonnement des données. Tout est
-écrit sans dépendance, dans `server/src/auth/` et `server/src/security.js`.
+écrit sans dépendance, dans `server/src/modules/auth/` (qui, avec quels droits)
+et `server/src/core/http/` (en-têtes, CORS, limiteur, taille des corps).
 Les sujets juridiques (RGPD, mentions, droits des visuels) sont dans
 [juridique.md](juridique.md).
 
-## Mots de passe — `auth/passwords.js`
+## Mots de passe — `auth/domain/passwords.js`
 
 - **scrypt** de Node : N = 2¹⁵ (32 Mo, environ 100 ms), r = 8, p = 1, clé de
   64 octets, sel aléatoire.
@@ -20,7 +21,7 @@ Les sujets juridiques (RGPD, mentions, droits des visuels) sont dans
   l'identifiant.
 - Changer son mot de passe **ferme toutes ses autres sessions**.
 
-## Sessions — `auth/sessions.js`
+## Sessions — `auth/services/sessions.js`
 
 | Point | Règle |
 |---|---|
@@ -34,7 +35,12 @@ Les sujets juridiques (RGPD, mentions, droits des visuels) sont dans
 `authenticate` lit d'abord le jeton `Bearer`, puis le cookie, et ne refuse
 rien : c'est `requireAuth` qui répond 401.
 
-## Rôles et permissions — `auth/roles.js`
+## Rôles et permissions — `auth/domain/roles.js`
+
+**Depuis la 2.5.0, un compte de Kibôtos n'administre plus rien**, quel que
+soit son rôle. Ces rôles sont ceux que le **back-office** transmet avec chaque
+appel de service ; Kibôtos les revérifie ici
+([backoffice/securite.md](backoffice/securite.md)).
 
 Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
 **une seule fois**, dans `PERMISSIONS` (rôle minimum par permission).
@@ -48,7 +54,7 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
 
 | Permission | Rôle minimum | Ouvre |
 |---|---|---|
-| `admin.access` | editor | l'administration |
+| `admin.access` | editor | le canal de service |
 | `series.draft` | editor | préparer des séries du catalogue |
 | `category.propose` | editor | proposer une catégorie |
 | `series.review` | admin | valider les envois qu'on lui assigne |
@@ -58,7 +64,8 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
 | `series.editPublished` | superadmin | modifier une série publiée |
 | `card.price` | superadmin | changer le prix d'une carte publiée |
 | `category.review`, `category.manage` | superadmin | catégories |
-| `user.manage` | superadmin | comptes, limite de classeurs |
+| `user.manage` | superadmin | joueurs, limite de classeurs, dons |
+| `economy.publish` | superadmin | publier les réglages de l'économie |
 
 - `can(user, permission)` exige aussi `status === 'active'`.
 - `canReview(reviewer, author, type)` : catégorie → super administrateur ;
@@ -66,30 +73,46 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
   l'auteur. Jamais soi-même.
 - Le client reçoit `user.permissions` (`permissionsOf`) pour **afficher** ou
   cacher ; le serveur **vérifie** toujours (`requirePermission`, puis les
-  règles de `workflow.js`).
-- Premier super administrateur : **uniquement** par
-  `npm run setup:admin -- --username <id>`. Garde-fous de
-  `PATCH /admin/users/:id` : on ne change pas son propre rôle, on ne se
-  désactive pas, il reste toujours un super administrateur actif.
+  règles de `modules/review/domain/editRights.js`).
+- Premier membre de l'équipe : `npm run backoffice:admin -- --username <id>`.
 
 ## Cloisonnement des données
 
 - `scope` pose `req.scope = { userId, categoryId }` sur chaque requête.
   **Chaque requête sur une collection d'un collectionneur filtre par
   `userId`** : c'est la seule barrière entre deux comptes.
-- Visibilité des séries : `visibleSeriesFilter()` (`access.js`). Une série
+- Visibilité des séries : `visibleSeriesFilter()` (`series/domain/visibility.js`). Une série
   ou une carte invisible répond **404, jamais 403**.
 - Visuels privés : `/media/<compte>/<série>/<fichier>`, servis au seul
   propriétaire. Pour le mobile (une balise `<img>` n'envoie pas de jeton),
   des **liens signés HMAC** valables 24 h, par dossier
-  (`media-links.js`). Sans `KIBOTOS_MEDIA_SECRET`, le secret est tiré au
+  (`media/services/signedLinks.js`). Sans `KIBOTOS_MEDIA_SECRET`, le secret est tiré au
   démarrage et les liens meurent au redémarrage.
 - **Limite connue** : les visuels du catalogue (`public/images/`) sont
   publics, ceux d'un brouillon compris ; il faut deviner leur adresse.
-- **L'administration n'est jamais ouverte au mobile** : `/api/v1` ne monte
-  pas `/admin`, et `sansMobile` (`app.js`) répond 404 à une session
-  `client: 'mobile'` sur `/api/admin`, même pour un super administrateur.
-  Vérifié par `mobile.test.js`.
+- **Aucune route publique n'administre** : `/api/admin`, `/api/v1/admin` et
+  `/api/service` répondent 404. Le canal de service écoute sur `127.0.0.1`,
+  un port que Nginx ne relaie pas, et exige une clé comparée en temps
+  constant (`server/src/app/serviceApp.js`). Vérifié par `api.test.js`.
+
+## Supprimer son compte — `users/services/eraseAccount.js`
+
+`DELETE /auth/me`, avec le mot de passe et l'identifiant retapé : un téléphone
+prêté reste connecté, et rien ne revient ensuite. Dans l'ordre : le compte est
+marqué `deleting` et ses sessions fermées ; tout ce qui porte `userId` part ;
+puis ses séries privées, leurs cartes, leurs visuels ; ses sauvegardes ; enfin
+le compte. Coupé en route, `finishDeletions()` reprend dans la minute.
+
+- **Une nouvelle collection qui porte `userId` s'ajoute à `OWNED`** :
+  `delete-account.test.js` cherche l'identifiant et le nom dans toute la base,
+  et échoue si l'un d'eux reste.
+- **Ce qui reste** : une ligne `user.delete` au journal, sans nom ; les
+  sauvegardes complètes, 30 jours au plus ([exploitation.md](exploitation.md)).
+- Une sauvegarde complète rechargée ferait revenir les comptes supprimés
+  depuis : la refaire suivre des `user.delete` du journal, dont `target.id`
+  donne le compte.
+- Un compte d'avant la 2.5.0 qui administrait garde sa signature sur les
+  séries du catalogue qu'il a publiées.
 
 ## Requêtes d'un autre site (CSRF) — `csrfGuard`
 
@@ -144,15 +167,20 @@ Derrière Nginx, `req.ip` lit l'adresse dans `X-Forwarded-For` grâce à
 
 - Corps JSON : 2 Mo, 400 Mo pour les routes d'import ; multipart : 300 Mo,
   2 fichiers (Multer en mémoire).
-- Un visuel est reconnu **à ses octets** (`sniffImage`, `images.js`), pas à
+- Un visuel est reconnu **à ses octets** (`sniffImage`, `media/domain/imageFormats.js`), pas à
   son nom : PNG, JPEG, WebP, GIF ou AVIF. Un SVG ou un HTML déguisé est refusé
   (`KIBOTOS_MAX_IMAGE_MB`, 8 Mo).
+- Les visuels privés d'un compte tiennent dans `KIBOTOS_MAX_STORAGE_MB` (300 Mo) :
+  mesuré sur le disque avant d'en écrire un seul (`storageQuota.js`), 413
+  au-delà. Ils partagent le disque du serveur avec d'autres applications.
 - Les chemins d'un ZIP sont réduits à leur nom de fichier : rien ne s'écrit
   hors du dossier de la série.
 
 ## Secrets
 
-- En local : `.env` (jamais commité ; `.env.example` sert de modèle).
+- En local : `.env` (jamais commité ; `.env.example` sert de modèle). Les profils
+  versionnés de `config/environments/` ne contiennent **aucun secret**
+  ([environnements.md](environnements.md)).
 - En ligne : `/opt/kibotos/.env`, **nulle part ailleurs**
   ([exploitation.md](exploitation.md#en-ligne)).
 - Aucun mot de passe, jeton, secret ni adresse électronique dans le dépôt,

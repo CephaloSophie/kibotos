@@ -1,0 +1,46 @@
+<button type="button" class="user" [class.on]="open()" aria-haspopup="menu" [attr.aria-expanded]="open()" aria-controls="nav-user-menu"
+        (click)="menu.toggle($event.detail === 0)" (keydown.arrowdown)="$event.preventDefault(); menu.open(true)" data-testid="user-menu-toggle"
+        [attr.aria-label]="'Mon compte : ' + name()">
+  <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+  <span class="who"><b>{{ name() }}</b><small>{{ role() }}</small></span>
+  <k-icon name="chevron-down" [size]="13" />
+</button>
+@if (open()) {
+  <div class="nav-pop nav-menu account" id="nav-user-menu" role="menu" aria-label="Mon compte" (keydown)="menu.onKey($event)" data-testid="user-menu">
+    <div class="me" role="presentation">
+      <span class="avatar big" aria-hidden="true">{{ initials() }}</span>
+      <div><b>{{ name() }}</b><small>{{ role() }}</small></div>
+    </div>
+    <hr role="separator">
+    <button type="button" role="menuitem" class="nav-mi" (click)="go('/profile')"><span class="ic"><k-icon name="user" [size]="15" /></span>Mon profil</button>
+
+    <div class="nav-menu-title" id="nav-theme-label" role="presentation">Thème</div>
+    <div class="swatches" role="radiogroup" aria-labelledby="nav-theme-label">
+      @for (t of themes; track t.id) {
+        <button type="button" role="radio" class="swatch" [attr.aria-checked]="ui.theme() === t.id" [attr.aria-label]="t.label + ' — ' + t.hint"
+                [title]="t.label" [style.background]="t.swatch.bg" (click)="ui.setTheme(t.id)" [attr.data-testid]="'theme-' + t.id">
+          <span class="dot" [style.background]="t.swatch.primary"></span>
+        </button>
+      }
+    </div>
+
+    <div class="nav-menu-title" role="presentation">Menu</div>
+    <div class="row-seg" role="presentation">
+      <div class="nav-seg" role="group" aria-label="Densité">
+        <button type="button" role="menuitemradio" [attr.aria-checked]="nav.prefs().density === 'comfortable'" (click)="nav.setPref('density', 'comfortable')">Confortable</button>
+        <button type="button" role="menuitemradio" [attr.aria-checked]="nav.prefs().density === 'compact'" (click)="nav.setPref('density', 'compact')" data-testid="density-compact">Compact</button>
+      </div>
+    </div>
+    <button type="button" role="menuitemcheckbox" class="nav-mi" [attr.aria-checked]="nav.prefs().sectionMode === 'all'"
+            (click)="nav.setPref('sectionMode', nav.prefs().sectionMode === 'all' ? 'focus' : 'all')" data-testid="pref-sections-all">
+      <span class="ic check"><k-icon [name]="nav.prefs().sectionMode === 'all' ? 'check' : 'layers'" [size]="15" /></span>Rubriques toutes dépliées
+    </button>
+    <button type="button" role="menuitemcheckbox" class="nav-mi" [attr.aria-checked]="nav.prefs().favBar"
+            (click)="nav.setPref('favBar', !nav.prefs().favBar)" data-testid="pref-fav-bar">
+      <span class="ic check"><k-icon [name]="nav.prefs().favBar ? 'check' : 'star'" [size]="15" /></span>Barre de favoris visible
+    </button>
+    <button type="button" role="menuitem" class="nav-mi" (click)="help()"><span class="ic"><k-icon name="keyboard" [size]="15" /></span>Raccourcis clavier<span class="hint"><kbd class="nav-kbd">?</kbd></span></button>
+    <hr role="separator">
+    <button type="button" role="menuitem" class="nav-mi danger" (click)="logout()" data-testid="logout"><span class="ic"><k-icon name="log-out" [size]="15" /></span>Se déconnecter</button>
+  </div>
+}

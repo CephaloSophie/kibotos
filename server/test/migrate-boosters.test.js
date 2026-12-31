@@ -2,7 +2,7 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { col, startServer } from './helpers.js';
 
-const { migrateBoosters, BOOSTER_AVANT_2_0_5, MARQUE_BOOSTERS } = await import('../src/migrate-boosters.js');
+const { migrateBoosters, BOOSTER_AVANT_2_0_5, MARQUE_BOOSTERS } = await import('../src/bootstrap/migrations/migrateBoosters.js');
 
 /*
  * Passage à la 2.0.5 : les séries d'avant gardent les 10 cartes différentes par
@@ -22,7 +22,7 @@ describe('migration des boosters (2.0.5)', () => {
   after(async () => { await app.stop(); });
 
   it('donne 10 cartes aux séries d\'avant, journalise le catalogue, et ne repasse jamais', async () => {
-    const cree = await chef.client.post('/api/admin/series', {
+    const cree = await chef.staff.post('/service/series', {
       categoryId: String(app.category._id), name: 'Ancienne', setNumber: 'ANC', language: 'FR',
     });
     assert.equal(cree.status, 201);
@@ -46,7 +46,7 @@ describe('migration des boosters (2.0.5)', () => {
     assert.equal(lignes[0].target.label, 'Ancienne');
 
     // Remis à « aucun réglage » ensuite : une nouvelle passe n'y touche plus.
-    const remis = await chef.client.patch(`/api/admin/series/${catalogue}`, { booster: null });
+    const remis = await chef.staff.patch(`/service/series/${catalogue}`, { booster: null });
     assert.equal(remis.status, 200, JSON.stringify(remis.data));
     const encore = await migrateBoosters();
     assert.deepEqual(encore, { series: 0, deja: true });

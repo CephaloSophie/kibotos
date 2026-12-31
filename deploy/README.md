@@ -21,14 +21,16 @@ règle.
 Le `.env` du serveur :
 
 ```
-NODE_ENV=production
-PORT=4300
-HOST=127.0.0.1
+KIBOTOS_ENV=prod
 MONGO_URL=mongodb://kibotos:<mot de passe>@127.0.0.1:27017/?authSource=kibotos
-MONGO_DB=kibotos
-KIBOTOS_COOKIE_SECURE=1
 KIBOTOS_MEDIA_SECRET=<64 caractères hexadécimaux>
 ```
+
+Port, base et cookie sécurisé sont dans `config/environments/prod.env`, versionné
+(`docs/environnements.md`). **`KIBOTOS_ENV=prod` est exigé depuis la 2.6.0** : le
+script s'arrête avant de rien copier si la ligne manque. À ajouter une fois, avant
+la première mise en ligne de la 2.6.0 ; les anciennes lignes (`PORT`, `MONGO_DB`…)
+peuvent rester, elles disent la même chose.
 
 ## Mettre à jour
 
@@ -36,10 +38,10 @@ KIBOTOS_MEDIA_SECRET=<64 caractères hexadécimaux>
 2.0.6, jamais le contenu de ce dossier.
 
 ```bash
-npm run version:set -- 2.0.7   # si la version change : partout d'un coup
-npm test
+npm run version:set -- 2.6.1   # si la version change : partout d'un coup
+npm run check && npm run e2e   # tests, compilations, règles, puis les parcours
 git push origin main           # ce qui n'est pas sur GitHub ne part pas
-npm run deploy                 # construit, copie, installe, relance, contrôle
+npm run deploy -- --avec-backoffice   # construit, copie, installe, relance, contrôle
 JAVA_HOME=/opt/android-studio/jbr npm run mobile:android   # l'APK, si le mobile a changé
 ```
 
@@ -53,9 +55,9 @@ Le script :
    sur GitHub. On sait ainsi toujours ce qui est en ligne ;
 2. extrait ce commit par `git archive` dans un dossier temporaire, effacé à la
    fin, et y écrit `REVISION` (le commit) ; refuse si la version n'y est pas la
-   même partout ;
+   même partout, ou si le `.env` du serveur ne dit pas `KIBOTOS_ENV=prod` ;
 3. fait une **sauvegarde complète** de la base du serveur (`npm run
-   backup:full`, dans `/opt/kibotos/backups/raw/`), puis construit le front
+   backup:daily`, dans `/opt/kibotos/backups/kibotos/quotidiennes/`), puis construit le front
    dans le dossier temporaire, depuis les verrous du commit (`npm ci`) — le
    serveur n'a pas les outils de build ;
 4. copie par `rsync --checksum` ce commit, plus `client/dist` ; **ne copie ni
@@ -79,7 +81,7 @@ démarrage. Chacune ne passe qu'une fois (collection `migrations`, ou ses
 données la reconnaissent).
 
 La 2.0.5 a donné un booster de 10 cartes différentes aux séries d'avant
-(`server/src/migrate-boosters.js`) : son passage se lit dans `logs/` (« Booster
+(`server/src/bootstrap/migrations/migrateBoosters.js`) : son passage se lit dans `logs/` (« Booster
 de 10 cartes gardé ») et au journal de l'administration, signé « Système ».
 
 ## L'application Android
@@ -100,6 +102,48 @@ reculer.
 Sur `https://kibotos.cephalosophie.com/mobile/`, la caméra marche aussi dans le
 navigateur du téléphone : la page est sécurisée.
 
+## Le back-office
+
+**Pas installé.** Depuis la 2.5.0, le site n'a plus d'administration sans lui :
+`npm run deploy` refuse de partir tant qu'on n'a pas choisi `--avec-backoffice`
+ou `--sans-backoffice`. Il ajoute au serveur partagé un processus, un site, un
+sous-domaine et une base : **accord de l'architecte d'abord** (`CLAUDE.md`,
+règle 7).
+
+| | |
+|---|---|
+| Adresse proposée | `https://backoffice.kibotos.cephalosophie.com` |
+| Processus | PM2 `kibotos-backoffice`, `127.0.0.1:4350` |
+| Canal de service | `127.0.0.1:4310` (port de Kibôtos + 10), jamais relayé par Nginx |
+| Base | `kibotos_backoffice`, utilisateur MongoDB à elle |
+
+Avant de commencer, vérifier que 4310 et 4350 sont libres (`ss -ltn`). Puis :
+
+1. DNS : un enregistrement A vers 217.160.186.250 ;
+2. MongoDB : un utilisateur `kibotos_backoffice`, `readWrite` sur cette seule
+   base ;
+3. dans `/opt/kibotos/.env`, ajouter `KIBOTOS_SERVICE_KEY=<clé>`
+   (`openssl rand -hex 32`) ;
+4. créer `/opt/kibotos/backoffice/server/.env` (600) :
+
+   ```
+   KIBOTOS_ENV=prod
+   BACKOFFICE_MONGO_URL=mongodb://kibotos_backoffice:<mot de passe>@127.0.0.1:27017/?authSource=kibotos_backoffice
+   BACKOFFICE_MASTER_KEY=<openssl rand -base64 32, gardée aussi ailleurs>
+   KIBOTOS_SERVICE_KEY=<la même clé>
+   ```
+
+5. `npm run deploy -- --avec-backoffice` ;
+6. sur le serveur, dans `backoffice/server`, le premier membre :
+   `BACKOFFICE_ADMIN_PASSWORD='…' node dist/cli/setupAdmin.js --username <id>` ;
+7. certificat par webroot, puis copier
+   `deploy/nginx/backoffice.kibotos.cephalosophie.com.conf`, `nginx -t`,
+   `systemctl reload nginx` ;
+8. `pm2 save`.
+
+Le retirer : `pm2 delete kibotos-backoffice && pm2 save`, ôter son fichier
+Nginx et son certificat. Sa base, seulement après sauvegarde et sur accord.
+
 ## Les données
 
 La base du serveur a été **copiée une fois** depuis la base locale le
@@ -114,10 +158,18 @@ l'architecte dans le message courant.
 
 Sauvegardes du serveur :
 
-- à chaque démarrage, une par compte, dans `/opt/kibotos/backups/` ;
+- **chaque jour, toute la base**, dans `/opt/kibotos/backups/kibotos/quotidiennes/`,
+  gardée 30 jours (`KIBOTOS_BACKUP_DAYS`, `config/environments/prod.env`) : le
+  serveur s'en charge, sans cron ;
+- à chaque démarrage, une par compte, dans `/opt/kibotos/backups/kibotos/` ;
+- à chaque mise en ligne, une complète, dans la même rotation de 30 jours ;
 - à la main : `ssh root@217.160.186.250 'cd /opt/kibotos && PATH=/root/.nvm/versions/node/v24.21.0/bin:$PATH npm run backup:full'`.
 
-Aucune sauvegarde n'est planifiée (cron) : à décider.
+Toutes sont sur le disque du serveur : une panne du disque les emporterait
+avec la base. En copier une ailleurs, chaque semaine par exemple, reste à
+décider. Les copies complètes d'avant la 2.8.0 (`backups/raw/`) ne
+s'effacent pas seules : passés 30 jours, à l'architecte de les effacer, car
+`/supprimer-mon-compte` promet qu'un compte supprimé n'y reste pas davantage.
 
 ## Pièges rencontrés
 
@@ -128,7 +180,7 @@ Aucune sauvegarde n'est planifiée (cron) : à décider.
 - **Sans `.env`, le lanceur a tenté `docker compose up -d`** (il retombait sur
   la base locale du port 27019). L'essai a échoué faute de `docker-compose`, et
   rien n'a été créé. Désormais, `KIBOTOS_SANS_DOCKER=1`
-  (`deploy/ecosystem.config.cjs`) interdit Docker, et le lanceur ne le démarre
+  (`config/environments/prod.env`) interdit Docker, et le lanceur ne le démarre
   jamais pour une autre adresse que la base locale.
 - **PM2 ne reconnaît une configuration qu'à son nom** : `*.config.cjs`.
 - **Sur ce serveur, l'authentification de MongoDB n'est pas activée**
@@ -142,10 +194,12 @@ Aucune sauvegarde n'est planifiée (cron) : à décider.
 ## Revenir en arrière
 
 **Une version** : ce qui est en ligne suit `main`. On revient donc par git —
-`git revert <commit>`, `git push origin main`, `npm run deploy` —, jamais en
+`git revert <commit>`, `git push origin main`, `npm run deploy` (avec son
+option) —, jamais en
 copiant un vieux dossier à la main. Une migration de données déjà passée ne se
 défait pas ainsi : la sauvegarde complète prise par le déploiement
-(`/opt/kibotos/backups/raw/`) est là pour ça.
+(`/opt/kibotos/backups/kibotos/quotidiennes/`) est là pour ça :
+`npm run restore:full -- <fichier> --vers <base neuve>`.
 
 **Kibôtos entier** — tout ce qui a été ajouté au serveur, et rien d'autre :
 

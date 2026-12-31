@@ -116,7 +116,7 @@ ol, ul { padding: 0; list-style: none; }
 
 /* ————— Accueil ————— */
 .marque-ligne { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.marque { font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
+.marque { flex: none; font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
 .marque-o { position: relative; display: inline-block; color: var(--terre); }
 .marque-o::before {
   content: ''; position: absolute; left: 50%; top: -.17em; width: .36em; height: .22em;
@@ -132,7 +132,6 @@ ol, ul { padding: 0; list-style: none; }
 .course { position: relative; margin: 26px calc(var(--pad) * -1) 0; padding: 0 var(--pad); }
 .course svg { display: block; width: 100%; height: auto; overflow: visible; }
 .course-centre { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; }
-.course-k { font-size: 11.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--encre-2); }
 .course-pct { font-family: var(--f-serif); font-size: clamp(84px, 27vw, 112px); line-height: .82; letter-spacing: -.02em; margin-top: 6px; }
 .course-pct small { font-size: .42em; margin-left: .06em; color: var(--encre-2); }
 .course-sous { display: flex; justify-content: center; align-items: baseline; gap: 8px; margin-top: 16px; font-size: 15px; }
@@ -173,37 +172,122 @@ ol, ul { padding: 0; list-style: none; }
 .rep-x span { white-space: nowrap; }
 .rep-note { font-family: var(--f-serif); font-style: italic; font-size: 17px; color: var(--encre-2); margin-top: 12px; }
 
-/* ————— Mes séries : le mur des stèles ————— */
-.etagere { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; margin-top: 28px; }
-.stele {
-  --p-from: #8a6a45; --p-to: #3a2a18; --p-ink: #fff; --p-accent: #f5c66a;
-  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 222px;
-  padding: 26px 14px 14px; text-decoration: none; color: var(--p-ink); isolation: isolate;
-  border-radius: 50% 50% 7px 7px / 66px 66px 7px 7px;
-  background: var(--grain), var(--kb-matiere, none), linear-gradient(172deg, var(--p-from) 0%, var(--p-to) 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .22), inset 0 -3px 0 rgba(0, 0, 0, .2),
-              -14px 4px 20px -10px rgba(var(--ombre-rgb), .5);
-  transition: transform .35s var(--ease-sortie);
+/* ————— Mes séries, Mes classeurs : le champ de fouilles —————
+   Une stèle est un bloc : sa tranche (40 px) regarde le rayon, sa face regarde celui qui l'amène au milieu.
+   --p, la part garnie du classeur, dit de combien elle sort du sable ; --d et --a viennent de KB.rayon. */
+.vue-fouille {
+  --pas: 44px; --large: clamp(176px, 46vw, 212px); --cintre: 32px; --socle: 60px;
+  --sol: calc(var(--sb) + clamp(190px, 26vh, 250px));
+  --haut: clamp(294px, calc(100svh - var(--sol) - 158px), 460px);
+  --registre: calc(var(--haut) * .23);
+  display: flex; flex-direction: column; min-height: max(100svh, 620px); padding-bottom: 0;
+  /* L'entrée est celle des stèles, qui montent du sable : pas de mirage par-dessus. */
+  animation: none;
 }
-.stele::after { content: ''; position: absolute; inset: 7px; border-radius: inherit; border: 1px solid color-mix(in srgb, var(--p-ink) 30%, transparent); pointer-events: none; }
-.stele:active { transform: translateY(2px); }
-.stele span { display: block; }
-.stele .stele-runs { display: inline-block; }
-.stele-code { align-self: center; font-size: 11.5px; font-weight: 800; letter-spacing: .26em; padding-left: .26em; color: var(--p-accent); }
-.stele-nom { font-size: 17px; font-weight: 700; line-height: 1.12; letter-spacing: -.01em; margin-top: 16px; overflow-wrap: anywhere; }
-.stele-alias { font-family: var(--f-serif); font-style: italic; font-size: 17px; line-height: 1.1; margin-top: 4px; color: var(--p-accent); }
-.stele-bas { margin-top: auto; padding-top: 14px; }
-.stele .stele-chiffres { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.stele-pct { font-family: var(--f-serif); font-size: 38px; line-height: .9; }
+.vue-fouille .titre { font-size: clamp(26px, 7.8vw, 33px); white-space: nowrap; }
+.fouille-note { font-family: var(--f-serif); font-style: italic; font-weight: 400; font-size: 17px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+
+/* Une ligne : la loupe, le tamis (les filtres), l'ordre. Ce qui est choisi est à l'ombre. */
+.outils { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; height: 44px; margin: 10px calc(var(--pad) * -.5) 0; }
+.outil { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; color: var(--encre); border-radius: 14px; }
+.outil .ic { width: 21px; height: 21px; }
+.outil-tri { padding: 0 6px 0 8px; border-left: 1px solid var(--trait); border-radius: 0; font-family: var(--f-serif); font-style: italic; font-size: 17.5px; }
+.outil-tri .ic { width: 18px; height: 18px; color: var(--terre); }
+.tamis { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+.tamis::-webkit-scrollbar { display: none; }
+.tamis::after { content: ''; flex: none; width: 22px; }
+.tamis button { position: relative; isolation: isolate; flex: none; height: 44px; min-width: 44px; padding: 0 11px; font-size: 13.5px; font-weight: 700; color: var(--encre-2); white-space: nowrap; }
+.tamis button::before { content: ''; position: absolute; z-index: -1; inset: 5px 0; border-radius: 17px 19px 18px 16px; }
+.tamis em { margin-left: 2px; font-family: var(--f-serif); font-weight: 400; font-size: 17px; }
+.tamis [aria-pressed='true'] { color: var(--sur-indigo); }
+.tamis [aria-pressed='true']::before { background: var(--indigo); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35); }
+.tamis button:focus-visible { outline-offset: -4px; border-radius: 18px; }
+.outils .champ-stele { display: none; padding: 0 calc(var(--pad) * .5); }
+.champ-stele .ic { left: 24px; }
+.champ-stele .champ-vider { right: calc(var(--pad) * .5); }
+.champ-stele .champ-vider .ic { position: static; }
+.champ-stele input[type] { height: 44px; border-radius: 14px; font-size: 16px; }
+.outils.cherche > :not(.champ-stele) { display: none; }
+.outils.cherche .champ-stele { display: flex; }
+
+.chantier { position: relative; flex: 1; margin: 0 calc(var(--pad) * -1); overflow: clip; }
+.lointain, .dune { position: absolute; left: 50%; width: max(100%, 900px); transform: translateX(-50%); pointer-events: none; }
+.lointain { bottom: calc(var(--sol) - 6px); height: 130px; fill: #EADBC1; }
+.lointain path + path { fill: #E3D0AF; }
+.chantier::before { /* le soleil bas, à droite : c'est lui qui couche les ombres vers la gauche */
+  content: ''; position: absolute; right: -20%; bottom: calc(var(--sol) - 40px); width: 78%; max-width: 420px; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #F8E2B9 0%, #F5D8A6 40%, rgba(245, 216, 166, .3) 56%, rgba(245, 216, 166, 0) 70%); }
+.desert-plat .dune-ombre { display: none; }
+.dune { top: calc(100% - var(--sol) - 31px); height: 380px; z-index: 2; overflow: visible; }
+.dune-crete { fill: none; stroke: #FBF3E3; stroke-width: 1.6; }
+.dune-rides { fill: none; stroke: #C4A67C; stroke-width: 1; opacity: .55; }
+
+/* Le bas du rayon passe sous la crête de la dune : c'est elle qui enterre les stèles. */
+.rayon { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--sol) - var(--socle)); z-index: 1; display: flex; padding: 0 calc(50% - var(--pas) / 2);
+  overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.rayon::-webkit-scrollbar { display: none; }
+.stele {
+  --d: 9; --a: 1; --t: min(1, calc(var(--a) * 1.45));
+  /* L'accent seul descend à 4:1 sur huit couvertures ; tiré vers l'encre, il tient 4,5:1 sur les vingt-quatre. */
+  --accent-lu: color-mix(in srgb, var(--p-accent) 50%, var(--p-ink));
+  position: relative; flex: none; width: var(--pas); height: 100%; z-index: calc(20 - var(--a) * 10); scroll-snap-align: center;
+  content-visibility: auto; overflow-clip-margin: 160px; color: var(--p-ink); text-align: left;
+}
+/* Les voisines s'écartent pour laisser tourner celle du milieu. */
+.stele-place { position: absolute; inset: 0; translate: calc(clamp(-1, var(--d), 1) * (var(--large) - var(--pas) + 14px) / 2) 0; }
+.stele-bloc {
+  position: absolute; bottom: 0; left: calc((var(--pas) - var(--large)) / 2); width: var(--large); height: calc(var(--haut) + var(--socle)); transform-style: preserve-3d;
+  transform: translateY(calc((1 - var(--p)) * var(--registre) + var(--t) * 12px)) perspective(900px)
+    translateZ(calc(-20px - var(--t) * (var(--large) / 2 - 20px))) rotateY(calc(var(--t) * 90deg));
+}
+.stele-face, .stele-tranche {
+  position: absolute; display: flex; flex-direction: column; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  /* Les assises du registre : dix rangs de pierre, que le classeur dégage un à un. */
+  --assises: repeating-linear-gradient(0deg, color-mix(in srgb, var(--p-ink) 34%, transparent) 0 1px, transparent 1px calc(var(--registre) / 10)) 0 calc(100% - var(--socle)) / 100% var(--registre) no-repeat;
+}
+.stele-face {
+  inset: 0; padding: 20px 16px calc(var(--socle) + var(--registre) + 18px); transform: translateZ(20px);
+  border-radius: 50% 50% 0 0 / var(--cintre) var(--cintre) 0 0;
+  background: var(--assises), var(--grain), repeating-linear-gradient(177deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 17px, rgba(255, 255, 255, .035) 17px 20px, transparent 20px 37px), var(--kb-matiere, none), linear-gradient(172deg, var(--p-from), var(--p-to));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), inset -1px 0 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(40, 20, 10, .16);
+}
+.stele-face::after { /* le filet gravé qui suit le cintre et s'arrête aux assises */
+  content: ''; position: absolute; inset: 7px 7px calc(var(--socle) + var(--registre)); border: solid color-mix(in srgb, var(--p-ink) 30%, transparent); border-width: 1px 1px 0; border-radius: 50% 50% 0 0 / 27px 27px 0 0; }
+.stele-tranche {
+  top: var(--cintre); bottom: 0; left: calc(50% - 20px); width: 40px; align-items: center; gap: 4px; padding-top: 10px; border-radius: 5px 5px 0 0;
+  transform: rotateY(-90deg) translateZ(calc(var(--large) / 2));
+  background: var(--assises), linear-gradient(90deg, rgba(30, 14, 8, .22), transparent 30%), var(--kb-matiere, none), linear-gradient(180deg, var(--p-from), var(--p-to) 130%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .32), inset -1.5px 0 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(40, 20, 10, .16);
+}
+.stele .ic { display: none; width: 15px; height: 15px; flex: none; fill: currentColor; color: var(--p-accent); }
+.stele.favori .ic { display: block; }
+.stele-titre { writing-mode: vertical-rl; max-height: calc(var(--haut) - var(--cintre) - (1 - var(--p)) * var(--registre) - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-serif); font-size: 18px; line-height: 1.2; letter-spacing: .01em; }
+.stele.favori .stele-titre { max-height: calc(var(--haut) - var(--cintre) - (1 - var(--p)) * var(--registre) - 50px); }
+.stele-face .ic { align-self: center; margin: -9px 0 3px; }
+.stele-code { align-self: center; font-size: 11.5px; font-weight: 800; letter-spacing: .26em; padding-left: .26em; line-height: 1.3; min-height: 15px; color: var(--accent-lu); }
+.stele-nom { margin-top: 13px; font-size: 17px; font-weight: 700; line-height: 1.12; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.stele-alias { font-family: var(--f-serif); font-style: italic; font-size: 17px; line-height: 1.15; margin-top: 3px; color: var(--accent-lu); }
+.stele-chiffres { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; margin-top: auto; }
+.stele-pct { font-family: var(--f-serif); font-size: clamp(46px, 8.6svh, 76px); line-height: .85; }
 .stele-pct small { font-size: .5em; }
-.stele-runs { font-size: 13px; font-weight: 800; padding: 3px 8px; border-radius: 999px; border: 1.5px solid var(--p-accent); color: var(--p-accent); }
-.stele-jauge { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--p-ink) 22%, transparent); margin-top: 10px; overflow: hidden; }
-.stele-jauge i { display: block; height: 100%; background: var(--p-accent); border-radius: 3px; }
-.stele-compte { font-size: 12.5px; font-weight: 600; margin-top: 7px; }
-.stele-sceau { position: absolute; top: 10px; right: 6px; width: 46px; height: 46px; transform: rotate(14deg); z-index: 2; }
-.corniche { grid-column: 1 / -1; height: 14px; margin: -3px -8px 26px; border-radius: 3px;
-  background: var(--grain), linear-gradient(180deg, #EFE2CA 0%, #DCC6A3 55%, #C9AF88 100%);
-  box-shadow: 0 10px 14px -8px rgba(var(--ombre-rgb), .4), inset 0 1px 0 rgba(255, 255, 255, .7); }
+.stele-runs { font-size: 13px; font-weight: 800; line-height: 1.3; padding: 3px 8px; border-radius: 999px; border: 1.5px solid var(--p-accent); color: var(--accent-lu); }
+.stele-compte { font-size: 12.5px; font-weight: 600; margin-top: 9px; }
+.stele-sceau { position: absolute; right: 12px; bottom: calc(var(--socle) + 12px); width: 58px; height: 58px; transform: rotate(14deg); }
+.stele:focus-visible { outline: none; }
+.stele:focus-visible .stele-face, .stele:focus-visible .stele-tranche { outline: 3px solid var(--indigo); outline-offset: 2px; }
+
+/* Le pied de la stèle dégagée, posé sur le sable. */
+.pied { position: absolute; left: 0; right: 0; top: calc(100% - var(--sol) + 20px); z-index: 3; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 var(--pad); }
+.pied .pierre { flex: 0 1 140px; padding: 0 12px; }
+.pied > button:not(.pierre-ombre, [aria-pressed='true']) { border-color: #6E543E; background: var(--sable-clair); }
+.pied .pierre .ic { width: 20px; height: 20px; }
+.pied-coeur[aria-pressed='true'] .ic { fill: currentColor; }
+.desert-plat .pied { top: auto; bottom: calc(var(--sol) - 20px); flex-direction: column; gap: 14px; }
+.desert-plat p { max-width: 26ch; font-family: var(--f-serif); font-style: italic; font-size: 22px; line-height: 1.2; text-align: center; color: var(--encre-2); }
+.carre { width: 168px; height: 74px; fill: none; stroke: var(--encre-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.carre-corde { stroke-width: 1.2; stroke-dasharray: 1 4; }
+.carre-rides { stroke: #C4A67C; stroke-width: 1.2; }
 
 /* ————— Classeur : la tablette de grès ————— */
 .tete-classeur { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -217,6 +301,11 @@ ol, ul { padding: 0; list-style: none; }
 .folio { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 14px; }
 .folio-txt { font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--grave); white-space: nowrap; }
 .folio-txt b { font-family: var(--f-serif); font-weight: 400; font-size: 30px; letter-spacing: 0; color: var(--encre); vertical-align: -6px; margin: 0 4px; text-shadow: 0 1px 0 rgba(255, 236, 212, .6); }
+.objectif { display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; margin: -10px 0 -9px; font-family: var(--f-serif); font-style: italic; font-size: 17.5px; line-height: 1; color: var(--encre-2); text-align: left; }
+.objectif svg { flex: none; width: 26px; height: 16px; fill: none; stroke: var(--encre-3); stroke-width: 1.4; stroke-linecap: round; overflow: visible; }
+.objectif circle { fill: var(--terre); stroke: none; }
+.objectif-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+.objectif-pct { flex: none; color: var(--terre); }
 .folio-points { display: flex; gap: 4px; flex-wrap: nowrap; margin-top: 12px; }
 .folio-points li { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--encre-3); }
 .folio-points li.c { background: var(--ocre); border-color: #8A5A14; }
@@ -240,7 +329,10 @@ ol, ul { padding: 0; list-style: none; }
 .tablette.complete .face-avant { box-shadow: -16px 20px 34px -18px rgba(var(--ombre-rgb), .5), 0 0 0 2px #E2B460, 0 0 32px -6px rgba(232, 172, 70, .65), inset 0 1.5px 0 rgba(255, 244, 228, .8), inset 0 -3px 0 rgba(96, 46, 18, .28); }
 .face-revers { position: absolute; inset: 0; transform: rotateY(180deg); display: flex; flex-direction: column; overflow: auto; padding: 16px 16px 14px; }
 .linteau { position: relative; display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 6px 4px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--grave); text-shadow: 0 1px 0 rgba(255, 236, 212, .6); }
-#plage { font-family: var(--f-serif); font-size: 16px; font-weight: 400; letter-spacing: .02em; text-transform: none; font-style: italic; margin-right: 70px; }
+#plage { font-family: var(--f-serif); font-size: 16px; font-weight: 400; letter-spacing: .02em; text-transform: none; font-style: italic; white-space: nowrap; }
+/* Le sceau d'une page complète prend le coin du linteau : la plage lui cède la place. */
+.tablette.complete #plage { margin-right: 70px; }
+@media (max-width: 380px) { .tablette.complete #plage { visibility: hidden; } }
 .niches { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 9px; position: relative; }
 .niches[data-cols="4"] { gap: 7px; }
 .niches[data-cols="4"] .creux-nom { font-size: 11.5px; }
@@ -257,15 +349,19 @@ ol, ul { padding: 0; list-style: none; }
   font-size: 12.5px; font-weight: 800; line-height: 1; padding: 5px 7px 5px 6px; border-radius: 999px;
   background: var(--terre); color: var(--sur-terre); box-shadow: 0 2px 5px rgba(60, 20, 5, .35), inset 0 1px 0 rgba(255, 220, 190, .35);
 }
-.creux { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; overflow: hidden; text-align: center; }
+.empreinte { /* un tirage manque : le creux d'une carte, à cheval sur le bord de la niche */
+  position: absolute; left: -5px; top: -5px; z-index: 2; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--sable-clair); color: var(--terre); box-shadow: 0 0 0 1px rgba(78, 36, 16, .35), -2px 3px 4px rgba(60, 20, 5, .3); }
+.empreinte .ic { width: 17px; height: 17px; stroke-width: 2.2; }
+.creux { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; overflow: hidden; text-align: center; container-type: inline-size; }
 .creux::after { /* le sable que le vent a laissé au fond de la niche vide */
   content: ''; position: absolute; left: -10%; right: -10%; bottom: 0; height: 26%;
   background: radial-gradient(70% 100% at 40% 100%, #EBCFA9 0%, #E1BE93 45%, rgba(225, 190, 147, 0) 72%);
   opacity: .9;
 }
-.grave { position: relative; z-index: 1; font-size: clamp(21px, 6.6vw, 27px); font-weight: 800; letter-spacing: .02em; color: var(--grave);
+.grave { position: relative; z-index: 1; font-size: clamp(16px, 29cqi, 27px); font-weight: 800; letter-spacing: .02em; color: var(--grave);
   text-shadow: 0 1.5px 0 rgba(255, 228, 196, .6), 0 -1px 0 rgba(70, 28, 8, .35); }
-.creux-nom { position: relative; z-index: 1; font-family: var(--f-serif); font-style: italic; font-size: 14px; line-height: 1.1; color: var(--grave);
+.creux-nom { position: relative; z-index: 1; font-family: var(--f-serif); font-style: italic; font-size: clamp(12px, 23cqi, 14px); line-height: 1.1; color: var(--grave);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; overflow-wrap: anywhere; margin-bottom: 14%; }
 .niche-muree { background: linear-gradient(180deg, #C9996F, #D0A27B); box-shadow: inset 0 0 0 1px rgba(90, 40, 14, .12); }
 .niche-muree .creux::after { display: none; }
@@ -447,6 +543,15 @@ html.cadran-ouvert .tourne { opacity: 0; pointer-events: none; }
 .registre .pointilles { flex: 1; min-width: 12px; border-bottom: 1.5px dotted #B49A78; transform: translateY(-4px); }
 .registre dd { font-size: 16px; font-weight: 700; text-align: right; overflow-wrap: anywhere; max-width: 62%; }
 .registre dd.serif { font-family: var(--f-serif); font-weight: 400; font-size: 20px; }
+.registre > .reg-tirages { align-items: center; justify-content: space-between; padding: 4px 0; }
+.registre .reg-tirages dd { max-width: none; }
+.reg-tirages button { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.tirages { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.reg-tirages .ic { width: 18px; height: 18px; color: var(--encre-2); }
+.tirage { padding: 5px 9px; border: 1.5px dashed var(--trait-fort); border-radius: 10px; font-size: 12.5px; font-weight: 600; line-height: 1.2; color: var(--encre-2); }
+.tirage b { font-weight: 700; color: var(--terre); }
+.tirage--la { border-style: solid; background: var(--sable-clair); color: var(--encre); }
+.tirage--la b { color: var(--encre); }
 .entailles { display: inline-flex; vertical-align: middle; margin-right: 8px; color: var(--terre); }
 .listes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .listes .galet { min-height: 44px; padding: 4px 14px; gap: 8px; }
@@ -464,8 +569,9 @@ html.cadran-ouvert .tourne { opacity: 0; pointer-events: none; }
 .saisie-ligne { display: flex; align-items: center; gap: 10px; }
 .saisie-camera { width: 56px; height: 56px; background: var(--indigo); color: var(--sur-indigo); border-color: var(--indigo); }
 .saisie-camera:focus-visible { outline: 2.5px solid var(--terre); outline-offset: 3px; }
-/* Le viseur de la caméra (kb/lecteur.js) : grès clair, l'ocre pour viser. */
-.saisie[data-kb-champ] { --lecteur-accent: var(--ocre-pale); --lecteur-fond: var(--sable-clair); --lecteur-encre: var(--encre); --lecteur-rayon: 18px; --lecteur-police: var(--f-ui); --lecteur-bouton: var(--indigo); --lecteur-bouton-encre: var(--sur-indigo); --lecteur-mot: " · déposée"; }
+/* Le viseur de la caméra (kb/lecteur.js) : grès clair, l'ocre pour viser. Syne s'élargit d'un coup à 800 :
+   « Annuler » sortait de son bouton. */
+.saisie[data-kb-champ] { --lecteur-accent: var(--ocre-pale); --lecteur-fond: var(--sable-clair); --lecteur-encre: var(--encre); --lecteur-rayon: 18px; --lecteur-police: var(--f-ui); --lecteur-graisse: 700; --lecteur-bouton: var(--indigo); --lecteur-bouton-encre: var(--sur-indigo); --lecteur-mot: " · déposée"; }
 .aide { font-size: 13px; color: var(--encre-2); margin-top: 8px; font-weight: 500; }
 .suggestions { position: absolute; left: 0; right: 0; top: 66px; z-index: 20; background: var(--sable-clair); border: 1.5px solid var(--trait-fort); border-radius: 18px; overflow: hidden;
   box-shadow: 0 22px 40px -18px rgba(var(--ombre-rgb), .5); }
@@ -593,7 +699,9 @@ html.strates-ouvertes .cadran { transform: translateY(140%); }
 .socle-plein { font-family: var(--f-serif); font-style: italic; font-size: 19px; color: var(--terre-fonce); text-align: right; }
 .indice { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-family: var(--f-serif); font-style: italic; font-size: 16.5px; line-height: 1.25; color: var(--encre-2); }
 .indice .ic { color: var(--encre-3); flex: none; }
-.course-k { text-align: center; font-size: 11.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--encre-2); margin-bottom: 10px; }
+.course-k { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; text-align: center; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--encre-2); margin-bottom: 10px; }
+button.course-k { min-height: 44px; margin: -14px 0 -4px; }
+.course-k .ic { width: 16px; height: 16px; color: var(--terre); }
 .resume p b { font-family: var(--f-serif); font-weight: 400; font-style: normal; color: var(--encre); }
 .mode-emploi { display: flex; gap: 14px; align-items: flex-start; margin-top: 40px; padding: 18px 0 0; border-top: 1px solid var(--trait); }
 .mode-emploi .ic { width: 34px; height: 34px; color: var(--terre); flex: none; }

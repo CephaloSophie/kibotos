@@ -1,17 +1,28 @@
 {
   "name": "pokedex-collection",
-  "version": "2.4.0",
+  "version": "2.8.0",
   "private": true,
   "type": "module",
-  "description": "Kibôtos : gestionnaire de collections de cartes, multi-utilisateur, avec espace d administration (Node + MongoDB + React)",
+  "description": "Kibôtos : gestionnaire de collections de cartes, multi-utilisateur, avec son back-office (Node + MongoDB + React + Angular)",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "start": "node scripts/launch.mjs",
     "server": "node server/src/index.js",
     "dev": "node scripts/launch.mjs --dev",
     "build": "npm --prefix client run build",
+    "env": "node scripts/env.mjs",
+    "env:clone": "node scripts/clone-environment.mjs",
+    "backoffice": "node scripts/launch-backoffice.mjs",
+    "backoffice:dev": "node scripts/launch-backoffice.mjs --dev",
+    "backoffice:init": "node scripts/backoffice-env.mjs",
+    "backoffice:install": "npm --prefix backoffice/server ci --no-audit --no-fund && npm --prefix backoffice/front ci --no-audit --no-fund",
+    "backoffice:build": "npm --prefix backoffice/server run build && npm --prefix backoffice/front run build",
+    "backoffice:test": "npm --prefix backoffice/server test && npm --prefix backoffice/front test",
+    "backoffice:admin": "npm --prefix backoffice/server run setup:admin --",
+    "backoffice:seed": "npm --prefix backoffice/server run seed",
+    "backoffice:backup": "npm --prefix backoffice/server run backup",
     "mobile:install": "npm --prefix mobile/app install --no-audit --no-fund && node mobile/app/tools/vendor.mjs",
     "mobile:sync": "npm --prefix mobile/app run sync",
     "mobile:android": "npm --prefix mobile/app run android",
@@ -29,22 +40,48 @@
     "restore": "node scripts/backup.mjs --restore",
     "backups": "node scripts/backup.mjs --list",
     "backup:full": "node scripts/backup.mjs --full",
-    "test": "node --test --test-concurrency=1 'server/test/*.test.js'",
-    "pm2:start": "pm2 start ecosystem.config.cjs --only kibotos",
-    "pm2:test": "pm2 start ecosystem.config.cjs --only kibotos-test",
-    "pm2:restart": "pm2 restart ecosystem.config.cjs --only kibotos --update-env",
+    "backup:daily": "node scripts/backup.mjs --daily",
+    "restore:full": "node scripts/backup.mjs --restore-full",
+    "test": "node scripts/test.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "lint": "eslint server scripts client backoffice e2e mobile *.js *.cjs --max-warnings 0",
+    "architecture": "depcruise server/src scripts client/src backoffice/server/src backoffice/front/src config",
+    "docs:check": "node scripts/docs.mjs",
+    "licences": "node scripts/licences.mjs",
+    "licences:check": "node scripts/licences.mjs --verifier",
+    "check": "node scripts/check.mjs",
+    "pm2:start": "pm2 start ecosystem.config.cjs --only kibotos,kibotos-backoffice",
+    "pm2:test": "pm2 start ecosystem.config.cjs --only kibotos-test,kibotos-backoffice-test",
+    "pm2:recette": "pm2 start ecosystem.config.cjs --only kibotos-recette,kibotos-backoffice-recette",
+    "pm2:restart": "pm2 restart ecosystem.config.cjs --only kibotos,kibotos-backoffice --update-env",
     "pm2:status": "pm2 status",
     "pm2:logs": "pm2 logs",
     "pm2:stop": "pm2 delete ecosystem.config.cjs",
     "pm2:save": "pm2 save"
   },
   "dependencies": {
-    "adm-zip": "^0.5.16",
+    "adm-zip": "^0.7.2",
     "express": "^4.21.2",
-    "mongodb": "^6.12.0",
+    "mongodb": "^7.10.1",
     "multer": "^2.5.0"
   },
   "devDependencies": {
-    "pm2": "^7.1.4"
+    "@eslint/js": "^9.39.5",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "playwright-core": "^1.66.1",
+    "pm2": "^7.1.4",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "overrides": {
+    "pm2": {
+      "ws": "^8.23.4",
+      "js-yaml": "^4.3.3",
+      "semver": "^7.8.6"
+    }
   }
 }

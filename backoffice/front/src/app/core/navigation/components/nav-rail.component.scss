@@ -1,0 +1,24 @@
+:host { display: block; position: relative; }
+.rail { list-style: none; margin: 0; padding: 10px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sep { width: 28px; height: 1px; background: var(--nav-sep); margin: 4px 0; }
+.rail-tile { position: relative; width: 40px; height: 40px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--acc-ink); background: transparent; border: 0; padding: 0; cursor: pointer; transition: background var(--tr-fast); }
+.rail-tile:hover, .rail-tile.open { background: var(--acc-tint); }
+.rail-tile.current { background: var(--acc); color: var(--on-acc); }
+.rail-tile.open { box-shadow: inset 0 0 0 1px var(--acc); }
+.flyout { position: absolute; left: calc(var(--nav-rail-w) + 4px); width: 280px; max-height: calc(100vh - 80px); overflow-y: auto;
+  background: var(--pop-bg); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow-lg);
+  padding: 10px 8px 8px; z-index: 60; animation: fly-in .12s ease-out; }
+@keyframes fly-in { from { opacity: 0; transform: translateX(-4px); } }
+.fly-head { display: flex; gap: 10px; align-items: flex-start; padding: 2px 6px 10px; border-bottom: 1px solid var(--nav-sep); margin-bottom: 6px; }
+.fly-head .tile { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  background: var(--acc-tint); color: var(--acc-ink); }
+.fly-head b { display: block; font-size: 14px; color: var(--nav-fg-strong); }
+.fly-head small { display: block; font-size: 11.5px; color: var(--pop-muted); line-height: 1.35; }
+.fav-list { list-style: none; margin: 0; padding: 0; }
+.fav-link { display: flex; align-items: center; gap: 10px; height: var(--nav-row-h); padding: 0 10px; border-radius: 8px; font-size: 13.5px;
+  color: var(--nav-fg); text-decoration: none; }
+.fav-link k-icon { color: var(--acc-ink); }
+.fav-link:hover { background: var(--nav-hover-bg); color: var(--nav-fg-strong); }
+.fav-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { font-size: 12px; color: var(--pop-muted); padding: 6px 10px; }

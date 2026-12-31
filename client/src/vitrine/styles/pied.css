@@ -1,0 +1,21 @@
+/* ─────────────── Pied ─────────────── */
+
+.pied {
+  position: relative;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+}
+.indice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 500 13px/1 var(--sans);
+  letter-spacing: .04em;
+  color: #bdb29d;
+  transition: opacity .6s, visibility .6s;
+}
+.indice svg { width: 18px; height: 18px; color: var(--or); animation: indice 1.8s ease-in-out infinite; }
+@keyframes indice { 50% { transform: translateY(3px); } }
+.indice--parti { opacity: 0; visibility: hidden; }

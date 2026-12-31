@@ -5,8 +5,10 @@ chaque morceau, comment les morceaux se parlent, et ce qu'il ne faut pas
 casser en les modifiant. Il s'adresse à un développeur ou à une IA qui
 reprend le projet pour le faire évoluer, le corriger ou le restructurer.
 
-Tout ce qui est écrit ici a été relevé dans le code de la **version 2.4.0**
-(22 décembre 2026). Quand le code et ce dossier divergent, **le code fait
+Tout ce qui est écrit ici a été relevé dans le code de la **version 2.6.0**
+(23 décembre 2026), puis complété pour la **2.8.0** (31 décembre 2026) : les
+objectifs d'une série, la bibliothèque et le rideau du lecteur. `npm run
+docs:check` vérifie que chaque fichier cité existe. Quand le code et ce dossier divergent, **le code fait
 foi** : corrigez alors le document dans la même modification.
 
 ## Par où commencer
@@ -19,9 +21,10 @@ foi** : corrigez alors le document dans la même modification.
 | appeler ou modifier une route | [api.md](api.md), puis [serveur.md](serveur.md) |
 | toucher aux comptes, aux droits, aux en-têtes | [securite.md](securite.md) |
 | modifier un écran du web | [web.md](web.md) |
-| modifier l'administration | [administration.md](administration.md) |
+| modifier le back-office : catalogue, joueurs, boutique, intégrations | [backoffice/README.md](backoffice/README.md) |
 | modifier l'application mobile | [mobile.md](mobile.md) |
 | modifier la page d'accueil publique | [vitrine.md](vitrine.md) |
+| savoir dans quel environnement on travaille, en changer | [environnements.md](environnements.md) |
 | écrire ou lancer des tests | [tests.md](tests.md) |
 | lancer, sauvegarder, mettre en ligne | [exploitation.md](exploitation.md) |
 | ajouter une fonction ou restructurer sans rien casser | [contribuer.md](contribuer.md) |
@@ -35,6 +38,7 @@ foi** : corrigez alors le document dans la même modification.
 | `OBJECTIF.md` | le produit visé, les questions ouvertes, le tableau des décisions de l'architecte |
 | `CHANGELOG.md` | une entrée par version |
 | `docs/` (ce dossier) | la documentation technique |
+| `docs/backoffice/` | le back-office : architecture, modules, données, économie, intégrations, sécurité, exploitation |
 | `docs/juridique.md` | ce qu'il faut régler avant une publication grand public |
 | `docs/identification-des-cartes.md` | l'étude de la reconnaissance des cartes (fiche, OCR téléphone ou serveur) |
 | `client/src/templates/README.md` | les modèles d'affichage du web : jetons, profils d'appareil, dupliquer un modèle |
@@ -78,9 +82,17 @@ foi** : corrigez alors le document dans la même modification.
 | booster | le nombre maximum de cartes d'un lot pour une série : `series.booster` |
 | mouvement | échange, don, vente ou perte : `movements` |
 | pointage | un inventaire physique : `inventories` |
+| diamants | la monnaie gagnée en ouvrant Kibôtos : `wallets.diamonds` |
+| emplacement | la place d'un classeur, avec sa capacité en cartes ([backoffice/economie.md](backoffice/economie.md)) |
+| publication | les réglages de l'économie envoyés par le back-office : `settings` `economie` |
+| canal de service | l'API que seul le back-office appelle : `127.0.0.1:4010` |
 | validation | l'envoi d'un brouillon à un validateur : `reviews` |
 | valeur retenue | le prix source + 60 % : `priceEur` ; le prix source est `basePriceEur` |
 | périmètre, scope | `req.scope = { userId, categoryId }`, posé sur chaque requête |
+| environnement | `local`, `dev`, `test`, `recette`, `prod` : un jeu de ports et de bases (`config/environments/`) |
+| module, fonctionnalité | un dossier par sujet : `server/src/modules/<module>/`, `client/src/features/<fonction>/` |
+| cas d'usage | ce qu'une route fait faire : une fonction par fichier, dans `services/` |
+| domaine | les règles métier, en fonctions pures : `domain/` |
 | modèle d'affichage | l'habillage du web : Studio, Atelier (`client/src/templates/`) |
 | thème mobile | l'une des sept applications mobiles : électrique, plante, mer, sable, feu, craft, arcade |
 | noyau mobile | `mobile/app/www/kb/kb.js`, partagé par les sept thèmes |

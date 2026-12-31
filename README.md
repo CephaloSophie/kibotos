@@ -7,8 +7,9 @@
 collection de cartes Pokémon — séries suivies, cartes possédées, manquantes,
 doublons, favoris, étiquettes, vérification et ajout rapide par référence
 (« 51/103 »). Tout tourne en local, sans service externe. Chaque
-collectionneur a son compte et ne voit que sa collection ; une administration,
-application à part, prépare et valide le catalogue partagé.
+collectionneur a son compte et ne voit que sa collection ; un **back-office**,
+application à part, prépare et valide le catalogue partagé, règle les comptes
+et tient la boutique ([sa documentation](docs/backoffice/README.md)).
 
 Kibôtos, le produit à venir, s'adressera à **tous les collectionneurs de
 cartes**. Son objectif, ce qui le sépare du prototype et les questions encore
@@ -21,8 +22,8 @@ l'ancien nom (`pokemon`, `pokedex-collection`, `pokedex`).
 
 ## Démarrer
 
-Kibôtos **2.0.6** est en ligne : <https://kibotos.cephalosophie.com> (l'application,
-`/admin` pour l'administration, `/mobile/` pour l'application mobile dans un
+Kibôtos est en ligne : <https://kibotos.cephalosophie.com> (l'application,
+`/mobile/` pour l'application mobile dans un
 navigateur). Pour le faire tourner sur cet ordinateur :
 
 ```bash
@@ -30,7 +31,7 @@ npm install     # dépendances serveur + front
 npm start       # base, import initial, compilation du front, serveur
 ```
 
-**Premier lancement** : créez le super administrateur, une fois pour toutes.
+**Premier lancement** : créez votre compte, une fois pour toutes.
 
 ```bash
 npm run setup:admin -- --username ameur --display-name Ameur
@@ -41,8 +42,16 @@ entre apostrophes simples s'il contient un `$`). Le même script rattache à ce
 compte toutes les données sans propriétaire, celles du prototype comprises ;
 relancé, il ne refait rien.
 
-Puis ouvrez **http://127.0.0.1:4000** — l'administration est sur
-**http://127.0.0.1:4000/admin**, avec la même connexion.
+Puis ouvrez **http://127.0.0.1:4000**.
+
+**Le back-office**, avec ses propres comptes :
+
+```bash
+npm run backoffice:init      # une fois : les clés, dans les deux .env ; relancer Kibôtos ensuite
+npm run backoffice:install   # une fois
+BACKOFFICE_ADMIN_PASSWORD='…' npm run backoffice:admin -- --username ameur
+npm run backoffice           # http://127.0.0.1:4050
+```
 
 `npm start` fait tout le travail :
 
@@ -51,13 +60,32 @@ Puis ouvrez **http://127.0.0.1:4000** — l'administration est sur
 3. compile le front s'il a changé ;
 4. lance le serveur, qui sert l'API, les visuels et l'interface sur un seul port.
 
-En développement, `npm run dev` lance l'API et Vite avec rechargement à chaud
-(interface sur le port 5173, API proxifiée).
+### Les environnements
+
+`npm start` ouvre **votre collection**. Pour développer ou essayer, chaque
+environnement a ses ports et sa base, sans jamais toucher à la vôtre :
+
+| Pour… | Lancez | Adresse |
+| --- | --- | --- |
+| écrire du code, en rechargement à chaud | `npm run dev` | <http://127.0.0.1:5173> |
+| essayer sans risque | `KIBOTOS_ENV=test npm start` | <http://127.0.0.1:4100> |
+| répéter une mise en ligne | `npm run pm2:recette` | <http://127.0.0.1:4400> |
+
+`npm run env` dit où l'on est ; `npm run env:clone -- --to dev` copie votre
+collection dans la base de développement. Tout est dans
+[docs/environnements.md](docs/environnements.md).
+
+### Avant de proposer du code
+
+```bash
+npm run check   # tests, compilations, règles de code, architecture, documentation
+npm run e2e     # les parcours, dans un vrai Chrome
+```
 
 ### Avec PM2
 
 ```bash
-npm run pm2:start    # Kibôtos en tâche de fond, relancé s'il s'arrête
+npm run pm2:start    # Kibôtos et son back-office en tâche de fond, relancé s'il s'arrête
 npm run pm2:restart  # relance après une mise à jour du code
 npm run pm2:status   # état
 npm run pm2:logs     # journaux en direct, copiés dans logs/
@@ -65,8 +93,8 @@ npm run pm2:stop     # arrêt
 ```
 
 PM2 est installé avec le projet (`npm install`) ; sa configuration est dans
-`ecosystem.config.cjs`. `npm run pm2:test` lance la base de test sur le port
-4100, avec ses visuels privés dans `storage-test/`. Pour relancer Kibôtos au
+`ecosystem.config.cjs`. `npm run pm2:test` lance les mêmes sur les bases de
+test, aux ports 4100 et 4150. Pour relancer Kibôtos au
 démarrage de l'ordinateur : `npx pm2 startup`, puis `npm run pm2:save`.
 
 Une seule instance, volontairement : le cache et le limiteur de connexions
@@ -74,27 +102,24 @@ vivent en mémoire.
 
 ### Configuration
 
-Tout est dans `.env` :
+Ports et bases sont dans `config/environments/<nom>.env`, un fichier versionné
+par environnement. `.env`, jamais versionné, porte ce qui est propre à la
+machine : l'adresse de MongoDB et les clés (`.env.example` sert de modèle).
 
-```ini
-MONGO_URL=mongodb://127.0.0.1:27019
-MONGO_DB=pokedex
-PORT=4000
-HOST=127.0.0.1
-```
-
-Réglages facultatifs, avec leur valeur par défaut :
+Réglages facultatifs, avec leur valeur par défaut (liste complète :
+[docs/serveur.md](docs/serveur.md#configuration)) :
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `KIBOTOS_SIGNUP` | `open` | `closed` : seul un super administrateur crée les comptes |
+| `KIBOTOS_SIGNUP` | `open` | `closed` : les comptes se créent depuis le back-office |
 | `KIBOTOS_SESSION_DAYS` | `30` | durée d'une session, prolongée à chaque usage |
 | `KIBOTOS_COOKIE_SECURE` | `0` | `1` derrière HTTPS |
 | `KIBOTOS_ALLOWED_ORIGINS` | Vite (5173) | origines admises pour une écriture par cookie |
 | `KIBOTOS_TRUST_PROXY` | `loopback` | derrière un proxy (nginx…) |
 | `KIBOTOS_LOGIN_MAX` · `KIBOTOS_LOGIN_WINDOW_MIN` | `10` · `15` | tentatives de connexion par adresse et par fenêtre |
-| `KIBOTOS_MAX_PRIVATE_SERIES` · `KIBOTOS_MAX_IMAGE_MB` | `200` · `8` | plafonds des séries privées |
+| `KIBOTOS_MAX_PRIVATE_SERIES` · `KIBOTOS_MAX_STORAGE_MB` · `KIBOTOS_MAX_IMAGE_MB` | `200` · `300` · `8` | plafonds des séries privées : nombre et place par compte, poids d'un visuel |
 | `KIBOTOS_STORAGE_DIR` | `storage/` | visuels des séries privées |
+| `KIBOTOS_BACKUP_DAYS` | `30` (`local`, `prod`), `0` | une copie complète de la base par jour, gardée ce nombre de jours ; `0` : aucune |
 | `KIBOTOS_AUTO_BACKUP_MAX_USERS` | `20` | au-delà, plus de sauvegarde par compte au démarrage |
 | `KIBOTOS_APP_ORIGINS` | `http://localhost`, `https://localhost`, `capacitor://localhost` | origines de l'application mobile native admises par CORS (jeton, jamais de cookie) |
 | `KIBOTOS_MEDIA_SECRET` | tiré au démarrage | clé des liens signés vers les visuels privés ; à fixer pour qu'ils survivent à un redémarrage |
@@ -113,10 +138,14 @@ MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
 | Commande | Effet |
 | --- | --- |
 | `npm start` | Lance tout (production locale) |
-| `npm run dev` | API + Vite en rechargement à chaud |
+| `npm run dev` | L'environnement de développement, en rechargement à chaud |
+| `npm run env` | L'environnement courant, et d'où vient chaque réglage |
+| `npm run check` | Tout ce qui doit être vrai avant de proposer du code |
+| `npm run e2e` | Les parcours dans un vrai Chrome |
 | `npm run db:up` / `db:down` | Démarre / arrête MongoDB |
-| `npm test` | Tests d'API, sur une base jetable supprimée à la fin |
-| `npm run setup:admin -- --username <id>` | Crée ou promeut le super administrateur |
+| `npm test` | Tests du serveur, sur des bases jetables |
+| `npm run setup:admin -- --username <id>` | Crée le premier compte de Kibôtos et lui rattache les données du prototype |
+| `npm run backoffice` · `backoffice:init` · `backoffice:admin` | Le back-office : lancer, préparer les clés, créer un membre |
 | `npm run backup` | Une sauvegarde par compte dans `backups/` |
 | `npm run backup:full` | Toute la base (EJSON) dans `backups/raw/` |
 | `npm run backups` | Liste les sauvegardes existantes |
@@ -127,13 +156,13 @@ MongoDB tourne déjà sur cette machine, et la base de ce projet reste isolée
 | `npm run mobile:sync` | Recopie `mobile/app/www` dans le projet Android |
 | `npm run mobile:android` | Construit l'APK Android de débogage (Java 21 : `JAVA_HOME=/opt/android-studio/jbr`) |
 | `npm run mobile:serveur -- <adresse>` | Le serveur que l'APK joint d'elle-même |
-| `npm run version:set -- 2.0.7` | Écrit la version partout (web, administration, mobile, Android) ; `version:check` dit où elle diverge |
+| `npm run version:set -- 2.0.7` | Écrit la version partout (web, back-office, mobile, Android) ; `version:check` dit où elle diverge |
 | `npm run deploy` | Met en ligne `origin/main` (ce qui est sur GitHub) sur kibotos.cephalosophie.com (`deploy/README.md`) ; `-- --essai` pour voir sans rien changer |
 | `npm run scrape -- --from 26642 --to 26782 --set 103` | Récupère une série depuis PokéCardex |
 
 ---
 
-## Comptes, collections et administration
+## Comptes, collections et back-office
 
 **Un compte par collectionneur.** Chacun ne voit que ses cartes, ses favoris,
 ses lots, ses échanges et ses pointages. *Mon compte* change le nom affiché,
@@ -149,12 +178,16 @@ série importée par un collectionneur n'est visible que de lui, visuels
 compris.
 
 **Inscription libre, classeurs comptés.** Chacun peut créer son compte ; il
-tient au plus **3 classeurs** dans *Mes séries* — une série suivie faite trois
-fois en prend trois. Le super administrateur change ce défaut, ou la limite
-d'un compte, dans l'administration (*Comptes*). Rien n'est retiré à un compte
-qui la dépasse : il ne peut simplement plus en ajouter.
+tient un nombre limité de **classeurs** dans *Mes séries* (3 sans réglage) — une
+série suivie faite trois fois en prend trois. Le back-office règle ce nombre et
+combien de cartes chacun contient. Rien n'est retiré à un compte qui dépasse sa
+limite : il ne peut simplement plus en ajouter.
 
-**Un booster par série.** L'administration règle, série par série, combien de
+**Des diamants et une boutique.** Ouvrir Kibôtos rapporte des diamants, une fois
+par jour ; ils s'échangent contre un classeur, des jours VIP ou des scans. Rien
+ne s'achète encore en euros.
+
+**Un booster par série.** Le back-office règle, série par série, combien de
 cartes un lot d'ajout accepte avant validation (1 à 50, 50 sans réglage ;
 Règne Delta : 10) et si une carte saisie deux fois compte deux fois. Le
 propriétaire d'une série privée règle le sien. Le serveur refuse un lot trop
@@ -166,16 +199,15 @@ possédées (et la série elle-même si elle est privée). *Importer / sauvegard
 → *Un classeur* le recharge, sur ce compte ou un autre ; le recharger deux
 fois ne double rien.
 
-**L'administration** (`/admin`) est une application à part, ouverte aux
-rôles d'administration, et **jamais au mobile** : l'application mobile ne
-propose que l'espace collectionneur, et le serveur refuse l'administration à
-ses sessions. Les rôles :
+**Le back-office** est une application à part, avec sa base et ses comptes : un
+collectionneur n'y entre pas, et aucune adresse publique de Kibôtos
+n'administre. Les rôles de l'équipe :
 
 | Rôle | Ce qu'il fait |
 | --- | --- |
 | Contributeur | prépare des séries — saisie carte par carte ou import JSON avec visuels en base64 — et propose des catégories ; les envoie en validation |
 | Administrateur | valide ou refuse les séries qu'on lui assigne |
-| Super administrateur | crée les catégories, fixe les prix, publie directement, gère les comptes |
+| Super administrateur | crée les catégories, fixe les prix, publie directement, gère les joueurs, la boutique, les intégrations et l'équipe |
 
 Une série préparée part en validation **chez une personne précise**, de rang
 supérieur, qui la valide (elle est alors publiée pour tous) ou la refuse avec
@@ -580,7 +612,7 @@ Les thèmes viennent des **sept maquettes** de `mobile/designs/`, qui restent
 consultables côte à côte :
 
 ```bash
-npm --prefix mobile run designs   # puis http://127.0.0.1:4200/
+npm --prefix mobile run designs   # puis http://127.0.0.1:4180/
 ```
 
 ## Sauvegarder et recharger ma collection
@@ -690,7 +722,7 @@ accepté : hors `format` et `cards`, tout est facultatif.
 
 Trois chemins, le même format :
 
-- **au catalogue partagé**, par l'administration (*Séries* → *Importer un
+- **au catalogue partagé**, par le back-office (*Séries* → *Importer un
   JSON*) : la série arrive en brouillon, puis passe en validation ;
 - **pour soi seul**, depuis l'application (*Importer / sauvegarder* → *Ma
   propre série*) : elle reste privée ;
@@ -783,40 +815,14 @@ Le script ne lit que les données publiques de chaque fiche, avec une pause de
 ## Organisation du projet
 
 ```
-server/src/
-  index.js          point d'entrée : configuration, sauvegarde, écoute
-  app.js            l'application Express : sécurité, API (/api et /api/v1), front
-  auth/             mots de passe, sessions, rôles, middlewares
-  workflow.js       circuit de validation ; audit.js : le journal
-  db.js             connexion MongoDB et index
-  lib.js            utilitaires partagés, compteurs par série
-  query.js          construction des filtres et des tris
-  import.js         import d'une série (JSON, ZIP, base64)
-  media-links.js    liens signés vers les visuels privés (application mobile)
-  identifiers.js    identifiant de carte DLR-fr-007/103 (lecteur de cartes)
-  cache.js          cache court des agrégats du tableau de bord
-  routes/           auth · categories · series · cards · collection · favorites ·
-                    stats · board · inventory · movements · binders · media
-  routes/admin/     séries, catégories, validations, comptes, journal
-server/test/        tests d'API
-client/
-  index.html        l'application des collectionneurs
-  admin.html        l'administration
-client/src/
-  pages/            connexion, compte, tableau de bord, séries, collection…
-  components/       fenêtre d'ajout, grille, fiche carte, filtres, briques d'interface
-  admin/            l'application d'administration
-  hooks.js, api.js  accès à l'API et état des requêtes (URL + React Query)
-scripts/
-  launch.mjs        lanceur unique (npm start)
-  setup-admin.mjs   super administrateur, rattachement des données
-  backup.mjs        sauvegardes et restauration
-  seed.mjs          import des JSON de data/
-  scrape.mjs        récupération depuis PokéCardex
-  version.mjs       la version, écrite partout (npm run version:set)
-  deploy.mjs        la mise en ligne de origin/main (npm run deploy)
+config/environments/  local, dev, test, recette, prod : ports et bases
+server/             le serveur : modules/<module>/{routes, services, domain}, core/ ; ses tests
+client/             l'application web et la vitrine : src/app, features, shared, templates, vitrine
+backoffice/         le back-office : server/ (TypeScript), front/ (Angular)
+e2e/                les parcours dans un navigateur
+scripts/            lanceurs, contrôles, sauvegardes, version, mise en ligne
 deploy/             le serveur en ligne : PM2, Nginx, guide (README.md)
-docs/               documentation technique, pour développeurs et IA (docs/README.md : par où commencer)
+docs/               documentation technique (docs/README.md : par où commencer)
 mobile/
   app/              l'application mobile : www/ (noyau, lecteur de cartes, sept thèmes), android/ (Capacitor)
   LECTEUR.md        le lecteur de cartes par caméra : objectif, architecture, mesures
@@ -841,7 +847,8 @@ partitionnement toute trouvée le jour où la base devra être répartie.
 | `userSeries` | ce que chaque compte fait d'une série : suivie ou non, surnom, nombre de fois, noms des niveaux, classeur, couleur, et ses compteurs (exemplaires, cartes différentes, uniques, en double, manquantes, valeur, niveaux) |
 | `cards` | le catalogue : une ligne par carte de chaque série |
 | `items` | les collections : une ligne par (compte, carte possédée), avec ses exemplaires, étiquettes et favoris |
-| `reviews` · `auditLogs` | les envois en validation ; le journal de l'administration |
+| `reviews` · `auditLogs` | les envois en validation ; le journal du catalogue |
+| `wallets` · `walletOps` · `scanDays` · `economyDays` | diamants, VIP, scans et classeurs obtenus ; le grand livre ; les totaux du jour |
 | `favorites` | les listes de favoris |
 | `batches` | les lots d'ajout, pour relire et corriger après coup |
 | `movements` | échanges, dons, ventes et pertes — avec un instantané des cartes, pour rester lisibles même si une carte disparaît du catalogue |

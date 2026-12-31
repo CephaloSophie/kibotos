@@ -1,0 +1,38 @@
+import express from 'express';
+import { respond } from '../../core/http/respond.js';
+import { upload } from '../../core/http/seriesUpload.js';
+import { getBinderLimits } from '../binders/services/getBinderLimits.js';
+import { viewBinder } from '../binders/services/viewBinder.js';
+import { searchCards } from '../cards/services/searchCards.js';
+import { addPrivateCard } from './services/addPrivateCard.js';
+import { countSeriesCards } from './services/countSeriesCards.js';
+import { createPrivateSeries } from './services/createPrivateSeries.js';
+import { deletePrivateSeries } from './services/deletePrivateSeries.js';
+import { exportSeries } from './services/exportSeries.js';
+import { getDeck } from './services/getDeck.js';
+import { getSeries } from './services/getSeries.js';
+import { importPrivateSeries } from './services/importPrivateSeries.js';
+import { listSeries } from './services/listSeries.js';
+import { listSeriesCards } from './services/listSeriesCards.js';
+import { listTrackedSeries } from './services/listTrackedSeries.js';
+import { refreshStats } from './services/refreshStats.js';
+import { updateSeries } from './services/updateSeries.js';
+
+export const seriesRoutes = express.Router();
+
+seriesRoutes.get('/', respond(listSeries));
+seriesRoutes.get('/cards/search', respond(searchCards));
+seriesRoutes.get('/binders', respond(getBinderLimits));
+seriesRoutes.get('/tracked', respond(listTrackedSeries));
+seriesRoutes.post('/import', upload.fields([{ name: 'json', maxCount: 1 }, { name: 'images', maxCount: 1 }]), respond(importPrivateSeries, 201));
+seriesRoutes.get('/:id', respond(getSeries));
+seriesRoutes.get('/:id/deck', respond(getDeck));
+seriesRoutes.patch('/:id', respond(updateSeries));
+seriesRoutes.post('/custom', respond(createPrivateSeries, 201));
+seriesRoutes.post('/:id/cards', respond(addPrivateCard, 201));
+seriesRoutes.delete('/:id', respond(deletePrivateSeries));
+seriesRoutes.get('/:id/cards', respond(listSeriesCards));
+seriesRoutes.get('/:id/counts', respond(countSeriesCards));
+seriesRoutes.post('/:id/refresh-stats', respond(refreshStats));
+seriesRoutes.get('/:id/binder', respond(viewBinder));
+seriesRoutes.get('/:id/export', respond(exportSeries));

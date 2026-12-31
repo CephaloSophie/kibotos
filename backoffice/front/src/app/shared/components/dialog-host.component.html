@@ -1,0 +1,74 @@
+@if (current; as r) {
+  <div class="backdrop" (mousedown)="backdropDown = $event.target === $event.currentTarget"
+       (click)="backdropDown && $event.target === $event.currentTarget && cancel(r)">
+    <div class="dialog" [class]="'tone-' + tone(r)" role="alertdialog" aria-modal="true"
+         [attr.aria-labelledby]="'dlg-t-' + r.id" [attr.aria-describedby]="'dlg-m-' + r.id">
+      <header>
+        <span class="badge"><k-icon [name]="icon(r)" [size]="18" /></span>
+        <div class="titles">
+          <small>{{ toneLabel(r) }}</small>
+          <h3 [id]="'dlg-t-' + r.id">{{ r.opts.title }}</h3>
+        </div>
+        <button type="button" class="close" (click)="cancel(r)" aria-label="Fermer"><k-icon name="x" [size]="16" /></button>
+      </header>
+
+      <div class="body" [id]="'dlg-m-' + r.id">
+        @if (r.opts.message) { <p class="message">{{ r.opts.message }}</p> }
+        @if (r.opts.details?.length) {
+          <ul class="details">
+            @for (d of detailsOf(r); track $index) {
+              <li [class]="'d-' + (d.tone ?? 'neutral')">
+                <k-icon [name]="d.tone === 'error' ? 'x' : d.tone === 'warning' ? 'alert' : d.tone === 'success' ? 'check' : 'chevron-right'" [size]="12" />
+                <span>@if (d.label) { <b>{{ d.label }}</b> — }{{ d.text }}</span>
+              </li>
+            }
+          </ul>
+        }
+        @if (r.kind === 'prompt') {
+          <label class="field">
+            @if (r.opts.label) { <span>{{ r.opts.label }}</span> }
+            <input #field class="input" [type]="r.opts.inputType ?? 'text'" [placeholder]="r.opts.placeholder ?? ''"
+                   [value]="value" (input)="value = $any($event.target).value; promptError = ''" autocomplete="off" spellcheck="false" />
+          </label>
+          @if (promptError) { <p class="field-error"><k-icon name="alert" [size]="12" /> {{ promptError }}</p> }
+        }
+        @if (r.opts.confirmWord) {
+          <label class="field word">
+            <span>Pour confirmer, tapez <code>{{ r.opts.confirmWord }}</code> :</span>
+            <input #field class="input mono" [value]="typed" (input)="typed = $any($event.target).value" autocomplete="off" spellcheck="false" placeholder="Saisir le mot-clé exact" />
+          </label>
+        }
+        @if (r.opts.hint) { <p class="hint"><k-icon name="help" [size]="13" /> {{ r.opts.hint }}</p> }
+        @if (r.opts.technical) {
+          <details class="tech">
+            <summary>Détails techniques</summary>
+            <pre>{{ r.opts.technical }}</pre>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="copy(r.opts.technical)">
+              <k-icon name="copy" [size]="12" /> {{ copied ? 'Copié' : 'Copier' }}
+            </button>
+          </details>
+        }
+      </div>
+
+      <footer>
+        @if (r.kind !== 'alert') {
+          <button type="button" class="btn btn-secondary" (click)="cancel(r)">{{ r.opts.cancelLabel ?? 'Annuler' }}</button>
+        }
+        <button #primary type="button" class="btn" [class]="primaryClass(r)" [disabled]="!armed(r)" (click)="ok(r)">
+          {{ r.opts.confirmLabel ?? 'OK' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}
+
+<div class="toasts" role="status" aria-live="polite">
+  @for (t of dialog.toasts(); track t.id) {
+    <div class="toast" [class]="'tone-' + t.tone" (click)="dialog.dismissToast(t.id)">
+      <k-icon [name]="iconOf(t.tone)" [size]="14" /> <span>{{ t.text }}</span>
+      @if (t.action) {
+        <button type="button" class="toast-action" (click)="$event.stopPropagation(); dialog.runToastAction(t.id)" data-testid="toast-action">{{ t.action.label }}</button>
+      }
+    </div>
+  }
+</div>

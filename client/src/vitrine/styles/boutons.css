@@ -1,0 +1,30 @@
+/* ─────────────── Boutons des pages ─────────────── */
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  min-height: max(40px, 2.9em);
+  padding: 0 1.3em;
+  border: 0;
+  border-radius: 999px;
+  font: 600 .95em/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter .2s, background-color .2s;
+}
+.bouton svg { width: 1.15em; height: 1.15em; flex: none; }
+.bouton:disabled { opacity: .6; cursor: progress; }
+.bouton--or {
+  color: #1c1408;
+  background: linear-gradient(180deg, #ecd08e, #b98e3f);
+  box-shadow: 0 .2em .6em rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+.bouton--or:hover { filter: brightness(1.07); }
+.bouton--plein { width: 100%; }
+.bouton--discret { color: #e2d7c1; background: transparent; box-shadow: inset 0 0 0 1px rgba(236, 211, 149, .36); }
+.bouton--encre { color: #f6f0e3; background: var(--encre); }
+.bouton--encre:hover { background: #352e25; }
+.bouton--trait { color: var(--encre); background: transparent; box-shadow: inset 0 0 0 1.5px var(--encre); }
+.bouton--trait:hover { background: rgba(29, 25, 20, .06); }

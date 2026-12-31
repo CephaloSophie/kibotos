@@ -1,0 +1,81 @@
+/* Jetons de Kibôtos : les composants lisent toujours `var(--…)`, jamais une couleur en dur. */
+:root {
+  /* ── Palette principale ──────────────────────────────────────────── */
+  --primary: #e6c46a;             /* Or Kibôtos — sélection, accents forts */
+  --primary-dark: #c9a84e;
+  --primary-light: #f0d88a;
+  --primary-glow: rgba(230, 196, 106, 0.18);
+
+  /* ── Fonds : bleu nuit profond ─────────── */
+  --bg-app: #08101f;              /* fond global */
+  --bg-panel: #0e1a2f;            /* aside, header */
+  --bg-card: #142238;             /* cards principales */
+  --bg-card-hover: #17293f;
+  --bg-input: #0a1424;
+  --bg-elevated: #1c2f4a;         /* dialogs, popovers */
+
+  /* ── Texte ──────────────────────────────────────────────────────── */
+  --text-primary: #f0f4fa;
+  --text-secondary: #a3b1c6;
+  --text-muted: #6b7a94;
+  --text-inverse: #08101f;
+
+  /* ── Bordures ───────────────────────────────────────────────────── */
+  --border: #1e2f4a;
+  --border-strong: #2b4166;
+  --border-focus: rgba(230, 196, 106, 0.5);
+
+  /* ── Sémantique ──────────────────── */
+  --success: #4ade80;             /* trèfle vert */
+  --success-bg: rgba(74, 222, 128, 0.12);
+  --warning: #fbbf24;             /* carreau ambré */
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --danger: #ef4444;              /* cœur écarlate */
+  --danger-bg: rgba(239, 68, 68, 0.12);
+  --info: #60a5fa;                /* pique bleuté */
+  --info-bg: rgba(96, 165, 250, 0.12);
+
+  /* ── Structure ──────────────────────────────────────────────────── */
+  --sidebar-width: 248px;
+
+  /* ── Rayons (progression harmonieuse) ───────────────────────────── */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-pill: 999px;
+
+  /* ── Espaces (échelle 4pt) ──────────────────────────────────────── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-8: 48px;
+
+  /* ── Typographie ────────────────────────────────────────────────── */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+
+  /* ── Ombres (halo doré subtil) ──────────────────────────────────── */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-gold: 0 0 24px rgba(230, 196, 106, 0.2);
+
+  /* ── Transitions ────────────────────────────────────────────────── */
+  --tr-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --tr: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── Sidebar ─────────────────────────────────────────────
+   * Deux largeurs pilotées par `<html data-sidebar="…">`. Aucune classe
+   * conditionnelle : la CSS lit l'attribut racine. Voir ui.service.ts.
+   */
+  --sidebar-width-collapsed: 68px;
+}

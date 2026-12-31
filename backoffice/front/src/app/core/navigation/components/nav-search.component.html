@@ -1,0 +1,89 @@
+<div class="box" [class]="'mode-' + mode" [class.open]="panelOpen()">
+  <div class="field" (click)="focus()">
+    <k-icon name="search" [size]="mode === 'inline' && !pickOnly ? 19 : 16" />
+    <div class="input-wrap">
+      <span class="ghost" aria-hidden="true"><span class="typed">{{ query() }}</span>{{ completion().ghost }}</span>
+      <input #input type="text" [value]="query()" (input)="onInput($any($event.target).value)" (keydown)="onKey($event)" (focus)="onFocus()"
+             [placeholder]="placeholder()" autocomplete="off" spellcheck="false" role="combobox"
+             aria-autocomplete="list" [attr.aria-expanded]="panelOpen()" [attr.aria-controls]="listId"
+             [attr.aria-activedescendant]="panelOpen() && rows().length ? optionId(selected()) : null"
+             [attr.aria-label]="pickOnly ? 'Ajouter une page aux favoris' : 'Rechercher dans le back-office'" data-testid="nav-search-input" />
+    </div>
+    @if (query()) { <button type="button" class="clear" (click)="$event.stopPropagation(); setQuery(''); focus()" aria-label="Effacer" title="Effacer"><k-icon name="x" [size]="14" /></button> }
+    @if (mode === 'dropdown' && !query()) { <kbd class="kbd-k">{{ modKey }} K</kbd> }
+    @if (mode === 'inline' && !pickOnly && !query()) { <kbd>/</kbd> }
+    @if (mode === 'sheet') { <button type="button" class="clear" (click)="dismissed.emit()" aria-label="Fermer la recherche"><kbd>Échap</kbd></button> }
+  </div>
+
+  @if (panelOpen()) {
+    <div class="panel" [attr.data-testid]="mode === 'inline' ? null : 'nav-palette'">
+      @if (!pickOnly) {
+        <div class="scopes" role="tablist" aria-label="Rubrique">
+          <button type="button" role="tab" class="scope" [class.on]="!scope()" [attr.aria-selected]="!scope()" (click)="setScope(null)">Tout</button>
+          @for (s of nav.sections; track s.id) {
+            <button type="button" role="tab" class="scope acc" [style.--acc]="s.color || 'var(--primary)'" [class.on]="scope() === s.id"
+                    [attr.aria-selected]="scope() === s.id" (click)="setScope(s.id)" [title]="s.label">
+              <span class="d"></span>{{ mode === 'inline' ? s.label : (s.shortLabel ?? s.label) }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (completion().suggestions.length) {
+        <div class="completions" aria-label="Suggestions">
+          @for (c of completion().suggestions; track c.word) {
+            <button type="button" (click)="setQuery(c.accept); focus()">{{ c.word }}</button>
+          }
+        </div>
+      }
+
+      @if (showList()) {
+        <div class="results" role="listbox" [id]="listId" [attr.aria-label]="pickOnly ? 'Pages' : 'Résultats'" data-testid="nav-search-results">
+          @if (rows().length === 0 && hasQuery()) {
+            <div class="empty" role="presentation">
+              <b>Aucune page ne correspond.</b>
+              <span>Essayez un autre mot (« diamants », « classeur », « prix »), moins de mots, ou une autre rubrique. Les fautes de frappe légères sont tolérées.</span>
+            </div>
+          }
+          @for (row of rows(); track row.entry.id; let i = $index) {
+            @if (i === 0 || rows()[i - 1].group !== row.group) {
+              <div class="group acc" role="presentation" [style.--acc]="row.groupColor"><span class="d"></span>{{ row.group }}</div>
+            }
+            <div class="row acc" role="option" [id]="optionId(i)" [style.--acc]="row.entry.sectionColor" [class.sel]="i === selected()"
+                 [attr.aria-selected]="i === selected()" (click)="openRow(row, $event)" (mouseenter)="selected.set(i)"
+                 [attr.data-testid]="'nav-hit-' + row.entry.id">
+              <span class="tile"><k-icon [name]="row.entry.icon" [size]="15" /></span>
+              <span class="r-main">
+                <!-- Sans espace entre les morceaux : ils se recollent en un seul libellé. -->
+                <span class="r-label">@for (p of row.parts; track $index) {@if (p.on) {<mark>{{ p.text }}</mark>} @else {<span>{{ p.text }}</span>}}</span>
+                <span class="r-sub">{{ row.entry.sectionLabel }}@if (row.entry.parentLabel) { › {{ row.entry.parentLabel }} }@if (row.entry.description) { · {{ row.entry.description }} }</span>
+              </span>
+              <span class="kind" [attr.data-kind]="row.entry.kind">{{ kindLabel(row.entry.kind) }}</span>
+              @if (pickOnly) {
+                <span class="add-hint"><k-icon name="plus" [size]="13" /> Ajouter</span>
+              } @else {
+                <button type="button" class="star" [class.on]="nav.isFavorite(row.entry.id)" tabindex="-1"
+                        (click)="$event.stopPropagation(); nav.toggleFavorite(row.entry.id)"
+                        [attr.aria-label]="nav.isFavorite(row.entry.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+                        [title]="(nav.isFavorite(row.entry.id) ? 'Retirer des favoris' : 'Ajouter aux favoris') + ' (Maj Entrée)'">
+                  <k-icon name="star" [size]="14" [filled]="nav.isFavorite(row.entry.id)" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (mode !== 'inline') {
+        <div class="help" aria-hidden="true">
+          <span><kbd>↑</kbd><kbd>↓</kbd> choisir</span>
+          <span><kbd>↵</kbd> ouvrir</span>
+          <span><kbd>{{ modKey }}</kbd><kbd>↵</kbd> nouvel onglet</span>
+          <span><kbd>Tab</kbd> compléter</span>
+          <span><kbd>&#64;</kbd> rubrique</span>
+          <span><kbd>⇧</kbd><kbd>↵</kbd> favori</span>
+        </div>
+      }
+    </div>
+  }
+</div>

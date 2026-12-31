@@ -32,7 +32,7 @@
   var SERIE = K.series.find(function (s) { return s.id === K.currentSeriesId; }) || K.series[0];
   var FAV1 = K.favorites[0] || null;
   var PAR_PAGE = SERIE.binder.rows * SERIE.binder.cols;
-  var NB_PAGES = Math.ceil(cartes.length / PAR_PAGE);
+  var BUT = KB.objectifs;
 
   // ————— Les chiffres, toujours recalculés depuis les cartes —————
   function bilan() {
@@ -44,21 +44,22 @@
       }
     });
     b.extra = b.qty - b.distinct;
-    b.missing = b.catalogue - b.distinct;
-    b.pct = b.distinct / b.catalogue * 100;
     b.valeur = Math.round(b.valeur * 100) / 100;
     return b;
   }
-  function cartesDePage(p) { return cartes.slice((p - 1) * PAR_PAGE, p * PAR_PAGE); }
+  // Le classeur ne tient que les cartes de l'objectif poursuivi : son nombre de pages change avec lui.
+  function nbPages() { return Math.max(1, Math.ceil(BUT.cartes().length / PAR_PAGE)); }
+  function cartesDePage(p) { return BUT.cartes().slice((p - 1) * PAR_PAGE, p * PAR_PAGE); }
+  // Garnie ne veut pas dire complète : il peut rester une reverse à trouver.
   function statutPage(p) {
     var cs = cartesDePage(p), owned = cs.filter(function (c) { return c.qty > 0; }).length;
-    return { page: p, owned: owned, slots: cs.length, statut: owned === cs.length ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
+    return { page: p, owned: owned, slots: cs.length, statut: !cs.some(BUT.aTrouver) ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
   }
   function compteFavori(id) { return cartes.filter(function (c) { return c.favorites.indexOf(id) >= 0; }).length; }
 
   // ————— État —————
   var etat = {
-    vue: null, page: 1, derniereP: 1, marquer: true, revers: false,
+    vue: null, page: 1, marquer: true, revers: false,
     f: { voir: 'toutes', tri: 'numero', sens: 1, liste: '', q: '' },
     lot: [], lotValide: null, retour: '#/accueil'
   };
@@ -68,7 +69,7 @@
      vivent sur la fiche et dans « Mes cartes ». Le cadran se partage entre ce qui reste. */
   var HEURES = [
     { id: 'accueil', court: 'Accueil', nom: 'Accueil', desc: 'Le tableau de bord : la course du soleil sur la collection.', ic: 'foyer', href: '#/accueil' },
-    { id: 'series', court: 'Séries', nom: 'Mes séries', desc: 'Le mur des stèles : un classeur par série.', ic: 'steles', href: '#/series' },
+    { id: 'series', court: 'Séries', nom: 'Mes séries', desc: 'Le champ de stèles : un classeur par série.', ic: 'steles', href: '#/series' },
     { id: 'classeurs', court: 'Classeurs', nom: 'Mes classeurs', desc: 'Une stèle par classeur : une série faite deux fois en dresse deux.', ic: 'tablette', href: '#/classeurs' },
     { id: 'cartes', court: 'Cartes', nom: 'Mes cartes', desc: 'La grille, la recherche et les strates de filtres.', ic: 'cartes', href: '#/cartes' },
     { id: 'catalogue', court: 'Catalogue', nom: 'Catalogue des séries', desc: 'Toutes les séries qui existent : en suivre une autre.', ic: 'carriere', kb: 'catalogue' },
@@ -153,8 +154,8 @@
     else if (v === 'series') r = { vue: 'series' };
     else if (v === 'classeurs') r = { vue: 'classeurs' };
     else if (v === 'classeur') {
-      var n = parseInt(a.parts[1] || '1', 10);
-      if (!(n >= 1 && n <= NB_PAGES)) n = 1;
+      var n = clamp(parseInt(a.parts[1], 10) || 1, 1, nbPages());
+      if (String(n) !== a.parts[1]) remplacer('#/classeur/' + n);
       r = { vue: 'classeur', page: n };
     } else if (v === 'cartes') r = { vue: 'cartes' };
     else if (v === 'carte') { var k = parseInt(a.parts[1], 10); if (parIndex.has(k)) r = { vue: 'carte', index: k }; }
@@ -174,8 +175,7 @@
     document.documentElement.classList.remove('strates-ouvertes', 'fige');
     couche.innerHTML = '';
     if (r.vue === 'accueil') vueAccueil();
-    else if (r.vue === 'series') vueSeries(false);
-    else if (r.vue === 'classeurs') vueSeries(true);
+    else if (r.vue === 'series' || r.vue === 'classeurs') vueFouille(r.vue);
     else if (r.vue === 'classeur') vueClasseur(r.page, q.get('reglages') === '1');
     else if (r.vue === 'cartes') vueCartes(q);
     else if (r.vue === 'carte') vueCarte(r.index);
@@ -194,11 +194,6 @@
   function titreDe(r) {
     return { accueil: 'Accueil', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur, page ' + r.page, cartes: 'Mes cartes', carte: 'Carte ' + r.index, ajout: 'Ajouter des cartes' }[r.vue];
   }
-  function tete(heure, titre, sous) {
-    return '<p class="heure-k"><span class="num">' + ROMAINS[heure] + '</span>' + esc(HEURES[heure].nom) + '</p>' +
-      '<h1 class="titre">' + titre + '</h1>' + (sous ? '<p class="sous">' + sous + '</p>' : '');
-  }
-
   // ————— I · Accueil —————
   /** Le classeur que montre l'accueil, et le moyen d'en changer (noyau : data-kb="choisir-classeur"). */
   function choixClasseur() {
@@ -209,8 +204,17 @@
       '<span class="ca-go">Changer' + ic('suiv') + '</span></button>';
   }
 
+  /** L'objectif poursuivi : son nom, et la course du soleil en petit. Rien si la série n'en a pas. */
+  function choixObjectif() {
+    if (!BUT.liste().length) return '';
+    var o = BUT.actif(), a = Math.PI * (1 - o.pct / 100), pct = Math.floor(o.pct);
+    return '<button class="objectif" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(o.nom) + ', ' + pct + ' %. Changer">' +
+      '<svg viewBox="0 0 26 16" aria-hidden="true"><path d="M3 13a10 10 0 0 1 20 0"/><path d="M1 13.6h24"/><circle cx="' + (13 + 10 * Math.cos(a)).toFixed(1) + '" cy="' + (13 - 10 * Math.sin(a)).toFixed(1) + '" r="3"/></svg>' +
+      '<span class="objectif-nom">' + esc(o.nom.length > 14 ? o.court : o.nom) + '</span><span class="objectif-pct">· ' + pct + ' %</span></button>';
+  }
+
   function vueAccueil() {
-    var b = bilan();
+    var b = bilan(), but = BUT.actif();
     var poss = cartes.filter(function (c) { return c.qty > 0; });
     var chere = poss.slice().sort(function (a, c) { return c.price - a.price || a.index - c.index; })[0];
     var repetee = poss.slice().sort(function (a, c) { return c.qty - a.qty || c.price - a.price || a.index - c.index; })[0];
@@ -228,13 +232,13 @@
       '<svg class="inscription" viewBox="0 0 112 14" role="img" aria-label="ΚΙΒΩΤΟΣ"><use href="#inscription"/></svg></header>' +
       '<h1 class="vh">Accueil</h1>' +
       choixClasseur() +
-      course(b) +
+      course(but) +
       '<dl class="compteurs" aria-label="Les compteurs">' +
       cpt(ent.format(b.qty), 'exemplaires', 'doublons compris') +
       cpt(eur.format(b.valeur), 'valeur', 'valeur retenue', true, eur.format(b.valeur).length > 9) +
       cpt(ent.format(b.dupCards), 'cartes en double', 'détenues plus d’une fois') +
       cpt(ent.format(b.extra), 'exemplaires en trop', 'au-delà du premier') +
-      cpt(ent.format(b.missing), 'manquantes', 'pour finir la série') +
+      cpt(ent.format(but.manque), but.cle ? 'à trouver' : 'manquantes', but.cle ? 'pour « ' + esc(but.nom) + ' »' : 'pour finir la série') +
       cpt(ent.format(b.singles), 'en un seul exemplaire', 'sans doublon') +
       '</dl>' +
       (chere ? '<div class="bloc-titre"><h2>Trois pièces</h2><p>sous le soleil</p></div>' +
@@ -259,8 +263,9 @@
     return '<a class="piece" href="#/carte/' + c.index + '"><span class="piece-img"><img src="' + src(c) + '" alt="" width="63" height="88"></span>' +
       '<span class="piece-k">' + k + '</span><span class="piece-nom">' + esc(c.name) + '</span><span class="piece-val">' + val + '</span></a>';
   }
-  function course(b) {
-    var t = b.distinct / b.catalogue, cx = 170, cy = 186, r = 150;
+  /** L'avancement de l'objectif poursuivi (ou de la série entière) : le soleil sur son arc. */
+  function course(but) {
+    var t = but.pct / 100, pct = Math.floor(but.pct), cx = 170, cy = 186, r = 150;
     function pt(u, rr) { var a = Math.PI * (1 - u); return [cx + (rr || r) * Math.cos(a), cy - (rr || r) * Math.sin(a)]; }
     var s = pt(t), fait = '', ticks = '';
     for (var i = 0; i <= 10; i++) {
@@ -269,8 +274,10 @@
     }
     fait = 'M' + (cx - r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 0 1 ' + s[0].toFixed(1) + ' ' + s[1].toFixed(1);
     var reste = 'M' + s[0].toFixed(1) + ' ' + s[1].toFixed(1) + 'A' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy;
-    return '<section class="course" aria-label="Progression : ' + Math.round(b.pct) + ' %, ' + b.distinct + ' cartes différentes sur ' + b.catalogue + '">' +
-      '<p class="course-k">Règne Delta · la course du soleil</p>' +
+    return '<section class="course" aria-label="Progression : ' + pct + ' %, ' + but.owned + ' sur ' + but.total + '">' +
+      (BUT.liste().length
+        ? '<button class="course-k" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(but.nom) + ', ' + pct + ' %. Changer">' + esc(but.nom) + (but.nom.length > 14 ? '' : ' · la course du soleil') + ic('suiv') + '</button>'
+        : '<p class="course-k">La course du soleil</p>') +
       '<svg viewBox="0 0 340 214" aria-hidden="true" focusable="false">' +
       '<g fill="none" stroke="#D3BD99" stroke-width="1.2" stroke-linecap="round">' +
       '<path d="M8 197c40-7 70 4 110-1s70-10 108-3 80 6 108 1"/><path d="M30 207c36-5 64 3 100-1s76-8 110-2 60 4 80 1"/></g>' +
@@ -279,52 +286,165 @@
       '<path d="' + fait + '" fill="none" stroke="#C98B2E" stroke-width="3" stroke-linecap="round"/>' +
       '<line x1="4" y1="' + cy + '" x2="336" y2="' + cy + '" stroke="#2A1C12" stroke-width="1.5"/>' +
       '<text x="' + (cx - r) + '" y="' + (cy + 17) + '" text-anchor="middle" font-family="Syne, sans-serif" font-size="11.5" font-weight="700" fill="#5E4838" style="font-variant-numeric:lining-nums">0</text>' +
-      '<text x="' + (cx + r) + '" y="' + (cy + 17) + '" text-anchor="middle" font-family="Syne, sans-serif" font-size="11.5" font-weight="700" fill="#5E4838" style="font-variant-numeric:lining-nums">' + b.catalogue + '</text>' +
-      '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-family="Instrument Serif, serif" font-size="104" fill="#2A1C12">' + Math.round(b.pct) + '<tspan font-size="44" fill="#5E4838" dx="4">%</tspan></text>' +
+      '<text x="' + (cx + r) + '" y="' + (cy + 17) + '" text-anchor="middle" font-family="Syne, sans-serif" font-size="11.5" font-weight="700" fill="#5E4838" style="font-variant-numeric:lining-nums">' + but.total + '</text>' +
+      '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-family="Instrument Serif, serif" font-size="104" fill="#2A1C12">' + pct + '<tspan font-size="44" fill="#5E4838" dx="4">%</tspan></text>' +
       '<g transform="translate(' + s[0].toFixed(1) + ' ' + s[1].toFixed(1) + ')">' +
       '<circle r="30" fill="#E9A64A" fill-opacity=".14"/><circle r="21" fill="#E9A64A" fill-opacity=".22"/>' +
       '<circle r="13" fill="#A8441D"/><circle r="8.5" fill="none" stroke="#F7D2B0" stroke-width="1"/></g>' +
       '</svg>' +
       '</section>' +
-      '<p class="course-sous"><b>' + b.distinct + ' / ' + b.catalogue + '</b><span>cartes différentes</span></p>';
+      '<p class="course-sous"><b>' + but.owned + ' / ' + but.total + '</b><span>' + (but.total > but.cartes ? 'cartes et tirages' : 'cartes différentes') + '</span></p>';
   }
 
-  // ————— II · Mes séries, III · Mes classeurs —————
-  // « Mes séries » : une stèle par série ; « Mes classeurs » : une par fois, chacune à sa couverture.
-  function vueSeries(classeurs) {
-    var liste = classeurs ? K.mesClasseurs : K.mesSeries;
-    var compte = classeurs ? KB.texteClasseurs() : '';
-    var h = '<section class="vue vue-series">' + (classeurs
-      ? tete(2, 'Mes classeurs', 'Une stèle par classeur, chacune teinte de sa couverture.' + (compte ? ' ' + esc(compte) + '.' : '') + ' <a href="#/classeurs" data-kb="couvertures">Choisir les couvertures</a>.')
-      : tete(1, 'Mes séries', 'Un mur de stèles, une par série suivie, chacune teinte de son pigment.')) +
-      '<div class="etagere">';
-    liste.forEach(function (s, i) {
-      // Les douze couleurs d'origine ont leur pigment ; les autres couvertures gardent leurs teintes.
-      var p = PIGMENTS[s.theme] || s.couverture || PIGMENTS.classique;
-      var v = s.voir;
-      var owned = s.courant ? bilan().distinct : s.owned;
-      var pct = Math.round(owned / s.total * 100);
-      h += '<a class="stele" href="#/classeur/' + (s.courant ? etat.derniereP : 1) + '"' + (s.kb ? ' data-kb="' + s.kb + '"' : '') + ' style="--p-from:' + p.from + ';--p-to:' + p.to + ';--p-ink:' + p.ink + ';--p-accent:' + p.accent + ';--kb-matiere:' + s.matiere + '" aria-label="' +
-        esc(KB.libelleClasseur(Object.assign({}, s, { owned: owned }))) + '">' +
-        (owned >= s.total ? sceauHTML('stele-sceau') : '') +
-        '<span class="stele-code">' + (v.code ? esc(s.code) : '') + '</span>' +
-        '<span class="stele-nom">' + esc(s.titre) + '</span>' +
-        (s.sous ? '<span class="stele-alias">' + esc(s.sous) + '</span>' : '') +
-        '<span class="stele-bas"><span class="stele-chiffres">' + (v.pourcentage ? '<span class="stele-pct">' + pct + '<small> %</small></span>' : '<span></span>') + (s.fois ? '<span class="stele-runs">' + s.fois + '</span>' : '') + '</span>' +
-        '<span class="stele-jauge"><i style="width:' + pct + '%"></i></span>' +
-        '<span class="stele-compte">' + [v.cartes ? owned + ' / ' + s.total + ' cartes' : '', v.valeur ? KB.eur(s.valueEur || 0) : ''].filter(Boolean).join(' · ') + '</span></span></a>';
-      if (i % 2 === 1 || i === liste.length - 1) h += '<div class="corniche" aria-hidden="true"></div>';
-    });
-    h += '</div></section>';
-    scene.innerHTML = h;
+  /* ————— II · Mes séries, III · Mes classeurs : le champ de fouilles —————
+     Des stèles dressées dans le sable, vues par la tranche ; celle du milieu s'en dégage, pivote et
+     montre sa face. Chacune sort du sable d'autant que son classeur est rempli (--p) : la ligne des
+     sommets se lit comme un avancement. « Mes séries » en dresse une par série, « Mes classeurs » une par fois. */
+  var champ = null; // l'étagère affichée : { quoi, rayon, liste }
+  // La crête du premier plan : un creux au pied de la stèle du milieu, le déblai rejeté de part et d'autre.
+  var CRETE = 'M0 24C90 14 190 36 262 27 296 25 312 15 330 15c20 0 28 15 74 16 30 1 62 1 92 0 44-1 52-13 72-13 24 0 34 8 76 9 90 3 166-16 256-5';
+  var LOINTAIN = '<svg class="lointain" viewBox="0 0 900 120" aria-hidden="true"><path d="M0 62C120 20 210 30 330 58s190 30 300-2 180-34 270-8v72H0Z"/><path d="M0 92c90-24 190-28 300-6s210 16 330-10 190-14 270 2v42H0Z"/></svg>';
+  var DUNE = '<svg class="dune" viewBox="0 0 900 380" aria-hidden="true"><defs>' +
+    '<linearGradient id="dune-fond" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3CBA3"/><stop offset=".16" stop-color="#EBD9BB"/><stop offset=".5" stop-color="#F2E8D8"/></linearGradient>' +
+    '<linearGradient id="dune-poudre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3CBA3" stop-opacity="0"/><stop offset="1" stop-color="#E3CBA3" stop-opacity=".62"/></linearGradient>' +
+    '<linearGradient id="dune-ombre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E2759" stop-opacity=".34"/><stop offset="1" stop-color="#1E2759" stop-opacity="0"/></linearGradient>' +
+    '<filter id="dune-flou" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter></defs>' +
+    '<path fill="url(#dune-poudre)" d="M0 6H900V40H0Z"/>' +
+    '<path fill="url(#dune-fond)" d="' + CRETE + 'V380H0Z"/>' +
+    '<path class="dune-ombre" fill="url(#dune-ombre)" filter="url(#dune-flou)" d="M362 33h176L396 128H128Z"/>' +
+    '<path class="dune-crete" d="' + CRETE + '"/>' +
+    '<path class="dune-rides" d="M150 62c60-9 120 8 190 1s110-11 180-3 130 7 220-3M210 88c70-8 110 7 170 1s120-9 200-1 90 4 130 0M120 134c80-8 160 8 240 1s130-9 200-2 150 6 210-2"/></svg>';
+  // Un carré de fouille vide : quatre piquets, une corde, rien dedans.
+  var CARRE = '<svg class="carre" viewBox="0 0 168 74" aria-hidden="true"><path class="carre-corde" d="M34 22h100l20 38H14Z"/><path d="M34 12v14M134 12v14M14 48v18M154 48v18"/><path class="carre-rides" d="M44 34c14-4 26 4 40 0s26-4 40 0M36 46c16-4 30 4 48 0s30-4 48 0"/></svg>';
+
+  function vueFouille(quoi) {
+    var series = quoi === 'series', total = (series ? K.mesSeries : K.mesClasseurs).length;
+    var note = series ? pluriel(total, 'série suivie', 'séries suivies') : KB.texteClasseurs();
+    KB.bibliotheque.regler({ q: '' });
+    scene.innerHTML = '<section class="vue vue-fouille">' +
+      '<header><p class="heure-k"><span class="num">' + (series ? 'II' : 'III') + '</span><span class="fouille-note">' + esc(note) + '</span></p>' +
+      '<h1 class="titre">' + (series ? 'Mes séries' : 'Mes classeurs') + '</h1></header>' +
+      (total > 1 ? '<div class="outils" id="outils">' +
+        '<button type="button" class="outil" data-action="chercher" data-biblio-chercher aria-expanded="false" aria-label="Chercher un classeur">' + ic('loupe') + '</button>' +
+        '<div class="tamis" id="tamis" role="group" aria-label="Filtrer"></div>' +
+        '<button type="button" class="outil outil-tri" id="tri" data-action="trier" data-biblio-tri></button>' +
+        '<label class="champ champ-stele">' + ic('loupe') + '<span class="vh">Chercher un classeur</span>' +
+        '<input type="search" id="q-stele" data-biblio-q autocomplete="off" enterkeyhint="search" placeholder="Nom, série ou code">' +
+        '<button type="button" class="champ-vider" data-action="fermer-recherche" aria-label="Fermer la recherche">' + ic('fermer') + '</button></label></div>' : '') +
+      '<div class="chantier" id="chantier">' + LOINTAIN + '<div class="rayon" id="rayon"></div>' + DUNE + '<div class="pied" id="pied"></div></div></section>';
+    champ = { quoi: quoi, liste: [], rayon: KB.rayon($('#rayon'), { memoire: quoi, centre: degager }) };
+    var q = $('#q-stele');
+    if (q) {
+      q.addEventListener('input', function () { tamiser({ q: q.value }); });
+      q.addEventListener('keydown', function (e) { if (e.key === 'Enter') q.blur(); });
+    }
+    majOutils();
+    dresser();
   }
+  function entree(cle) { return champ.liste.find(function (c) { return c.cle === cle; }); }
+  /** Le classeur déjà affiché n'a pas de code (kb null) : le noyau mène alors à sa première page. */
+  function codeOuvrir(c) { return c.kb || 'classeur:' + c.id + ':' + (c.niveau || 1); }
+
+  function stele(c) {
+    // Les douze couleurs d'origine ont leur pigment ; les autres couvertures gardent leurs teintes.
+    var p = PIGMENTS[c.theme] || c.couverture || PIGMENTS.classique, v = c.voir;
+    var compte = [v.cartes ? c.owned + ' / ' + c.total + (c.objectif ? '' : ' cartes') : '', v.valeur ? KB.eur(c.valueEur || 0) : ''].filter(Boolean).join(' · ');
+    return '<button type="button" class="stele' + (c.favori ? ' favori' : '') + '" data-kb-livre="' + c.cle + '" data-kb="' + codeOuvrir(c) + '" aria-label="' + esc(KB.libelleClasseur(c)) + '"' +
+      ' style="--p:' + (c.total ? c.owned / c.total : 0).toFixed(3) + ';--p-from:' + p.from + ';--p-to:' + p.to + ';--p-ink:' + p.ink + ';--p-accent:' + p.accent + ';--kb-matiere:' + c.matiere + '">' +
+      '<span class="stele-place"><span class="stele-bloc">' +
+      '<span class="stele-tranche">' + ic('coeur') + '<span class="stele-titre">' + esc(c.titre) + '</span></span>' +
+      '<span class="stele-face">' + ic('coeur') +
+      '<span class="stele-code">' + (v.code ? esc(c.code) : '') + '</span>' +
+      '<span class="stele-nom">' + esc(c.titre) + '</span>' +
+      (c.sous ? '<span class="stele-alias">' + esc(c.sous) + '</span>' : '') +
+      '<span class="stele-chiffres">' + (v.pourcentage ? '<span class="stele-pct">' + c.pct + '<small> %</small></span>' : '<span></span>') + (c.fois ? '<span class="stele-runs">' + c.fois + '</span>' : '') + '</span>' +
+      (compte ? '<span class="stele-compte">' + compte + '</span>' : '') +
+      (c.objectif ? '<span class="stele-alias">' + esc(c.objectif.nom) + '</span>' : '') +
+      (c.total && c.owned >= c.total ? sceauHTML('stele-sceau') : '') +
+      '</span></span></span></button>';
+  }
+
+  /** Dresse les stèles que garde le tamis. Celles qui restent glissent à leur place, les autres montent du sable. */
+  function dresser(force) {
+    var el = $('#rayon'), liste = KB.bibliotheque.liste(champ.quoi), avant = {};
+    function cles(l) { return l.map(function (c) { return c.cle; }).join(' '); }
+    $('#chantier').classList.toggle('desert-plat', !liste.length);
+    if (!liste.length) $('#pied').innerHTML = CARRE + '<p>' + esc(KB.bibliotheque.vide(champ.quoi)) + '</p>';
+    if (!force && cles(liste) === cles(champ.liste)) return;
+    $$('.stele-place', el).forEach(function (x) { avant[x.parentNode.dataset.kbLivre] = x.getBoundingClientRect().left; });
+    champ.liste = liste;
+    el.innerHTML = liste.map(stele).join('');
+    champ.rayon.maj();
+    if (!reduit.matches) ranger(el, avant);
+  }
+  function ranger(el, avant) {
+    $$('.stele-place', el).forEach(function (x) {
+      var ici = x.getBoundingClientRect().left, de = avant[x.parentNode.dataset.kbLivre], loin = Math.abs(ici - innerWidth / 2);
+      if (loin > innerWidth) return;
+      var reste = de !== undefined && Math.abs(de - ici) < innerWidth;
+      x.animate([{ transform: reste ? 'translateX(' + (de - ici) + 'px)' : 'translateY(62%)' }, { transform: 'none' }],
+        { duration: reste ? 380 : 520, delay: reste ? 0 : loin * .55, easing: 'cubic-bezier(.16, .84, .24, 1)', fill: 'backwards' });
+    });
+  }
+
+  /** Une stèle arrive au milieu : son pied la suit, et le sable coule le long d'elle une fois le geste fini. */
+  var coulee = 0;
+  function degager(cle) {
+    var c = entree(cle);
+    $('#pied').innerHTML = '<button type="button" class="rond pied-coeur" data-kb="favori:' + c.cle + '" aria-pressed="' + c.favori + '" aria-label="Favori : ' + esc(c.titre) + '">' + ic('coeur') + '</button>' +
+      '<button type="button" class="pierre pierre-ombre" data-kb="' + codeOuvrir(c) + '">Ouvrir</button>' +
+      '<button type="button" class="pierre" data-kb="couverture:' + c.id + ':' + (c.niveau || 1) + '" aria-haspopup="dialog">' + ic('palette') + 'Couverture</button>';
+    clearTimeout(coulee);
+    coulee = setTimeout(function () {
+      var face = $('.stele.est-centre .stele-face');
+      if (!face) return;
+      var r = face.getBoundingClientRect();
+      ruisseler(r.left, r.right, $('#pied').getBoundingClientRect().top - 14);
+    }, 180);
+  }
+
+  function majOutils() {
+    var tamis = $('#tamis');
+    if (!tamis) return;
+    var x = tamis.scrollLeft, tri = KB.bibliotheque.tris().find(function (t) { return t.actif; });
+    tamis.innerHTML = KB.bibliotheque.filtres(champ.quoi).map(function (f) {
+      return '<button type="button" data-action="tamis" data-biblio-filtre="' + f.cle + '" aria-pressed="' + f.actif + '"><span>' + f.nom + '</span> <em>' + f.n + '</em></button>';
+    }).join('');
+    tamis.scrollLeft = x;
+    $('#tri').innerHTML = ic('trier') + '<span>' + tri.nom + '</span>';
+    $('#tri').setAttribute('aria-label', 'Ordre des classeurs : ' + tri.nom + '. Changer');
+  }
+  function tamiser(choix) {
+    KB.bibliotheque.regler(choix);
+    majOutils();
+    dresser();
+  }
+  function chercherStele(on) {
+    var q = $('#q-stele'), loupe = $('[data-biblio-chercher]');
+    $('#outils').classList.toggle('cherche', on);
+    loupe.setAttribute('aria-expanded', String(on));
+    if (on) { q.focus(); return; }
+    q.value = '';
+    tamiser({ q: '' });
+    loupe.focus({ preventScroll: true });
+  }
+  KB.bibliotheque.quandChange(function (cle, favori) {
+    if (!$('#rayon')) return;
+    majOutils();
+    // Un cœur posé ne fait pas fuir la stèle sous le doigt : l'ordre attendra. Seul le tamis « Favoris » s'en ressent.
+    if (KB.bibliotheque.etat().filtre === 'favoris') { dresser(); return; }
+    var l = $('.stele[data-kb-livre="' + cle + '"]');
+    if (!l) return;
+    l.classList.toggle('favori', favori);
+    l.setAttribute('aria-label', KB.libelleClasseur(entree(cle)));
+  });
 
   // ————— III · Classeur —————
   function vueClasseur(page, reglages) {
-    etat.page = page; etat.derniereP = page; etat.revers = false;
+    etat.page = page; etat.revers = false;
     var h = '<section class="vue vue-classeur">' +
       '<header class="tete-classeur"><div>' +
-      '<p class="heure-k"><span class="num">III</span>Classeur</p>' +
+      (choixObjectif() || '<p class="heure-k"><span class="num">III</span>Classeur</p>') +
       '<h1 class="titre">' + esc(SERIE.name) + '</h1><ol class="folio-points" id="points" aria-hidden="true"></ol></div>' +
       '<span class="tete-actions"><button class="rond" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic('palette') + '</button>' +
       '<button class="rond rond--texte" type="button" data-action="revers" aria-expanded="false" aria-label="Les pages : retourner la tablette">' + ic('revers') + '<span aria-hidden="true">Pages</span></button></span></header>' +
@@ -344,14 +464,20 @@
     brancherBalayage($('#tablette'));
     if (reglages) retourner(true, true);
   }
+  /** Une carte qu'on a, mais pas dans tous les tirages que l'objectif demande : une empreinte en creux, au coin. */
+  function marqueManque(c) {
+    var m = BUT.manque(c);
+    return m.length ? '<span class="empreinte" data-kb-manque="' + c.index + '" title="À trouver : ' + esc(m.join(', ')) + '">' + ic('empreinte') + '</span>' : '';
+  }
+  function ditManque(c) { var m = BUT.manque(c); return m.length ? ', à trouver en ' + esc(m.join(', ')) : ''; }
   function htmlNiches(p) {
     var cs = cartesDePage(p), h = '';
     for (var i = 0; i < PAR_PAGE; i++) {
       var c = cs[i];
       if (!c) { h += '<span class="niche niche-muree" aria-hidden="true"><span class="creux"></span></span>'; continue; }
       if (c.qty > 0) {
-        h += '<a class="niche" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + '">' +
-          '<img src="' + src(c) + '" alt="" width="63" height="88" draggable="false">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + '</a>';
+        h += '<a class="niche" href="#/carte/' + c.index + '" data-i="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + ditManque(c) + '">' +
+          '<img src="' + src(c) + '" alt="" width="63" height="88" draggable="false">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + marqueManque(c) + '</a>';
       } else {
         h += '<a class="niche niche-vide" href="#/carte/' + c.index + '" data-i="' + c.index + '" data-kb-poche="' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', manquante">' +
           '<span class="creux"><span class="grave">' + n3(c) + '</span><span class="creux-nom">' + esc(c.name) + '</span></span></a>';
@@ -360,32 +486,34 @@
     return h;
   }
   function majFolio() {
-    var p = etat.page, f = $('#folio');
+    var p = etat.page, pages = nbPages(), f = $('#folio');
     if (!f) return;
-    f.innerHTML = 'Page <b>' + p + '</b> sur ' + NB_PAGES;
+    f.innerHTML = 'Page <b>' + p + '</b> sur ' + pages;
     var cs = cartesDePage(p);
     $('#plage').textContent = 'cartes ' + cs[0].index + ' à ' + cs[cs.length - 1].index;
-    $('#points').innerHTML = Array.from({ length: NB_PAGES }, function (_, i) {
+    $('#points').innerHTML = Array.from({ length: pages }, function (_, i) {
       var s = statutPage(i + 1).statut;
       return '<li class="' + (s === 'complete' ? 'c' : s === 'partielle' ? 'p' : '') + (i + 1 === p ? ' ici' : '') + '"></li>';
     }).join('');
     var bp = $('#btn-prec'), bs = $('#btn-suiv');
-    bp.disabled = p <= 1; bs.disabled = p >= NB_PAGES;
+    bp.disabled = p <= 1; bs.disabled = p >= pages;
     bp.innerHTML = ic('prec') + '<span><b>' + (p > 1 ? p - 1 : '·') + '</b><small>' + (p > 1 ? 'préc.' : 'début') + '</small></span>';
-    bs.innerHTML = '<span><b>' + (p < NB_PAGES ? p + 1 : '·') + '</b><small>' + (p < NB_PAGES ? 'suiv.' : 'fin') + '</small></span>' + ic('suiv');
+    bs.innerHTML = '<span><b>' + (p < pages ? p + 1 : '·') + '</b><small>' + (p < pages ? 'suiv.' : 'fin') + '</small></span>' + ic('suiv');
     majSocle();
     bp.setAttribute('aria-label', 'Page précédente' + (p > 1 ? ' : ' + (p - 1) : ''));
-    bs.setAttribute('aria-label', 'Page suivante' + (p < NB_PAGES ? ' : ' + (p + 1) : ''));
+    bs.setAttribute('aria-label', 'Page suivante' + (p < pages ? ' : ' + (p + 1) : ''));
   }
   function majSocle() {
-    var el = $('#socle'), s = statutPage(etat.page);
+    var el = $('#socle'), s = statutPage(etat.page), cs = cartesDePage(etat.page);
     if (!el) return;
-    var manque = cartesDePage(etat.page).filter(function (c) { return !c.qty; });
-    el.innerHTML = '<p class="socle-compte"><b>' + s.owned + '<i>/</i>' + s.slots + '</b><span>' + (s.statut === 'complete' ? 'pochettes garnies<br><em>page complète</em>' : 'pochettes garnies<br><em>' + pluriel(manque.length, 'manquante', 'manquantes') + '</em>') + '</span></p>' +
+    // Un tirage qui manque se lit déjà sur sa pochette : le socle ne nomme que les cartes qu'on n'a pas.
+    var manque = cs.filter(function (c) { return !c.qty; }), reste = cs.filter(BUT.aTrouver).length;
+    var bilanPage = !reste ? 'page complète' : BUT.actif().cle ? ent.format(reste) + ' à trouver' : pluriel(reste, 'manquante', 'manquantes');
+    el.innerHTML = '<p class="socle-compte"><b>' + s.owned + '<i>/</i>' + s.slots + '</b><span>pochettes garnies<br><em>' + bilanPage + '</em></span></p>' +
       (manque.length ? '<div class="socle-manques">' + manque.slice(0, 6).map(function (c) {
         return '<a class="grain-manque" href="#/carte/' + c.index + '" aria-label="Manquante : ' + n3(c) + ', ' + esc(c.name) + '">' + n3(c) + '</a>';
       }).join('') + (manque.length > 6 ? '<span class="grain-plus">+' + (manque.length - 6) + '</span>' : '') + '</div>'
-        : '<p class="socle-plein">' + (etat.marquer ? 'le sceau est frappé' : 'tout est garni') + '</p>');
+        : '<p class="socle-plein">' + (reste ? 'restent des tirages' : etat.marquer ? 'le sceau est frappé' : 'tout est garni') + '</p>');
   }
   function majSceau(anime) {
     var t = $('#tablette'), place = $('#sceau-place');
@@ -406,12 +534,12 @@
   var tour = null;
   function tourner(n, opts) {
     opts = opts || {};
-    n = clamp(n, 1, NB_PAGES);
+    n = clamp(n, 1, nbPages());
     var ancien = etat.page;
     if (n === ancien || !$('#niches')) return;
     var dir = n > ancien ? 1 : -1;
     if (etat.revers) retourner(false);
-    etat.page = n; etat.derniereP = n;
+    etat.page = n;
     if (!opts.sansAdresse) remplacer('#/classeur/' + n);
     KB.effet('page');
     document.title = 'Classeur, page ' + n + ' · Kibôtos';
@@ -500,7 +628,7 @@
   }
   function htmlRevers() {
     var st = []; var n = { complete: 0, partielle: 0, vide: 0 };
-    for (var p = 1; p <= NB_PAGES; p++) { var s = statutPage(p); st.push(s); n[s.statut]++; }
+    for (var p = 1; p <= nbPages(); p++) { var s = statutPage(p); st.push(s); n[s.statut]++; }
     return '<div class="revers-titre"><h2>Le revers</h2><p>réglages du classeur</p></div>' +
       '<label class="interrupteur"><input type="checkbox" id="marquer" data-action="marquer"' + (etat.marquer ? ' checked' : '') + '>' +
       '<span class="glissiere" aria-hidden="true"></span><span class="interrupteur-txt">Marquer les pages complètes<small>un sceau solaire frappé sur la page</small></span></label>' +
@@ -516,20 +644,25 @@
       '<div class="revers-actions"><button type="button" class="pierre pierre-ombre" data-action="manquante">' + ic('niche') + 'Aller à la prochaine manquante</button></div>';
   }
   function prochaineManquante() {
-    for (var k = 1; k <= NB_PAGES; k++) {
-      var p = mod(etat.page - 1 + k, NB_PAGES) + 1;
-      var m = cartesDePage(p).filter(function (c) { return c.qty === 0; })[0];
+    for (var k = 1, pages = nbPages(); k <= pages; k++) {
+      var p = mod(etat.page - 1 + k, pages) + 1;
+      var m = cartesDePage(p).filter(BUT.aTrouver)[0];
       if (m) return { page: p, carte: m };
     }
     return null;
   }
 
   // ————— IV · Mes cartes —————
-  var VOIR = [['toutes', 'Toutes'], ['possedees', 'Possédées'], ['manquantes', 'Manquantes'], ['double', 'En double']];
+  // « Manquantes » devient « À trouver » dès qu'on poursuit un objectif : une carte qu'on a peut l'être encore en reverse.
+  function voirNom(v) {
+    if (v === 'manquantes' && BUT.actif().cle) return 'À trouver';
+    return { toutes: 'Toutes', possedees: 'Possédées', manquantes: 'Manquantes', double: 'En double' }[v];
+  }
+  var VOIR = ['toutes', 'possedees', 'manquantes', 'double'];
   var TRIS = [['numero', 'Numéro', 1], ['valeur', 'Valeur', -1], ['quantite', 'Quantité', -1], ['date', 'Date', -1]];
   function vueCartes(q) {
     var f = etat.f;
-    if (q.get('voir') && VOIR.some(function (v) { return v[0] === q.get('voir'); })) f.voir = q.get('voir');
+    if (VOIR.indexOf(q.get('voir')) >= 0) f.voir = q.get('voir');
     if (q.has('liste')) f.liste = K.favorites.some(function (l) { return l.id === q.get('liste'); }) ? q.get('liste') : '';
     var h = '<section class="vue vue-cartes">' +
       '<header><p class="heure-k"><span class="num">IV</span>Mes cartes</p><h1 class="titre">Mes cartes</h1></header>' +
@@ -554,12 +687,12 @@
         '<span>' + lib + '</span>' + (compte != null ? '<em>' + compte + '</em>' : '') + '</button>';
     }
     var b = bilan();
-    var comptes = { toutes: b.catalogue, possedees: b.distinct, manquantes: b.missing, double: b.dupCards };
+    var comptes = { toutes: b.catalogue, possedees: b.distinct, manquantes: cartes.filter(BUT.aTrouver).length, double: b.dupCards };
     var sensLib = f.sens > 0 ? 'croissant' : 'décroissant';
     el.innerHTML =
       '<div class="strate strate-1"><div class="strate-nom"><h3 id="sn-voir">Montrer</h3><p class="strates-compte" id="strates-compte"></p>' +
       '<button type="button" class="rond rond-petit" data-action="strates" aria-label="Refermer les strates">' + ic('fermer') + '</button></div><div class="galets" role="radiogroup" aria-labelledby="sn-voir">' +
-      VOIR.map(function (v) { return galet('voir', v[0], v[1], f.voir === v[0], comptes[v[0]]); }).join('') + '</div></div>' +
+      VOIR.map(function (v) { return galet('voir', v, voirNom(v), f.voir === v, comptes[v]); }).join('') + '</div></div>' +
       '<div class="strate strate-2"><div class="strate-nom"><h3 id="sn-tri">Trier par</h3><button type="button" class="sens" data-action="sens" aria-label="Ordre : ' + sensLib + ', inverser">' + ic('trier') + sensLib + '</button></div>' +
       '<div class="galets galets-4" role="radiogroup" aria-labelledby="sn-tri">' +
       TRIS.map(function (t) { return galet('tri', t[0], t[1], f.tri === t[0]); }).join('') + '</div></div>' +
@@ -570,7 +703,7 @@
   function filtrer() {
     var f = etat.f, l = cartes.filter(function (c) {
       if (f.voir === 'possedees' && !c.qty) return false;
-      if (f.voir === 'manquantes' && c.qty) return false;
+      if (f.voir === 'manquantes' && !BUT.aTrouver(c)) return false;
       if (f.voir === 'double' && c.qty < 2) return false;
       if (f.liste && c.favorites.indexOf(f.liste) < 0) return false;
       return true;
@@ -602,7 +735,7 @@
       '<div class="desert">' + ic('vent') + '<p>Rien sous ce sable.<br>Essayez un autre nom ou numéro.</p></div>';
     $('#compte').textContent = pluriel(l.length, 'carte', 'cartes');
     var sc = $('#strates-compte'); if (sc) sc.textContent = pluriel(l.length, 'carte', 'cartes');
-    var voirLib = { toutes: 'Toutes les cartes', possedees: 'Les possédées', manquantes: 'Les manquantes', double: 'En double' }[f.voir];
+    var voirLib = f.voir === 'toutes' ? 'Toutes les cartes' : voirNom(f.voir);
     var triLib = { numero: 'par numéro', valeur: 'par valeur', quantite: 'par quantité', date: 'par date' }[f.tri];
     var liste = f.liste ? K.favorites.filter(function (x) { return x.id === f.liste; })[0] : null;
     $('#resume').textContent = '· ' + voirLib.toLowerCase() + ' · ' + triLib + (f.sens > 0 ? ', croissant' : ', décroissant') + (liste ? ' · ' + liste.name : '') + (f.q ? ' · « ' + f.q + ' »' : '');
@@ -616,8 +749,8 @@
         '<span class="tuile-img"><span class="creux"><span class="grave">' + n3(c) + '</span></span></span>' +
         '<span class="tuile-nom">' + esc(c.name) + '</span><span class="tuile-meta">' + eur.format(c.price) + '</span></a>';
     }
-    return '<a class="tuile" href="#/carte/' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + '">' +
-      '<span class="tuile-img"><img src="' + src(c) + '" alt="" loading="lazy" width="63" height="88">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + '</span>' +
+    return '<a class="tuile" href="#/carte/' + c.index + '" aria-label="' + n3(c) + ', ' + esc(c.name) + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + ditManque(c) + '">' +
+      '<span class="tuile-img"><img src="' + src(c) + '" alt="" loading="lazy" width="63" height="88">' + (c.qty > 1 ? '<span class="qte">×' + c.qty + '</span>' : '') + marqueManque(c) + '</span>' +
       '<span class="tuile-nom">' + esc(c.name) + '</span><span class="tuile-meta">' + n3(c) + ' · ' + eur.format(c.price) + '</span></a>';
   }
   function ouvrirStrates(on, instant) {
@@ -636,7 +769,8 @@
 
   // ————— Fiche d'une carte —————
   function vueCarte(i) {
-    var c = parIndex.get(i), prec = parIndex.get(i - 1), suiv = parIndex.get(i + 1);
+    var c = parIndex.get(i), prec = BUT.voisine(c, -1), suiv = BUT.voisine(c, 1);
+    var tirages = BUT.tirages(c), page = BUT.page(i);
     var tailles = '';
     if (c.qty) {
       var w = 0, traits = '';
@@ -665,12 +799,15 @@
       ((c.qtyTotale || c.qty) ? '<div class="fiche-actions"><button type="button" class="pierre ceder" data-kb="ceder:' + c.index + '" aria-haspopup="dialog">' + ic('echanges') + 'Échanger, donner, vendre…</button></div>' : '') +
       '<dl class="registre">' +
       ligneReg('Exemplaires', tailles + '<span>' + c.qty + '</span>') +
+      (tirages.length ? '<div class="reg-tirages"><dt>Tirages</dt><dd><button type="button" data-kb="tirages:' + c.index + '" aria-haspopup="dialog" aria-label="Tirages : ' +
+        tirages.map(function (t) { return esc(t.nom) + ', ' + (t.n ? t.n : t.manque ? 'à trouver' : 'aucun'); }).join(' ; ') + '. Modifier">' +
+        '<span class="tirages">' + tirages.map(function (t) { return '<span class="tirage' + (t.n ? ' tirage--la' : '') + '">' + esc(t.nom) + ' <b>' + (t.n ? '×' + t.n : t.manque ? 'à trouver' : '–') + '</b></span>'; }).join('') + '</span>' + ic('suiv') + '</button></dd></div>' : '') +
       ligneReg('Valeur', eur.format(c.price)) +
       ligneReg('Rareté', esc(c.rarity), true) +
       ligneReg('Illustrateur', esc(c.illustrator), true) +
       ligneReg('Première arrivée', dateCourte(c.firstAt)) +
       ligneReg('Dernière arrivée', dateCourte(c.lastAt)) +
-      ligneReg('Page du classeur', '<a class="lien-page" href="#/classeur/' + Math.ceil(c.index / PAR_PAGE) + '">page ' + Math.ceil(c.index / PAR_PAGE) + '</a>') +
+      (page ? ligneReg('Page du classeur', '<a class="lien-page" href="#/classeur/' + page + '">page ' + page + '</a>') : '') +
       '</dl>' +
       '<div class="bloc-titre" style="margin-top:28px"><h2>Favoris</h2><p>listes de cette carte</p></div>' +
       '<div class="listes">' + K.favorites.map(function (l) {
@@ -719,6 +856,7 @@
         l[j].n--; if (!l[j].n) l.splice(j, 1);
         majLot();
       },
+      ligne: function (c) { return etat.lot.find(function (x) { return x.index === c.index; }); },
       valider: validerLot
     });
   }
@@ -764,7 +902,7 @@
   function validerLot() {
     if (!etat.lot.length) return;
     var tot = 0, auj = aujourdhui();
-    KB.ajouterLot(etat.lot.map(function (x) { return { index: x.index, qty: x.n }; }));
+    KB.ajouterLot(etat.lot.map(function (x) { return { index: x.index, qty: x.n, tirages: x.tirages }; }));
     etat.lot.forEach(function (x) { var c2 = parIndex.get(x.index); c2.qty += x.n; c2.lastAt = auj; if (!c2.firstAt) c2.firstAt = auj; tot += x.n; });
     etat.lot = []; etat.lotValide = tot; majLot();
     var rv = $('.valide svg'); if (rv) { rv.classList.add('sceau', 'frappe'); var rr = rv.getBoundingClientRect(); setTimeout(function () { poussiere(rr.left + rr.width / 2, rr.top + rr.height / 2, 50); }, 250); }
@@ -792,7 +930,7 @@
     box.innerHTML = l.map(function (x, k) {
       var c = parIndex.get(x.index);
       return '<div class="ligne' + (k === 0 && neuve ? ' neuve' : '') + '"><img src="' + src(c) + '" alt="" width="63" height="88">' +
-        '<div class="ligne-txt"><b>' + esc(c.name) + '</b><span>' + c.number + '</span>' + (k === 0 ? '<em class="tete-lot">dernière saisie</em>' : '') + '</div>' +
+        '<div class="ligne-txt"><b>' + esc(c.name) + '</b><span>' + c.number + '</span>' + (k === 0 ? '<em class="tete-lot">dernière saisie</em>' : '') + KB.lot.puce(x) + '</div>' +
         '<div class="compteur"><button type="button" data-action="lot-moins" data-i="' + c.index + '" aria-label="Un de moins : ' + esc(c.name) + '">' + ic('moins') + '</button>' +
         '<output aria-label="Quantité">' + x.n + '</output>' +
         '<button type="button" data-action="lot-plus" data-i="' + c.index + '" aria-label="Un de plus : ' + esc(c.name) + '">' + ic('plus') + '</button></div></div>';
@@ -1033,6 +1171,20 @@
     lancerGrains();
   }
 
+  /** Le sable retenu par une stèle qui sort de terre : deux filets, le long de ses arêtes. */
+  function ruisseler(gauche, droite, sol) {
+    if (reduit.matches) return;
+    for (var i = 0; i < 56; i++) {
+      var v = 16 + Math.random() * 18;
+      grains.push({
+        x: (i % 2 ? droite + 1 : gauche - 3) + (Math.random() - .5) * 5, y: sol - 34 - Math.random() * 56,
+        vx: (i % 2 ? .22 : -.22) + (Math.random() - .5) * .3, vy: .5 + Math.random() * .8, gr: .07,
+        s: Math.random() < .25 ? 2.2 : 1.4, c: COULEURS[i % 4], a: .9, v: v, d: Math.floor(Math.random() * 20)
+      });
+    }
+    lancerGrains();
+  }
+
   // ————— Annonce —————
   var annonceT = 0;
   function annonce(txt) {
@@ -1065,6 +1217,16 @@
           else tourner(m.page, { reperer: m.carte.index });
           annonce('Prochaine manquante : ' + n3(m.carte) + ', ' + m.carte.name + ' (page ' + m.page + ').');
         }, reduit.matches ? 0 : 420);
+        break;
+      case 'chercher': chercherStele(true); break;
+      case 'fermer-recherche': chercherStele(false); break;
+      case 'tamis':
+        tamiser({ filtre: t.dataset.biblioFiltre });
+        var choisi = $('#tamis [aria-pressed="true"]'); choisi.focus({ preventScroll: true }); choisi.scrollIntoView({ block: 'nearest', inline: 'center' });
+        break;
+      case 'trier':
+        var ordres = KB.bibliotheque.tris(), io = ordres.findIndex(function (x) { return x.actif; });
+        tamiser({ tri: ordres[(io + 1) % ordres.length].cle });
         break;
       case 'strates': ouvrirStrates(!$('#strates').classList.contains('ouverte')); break;
       case 'voir': f.voir = t.dataset.v; majStrates(); majGrille(); refocus('voir', f.voir); break;
@@ -1132,6 +1294,7 @@
     if (e.key === 'Escape') {
       if ($('.strates.ouverte')) { ouvrirStrates(false); $('.btn-strates').focus(); return; }
       if (etat.revers) { retourner(false); return; }
+      if ($('.outils.cherche')) { chercherStele(false); return; }
     }
     if (champ) return;
     if (etat.vue === 'classeur' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -1140,6 +1303,21 @@
     }
   });
   window.addEventListener('resize', function () { dimCanvas(); placer(); });
+
+  // Un autre objectif, un tirage de plus : l'écran courant se redessine sur place, sans nouvelle entrée d'historique.
+  BUT.quandChange(function (x) {
+    var y = window.scrollY;
+    if (etat.vue === 'accueil') vueAccueil();
+    else if (etat.vue === 'classeur') {
+      var revers = etat.revers;
+      if (x.page && x.page !== etat.page) remplacer('#/classeur/' + x.page + (revers ? '?reglages=1' : ''));
+      vueClasseur(x.page || etat.page, revers);
+    }
+    else if (etat.vue === 'cartes') { majStrates(); majGrille(); }
+    else if (etat.vue === 'carte') vueCarte(+lireAdresse().parts[1]);
+    else if ($('#rayon')) dresser(true);
+    window.scrollTo(0, y);
+  });
 
   // ————— Départ —————
   construireCadran();

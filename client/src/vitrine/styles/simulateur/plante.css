@@ -1,0 +1,45 @@
+/* L'herbier */
+.sim--plante {
+  --ecran: #F4EDDB;
+  --classeur: transparent;
+  --planche: #FBF8EE;
+  --planche-rayon: .3em;
+  --poche: #fff;
+  --poche-rayon: .3em;
+  --poche-bord: 0 .2em .5em rgba(47, 36, 24, .18), inset 0 0 0 .5em #fff;
+  --vide: #FBF8EE;
+  --vide-bord: inset 0 0 0 .14em #857A6B;
+  --fleche: transparent;
+  --fleche-encre: #2F2418;
+  --fleche-bord: inset 0 0 0 .18em #2F2418;
+  --repere: #d8cdb3;
+  --repere-actif: #3E6837;
+}
+.sim--plante .sim__decor {
+  background:
+    repeating-linear-gradient(0deg, rgba(133, 122, 107, .1) 0 .1em, transparent .1em 3.2em),
+    #F4EDDB;
+}
+.sim--plante .sim__planche { padding: 1.6em; box-shadow: 0 .4em 1.2em rgba(47, 36, 24, .18), inset 0 0 0 .12em #e4d9bd; }
+.sim--plante .sim__planche--ancienne { inset: 0; }
+.sim--plante .sim__classeur { padding: 0; }
+.sim--plante .sim__carte { inset: 6%; border-radius: .2em; }
+.sim--plante .sim__vide { inset: 6%; border-radius: .6em; box-shadow: inset 0 0 0 .14em #857A6B; }
+.sim--plante .sim__poche--vide { background: transparent; box-shadow: none; }
+.sim--plante .sim__poche--vide::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 12%;
+  height: 16%;
+  z-index: 3;
+  border-radius: .2em;
+  background: #fff;
+  box-shadow: inset 0 0 0 .12em #857A6B;
+}
+.sim--plante .sim__haut { display: none; }
+.sim--plante .est-en-tour[data-sens='avant'] .sim__planche--ancienne { z-index: 3; animation: pl-part .62s cubic-bezier(.45, .05, .25, 1) forwards; }
+.sim--plante .est-en-tour[data-sens='arriere'] .sim__planche--nouvelle { z-index: 3; animation: pl-vient .62s cubic-bezier(.45, .05, .25, 1) both; }
+@keyframes pl-part { to { transform: translate(-128%, 4%) rotate(-11deg); } }
+@keyframes pl-vient { from { transform: translate(-128%, 4%) rotate(-11deg); } }

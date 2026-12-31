@@ -1,0 +1,22 @@
+/* Badges et pastilles d'état. */
+.badge, .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  border: 1px solid transparent;
+  line-height: 1.6;
+}
+.badge.active, .badge.success { background: var(--success-bg); color: var(--success); }
+.badge.cancelled, .badge.draft { background: var(--bg-elevated); color: var(--text-muted); }
+.badge.warning, .badge.pending, .badge.live { background: var(--warning-bg); color: var(--warning); animation: pulse 2s ease-in-out infinite; }
+.badge.danger { background: var(--danger-bg); color: var(--danger); }
+.badge.info { background: var(--info-bg); color: var(--info); }
+.badge.gold { background: var(--primary-glow); color: var(--primary); }
+.badge.user { background: rgba(107, 122, 148, 0.18); color: var(--text-secondary); }
+/* Un envoi en attente n'est pas une urgence : il ne bat pas. */
+.badge.pending { animation: none; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }

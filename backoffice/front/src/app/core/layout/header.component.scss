@@ -1,0 +1,34 @@
+:host { display: block; position: relative; z-index: 46; }
+.hd { position: relative; background: var(--bg-panel); border-bottom: 1px solid var(--border); }
+.row1 { height: var(--hd-row1); display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; }
+/* Le fil garde sa largeur naturelle ; la recherche part de 260 px et GRANDIT
+ * jusqu'à 560 px dans la place restante. Le fil ne cède (ellipse des segments
+ * du milieu) que si la recherche est déjà à son minimum. */
+.crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; font-size: 13px; white-space: nowrap; }
+.crumb { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; border-radius: 8px; color: var(--nav-fg); font: inherit; font-weight: 500;
+  background: none; border: 0; cursor: pointer; text-decoration: none; min-width: 0; }
+.crumb .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.crumb:hover { background: var(--nav-hover-bg); color: var(--nav-fg-strong); }
+.crumb.cur { color: var(--nav-fg-strong); font-weight: 650; cursor: default; flex: none; }
+a.crumb.cur { cursor: pointer; }
+.crumb.cur:hover { background: none; }
+.nav-tile.sm { width: 20px; height: 20px; border-radius: 6px; }
+.sep { display: inline-flex; color: var(--nav-muted); opacity: .8; flex: none; }
+.star { width: 26px; height: 26px; }
+.search { flex: 1 1 260px; min-width: 260px; max-width: 560px; margin-left: auto; }
+.right { display: flex; align-items: center; gap: 8px; flex: none; }
+.short { display: none; }
+/* Fil plus étroit : la rubrique prend son libellé court (« Communauté »). */
+@media (max-width: 1279.98px) { .crumb .long { display: none; } .crumb .short { display: inline; } }
+@media (max-width: 1023.98px) {
+  .row1 { gap: 8px; padding: 0 10px; }
+  .crumbs { flex: 0 1 auto; }
+  .crumbs .mid { display: none; }
+  .search { min-width: 0; flex: 1; }
+}
+@media (max-width: 759.98px) {
+  .crumbs .crumb.section, .crumbs .sep { display: none; }
+  .crumbs { flex: 1; overflow: hidden; }
+  /* La touche S et le menu ajoutent aussi aux favoris. */
+  .crumbs .star { display: none; }
+}

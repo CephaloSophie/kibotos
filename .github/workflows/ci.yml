@@ -1,0 +1,43 @@
+# Les deux commandes de docs/tests.md, à chaque demande de fusion et à chaque
+# arrivée sur main. Lit le dépôt et rien d'autre : aucun secret, aucune mise en
+# ligne.
+name: Contrôles
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Un nouvel envoi sur la même branche rend le précédent inutile.
+concurrency:
+  group: controles-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+            backoffice/*/package-lock.json
+      - name: Dépendances de Kibôtos
+        run: npm ci --no-audit --no-fund
+      - name: Dépendances du back-office
+        run: npm run backoffice:install
+      - name: MongoDB
+        run: docker compose up -d --wait mongo
+      - name: Contrôles
+        run: npm run check
+      # Chrome est déjà installé sur la machine de GitHub.
+      - name: Parcours dans un vrai Chrome
+        run: npm run e2e

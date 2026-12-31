@@ -7,13 +7,13 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var cards = K.cards.map(function (c) { return Object.assign({}, c, { favorites: c.favorites.slice(), seq: 0 }); });
+  // Les cartes du noyau, sans copie : KB.objectifs compte dessus, un ajout y paraît aussitôt.
+  var cards = K.cards;
+  cards.forEach(function (c) { c.seq = 0; });
   var byIndex = new Map(cards.map(function (c) { return [c.index, c]; }));
   var SERIE = K.series.find(function (s) { return s.id === K.currentSeriesId; }) || K.series[0];
   var COLS = SERIE.binder.cols, ROWS = SERIE.binder.rows, PER = COLS * ROWS;
-  var PAGES = Math.ceil(cards.length / PER);
   var TODAY = K.today;
-  var THEMES = {}; K.binderThemes.forEach(function (t) { THEMES[t.key] = t; });
   var FAV1 = K.favorites[0];
   var seq = 0;
   var reduit = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -31,7 +31,7 @@
   function eur(n) { return nf2.format(n) + ' €'; }
   function int(n) { return nf0.format(n); }
   function pad3(n) { return String(n).padStart(3, '0'); }
-  function pct(n) { return Math.round(n) + ' %'; }
+  function pct(n) { return Math.floor(n) + ' %'; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function norm(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function ico(n, cls) { return '<svg class="ico ' + (cls || '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
@@ -63,22 +63,42 @@
       }
     });
     t.extra = t.qty - t.distinct;
-    t.missing = t.catalogue - t.distinct;
-    t.completion = t.distinct / t.catalogue * 100;
     return t;
   }
-  function pageCards(p) { return cards.slice((p - 1) * PER, p * PER); }
+
+  /* ---------- L'objectif poursuivi : ses cartes, ses pages, ce qui reste à trouver ---------- */
+  var aTrouver = KB.objectifs.aTrouver;
+  function nbPages() { return Math.max(1, Math.ceil(KB.objectifs.cartes().length / PER)); }
+  function pageCards(p) { return KB.objectifs.cartes().slice((p - 1) * PER, p * PER); }
   function pageInfo(p) {
     var cs = pageCards(p), owned = cs.filter(function (c) { return c.qty > 0; }).length;
-    return { page: p, owned: owned, slots: cs.length, cards: cs, status: owned === cs.length ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
+    return { page: p, owned: owned, slots: cs.length, cards: cs, status: !cs.some(aTrouver) ? 'complete' : owned === 0 ? 'vide' : 'partielle' };
   }
   function prochaineManquante() {
-    for (var k = 1; k <= PAGES; k++) {
-      var p = ((state.page - 1 + k) % PAGES) + 1;
-      var m = pageCards(p).filter(function (c) { return !c.qty; })[0];
+    for (var k = 1, n = nbPages(); k <= n; k++) {
+      var p = ((state.page - 1 + k) % n) + 1;
+      var m = pageCards(p).filter(aTrouver)[0];
       if (m) return { page: p, carte: m };
     }
     return null;
+  }
+  /** L'objectif sur un mètre ruban, tiré jusqu'à son pourcentage ; rien si la série n'en a pas. */
+  function rubanObjectif(avecPct) {
+    if (!KB.objectifs.liste().length) return '';
+    var a = KB.objectifs.actif();
+    return '<button class="objectif" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(a.nom) + ', ' + pct(a.pct) + '. En changer">' +
+      '<span class="objectif-ruban" style="--p:' + Math.floor(a.pct) + '%">' + esc(a.nom) + (avecPct ? ' · ' + pct(a.pct) : '') + '<i class="metre"></i></span></button>';
+  }
+  /** « Tampon (Professor Program) » : la parenthèse ne tient pas sur une pochette. */
+  function tirageCourt(nom) { return nom.split(' (')[0]; }
+  /** La languette d'une carte qu'on a, mais pas dans tous les tirages que l'objectif demande. */
+  function languette(c) {
+    var m = KB.objectifs.manque(c);
+    return m.length ? '<span class="languette" data-kb-manque="' + c.index + '">+ ' + (m.length > 1 ? m.length + ' tirages' : esc(tirageCourt(m[0]))) + '</span>' : '';
+  }
+  function ditManque(c) {
+    var m = KB.objectifs.manque(c);
+    return m.length ? ', il manque : ' + esc(m.join(', ')) : '';
   }
 
   var billetMinuteur;
@@ -102,7 +122,7 @@
     var nom = parts[0], arg = parts[1];
     if (ROUTES.indexOf(nom) < 0) return null;
     var r = { nom: nom, q: new URLSearchParams(qs) };
-    if (nom === 'classeur') { var n = parseInt(arg, 10); r.page = isNaN(n) ? state.page : clamp(n, 1, PAGES); }
+    if (nom === 'classeur') { var n = parseInt(arg, 10); r.page = clamp(isNaN(n) ? state.page : n, 1, nbPages()); }
     if (nom === 'carte') { var c = parseInt(arg, 10); if (!byIndex.has(c)) return null; r.carte = c; }
     return r;
   }
@@ -187,7 +207,7 @@
 
   VUES.accueil = {
     html: function () {
-      var t = totaux();
+      var t = totaux(), but = KB.objectifs.actif(), ruban = rubanObjectif(false);
       var possedees = cards.filter(function (c) { return c.qty > 0; });
       var chere = possedees.slice().sort(function (a, b) { return b.price - a.price || a.index - b.index; })[0];
       var repetee = possedees.slice().sort(function (a, b) { return b.qty - a.qty || a.index - b.index; })[0];
@@ -218,19 +238,19 @@
         '<section class="bloc carte-papier canevas" aria-labelledby="tCanevas">' +
           '<span class="washi washi--ciel"></span><span class="washi washi--corail"></span>' +
           '<div class="canevas-tete">' +
-            '<div><h2 class="etiq" id="tCanevas">cartes différentes</h2>' +
-            '<p class="canevas-nombre"><b class="chiffre">' + t.distinct + '</b><span>/ ' + t.catalogue + '</span></p></div>' +
-            '<div class="pct-tampon" role="img" aria-label="Progression : ' + pct(t.completion) + '"><b>' + pct(t.completion) + '</b><small>FAITE</small></div>' +
+            '<div>' + (ruban ? '<h2 class="vh" id="tCanevas">Avancement</h2>' + ruban : '<h2 class="etiq" id="tCanevas">cartes différentes</h2>') +
+            '<p class="canevas-nombre"><b class="chiffre">' + but.owned + '</b><span>/ ' + but.total + '</span></p></div>' +
+            '<div class="pct-tampon" role="img" aria-label="Progression : ' + pct(but.pct) + '"><b>' + pct(but.pct) + '</b><small>FAITE</small></div>' +
           '</div>' +
-          '<div class="canevas-toile">' + canevas() + '</div>' +
-          '<div class="canevas-pied"><span class="main">encore ' + t.missing + ' à trouver</span><span class="legende-point"><i></i>une carte brodée = une carte possédée</span></div>' +
+          canevas() +
+          '<div class="canevas-pied"><span class="main">' + (but.manque ? 'encore ' + but.manque + ' à trouver' : 'plus rien à trouver !') + '</span></div>' +
         '</section>' +
 
         '<section class="bloc tickets" aria-label="Compteurs">' +
           '<a class="ticket" href="#/cartes" data-vue-lien="toutes" style="--t:var(--sauge);--r:-1deg"><b class="chiffre">' + int(t.qty) + '</b><span class="etiq">exemplaires</span><span class="main">doublons compris</span></a>' +
           '<a class="ticket" href="#/cartes" data-vue-lien="double" style="--t:var(--moutarde);--r:.8deg"><b class="chiffre">' + t.dupCards + '</b><span class="etiq">cartes en double</span><span class="main">détenues 2 fois et plus</span></a>' +
           '<a class="ticket" href="#/cartes" data-vue-lien="double" style="--t:var(--corail);--r:.6deg"><b class="chiffre">' + int(t.extra) + '</b><span class="etiq">exemplaires en trop</span><span class="main">au-delà du premier</span></a>' +
-          '<a class="ticket" href="#/cartes" data-vue-lien="manquantes" style="--t:var(--lilas);--r:-.7deg"><b class="chiffre">' + t.missing + '</b><span class="etiq">manquantes</span><span class="main">à dénicher</span></a>' +
+          '<a class="ticket" href="#/cartes" data-vue-lien="manquantes" style="--t:var(--lilas);--r:-.7deg"><b class="chiffre">' + but.manque + '</b><span class="etiq">' + (but.cle ? 'à trouver' : 'manquantes') + '</span><span class="main">à dénicher</span></a>' +
           '<div class="ticket ticket--large" style="--t:var(--bristol);--r:-.3deg"><div><b class="chiffre">' + eur(t.value) + '</b><span class="etiq">valeur</span></div><span class="main">la série complète vaudrait ' + eur(t.catValue) + '</span></div>' +
         '</section>' +
         '<p class="mots-fins">dont <b>' + t.singles + '</b> en un seul exemplaire et <b>' + t.dupCopies + '</b> exemplaires en double.</p>' +
@@ -252,54 +272,157 @@
         '</section>';
     }
   };
+  /** La broderie : un point de croix par carte de l'objectif ; un demi-point s'il manque encore un de ses tirages. */
   function canevas() {
-    var cols = 18, s = 16, n = cards.length, rows = Math.ceil(n / cols);
-    var w = cols * s, h = rows * s, m = 3.4, out = [];
-    out.push('<svg viewBox="-2 -2 ' + (w + 4) + ' ' + (h + 4) + '" role="img" aria-label="Canevas brodé : ' + totaux().distinct + ' cartes possédées sur ' + n + ', une rangée par double page du classeur">');
-    out.push('<defs><pattern id="aida" width="' + s / 2 + '" height="' + s / 2 + '" patternUnits="userSpaceOnUse"><circle cx="' + s / 4 + '" cy="' + s / 4 + '" r=".95" fill="rgba(87,75,63,.38)"/></pattern></defs>');
-    out.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="url(#aida)"/>');
-    out.push('<path d="M' + w / 2 + ' -2V' + (h + 2) + '" stroke="rgba(87,75,63,.45)" stroke-width="1" stroke-dasharray="3 3"/>');
-    var fils = [], reflets = [];
-    cards.forEach(function (c, i) {
+    var liste = KB.objectifs.cartes(), cols = 18, s = 16, n = liste.length, rows = Math.ceil(n / cols);
+    var w = cols * s, h = rows * s, m = 3.4, fils = [], reflets = [], croix = 0, demis = 0;
+    liste.forEach(function (c, i) {
       if (!c.qty) return;
       var x = (i % cols) * s, y = Math.floor(i / cols) * s, j = (hasard(i) - 0.5) * 0.9, k = (hasard(i + 99) - 0.5) * 0.9;
-      fils.push('M' + (x + m + j) + ' ' + (y + m) + 'L' + (x + s - m) + ' ' + (y + s - m + k) + 'M' + (x + s - m + k) + ' ' + (y + m + j) + 'L' + (x + m) + ' ' + (y + s - m));
+      var demi = aTrouver(c);
+      if (demi) demis++; else { croix++; fils.push('M' + (x + m + j) + ' ' + (y + m) + 'L' + (x + s - m) + ' ' + (y + s - m + k)); }
+      fils.push('M' + (x + s - m + k) + ' ' + (y + m + j) + 'L' + (x + m) + ' ' + (y + s - m));
       reflets.push('M' + (x + s - m + k - .6) + ' ' + (y + m + j + .9) + 'L' + (x + m + 1.2) + ' ' + (y + s - m - .9));
     });
-    out.push('<path d="' + fils.join('') + '" fill="none" stroke="#b34a33" stroke-width="2.9" stroke-linecap="round"/>');
-    out.push('<path d="' + reflets.join('') + '" fill="none" stroke="rgba(255,236,220,.55)" stroke-width=".8" stroke-linecap="round"/>');
-    out.push('</svg>');
-    return out.join('');
+    return '<div class="canevas-toile"><svg viewBox="-2 -2 ' + (w + 4) + ' ' + (h + 4) + '" role="img" aria-label="Canevas brodé : ' + (croix + demis) + ' cartes possédées sur ' + n + (demis ? ', dont ' + demis + ' avec un tirage à trouver' : '') + ', une rangée par double page du classeur">' +
+      '<defs><pattern id="aida" width="' + s / 2 + '" height="' + s / 2 + '" patternUnits="userSpaceOnUse"><circle cx="' + s / 4 + '" cy="' + s / 4 + '" r=".95" fill="rgba(87,75,63,.38)"/></pattern></defs>' +
+      '<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="url(#aida)"/>' +
+      '<path d="M' + w / 2 + ' -2V' + (h + 2) + '" stroke="rgba(87,75,63,.45)" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<path d="' + fils.join('') + '" fill="none" stroke="#b34a33" stroke-width="2.9" stroke-linecap="round"/>' +
+      '<path d="' + reflets.join('') + '" fill="none" stroke="rgba(255,236,220,.55)" stroke-width=".8" stroke-linecap="round"/>' +
+      '</svg></div>' +
+      '<p class="legende-point"><span><i></i>une carte possédée</span>' + (demis ? '<span><i class="demi"></i>un tirage à trouver</span>' : '') + '</p>';
   }
 
-  /* ---------- Mes séries et Mes classeurs : la pile de carnets ---------- */
+  /* ---------- Mes séries et Mes classeurs : l'étagère de l'atelier ---------- */
   // « Mes séries » : un carnet par série ; « Mes classeurs » : un par fois, chacun à sa couverture.
-  function pile(liste, classeurs) {
-      var rot = [-0.7, 0.5, -0.3, 0.8, -0.5, 0.35], ml = [8, 0, 14, 3, 10, 2], mr = [0, 10, 2, 12, 0, 7];
-      var dos = liste.map(function (s, i) {
-        var th = THEMES[s.theme] || THEMES.classique;
-        var v = s.voir;
-        var p = s.owned / s.total * 100;
-        var h = Math.round(76 + (s.total - 36) / (150 - 36) * 32);
-        var code = [v.code ? esc(s.code) : '', s.total + ' cartes', esc(th.label.toLowerCase()), v.valeur ? KB.eur(s.valueEur || 0) : ''].filter(Boolean).join(' · ');
-        return '<a class="dos" href="#/classeur/1"' + (s.kb ? ' data-kb="' + s.kb + '"' : '') + ' aria-label="' + esc(KB.libelleClasseur(s)) + '" style="--c1:' + th.from + ';--c2:' + th.to + ';--fil-c:' + th.accent + ';--kb-matiere:' + s.matiere + ';--h:' + h + 'px;--r:' + rot[i % 6] + 'deg;--ml:' + ml[i % 6] + 'px;--mr:' + mr[i % 6] + 'px;--p:' + p.toFixed(1) + '%">' +
-          (s.fois ? '<span class="dos-fois">' + s.fois + '</span>' : '') +
-          '<span class="dos-etiquette"><b class="dos-nom">' + esc(s.titre) + '</b>' +
-          (s.sous ? '<span class="dos-surnom">' + esc(s.sous) + '</span>' : '') +
-          '<span class="dos-code">' + code + '</span></span>' +
-          (v.pourcentage || v.cartes ? '<span class="dos-cote">' + (v.pourcentage ? '<b class="chiffre">' + pct(p) + '</b>' : '') + (v.cartes ? '<small>' + s.owned + '/' + s.total + '</small>' : '') + '</span>' : '') +
-          '<span class="dos-couture" aria-hidden="true"></span></a>';
-      }).join('');
-      var n = liste.length;
-      var compte = classeurs ? KB.texteClasseurs() : '';
-      return '<header class="tete"><div><h1 class="titre">' + (classeurs ? 'Mes classeurs' : 'Mes séries') + '</h1><p class="main">' + n + (n > 1 ? ' carnets empilés' : ' carnet posé') + ' sur l’étagère' + (compte ? ' · ' + esc(compte) : '') + '</p></div></header>' +
-        '<div class="pile">' + dos + '</div><div class="planche" aria-hidden="true"></div>' +
-        '<p class="main planche-note">' + (classeurs
-          ? 'Une série faite deux fois, ce sont deux carnets. <a href="#/classeurs" data-kb="couvertures">Choisir leurs couvertures</a>.'
-          : 'L’épaisseur d’un carnet suit le nombre de cartes de la série ; le fil cousu sur le dos, sa progression.') + '</p>';
+  // Un carnet a deux faces, le dos et la couverture : styles.css l'écarte, le penche et le tourne d'après
+  // --d et --a, que KB.rayon écrit pendant le geste. Rien ici ne bouge un carnet.
+  var Etagere = {
+    quoi: 'classeurs', rayon: null, liste: [], carnets: {},
+    html: function (quoi) {
+      var B = KB.bibliotheque, series = quoi === 'series', n = (series ? K.mesSeries : K.mesClasseurs).length, plusieurs = n > 1;
+      // Sans ligne de filtres, un filtre resté posé cacherait le seul carnet.
+      if (!plusieurs) B.regler({ filtre: 'tous', q: '' }, quoi);
+      this.quoi = quoi; this.carnets = {};
+      var q = B.etat().q;
+      return '<header class="tete tete--etagere"><div id="etTitre"' + (q ? ' hidden' : '') + '><h1 class="titre">' + TITRES[quoi] + '</h1>' +
+          '<p class="main">' + esc(series ? pluriel(n, 'série suivie', 'séries suivies') : KB.texteClasseurs() || pluriel(n, 'classeur', 'classeurs')) + '</p></div>' +
+          (plusieurs ? '<div class="recherche" id="etRecherche"' + (q ? '' : ' hidden') + '><label class="vh" for="champEtagere">Chercher un classeur par titre, série ou code</label>' + ico('loupe') +
+            '<input id="champEtagere" type="search" data-biblio-q inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="un titre, un code…" value="' + esc(q) + '"></div>' +
+            '<button class="btn btn-reglages carre" type="button" data-biblio-chercher aria-expanded="' + !!q + '" aria-label="' + (q ? 'Fermer la recherche' : 'Chercher un classeur') + '">' + ico(q ? 'fermer' : 'loupe') + '</button>' : '') +
+        '</header>' +
+        (plusieurs ? '<div class="et-filtres" id="etFiltres" role="group" aria-label="Montrer">' + B.filtres(quoi).map(function (f) {
+          return '<button class="et-filtre" type="button" data-biblio-filtre="' + f.cle + '" aria-pressed="' + f.actif + '">' + f.nom + ' <small>' + f.n + '</small></button>';
+        }).join('') + '</div>' : '') +
+        '<section class="etagere" id="etagere" aria-label="' + TITRES[quoi] + '">' +
+          '<div class="rayon" id="rayon"></div>' +
+          '<div class="et-vide"><span class="et-vide-carnets" aria-hidden="true"><i></i><i></i><i></i></span><p class="main" id="etVide" role="status"></p></div>' +
+          '<div class="planche">' + (plusieurs ? '<button class="planche-tri" type="button" data-biblio-tri></button>' : '') + '</div>' +
+        '</section>' +
+        '<div class="et-gestes" id="etGestes">' +
+          '<button class="btn btn--encre" type="button">' + ico('classeur') + 'Ouvrir</button>' +
+          '<button class="btn" type="button" aria-haspopup="dialog">' + ico('palette') + 'Couverture</button>' +
+          '<button class="btn btn-coeur carre" type="button">' + ico('coeur') + '</button></div>';
+    },
+    apres: function () {
+      var self = this;
+      this.rayon = KB.rayon($('#rayon'), { memoire: this.quoi, centre: function (cle, livre) { self.presenter(cle, livre); } });
+      this.ranger(false);
+    },
+    /** Le carnet du centre reçoit les trois gestes, et le seul arrêt du clavier dans le rayon. */
+    presenter: function (cle, livre) {
+      var c = this.liste.filter(function (x) { return x.cle === cle; })[0], n = c.id + ':' + (c.niveau || 1);
+      var b = $('#etGestes').children, nom = c.titre + (c.sous ? ', ' + c.sous : '');
+      b[0].setAttribute('data-kb', livre.dataset.kb); b[0].setAttribute('aria-label', 'Ouvrir ' + nom);
+      b[1].setAttribute('data-kb', 'couverture:' + n); b[1].setAttribute('aria-label', 'Couverture de ' + nom);
+      b[2].setAttribute('data-kb', 'favori:' + cle); b[2].setAttribute('aria-label', 'Favori : ' + nom); b[2].setAttribute('aria-pressed', c.favori);
+      var avant = $('.livre[tabindex="0"]'), auClavier = avant && avant === document.activeElement;
+      if (avant) avant.tabIndex = -1;
+      livre.tabIndex = 0;
+      // Aux flèches, Entrée doit ouvrir le carnet qu'on voit de face, pas celui d'où l'on vient.
+      if (auClavier) livre.focus({ preventScroll: true });
+    },
+    /** Pose les carnets dans l'ordre : ceux qui restent glissent à leur place, les autres descendent sur la planche. */
+    ranger: function (anime, versLeDebut) {
+      var r = $('#rayon'), self = this, places = {};
+      if (anime) $$('.livre', r).forEach(function (l) { places[l.dataset.kbLivre] = l.getBoundingClientRect().left; });
+      this.liste = KB.bibliotheque.liste(this.quoi);
+      r.textContent = '';
+      this.liste.forEach(function (c) { r.appendChild(self.carnets[c.cle] || (self.carnets[c.cle] = carnet(c))); });
+      this.rayon.maj();
+      if (versLeDebut && this.liste.length) this.rayon.aller(this.liste[0].cle, 'auto');
+      $('#etagere').classList.toggle('est-vide', !this.liste.length);
+      $('#etVide').textContent = this.liste.length ? '' : KB.bibliotheque.vide(this.quoi);
+      var tri = $('[data-biblio-tri]');
+      if (tri) tri.innerHTML = '<span>' + ico('trier') + 'Tri : ' + KB.bibliotheque.tris().filter(function (t) { return t.actif; })[0].nom + '</span>';
+      if (!anime || reduit()) return;
+      $$('.livre', r).forEach(function (l) {
+        var x = l.getBoundingClientRect().left, d = places[l.dataset.kbLivre];
+        if (x < -90 || x > window.innerWidth + 50) return;
+        l.animate(d === undefined ? { transform: ['translateY(-22px)', 'none'], opacity: [0, 1] } : { transform: ['translateX(' + clamp(d - x, -260, 260) + 'px)', 'none'] },
+          { duration: 360, easing: 'cubic-bezier(.3,.7,.2,1)' });
+      });
+    },
+    regler: function (choix) {
+      KB.bibliotheque.regler(choix, this.quoi);
+      this.ranger(true);
+      this.majFiltres();
+    },
+    trier: function () {
+      var t = KB.bibliotheque.tris(), i = t.findIndex(function (x) { return x.actif; });
+      KB.bibliotheque.regler({ tri: t[(i + 1) % t.length].cle }, this.quoi);
+      this.ranger(true, true);
+    },
+    majFiltres: function () {
+      KB.bibliotheque.filtres(this.quoi).forEach(function (f) {
+        var b = $('[data-biblio-filtre="' + f.cle + '"]');
+        if (b) { b.setAttribute('aria-pressed', f.actif); b.lastChild.textContent = f.n; }
+      });
+    },
+    chercher: function (ouvert) {
+      var b = $('[data-biblio-chercher]'), champ = $('#champEtagere');
+      $('#etRecherche').hidden = !ouvert; $('#etTitre').hidden = ouvert;
+      b.setAttribute('aria-expanded', ouvert);
+      b.setAttribute('aria-label', ouvert ? 'Fermer la recherche' : 'Chercher un classeur');
+      b.innerHTML = ico(ouvert ? 'fermer' : 'loupe');
+      if (ouvert) { champ.focus(); return; }
+      b.focus({ preventScroll: true });
+      if (champ.value) { champ.value = ''; this.regler({ q: '' }); }
+    },
+    /** Un cœur posé ou retiré : le carnet change, puis rejoint les favoris, en tête. */
+    coeur: function (cle) {
+      delete this.carnets[cle];
+      this.ranger(true);
+      this.majFiltres();
+    }
+  };
+  /** Un carnet cousu : son dos toilé et sa couverture étiquetée, aux couleurs choisies par le collectionneur. */
+  function carnet(c) {
+    var v = c.voir, g = c.cle.split('').reduce(function (h, x) { return (h * 31 + x.charCodeAt(0)) % 9973; }, 7);
+    var fois = c.fois ? '<span class="fois">' + c.fois + '</span>' : '', signet = c.courant ? '<i class="signet"></i>' : '';
+    var coeur = c.favori ? ico('coeur', 'feutre') : '', p = '<b class="chiffre">' + pct(c.pct) + '</b>';
+    var code = [v.code ? esc(c.code) : '', v.valeur ? KB.eur(c.valueEur || 0) : ''].filter(Boolean).join(' · ');
+    var b = document.createElement('button');
+    b.type = 'button'; b.tabIndex = -1;
+    b.className = 'livre' + (c.total && c.owned >= c.total ? ' livre--fini' : '') + (c.objectif ? ' livre--vise' : '');
+    b.dataset.kbLivre = c.cle;
+    // Le noyau ne donne pas de code au classeur déjà affiché : le sien mène à sa page 1.
+    b.dataset.kb = c.kb || 'classeur:' + c.id + ':' + (c.niveau || 1);
+    b.setAttribute('aria-label', KB.libelleClasseur(c));
+    if (c.courant) b.setAttribute('aria-current', 'true');
+    // Un carnet a l'épaisseur de sa série ; son format et son aplomb lui sont propres.
+    b.style.cssText = '--fond:' + c.fond + ';--fil-c:' + c.couverture.accent + ';--p:' + c.pct + '%;--ep:' + (32 + Math.min(1, c.total / 200) * 7).toFixed(1) + 'px;--format:' + (1 - (g % 4) * 0.022).toFixed(3) + ';--biais:' + ((g % 7 - 3) * 0.28).toFixed(2) + 'deg;--frise:var(--frise-' + (g % 3 + 1) + ')';
+    b.innerHTML = '<span class="livre-pose"><span class="livre-tour">' +
+      '<span class="dos"><i class="couture"></i><span class="dos-titre"><b>' + esc(c.titre) + '</b>' + fois + '</span>' + (v.pourcentage ? '<span class="dos-pied">' + p + '</span>' : '') + coeur + signet + '</span>' +
+      '<span class="couv"><i class="couv-frise"></i><span class="couv-titre"><b>' + esc(c.titre) + '</b>' + (c.sous ? '<span class="main">' + esc(c.sous) + '</span>' : '') +
+        (code || fois ? '<span class="couv-code"><span class="typo">' + code + '</span>' + fois + '</span>' : '') + '</span>' +
+        '<span class="couv-cote">' + (c.objectif ? '<span class="couv-objectif">' + esc(c.objectif.nom) + '</span>' : '') + (v.pourcentage ? p : '') + (v.cartes ? '<small>' + c.owned + ' / ' + c.total + '</small>' : '') + '<i class="metre"></i></span>' + coeur + signet + '</span>' +
+      '</span></span>';
+    return b;
   }
-  VUES.series = { html: function () { return pile(K.mesSeries, false); } };
-  VUES.classeurs = { html: function () { return pile(K.mesClasseurs, true); } };
+  VUES.series = { html: function () { return Etagere.html('series'); }, apres: function () { Etagere.apres(); } };
+  VUES.classeurs = { html: function () { return Etagere.html('classeurs'); }, apres: function () { Etagere.apres(); } };
 
   /* ---------- Classeur ---------- */
   var Classeur = {
@@ -312,7 +435,7 @@
       return '' +
         '<header class="tete tete--classeur">' +
           '<div><h1 class="titre">' + esc(SERIE.name) + '</h1>' +
-          '<p class="sous"><span class="etiq">' + esc(SERIE.code) + ' · série ' + esc(SERIE.setNumber || SERIE.code) + '</span><span class="main">classeur ' + ROWS + ' × ' + COLS + '</span></p></div>' +
+          '<p class="sous"><span class="etiq">' + esc(SERIE.code) + ' · série ' + esc(SERIE.setNumber || SERIE.code) + '</span>' + (rubanObjectif(true) || '<span class="main">classeur ' + ROWS + ' × ' + COLS + '</span>') + '</p></div>' +
           '<span class="tete-actions"><button class="btn btn-reglages carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ico('palette') + '</button>' +
           '<button class="btn btn-reglages" type="button" data-action="reglages" aria-label="Les pages du classeur">' + ico('reglages') + '<span>Pages</span></button></span>' +
         '</header>' +
@@ -338,9 +461,9 @@
         var c = info.cards[i];
         if (!c) { cells.push('<span class="poch poch--hors" aria-hidden="true"></span>'); continue; }
         if (c.qty > 0) {
-          cells.push('<a class="poch poch--pleine" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + c.index + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + '" draggable="false">' +
+          cells.push('<a class="poch poch--pleine" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + c.index + (c.qty > 1 ? ', ' + c.qty + ' exemplaires' : '') + ditManque(c) + '" draggable="false">' +
             '<span class="poch-img"><img src="' + src(c) + '" alt="" draggable="false"><i class="coins"></i></span>' +
-            (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') + '</a>');
+            languette(c) + (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') + '</a>');
         } else {
           cells.push('<a class="poch poch--vide" href="#/carte/' + c.index + '" data-kb-poche="' + c.index + '" aria-label="Pochette vide : n° ' + c.index + ', ' + esc(c.name) + '" draggable="false">' +
             '<span class="num">n° ' + c.index + '</span>' + (state.noms ? '<span class="nom">' + esc(c.name) + '</span>' : '') + '</a>');
@@ -350,13 +473,13 @@
         '<div class="pochettes" style="grid-template-columns:repeat(' + COLS + ',minmax(0,1fr))">' + cells.join('') + '</div>';
     },
     majPager: function () {
-      var t = $('#pagerTxt'); if (!t) return;
-      t.innerHTML = 'Page <b>' + state.page + '</b> sur ' + PAGES;
+      var t = $('#pagerTxt'), n = nbPages(); if (!t) return;
+      t.innerHTML = 'Page <b>' + state.page + '</b> sur ' + n;
       var pts = '';
-      for (var p = 1; p <= PAGES; p++) pts += '<i class="' + (p === state.page ? 'ici' : pageInfo(p).status === 'complete' ? 'c' : '') + '"></i>';
+      for (var p = 1; p <= n; p++) pts += '<i class="' + (p === state.page ? 'ici' : pageInfo(p).status === 'complete' ? 'c' : '') + '"></i>';
       $('#pointsPages').innerHTML = pts;
       $('[data-action="prec"]').disabled = state.page <= 1;
-      $('[data-action="suiv"]').disabled = state.page >= PAGES;
+      $('[data-action="suiv"]').disabled = state.page >= n;
       var pr = prochaineManquante(), pt = $('#prochaineTxt');
       if (pt) { pt.textContent = pr ? '· p. ' + pr.page : ''; $('#btnProchaine').disabled = !pr; }
     },
@@ -376,7 +499,7 @@
       if (reg) Feuille.rendre();
     },
     tourner: function (cible) {
-      cible = clamp(cible, 1, PAGES);
+      cible = clamp(cible, 1, nbPages());
       this.finir();
       if (cible === state.page) return;
       var E = this.els(), avant = state.page, self = this;
@@ -482,7 +605,7 @@
         if (!actif) {
           if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
           sens = dx < 0 ? 1 : -1;
-          if ((sens > 0 && state.page >= PAGES) || (sens < 0 && state.page <= 1) || reduit()) { x0 = null; return; }
+          if ((sens > 0 && state.page >= nbPages()) || (sens < 0 && state.page <= 1) || reduit()) { x0 = null; return; }
           actif = true; self.preparer(sens);
           try { album.setPointerCapture(id); } catch (err) { /* capture refusée : le geste continue sans */ }
         }
@@ -556,14 +679,14 @@
     }
   };
   function reglagesHTML() {
-    var infos = []; for (var p = 1; p <= PAGES; p++) infos.push(pageInfo(p));
+    var infos = []; for (var p = 1, np = nbPages(); p <= np; p++) infos.push(pageInfo(p));
     var n = { complete: 0, partielle: 0, vide: 0 };
     infos.forEach(function (i) { n[i.status]++; });
     var proch = prochaineManquante();
     var STAT = { complete: 'complète', partielle: 'incomplète', vide: 'vide' };
     var vign = infos.map(function (i) {
       var mini = '';
-      for (var k = 0; k < PER; k++) { var c = i.cards[k]; mini += '<i class="' + (!c ? 'x' : c.qty ? '' : 'v') + '"></i>'; }
+      for (var k = 0; k < PER; k++) { var c = i.cards[k]; mini += '<i class="' + (!c ? 'x' : !c.qty ? 'v' : aTrouver(c) ? 'r' : '') + '"></i>'; }
       return '<button class="vignette ' + (i.status === 'complete' ? 'complete' : i.status === 'vide' ? 'vide' : '') + (i.page === state.page ? ' ici' : '') + '" type="button" data-page="' + i.page + '"' +
         (i.page === state.page ? ' aria-current="page"' : '') + ' aria-label="Page ' + i.page + ' : ' + i.owned + ' sur ' + i.slots + ', ' + STAT[i.status] + '">' +
         '<b>' + i.page + '</b><span class="mini" aria-hidden="true">' + mini + '</span>' +
@@ -577,17 +700,21 @@
         '<span class="coche-txt">Écrire le nom des manquantes<small>au crayon, dans la pochette vide</small></span></label>' +
       '<div class="carte-pages-tete"><h3>Carte des pages</h3><p>' + pluriel(n.complete, 'complète', 'complètes') + ' · ' + pluriel(n.partielle, 'incomplète', 'incomplètes') + ' · ' + pluriel(n.vide, 'vide', 'vides') + '</p></div>' +
       '<div class="carte-pages">' + vign + '</div>' +
-      '<div class="legende-pages" aria-hidden="true"><span><i style="background:#f3dcd4;box-shadow:0 0 0 1.3px #b0362b"></i>complète</span><span><i style="background:var(--creme);box-shadow:0 0 0 1.3px rgba(34,26,20,.55)"></i>incomplète</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--crayon)"></i>vide</span><span>▪ pochette garnie</span></div>' +
-      (proch ? '<button class="btn btn--encre btn-manquante" type="button" data-action="prochaine">' + ico('manquante') + '<span>Aller à la prochaine manquante<small>page ' + proch.page + ' · n° ' + proch.carte.index + ' ' + esc(proch.carte.name) + '</small></span></button>' : '<p class="main">Plus aucune pochette vide !</p>');
+      '<div class="legende-pages" aria-hidden="true"><span><i style="background:#f3dcd4;box-shadow:0 0 0 1.3px #b0362b"></i>complète</span><span><i style="background:var(--creme);box-shadow:0 0 0 1.3px rgba(34,26,20,.55)"></i>incomplète</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--crayon)"></i>vide</span><span>▪ pochette garnie</span>' + (infos.some(function (i) { return i.cards.some(function (c) { return c.qty && aTrouver(c); }); }) ? '<span><i class="demi"></i>tirage à trouver</span>' : '') + '</div>' +
+      (proch ? '<button class="btn btn--encre btn-manquante" type="button" data-action="prochaine">' + ico('manquante') + '<span>Aller à la prochaine manquante<small>page ' + proch.page + ' · n° ' + proch.carte.index + ' ' + esc(proch.carte.name) + '</small></span></button>' : '<p class="main">Plus rien à trouver !</p>');
   }
-  var VUES_FILTRE = [['toutes', 'Toutes', 'var(--ciel)'], ['possedees', 'Possédées', 'var(--sauge)'], ['manquantes', 'Manquantes', 'var(--lilas)'], ['double', 'En double', 'var(--moutarde)']];
+  /** Les étiquettes de « Mes cartes ». Pour un objectif, une carte se cherche encore tant qu'un de ses tirages manque. */
+  function vuesFiltre() {
+    return [['toutes', 'Toutes', 'var(--ciel)'], ['possedees', 'Possédées', 'var(--sauge)'],
+      ['manquantes', KB.objectifs.actif().cle ? 'À trouver' : 'Manquantes', 'var(--lilas)'], ['double', 'En double', 'var(--moutarde)']];
+  }
   var TRIS = [['numero', 'numéro', 'asc'], ['valeur', 'valeur', 'desc'], ['quantite', 'quantité', 'desc'], ['date', 'date', 'desc']];
-  function compteVue(v, t) { return v === 'toutes' ? t.catalogue : v === 'possedees' ? t.distinct : v === 'manquantes' ? t.missing : t.dupCards; }
+  function compteVue(v, t) { return v === 'toutes' ? t.catalogue : v === 'possedees' ? t.distinct : v === 'manquantes' ? cards.filter(aTrouver).length : t.dupCards; }
   function filtresHTML() {
     var t = totaux(), n = listeCartes().length;
     return '<div class="fb-tete"><div><h2>Trier et filtrer</h2><span class="main">' + pluriel(n, 'carte affichée', 'cartes affichées') + ' · décollez, ça s’applique</span></div>' +
         '<button class="fermer" type="button" data-action="fermer-feuille" aria-label="Fermer les filtres">' + ico('fermer') + '</button></div>' +
-      '<div class="planche-groupe"><h3>afficher</h3><div class="autocollants autocollants--2">' + VUES_FILTRE.map(function (v) {
+      '<div class="planche-groupe"><h3>afficher</h3><div class="autocollants autocollants--2">' + vuesFiltre().map(function (v) {
         return '<button class="autoc" type="button" data-vue="' + v[0] + '" aria-pressed="' + (state.vue === v[0]) + '" style="--a:' + v[2] + '">' + v[1] + ' <small>' + compteVue(v[0], t) + '</small></button>';
       }).join('') + '</div></div>' +
       '<div class="planche-groupe"><h3>trier par<button class="autoc autoc--etiq sens" type="button" data-action="sens" aria-label="Ordre ' + (state.sens === 'asc' ? 'croissant' : 'décroissant') + ', toucher pour inverser">' + ico('trier') + (state.sens === 'asc' ? 'croissant ↑' : 'décroissant ↓') + '</button></h3><div class="autocollants">' + TRIS.map(function (s) {
@@ -605,7 +732,7 @@
     var q = norm(state.q.trim()), m = q.match(/^0*(\d{1,3})\s*(?:\/\s*[A-Za-z0-9]*)?$/);
     var l = cards.filter(function (c) {
       if (state.vue === 'possedees' && !c.qty) return false;
-      if (state.vue === 'manquantes' && c.qty) return false;
+      if (state.vue === 'manquantes' && !aTrouver(c)) return false;
       if (state.vue === 'double' && c.qty < 2) return false;
       if (state.fav && c.favorites.indexOf(state.fav) < 0) return false;
       if (q) return m ? String(c.index).indexOf(m[1]) === 0 : norm(c.name).indexOf(q) >= 0;
@@ -623,8 +750,8 @@
   function tuile(c) {
     var leg = '<span class="tuile-leg"><span class="typo">' + pad3(c.index) + '</span><span>' + esc(c.name) + '</span></span>';
     if (c.qty > 0) {
-      return '<a class="tuile" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + c.index + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + '">' +
-        '<span class="tuile-img"><img src="' + src(c) + '" alt="" loading="lazy"><i class="coins" style="--c:12px"></i></span>' +
+      return '<a class="tuile" href="#/carte/' + c.index + '" aria-label="' + esc(c.name) + ', n° ' + c.index + ', ' + pluriel(c.qty, 'exemplaire', 'exemplaires') + ditManque(c) + '">' +
+        '<span class="tuile-img"><img src="' + src(c) + '" alt="" loading="lazy"><i class="coins" style="--c:12px"></i>' + languette(c) + '</span>' +
         (c.qty > 1 ? '<span class="pastille">×' + c.qty + '</span>' : '') +
         (c.favorites.length ? ico('coeur', 'tuile-coeur') : '') + leg + '</a>';
     }
@@ -632,7 +759,7 @@
       '<span class="tuile-img"><img src="' + src(c) + '" alt="" loading="lazy"><span class="calque" style="--r:' + ((hasard(c.index) - 0.5) * 3).toFixed(1) + 'deg"><span class="main">à trouver</span></span></span>' + leg + '</a>';
   }
   function collesHTML() {
-    var v = VUES_FILTRE.filter(function (x) { return x[0] === state.vue; })[0];
+    var v = vuesFiltre().filter(function (x) { return x[0] === state.vue; })[0];
     var tri = TRIS.filter(function (x) { return x[0] === state.tri; })[0];
     var f = K.favorites.filter(function (x) { return x.id === state.fav; })[0];
     return '<span class="colle" style="--a:' + v[2] + ';--r:-2deg">' + v[1] + '</span>' +
@@ -641,7 +768,7 @@
   }
   function guirlandeHTML() {
     var t = totaux(), rot = [-3, 2.2, -1.8, 2.8];
-    return VUES_FILTRE.map(function (v, i) {
+    return vuesFiltre().map(function (v, i) {
       return '<button class="etiq-ficelle" type="button" data-vue="' + v[0] + '" aria-pressed="' + (state.vue === v[0]) + '" style="--r:' + rot[i] + 'deg"><span>' + v[1] + '</span><small>' + compteVue(v[0], t) + '</small></button>';
     }).join('');
   }
@@ -686,13 +813,12 @@
   }
   VUES.carte = {
     html: function (r) {
-      var c = byIndex.get(r.carte), prev = c.index > 1 ? c.index - 1 : cards.length, next = c.index < cards.length ? c.index + 1 : 1;
+      var c = byIndex.get(r.carte), page = KB.objectifs.page(c.index);
       var coeur = !!FAV1 && c.favorites.indexOf(FAV1.id) >= 0;
       var arrivee = c.firstAt ? (c.firstAt === c.lastAt ? dateFr(c.firstAt, true) : dateFr(c.firstAt) + ' → ' + dateFr(c.lastAt, true)) : '—';
       return '' +
         '<div class="fiche-barre"><a class="lien-retour" href="' + KB.retourFiche().hash + '" data-kb="retour">' + ico('retour') + esc(KB.retourFiche().libelle) + '</a>' +
-          '<div class="fiche-nav"><a class="btn" href="#/carte/' + prev + '" data-kb-carte="precedente" aria-label="Carte précédente, n° ' + prev + '">' + ico('prec') + '</a>' +
-          '<a class="btn" href="#/carte/' + next + '" data-kb-carte="suivante" aria-label="Carte suivante, n° ' + next + '">' + ico('suiv') + '</a></div></div>' +
+          '<div class="fiche-nav">' + versVoisine(c, -1, 'precedente', 'Carte précédente', 'prec') + versVoisine(c, 1, 'suivante', 'Carte suivante', 'suiv') + '</div></div>' +
         '<div class="fiche-scene">' +
           '<button class="fiche-carte' + (c.qty ? '' : ' manquante') + '" type="button" data-action="loupe" aria-label="Voir ' + esc(c.name) + ' en grand">' +
             '<span class="washi washi--sauge"></span><span class="washi washi--moutarde"></span>' +
@@ -710,6 +836,7 @@
           '<div class="herbier-tete"><h1>' + esc(c.name) + '</h1><p class="herbier-num">N° ' + c.number + '</p><span class="rarete">' + esc(c.rarity) + '</span></div>' +
           '<dl>' +
             '<dt>exemplaires</dt><dd>' + (c.qty ? '<span class="chiffre" style="font-size:20px">' + c.qty + '</span>' + batons(c.qty) : 'aucun <small>— elle manque au classeur</small>') + '</dd>' +
+            tiragesHTML(c) +
             '<dt>valeur</dt><dd>' + eur(c.price) + ' <small>l’unité' + (c.qty > 1 ? ' · ' + eur(c.price * c.qty) + ' les ' + c.qty : '') + '</small></dd>' +
             '<dt>rareté</dt><dd>' + esc(c.rarity) + '</dd>' +
             '<dt>illustration</dt><dd>' + esc(c.illustrator) + '</dd>' +
@@ -720,9 +847,22 @@
             }).join('') + '</div></dd>' +
           '</dl>' +
         '</section>' +
-        '<p class="main note-fiche">Page ' + Math.ceil(c.index / PER) + ' du classeur, pochette ' + (((c.index - 1) % PER) + 1) + '.</p>';
+        (page ? '<p class="main note-fiche">Page ' + page + ' du classeur, pochette ' + (pageCards(page).indexOf(c) + 1) + '.</p>' : '');
     }
   };
+  /** La flèche vers la carte d'à côté, dans l'objectif ; éteinte au bout. */
+  function versVoisine(c, sens, cote, libelle, icone) {
+    var v = KB.objectifs.voisine(c, sens);
+    return v ? '<a class="btn" href="#/carte/' + v.index + '" data-kb-carte="' + cote + '" aria-label="' + libelle + ', n° ' + v.index + '">' + ico(icone) + '</a>'
+      : '<button class="btn" type="button" disabled aria-label="' + libelle + '">' + ico(icone) + '</button>';
+  }
+  function tiragesHTML(c) {
+    var l = KB.objectifs.tirages(c);
+    if (!l.length) return '';
+    return '<dt>tirages</dt><dd><button class="tirages" type="button" data-kb="tirages:' + c.index + '" aria-haspopup="dialog">' + l.map(function (t) {
+      return '<span class="tirage' + (t.manque ? ' tirage--manque' : '') + '">' + esc(t.nom) + ' <b>' + (t.n ? '×' + t.n : t.manque ? 'à trouver' : 'aucun') + '</b></span>';
+    }).join('') + '</button></dd>';
+  }
 
   /* ---------- Sommaire ---------- */
   // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
@@ -740,7 +880,7 @@
         }).join('') + '</div></section>';
       }).join('');
       var prim = [
-        ['accueil', 'Accueil', '#/accueil', 'accueil', 'var(--corail)', pct(t.completion) + ' faite', '100%'],
+        ['accueil', 'Accueil', '#/accueil', 'accueil', 'var(--corail)', pct(KB.objectifs.actif().pct) + ' faite', '100%'],
         ['series', 'Mes séries', '#/series', 'series', 'var(--moutarde)', K.mesSeries.length + (K.mesSeries.length > 1 ? ' séries' : ' série'), '95%'],
         ['classeurs', 'Mes classeurs', '#/classeurs', 'classeur', 'var(--sauge)', K.mesClasseurs.length + (K.mesClasseurs.length > 1 ? ' carnets' : ' carnet'), '90%'],
         ['cartes', 'Mes cartes', '#/cartes', 'cartes', 'var(--ciel)', t.distinct + ' / ' + t.catalogue, '85%']
@@ -797,6 +937,7 @@
       KB.lecteur.brancher({
         ajouter: function (c) { return Ajout.ajouter(c.index) ? undefined : 'plein'; },
         retirer: function (c) { Ajout.regler(c.index, -1); },
+        ligne: function (c) { return state.lot.find(function (x) { return x.index === c.index; }); },
         valider: function () { Ajout.valider(); }
       });
     },
@@ -891,7 +1032,7 @@
         var c = byIndex.get(x.index);
         return '<li class="ligne' + (k === 0 ? ' en-tete' : '') + (state.anime === x.index && k === 0 ? ' neuve' : '') + '">' +
           '<span class="ligne-img"><img src="' + src(c) + '" alt=""><i class="coins"></i></span>' +
-          '<span class="ligne-txt"><b>' + esc(c.name) + '</b><span class="typo">' + c.number + '</span><span class="main">' + (c.qty ? 'déjà ×' + c.qty + ' → ×' + (c.qty + x.n) : 'nouvelle au classeur !') + '</span></span>' +
+          '<span class="ligne-txt"><b>' + esc(c.name) + '</b><span class="typo">' + c.number + '</span><span class="main">' + (c.qty ? 'déjà ×' + c.qty + ' → ×' + (c.qty + x.n) : 'nouvelle au classeur !') + '</span>' + KB.lot.puce(x) + '</span>' +
           '<span class="compteur"><button class="bouton-couture" type="button" data-moins="' + c.index + '" aria-label="' + (x.n === 1 ? 'Retirer ' : 'Un de moins : ') + esc(c.name) + '">' + ico('moins') + '</button>' +
           '<output aria-label="Quantité">' + x.n + '</output>' +
           '<button class="bouton-couture" type="button" data-plus="' + c.index + '" aria-label="Un de plus : ' + esc(c.name) + '">' + ico('plus') + '</button></span></li>';
@@ -905,7 +1046,7 @@
     },
     valider: function () {
       var l = state.lot; if (!l.length) return;
-      KB.ajouterLot(l.map(function (x) { return { index: x.index, qty: x.n }; }));
+      KB.ajouterLot(l.map(function (x) { return { index: x.index, qty: x.n, tirages: x.tirages }; }));
       var total = 0, nouvelles = 0;
       l.slice().reverse().forEach(function (x) {
         var c = byIndex.get(x.index);
@@ -920,7 +1061,7 @@
 
   /* ---------- Évènements ---------- */
   document.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-action], [data-vue], [data-tri], [data-fav], [data-page], [data-ajoute], [data-plus], [data-moins], [data-liste], [data-secondaire], [data-vue-lien], .onglet[data-sec]');
+    var el = e.target.closest('[data-action], [data-vue], [data-tri], [data-fav], [data-page], [data-ajoute], [data-plus], [data-moins], [data-liste], [data-secondaire], [data-vue-lien], [data-biblio-filtre], [data-biblio-tri], [data-biblio-chercher], .onglet[data-sec]');
     if (!el) return;
     if (el.matches('.onglet[data-sec]')) { el.classList.add('tire'); setTimeout(function () { el.classList.remove('tire'); }, 320); return; }
     if (el.dataset.vueLien) { state.vue = el.dataset.vueLien; state.fav = null; state.q = ''; return; }
@@ -937,6 +1078,9 @@
     if (el.dataset.moins) { Ajout.regler(+el.dataset.moins, -1); return; }
     if (el.dataset.liste) { basculerListe(el.dataset.liste); return; }
     if (el.dataset.secondaire) { secondaire(el.dataset.secondaire); return; }
+    if (el.dataset.biblioFiltre) { Etagere.regler({ filtre: el.dataset.biblioFiltre }); return; }
+    if (el.hasAttribute('data-biblio-tri')) { Etagere.trier(); return; }
+    if (el.hasAttribute('data-biblio-chercher')) { Etagere.chercher(el.getAttribute('aria-expanded') !== 'true'); return; }
     switch (el.dataset.action) {
       case 'sommaire': poserQuery('menu', !Sommaire.ouvert); break;
       case 'fermer-sommaire': poserQuery('menu', false); $('.onglet--sommaire').focus({ preventScroll: true }); break;
@@ -948,7 +1092,7 @@
       case 'prochaine': {
         var pr = prochaineManquante(); if (!pr) break;
         poserQuery('reglages', false);
-        setTimeout(function () { Classeur.tourner(pr.page); billet('Page ' + pr.page + ' : il manque le n° ' + pr.carte.index + ', ' + pr.carte.name + '.'); }, reduit() ? 0 : 200);
+        setTimeout(function () { Classeur.tourner(pr.page); billet('Page ' + pr.page + ' : il manque ' + (pr.carte.qty ? '« ' + KB.objectifs.manque(pr.carte).join(' », « ') + ' » au' : 'le') + ' n° ' + pr.carte.index + ', ' + pr.carte.name + '.'); }, reduit() ? 0 : 200);
         break;
       }
       case 'sens': state.sens = state.sens === 'asc' ? 'desc' : 'asc'; majGrille(); break;
@@ -1001,6 +1145,7 @@
   document.addEventListener('input', function (e) {
     if (e.target.id === 'champRecherche') { state.q = e.target.value; majGrille(); }
     if (e.target.id === 'champAjout') Ajout.majSugg();
+    if (e.target.id === 'champEtagere') Etagere.regler({ q: e.target.value });
   });
   document.addEventListener('change', function (e) {
     var r = e.target.dataset && e.target.dataset.reglage;
@@ -1016,6 +1161,7 @@
       if (Sommaire.ouvert) { poserQuery('menu', false); return; }
       if (Feuille.actuelle) { poserQuery(Feuille.actuelle, false); return; }
     }
+    if (e.target.id === 'champEtagere' && e.key === 'Escape') { Etagere.chercher(false); return; }
     if (e.target.id === 'champAjout' && e.key === 'Enter') {
       e.preventDefault();
       var b = $('#suggestions .sugg'); if (b) Ajout.ajouter(+b.dataset.ajoute);
@@ -1054,6 +1200,13 @@
     nav.addEventListener('pointerup', fin);
     nav.addEventListener('pointercancel', fin);
   })();
+
+  KB.bibliotheque.quandChange(function (cle) { if (vueNom === 'classeurs' || vueNom === 'series') Etagere.coeur(cle); });
+  // Un autre objectif, ou un tirage de plus : l'écran se redessine sur place, le classeur à la page qui montre encore la carte.
+  KB.objectifs.quandChange(function (x) {
+    if (vueNom === 'classeur') { Classeur.finir(); Classeur.validerPage(x.page); }
+    rafraichir();
+  });
 
   window.addEventListener('hashchange', routeur);
   window.addEventListener('resize', function () { if (Classeur.anim) Classeur.finir(); });

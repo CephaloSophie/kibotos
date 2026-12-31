@@ -1,0 +1,42 @@
+<k-page-header title="Équipe" icon="shield" subtitle="Qui accède au back-office. Ces comptes n'ont rien à voir avec ceux des joueurs.">
+  <button class="btn btn-primary" (click)="edit(null)"><k-icon name="plus" [size]="14" /> Nouveau membre</button>
+</k-page-header>
+@if (draft; as d) {
+  <form class="card stack" (ngSubmit)="save()">
+    <h2 class="section-title">{{ editing ? 'Modifier ' + editing.displayName : 'Nouveau membre' }}</h2>
+    <div class="fields">
+      <div class="form-field"><label for="s-user">Identifiant</label><input id="s-user" name="username" [(ngModel)]="d.username" [disabled]="!!editing" autocomplete="off" required></div>
+      <div class="form-field"><label for="s-name">Nom affiché</label><input id="s-name" name="displayName" [(ngModel)]="d.displayName" maxlength="60"></div>
+      <div class="form-field"><label for="s-mail">Adresse e-mail (facultatif)</label><input id="s-mail" name="email" type="email" [(ngModel)]="d.email"></div>
+      <div class="form-field"><label for="s-role">Rôle</label><select id="s-role" name="role" [(ngModel)]="d.role">
+        @for (r of roles; track r.value) { <option [value]="r.value">{{ r.label }}</option> }</select><small>{{ hint(d.role) }}</small></div>
+      @if (!editing) {
+        <div class="form-field"><label for="s-pass">Mot de passe</label><input id="s-pass" name="password" type="password" [(ngModel)]="d.password" autocomplete="new-password" required><small>12 caractères au moins.</small></div>
+      }
+    </div>
+    @if (editing) { <label class="form-check"><input type="checkbox" name="active" [(ngModel)]="d.active"><span>Compte actif<small>Décoché, la personne est déconnectée tout de suite.</small></span></label> }
+    <div class="btn-row end">
+      <button type="button" class="btn btn-ghost" (click)="draft = null">Annuler</button>
+      <button class="btn btn-primary" [disabled]="busy()">Enregistrer</button>
+    </div>
+  </form>
+}
+<div class="card table-card">
+  <table>
+    <thead><tr><th>Membre</th><th>Rôle</th><th>État</th><th>Dernière connexion</th><th></th></tr></thead>
+    <tbody>
+      @for (m of members(); track m._id) {
+        <tr>
+          <td><span class="strong">{{ m.displayName }}</span><span class="cell-sub">{{ m.username }}</span></td>
+          <td>{{ m.roleLabel }}</td>
+          <td><span class="badge {{ m.status === 'active' ? 'success' : 'danger' }}">{{ m.status === 'active' ? 'Actif' : 'Désactivé' }}</span></td>
+          <td>{{ m.lastLoginAt ? (m.lastLoginAt | date: 'd MMM y, HH:mm') : 'Jamais' }}</td>
+          <td><div class="btn-row end">
+            <button class="btn btn-ghost btn-sm" (click)="password(m)" title="Nouveau mot de passe" [attr.aria-label]="'Nouveau mot de passe pour ' + m.displayName"><k-icon name="lock" [size]="14" /></button>
+            <button class="btn btn-ghost btn-sm" (click)="edit(m)" title="Modifier" [attr.aria-label]="'Modifier ' + m.displayName"><k-icon name="edit" [size]="14" /></button>
+          </div></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

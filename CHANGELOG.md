@@ -3,6 +3,171 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.8.0 — 31 décembre 2026
+
+Version mineure : ce qui manquait pour confier Kibôtos à d'autres que son
+auteur. Aucune donnée à migrer, rien à ressaisir.
+
+### Des exemplaires qui se perdaient
+
+- **Seize « + » d'un coup n'enregistraient que huit exemplaires** : deux
+  écritures simultanées du même compte s'effaçaient l'une l'autre. Elles
+  passent maintenant l'une après l'autre. Une collection saisie en tapant vite
+  peut compter moins que la réalité : un pointage (Inventaire) le dira.
+- **Une annulation d'échange refusée** retirait quand même la carte reçue :
+  elle ne touche plus à rien.
+- **Annuler** un échange, un don, une vente ou une perte rend les mêmes
+  exemplaires : leur date, leur note, et les étiquettes et favoris de la carte.
+
+### Standard ou reverse, partout
+
+- Le tirage se choisit **au moment de l'ajout** : sur la ligne du lot, et sur
+  la carte que le lecteur vient de reconnaître, sur le web et dans les sept
+  thèmes.
+- **En cédant une carte**, on dit quel tirage part, et lequel arrive.
+
+### Votre compte, vos données
+
+- **Supprimer son compte** soi-même : « Mon compte », Réglages du téléphone,
+  et la page publique `/supprimer-mon-compte` que Google Play exige.
+- **Votre accord avant la caméra** : dans l'APK, le lecteur de Google envoie
+  des mesures techniques ; on le dit avant, et refuser garde le clavier.
+- **Licences** des logiciels et des polices : `/licences`, et les Réglages du
+  téléphone. `npm run licences` les écrit, `npm run check` les surveille.
+
+### Un serveur qui se protège
+
+- **Une copie complète de la base chaque jour**, gardée 30 jours
+  (`KIBOTOS_BACKUP_DAYS`) ; `npm run restore:full` en recharge une dans une
+  base neuve, jamais par-dessus une autre.
+- **Un plafond d'espace** pour les visuels d'un compte : personne ne remplit
+  seul le disque partagé.
+- **Bibliothèques à jour** : pilote MongoDB 7, Mongoose, React Router 7 et
+  adm-zip, dont les versions précédentes avaient des failles publiées.
+
+### Des contrôles qui voient le téléphone
+
+- Les **sept thèmes mobiles** sont pilotés dans un vrai navigateur (`npm run
+  e2e`) : écrans, bibliothèque, lot, lecteur, reverse, licences.
+
+## 2.7.0 — 31 décembre 2026
+
+Version mineure : trois fonctions nouvelles, écrites dans l'architecture de la
+2.6.0 ; les données s'enrichissent sans rien changer de ce qui existe.
+
+### Finir une série : set principal, master set, master ultra set
+
+- **Trois objectifs par série**, réglés dans le back-office (fiche d'une
+  série, onglet « Objectifs ») : quelles cartes, quels tirages, combien. Chaque
+  collectionneur choisit celui qu'il poursuit, ou toute la série : le
+  classeur, le pourcentage et les cartes à trouver suivent, sur le web et dans
+  les sept thèmes mobiles.
+- **Les tirages comptent** : un exemplaire peut être une reverse. Une
+  pochette garnie dont la reverse manque porte une marque ; la fiche d'une
+  carte dit combien on a de chaque tirage, en ajoute un, ou corrige.
+  Un exemplaire dont on n'a rien dit reste « Standard » : rien à ressaisir.
+- **Règne Delta** : 103, 228 (141 cartes et 87 reverses), 234.
+  **30ᵉ Anniversaire** : 128, 158, 191. Sources et réserves dans
+  `docs/regles-metier.md`. Dates de sortie et trois illustrateurs complétés.
+- Une page du classeur est « Complète » quand plus aucun tirage demandé n'y
+  manque.
+- Une carte cédée ou perdue, puis rendue par une annulation, garde son tirage.
+- Les compteurs de toujours (exemplaires, doublons, valeur…) ne changent pas.
+
+### Une bibliothèque qui défile
+
+- **« Mes classeurs » et « Mes séries » du mobile** : un rayon de livres à
+  l'horizontale, dessiné pour chacun des sept thèmes ; celui du milieu sort
+  et montre sa couverture. Avant, douze classeurs se partageaient la largeur
+  de l'écran, à 20 px chacun.
+- **Filtres** (favoris, en cours, complets, à commencer), **tri** (récents,
+  avancement, nom, valeur) et **recherche**.
+- **Classeurs favoris** : un cœur par classeur, partagé entre le web et le
+  téléphone ; filtre « Favoris » dans « Mes séries » du web.
+
+### Le lecteur de cartes dit qu'on peut relâcher
+
+- Dès que les photos sont prises, un **rideau** aux couleurs du thème cache la
+  caméra : « C'est bon, relâchez », avec un déclic et une petite vibration.
+  La carte reconnue s'affiche ensuite en grand, sur ce décor
+  (`mobile/LECTEUR.md`, section 18).
+- Dans un navigateur aussi : trois clichés, puis l'analyse derrière le rideau.
+- Le lecteur respecte le réglage des vibrations, qu'il ignorait.
+
+## 2.6.0 — 23 décembre 2026
+
+### Refonte de l'architecture, des environnements et des contrôles
+
+Version mineure : ni l'API, ni les données ne changent, et les écrans sont les
+mêmes. C'est l'intérieur qui est refait.
+
+- **Le serveur** est rangé en modules : une adresse, un cas d'usage par
+  fichier, des règles métier pures ; **le web** en fonctionnalités, un composant
+  par fichier ; **la vitrine** et **l'interface du back-office** de même.
+- **Cinq environnements** — `local`, `dev`, `test`, `recette`, `prod` —, chacun
+  avec ses ports et sa base (`config/environments/`). Un environnement de
+  travail refuse de démarrer sur une base qui n'est pas la sienne ; `npm run
+  env` dit où l'on est, `npm run env:clone` remplit une base de travail.
+- **`npm run check`** contrôle tout en moins d'une minute : tests,
+  compilations, règles de code, frontières entre couches, contrastes,
+  documentation, version. **`npm run e2e`** joue les parcours dans un vrai
+  Chrome. L'intégration continue lance les deux.
+- **Tests nouveaux** : règles du domaine, lots, échanges, pointage, import de
+  collection, règles du web et de la vitrine, menu du back-office.
+- **Documentation** réécrite ; `docs/environnements.md` est nouveau.
+
+Ce qui change à l'usage :
+
+- un refus du serveur qu'aucun écran ne montrait est maintenant affiché ;
+- retirer le dernier exemplaire d'une carte dit « retirée de la collection »
+  au lieu de « ×0 » ;
+- sur la page d'une série, une seule fenêtre s'ouvre à la fois ; dans
+  « Vérifier une carte », choisir une autre carte efface l'ancienne erreur ;
+- à égalité, les listes gardent toujours le même ordre ;
+- les réglages d'une série sont vérifiés en entier avant d'être écrits ;
+- une sauvegarde automatique qui échoue prévient dans le journal.
+
+À savoir pour développer et mettre en ligne :
+
+- **`npm run dev` travaille sur sa propre base** (`pokedex_dev`), plus sur la
+  vraie collection ; le profil de l'environnement l'emporte sur `.env` pour les
+  ports et la base ;
+- **avant la prochaine mise en ligne**, ajouter `KIBOTOS_ENV=prod` au `.env` du
+  serveur (`deploy/README.md`) ;
+- les maquettes mobiles s'ouvrent sur le port 4180, le 4200 étant pris par `dev`.
+
+## 2.5.0 — 23 décembre 2026
+
+### Un back-office à part, des diamants et une boutique
+
+Version mineure : l'API des collectionneurs s'agrandit sans rien casser, et
+sans réglage publié rien ne change pour eux. **L'administration, elle,
+déménage** : `/admin` et `/api/admin` n'existent plus.
+
+- **Le back-office** (`backoffice/`) : serveur TypeScript et interface
+  Angular, avec sa base, ses comptes et son journal ; interface et menu de
+  celui de Kýdos. Il reprend le catalogue, les validations, les catégories,
+  les joueurs et le journal. Documentation : `docs/backoffice/`.
+- **Compte gratuit et VIP** : classeurs à l'inscription, cartes par classeur,
+  scans par jour, avantages des VIP, cadeau d'inscription.
+- **Diamants** : gagnés une fois par jour en ouvrant Kibôtos, par jours de
+  suite ; ils se convertissent en classeur ou paient une offre.
+- **Boutique** : modèles de classeurs de capacités différentes, jours VIP,
+  scans, plans composés. Sur le web (`/boutique`) et sur mobile (Réglages →
+  « Diamants et boutique »).
+- **Scans par jour** : compteur dans le viseur ; la saisie au clavier reste
+  libre.
+- **Intégrations** : AdMob (Android et iPhone), comptes Google Play et App
+  Store à clés chiffrées. L'achat en euros et l'affichage des annonces
+  restent à écrire dans l'application mobile.
+- **PM2** lance le projet entier : `npm run pm2:start`.
+- **Mise en ligne** : `npm run deploy` demande désormais
+  `--avec-backoffice` ou `--sans-backoffice`.
+
+À faire après la mise à jour : `npm run backoffice:init`,
+`backoffice:install`, relancer Kibôtos, `backoffice:admin`
+(`docs/backoffice/exploitation.md`).
+
 ## 2.4.0 — 22 décembre 2026
 
 ### La vitrine : Kibôtos présenté comme un classeur

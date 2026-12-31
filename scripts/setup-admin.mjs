@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Crée (ou promeut) le super administrateur, et lui confie les données du
- * prototype qui n'ont pas encore de propriétaire.
+ * Crée (ou promeut) le premier compte de Kibôtos, et lui confie les données du
+ * prototype qui n'ont pas encore de propriétaire. L'équipe d'administration, elle,
+ * vit dans le back-office : `npm run backoffice:admin`.
  *
  *   KIBOTOS_ADMIN_PASSWORD='…' npm run setup:admin -- --username ameur [--display-name 'Ameur']
  *
@@ -12,17 +13,12 @@
  * Sans effet si on la relance : un compte existant garde son mot de passe
  * (sauf --reset-password), et les données déjà rattachées ne bougent plus.
  */
-import path from 'node:path';
 import readline from 'node:readline';
+import { loadEnvironment } from '../server/src/core/config/environment.js';
+import { readArgs } from './lib/args.mjs';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
-try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* optionnel */ }
-
-const args = process.argv.slice(2);
-const option = (flag) => {
-  const i = args.indexOf(flag);
-  return i >= 0 ? args[i + 1] : undefined;
-};
+loadEnvironment();
+const { flag, option } = readArgs();
 
 const username = String(option('--username') ?? '').trim().toLowerCase();
 if (!username) {
@@ -42,19 +38,22 @@ function askHidden(question) {
   });
 }
 
-const { connect, close, col } = await import('../server/src/db.js');
-const { createUser } = await import('../server/src/users.js');
-const { hashPassword, passwordProblem } = await import('../server/src/auth/passwords.js');
-const { revokeUserSessions } = await import('../server/src/auth/sessions.js');
-const { adoptLegacyData, ensureDefaultCategory, legacyDataReport } = await import('../server/src/migrate-multiuser.js');
-const { audit } = await import('../server/src/audit.js');
+const { close, connect } = await import('../server/src/core/database/connection.js');
+const { col } = await import('../server/src/core/database/collections.js');
+const { config } = await import('../server/src/core/config/config.js');
+const { createUser } = await import('../server/src/modules/users/services/createUser.js');
+const { hashPassword, passwordProblem } = await import('../server/src/modules/auth/domain/passwords.js');
+const { revokeUserSessions } = await import('../server/src/modules/auth/services/sessions.js');
+const { ensureDefaultCategory } = await import('../server/src/modules/categories/services/ensureDefaultCategory.js');
+const { adoptLegacyData, legacyDataReport } = await import('../server/src/bootstrap/migrations/adoptLegacyData.js');
+const { audit } = await import('../server/src/modules/audit/services/audit.js');
 
 await connect();
-console.log(`Base « ${process.env.MONGO_DB || 'pokedex'} »`);
+console.log(`Base « ${config.mongoDb()} »`);
 
 try {
   let user = await col.users().findOne({ username });
-  const resetPassword = args.includes('--reset-password');
+  const resetPassword = flag('--reset-password');
 
   let password = process.env.KIBOTOS_ADMIN_PASSWORD;
   if ((!user || resetPassword) && !password) {

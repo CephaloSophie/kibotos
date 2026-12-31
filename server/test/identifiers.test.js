@@ -2,7 +2,8 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
 import { col, startServer } from './helpers.js';
-import { cardIdentifier, migrateIdentifiers } from '../src/identifiers.js';
+import { migrateIdentifiers } from '../src/bootstrap/migrations/migrateIdentifiers.js';
+import { cardIdentifier } from '../src/modules/cards/domain/cardIdentifier.js';
 
 /*
  * L'identifiant de carte, écrit comme en bas des cartes Pokémon
@@ -81,17 +82,17 @@ describe('identifiant de carte', () => {
   });
 
   it('suit le code et la langue quand l\'administration les change', async () => {
-    const created = await chef.client.post('/api/admin/series', {
+    const created = await chef.staff.post('/service/series', {
       categoryId: String(app.category._id), name: 'Série à recoder', setNumber: 'IDX', language: 'FR',
     });
     assert.equal(created.status, 201);
     const id = created.data._id;
     app.created.series.push(id);
-    const card = await chef.client.post(`/api/admin/series/${id}/cards`, { name: 'Carte X', number: '001/050' });
+    const card = await chef.staff.post(`/service/series/${id}/cards`, { name: 'Carte X', number: '001/050' });
     assert.equal(card.status, 201);
     assert.deepEqual(await identifiersOf(card.data.seriesId), ['IDX-fr-001/050']);
 
-    const patched = await chef.client.patch(`/api/admin/series/${id}`, { code: 'IDZ', language: 'EN' });
+    const patched = await chef.staff.patch(`/service/series/${id}`, { code: 'IDZ', language: 'EN' });
     assert.equal(patched.status, 200);
     assert.deepEqual(await identifiersOf(card.data.seriesId), ['IDZ-en-001/050']);
   });

@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "quickActions": ["dashboard", "reviews", "series.new", "players", "offers.new", "accounts", "rewards", "ads"],
+  "sections": [
+    {
+      "id": "home", "label": "Accueil", "icon": "home", "color": "#e6c46a",
+      "description": "Toutes les rubriques, la recherche et vos dernières pages.",
+      "items": [
+        { "id": "home", "label": "Accueil", "path": "/home", "icon": "home", "shortcut": "g h", "exact": true, "tags": ["accueil", "départ", "sommaire", "menu"] }
+      ]
+    },
+    {
+      "id": "pilotage", "label": "Pilotage", "icon": "dashboard", "color": "#60a5fa",
+      "description": "Les chiffres du jour et l'envoi des réglages à Kibôtos.",
+      "items": [
+        { "id": "dashboard", "label": "Tableau de bord", "shortLabel": "Tableau", "path": "/dashboard", "icon": "dashboard", "shortcut": "g d",
+          "description": "Catalogue, joueurs, diamants, scans et ventes, jour par jour.",
+          "tags": ["chiffres", "statistiques", "kpi", "courbes", "synthèse", "indicateurs"] },
+        { "id": "publication", "label": "Envoi des réglages", "shortLabel": "Envoi", "path": "/publication", "icon": "send", "permission": "economy.manage",
+          "description": "La révision que Kibôtos applique, et les envois précédents.",
+          "tags": ["publication", "révision", "synchronisation", "kibotos", "réglages"] }
+      ]
+    },
+    {
+      "id": "catalogue", "label": "Catalogue", "icon": "library", "color": "#a78bfa",
+      "description": "Séries, cartes, catégories et validations.",
+      "items": [
+        { "id": "series", "label": "Séries et cartes", "shortLabel": "Séries", "path": "/series", "icon": "library", "shortcut": "g s",
+          "description": "Préparer, corriger, publier les séries et leurs cartes.",
+          "tags": ["série", "extension", "carte", "prix", "visuel", "booster", "import"],
+          "children": [
+            { "id": "series.new", "label": "Créer une série", "shortLabel": "Série", "path": "/series/new", "kind": "action", "tags": ["nouvelle série"] },
+            { "id": "series.import", "label": "Importer une série", "shortLabel": "Import", "path": "/series/import", "kind": "action", "icon": "upload", "tags": ["json", "zip", "fichier"] },
+            { "id": "series.drafts", "label": "Brouillons", "path": "/series", "query": { "status": "draft" }, "kind": "view" },
+            { "id": "series.published", "label": "Publiées", "path": "/series", "query": { "status": "published" }, "kind": "view" }
+          ] },
+        { "id": "reviews", "label": "Validations", "path": "/reviews", "icon": "check-circle", "shortcut": "g v",
+          "description": "Ce qu'on vous confie, ce que vous avez envoyé.",
+          "tags": ["valider", "refuser", "publier", "réassigner", "relecture"] },
+        { "id": "categories", "label": "Catégories", "path": "/categories", "icon": "grid", "shortcut": "g c",
+          "description": "Pokémon, One Piece, Panini… et leurs éditeurs.",
+          "tags": ["jeu", "éditeur", "konami", "topps", "collection"] }
+      ]
+    },
+    {
+      "id": "joueurs", "label": "Joueurs", "icon": "users", "color": "#34d399",
+      "description": "Les collectionneurs et leur portefeuille.",
+      "items": [
+        { "id": "players", "label": "Joueurs", "path": "/players", "icon": "users", "shortcut": "g j", "permission": "player.manage",
+          "description": "Comptes, classeurs, diamants, VIP, scans, dons.",
+          "tags": ["compte", "utilisateur", "collectionneur", "vip", "don", "désactiver", "mot de passe"] }
+      ]
+    },
+    {
+      "id": "offre", "label": "Comptes et récompenses", "shortLabel": "Comptes", "icon": "gift", "color": "#fbbf24",
+      "description": "Ce qu'un compte reçoit, gratuitement ou en jouant.",
+      "items": [
+        { "id": "accounts", "label": "Compte gratuit et VIP", "shortLabel": "Comptes", "path": "/accounts", "icon": "settings", "shortcut": "g l", "permission": "economy.manage",
+          "description": "Classeurs à l'inscription, cartes par classeur, scans par jour.",
+          "tags": ["limite", "quota", "inscription", "gratuit", "scan", "classeur", "vip", "bienvenue"] },
+        { "id": "rewards", "label": "Diamants de connexion", "shortLabel": "Diamants", "path": "/rewards", "icon": "diamond", "shortcut": "g r", "permission": "economy.manage",
+          "description": "Combien de diamants gagne un joueur, jour après jour.",
+          "tags": ["récompense", "quotidien", "diamant", "série de jours", "connexion"] }
+      ]
+    },
+    {
+      "id": "boutique", "label": "Boutique", "icon": "bag", "color": "#f472b6",
+      "description": "Classeurs, jours VIP, scans et plans à vendre.",
+      "items": [
+        { "id": "offers", "label": "Offres et plans", "shortLabel": "Offres", "path": "/offers", "icon": "bag", "shortcut": "g b", "permission": "economy.manage",
+          "description": "Ce qui se vend, à quel prix, à qui, jusqu'à quand.",
+          "tags": ["boutique", "vente", "plan", "pack", "vip", "scan", "prix", "euro", "diamant"],
+          "children": [
+            { "id": "offers.new", "label": "Créer une offre", "shortLabel": "Offre", "path": "/offers/new", "kind": "action" }
+          ] },
+        { "id": "binders", "label": "Modèles de classeurs", "shortLabel": "Classeurs", "path": "/binders", "icon": "book", "shortcut": "g k", "permission": "economy.manage",
+          "description": "Combien de cartes contient un classeur, et son prix en diamants.",
+          "tags": ["classeur", "capacité", "conversion", "diamant", "taille"] }
+      ]
+    },
+    {
+      "id": "integrations", "label": "Intégrations", "icon": "zap", "color": "#fb923c",
+      "description": "Publicité et paiements des stores.",
+      "items": [
+        { "id": "ads", "label": "Publicité AdMob", "shortLabel": "Publicité", "path": "/integrations/ads", "icon": "megaphone", "shortcut": "g p", "permission": "economy.manage",
+          "description": "Identifiants Android et iPhone, emplacements, fréquence.",
+          "tags": ["admob", "pub", "annonce", "bannière", "interstitiel", "android", "iphone", "ios"] },
+        { "id": "payments", "label": "Paiements des stores", "shortLabel": "Paiements", "path": "/integrations/payments", "icon": "wallet", "shortcut": "g m", "permission": "payments.manage",
+          "description": "Comptes Google Play et App Store, clés chiffrées.",
+          "tags": ["google play", "app store", "apple", "achat intégré", "paiement", "clé", "euro"] }
+      ]
+    },
+    {
+      "id": "administration", "label": "Administration", "shortLabel": "Admin", "icon": "shield", "color": "#94a3b8",
+      "description": "L'équipe et le journal.",
+      "items": [
+        { "id": "staff", "label": "Équipe", "path": "/staff", "icon": "shield", "shortcut": "g e", "permission": "staff.manage",
+          "description": "Qui accède au back-office, avec quel rôle.",
+          "tags": ["administrateur", "contributeur", "rôle", "accès", "mot de passe"] },
+        { "id": "audit", "label": "Journal", "path": "/audit", "icon": "history", "shortcut": "g a",
+          "description": "Qui a fait quoi, et quand.",
+          "tags": ["audit", "historique", "traces", "modifications"] },
+        { "id": "profile", "label": "Mon profil", "path": "/profile", "icon": "user", "menu": false, "tags": ["mot de passe", "compte"] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+<k-page-header title="Catégories" icon="grid" subtitle="Le niveau au-dessus des séries : un jeu, un éditeur.">
+  <button class="btn btn-primary" (click)="edit(null)"><k-icon name="plus" [size]="14" /> Nouvelle catégorie</button>
+</k-page-header>
+@if (draft; as d) {
+  <form class="card stack" (ngSubmit)="save()">
+    <h2 class="section-title">{{ editing ? 'Modifier « ' + editing.name + ' »' : 'Nouvelle catégorie' }}</h2>
+    <div class="fields">
+      <div class="form-field"><label for="c-name">Nom</label><input id="c-name" name="name" [(ngModel)]="d.name" maxlength="60" required></div>
+      <div class="form-field"><label for="c-pub">Éditeur</label><input id="c-pub" name="publisher" [(ngModel)]="d.publisher" maxlength="60" placeholder="Konami, Panini…"></div>
+      <div class="form-field"><label for="c-icon">Icône</label><input id="c-icon" name="icon" [(ngModel)]="d.icon" maxlength="8"><small>Un émoji.</small></div>
+      <div class="form-field"><k-color-field label="Couleur" [optional]="true" [value]="d.color" (valueChange)="d.color = $event" /></div>
+      <div class="form-field"><label for="c-order">Ordre</label><input id="c-order" name="order" type="number" min="0" [(ngModel)]="d.order"></div>
+      <div class="form-field wide"><label for="c-desc">Description</label><input id="c-desc" name="description" [(ngModel)]="d.description" maxlength="300"></div>
+    </div>
+    <div class="btn-row end"><button type="button" class="btn btn-ghost" (click)="draft = null">Annuler</button><button class="btn btn-primary" [disabled]="!d.name.trim()">Enregistrer</button></div>
+  </form>
+}
+@if (sending(); as c) { <bo-reviewer-picker [type]="target" (picked)="submit(c, $event)" (cancelled)="sending.set(null)" /> }
+<div class="card table-card">
+  <table>
+    <thead><tr><th>Catégorie</th><th>Éditeur</th><th>État</th><th class="num">Séries</th><th class="num">Joueurs</th><th></th></tr></thead>
+    <tbody>
+      @for (c of categories(); track c._id) {
+        <tr>
+          <td><span class="strong">{{ c.icon }} {{ c.name }}</span><span class="cell-sub">{{ c.description }}</span></td>
+          <td>{{ c.publisher ?? '—' }}</td><td><bo-status-badge [status]="c.status" /></td>
+          <td class="num">{{ c.seriesTotal }}</td><td class="num">{{ c.followers }}</td>
+          <td><div class="btn-row end">
+            @if (c.rights.withdraw) { <button class="btn btn-ghost btn-sm" (click)="run(service.withdraw(c._id), 'Envoi retiré')">Retirer</button> }
+            @if (c.rights.submit && !c.rights.publish) { <button class="btn btn-ghost btn-sm" (click)="sending.set(c)">Envoyer</button> }
+            @if (c.rights.publish) { <button class="btn btn-secondary btn-sm" (click)="run(service.publish(c._id), 'Catégorie publiée')">Publier</button> }
+            @if (c.rights.edit) { <button class="btn btn-ghost btn-sm" (click)="edit(c)" [attr.aria-label]="'Modifier ' + c.name"><k-icon name="edit" [size]="14" /></button> }
+            @if (c.rights.delete && !c.seriesTotal) { <button class="btn btn-ghost btn-sm" (click)="remove(c)" [attr.aria-label]="'Supprimer ' + c.name"><k-icon name="trash" [size]="14" /></button> }
+          </div></td>
+        </tr>
+      } @empty { <tr><td colspan="6" class="empty-state"><bo-empty>Aucune catégorie.</bo-empty></td></tr> }
+    </tbody>
+  </table>
+</div>

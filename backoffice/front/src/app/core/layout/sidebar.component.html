@@ -1,0 +1,38 @@
+@if (drawer() && nav.drawerOpen()) { <div class="scrim" (click)="closeDrawer()" aria-hidden="true"></div> }
+<aside class="sidebar" [class.rail]="rail()" [class.drawer]="drawer()" [class.open]="drawer() && nav.drawerOpen()"
+       [attr.aria-hidden]="drawer() && !nav.drawerOpen() ? 'true' : null" [attr.inert]="drawer() && !nav.drawerOpen() ? '' : null"
+       [attr.role]="drawer() ? 'dialog' : null" [attr.aria-modal]="drawer() && nav.drawerOpen() ? 'true' : null"
+       [attr.aria-label]="drawer() ? 'Menu' : null" id="nav-drawer" data-testid="nav-drawer" (keydown)="onKey($event)">
+  <div class="brand">
+    <a class="logo" routerLink="/home" title="Kibôtos Back-office — Accueil">
+      <img class="mark" src="brand/kibotos.svg" alt="" aria-hidden="true">
+      <span class="txt"><strong>Kibôtos</strong><em>Back-office</em></span>
+    </a>
+    @if (drawer()) {
+      <button type="button" class="icon-btn" (click)="closeDrawer()" aria-label="Fermer le menu" title="Fermer (Échap)"><k-icon name="x" [size]="18" /></button>
+    } @else if (!rail()) {
+      <button type="button" class="icon-btn" (click)="ui.toggleSidebar()" aria-label="Réduire le menu en rail d'icônes" title="Réduire en rail d'icônes ( [ )"
+              data-testid="nav-rail-toggle"><k-icon name="panel-left" [size]="17" /></button>
+    }
+  </div>
+
+  @if (rail()) {
+    <nav class="scroll rail-scroll" aria-label="Menu principal">@defer (on immediate) { <k-nav-rail /> }</nav>
+  } @else {
+    <nav class="scroll" aria-label="Menu principal"><k-nav-tree /></nav>
+  }
+
+  @if (!drawer()) {
+    <div class="foot">
+      @if (rail()) {
+        <button type="button" class="collapse" (click)="ui.toggleSidebar()" aria-label="Étendre le menu" title="Étendre le menu ( [ )"
+                data-testid="nav-rail-toggle"><k-icon name="panel-left" [size]="17" /></button>
+      } @else {
+        <button type="button" class="collapse" (click)="ui.toggleSidebar()" title="Réduire le menu en rail d'icônes ( [ )" data-testid="nav-collapse">
+          <k-icon name="chevron-left" [size]="15" /><span>Réduire le menu</span>
+        </button>
+        @if (version) { <span class="ver" data-testid="nav-version" [title]="'Back-office version ' + version">v{{ version }}</span> }
+      }
+    </div>
+  }
+</aside>

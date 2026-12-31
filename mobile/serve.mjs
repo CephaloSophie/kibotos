@@ -1,6 +1,6 @@
 // Petit serveur statique des maquettes mobiles — aucune dépendance.
 // Ne sert QUE les maquettes et les visuels des cartes : jamais .env, backups/ ni le code.
-//   npm --prefix mobile run designs   →   http://127.0.0.1:4200/
+//   npm --prefix mobile run designs   →   http://127.0.0.1:4180/
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -14,7 +14,7 @@ const TYPES = {
   '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.woff': 'font/woff', '.md': 'text/plain; charset=utf-8',
 };
 
-export function startServer(port = 4200, host = '127.0.0.1') {
+export function startServer(port = 4180, host = '127.0.0.1') {
   const server = createServer(async (req, res) => {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path === '/' || path === '/mobile/designs') { res.writeHead(302, { Location: '/mobile/designs/' }); return res.end(); }
@@ -32,7 +32,7 @@ export function startServer(port = 4200, host = '127.0.0.1') {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT ?? 4200);
+  const port = Number(process.env.PORT ?? 4180);
   const host = process.env.HOST ?? '127.0.0.1';
   await startServer(port, host);
   console.log(`Maquettes Kibôtos : http://${host}:${port}/mobile/designs/`);

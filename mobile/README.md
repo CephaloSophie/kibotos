@@ -179,12 +179,14 @@ app/
     kb/entree.js        les étapes de l'entrée
     kb/kb-systeme.css   la couche commune (feuilles, messages), dans un Shadow DOM
     kb/lecteur.js       le lecteur de cartes par caméra, chargé à la demande
+    kb/accord.js, compte.js, boutique.js   l'accord avant ML Kit, la suppression
+                        du compte, la boutique : à la demande aussi
     vendor/tesseract/   le moteur de lecture, copié par tools/vendor.mjs
     themes/<id>/        les sept maquettes, branchées sur le noyau
   android/              projet Android généré par Capacitor (build ignoré par git)
   tools/icones.mjs      icône du lanceur et écran de démarrage, tirés de kb/icone.svg
   tools/vendor.mjs      copie Tesseract.js et ses données depuis node_modules
-  tools/couvertures.mjs recopie dans kb.js les 24 couvertures de client/src/binderThemes.js
+  tools/couvertures.mjs recopie dans kb.js les 24 couvertures de client/src/features/binders/domain/binderThemes.js
   capacitor.config.json
 ```
 
@@ -215,16 +217,19 @@ balayage du doigt. Les pochettes vides d'un classeur portent
 
 **Brancher le lecteur dans un thème** : l'enveloppe du champ porte
 `data-kb-champ`, le bouton `data-kb="camera"`, et l'écran d'ajout appelle
-`KB.lecteur.brancher({ ajouter, retirer, valider })` — `ajouter(carte)` rend
-`'plein'` si le lot ne peut plus prendre de ligne. Le viseur s'habille par les
+`KB.lecteur.brancher({ ajouter, retirer, valider, ligne })` — `ajouter(carte)` rend
+`'plein'` si le lot ne peut plus prendre de ligne, `ligne(carte)` rend celle
+du lot qui la porte. Chaque ligne affiche `KB.lot.puce(ligne)`, le bouton de
+son tirage, et le lot validé passe `tirages: ligne.tirages`. Le viseur s'habille par les
 variables `--lecteur-accent`, `--lecteur-fond`, `--lecteur-encre`,
-`--lecteur-rayon`, `--lecteur-police`, `--lecteur-bouton`,
+`--lecteur-rayon`, `--lecteur-police`, `--lecteur-graisse` (facultative : une
+police qui s'élargit à 800 déborde des boutons), `--lecteur-bouton`,
 `--lecteur-bouton-encre` et `--lecteur-mot`, posées sur l'enveloppe.
 
 **Après une modification de `www/`** : rien à faire pour le navigateur ;
 pour Android, `npm run mobile:android` (qui fait `cap sync`).
 
-**Après une modification des couvertures** (`client/src/binderThemes.js`) :
+**Après une modification des couvertures** (`client/src/features/binders/domain/binderThemes.js`) :
 `node mobile/app/tools/couvertures.mjs`, sinon `binder-themes.test.js` échoue.
 
 ### Limites connues
@@ -249,7 +254,7 @@ pour Android, `npm run mobile:android` (qui fait `cap sync`).
 npm --prefix mobile run designs
 ```
 
-Puis **http://127.0.0.1:4200/** : la galerie des sept designs, côte à côte,
+Puis **http://127.0.0.1:4180/** : la galerie des sept designs, côte à côte,
 avec un bouton « même écran partout » pour comparer, par exemple, les sept
 classeurs. Chaque design s'ouvre aussi seul, en plein écran.
 

@@ -222,8 +222,8 @@ accord, à cause des mesures envoyées à Google (Q2).
 ## 7. Données et serveur
 
 - **Identifiant** : nouveau champ `cards.identifier` (`DLR-fr-007/103`),
-  calculé dans `server/src/identifiers.js` (`cardIdentifier`, et
-  `syncSeriesIdentifiers` pour toute une série, en une seule requête) :
+  calculé par `cardIdentifier` (`server/src/modules/cards/domain/cardIdentifier.js`),
+  et par `syncSeriesIdentifiers` pour toute une série, en une seule requête :
   - après **chaque écriture du catalogue** — import, administration (code,
     langue, carte ajoutée, modifiée, supprimée), série privée, publication —
     parce que `refreshSeriesCatalog` le recalcule en premier ;
@@ -314,6 +314,7 @@ qu'on vise. Il est passé dessous.)*
   cadre s'allume, la vignette du catalogue « tombe » dans le lot).
 - **Chaque thème l'habille avec ses moyens** : `--lecteur-accent`,
   `--lecteur-encre`, `--lecteur-fond`, `--lecteur-rayon`, `--lecteur-police`,
+  `--lecteur-graisse`,
   `--lecteur-trait`, `--lecteur-bouton`, `--lecteur-bouton-encre`, son mot
   pour l'ajout (`--lecteur-mot` : « branchée », « récoltée », « dans le
   filet », « déposée », « au creuset », « dans la pochette », « dans le
@@ -423,10 +424,10 @@ devient deux à trois fois plus petite, donc bien moins lisible.
 
 | Où | Quoi |
 |---|---|
-| `server/src/identifiers.js` | l'identifiant `DLR-fr-007/103`, recalculé par série, rattrapé au démarrage |
-| `server/src/routes/cards.js` | `GET /api/v1/cards/identify` |
-| `server/src/routes/series.js` | le deck porte `identifier` et `printedTotal` |
-| `server/src/app.js`, `security.js` | CORS des visuels pour l'application ; `camera=(self)` et `'wasm-unsafe-eval'` sur `/mobile/` seulement |
+| `server/src/modules/cards/domain/cardIdentifier.js` | l'identifiant `DLR-fr-007/103`, recalculé par série, rattrapé au démarrage |
+| `server/src/modules/cards/cards.routes.js` | `GET /api/v1/cards/identify` |
+| `server/src/modules/series/services/getDeck.js` | le deck porte `identifier` et `printedTotal` |
+| `server/src/app/app.js`, `server/src/core/http/securityHeaders.js` | CORS des visuels pour l'application ; `camera=(self)` et `'wasm-unsafe-eval'` sur `/mobile/` seulement |
 | `server/test/` | identifiants, route, migration, isolement, en-têtes : **50 tests sur 50** |
 | `mobile/app/www/kb/lecteur.js` | le lecteur, une seule fois pour les sept thèmes |
 | `mobile/app/www/kb/kb.js` | `KB.lecteur`, `data-kb="camera"`, le retour d'Android ferme d'abord la caméra |
@@ -788,8 +789,13 @@ concentré sur la référence est trop pénible. Il demande :
 
   **Décision de l'architecte (20 décembre 2026)** : ces mesures sont
   déclarées à Google Play et aux utilisateurs. **Qui refuse n'a pas la
-  lecture par la caméra** et garde la saisie au clavier. L'écran de
-  consentement reste à écrire (`docs/juridique.md`, sujet 4).
+  lecture par la caméra** et garde la saisie au clavier. L'écran
+  existe depuis la 2.8.0 (`www/kb/accord.js`) : posée avant la première
+  ouverture du viseur, dans l'APK seulement (Tesseract n'envoie rien) ;
+  « Refuser » et « Accepter » ont le même poids ; le choix se change dans les
+  Réglages, « Lecteur de cartes ». `KB.lecteur.ouvrir()` est le seul passage :
+  sans accord, ni le viseur ni ML Kit ne démarrent (`docs/juridique.md`,
+  sujet 4).
 
 ### Comment ça marche
 
@@ -937,3 +943,91 @@ départagé chaque fois.
 - Les autres téléphones : CameraX choisit lui-même la caméra arrière
   principale (`DEFAULT_BACK_CAMERA`) ; sur un téléphone sans mise au point
   automatique, rien n'a été essayé.
+
+## 18. Le rideau : on peut relâcher (2.7.0, 30 décembre 2026)
+
+### La demande
+
+L'architecte : une fois les photos prises, seul le mot « Analyse… » change ;
+la caméra reste à l'écran, et l'utilisateur croit que l'application scanne
+encore. Il veut un écran d'analyse joli, aux couleurs du thème, **qui cache la
+caméra ouverte**, avec une petite vibration et un son qui disent « c'est bon,
+tu peux relâcher ».
+
+### Ce qui se passe maintenant
+
+| Moment | Écran | Main et oreille |
+|---|---|---|
+| la rafale finit (`prise`) | un **rideau opaque** tombe sur la caméra : une scène dessinée pour le thème, « C'est bon, relâchez », « Analyse de la carte… » | double vibration brève, déclic propre au thème |
+| les images se lisent | la scène avance avec la lecture (`--lu`) | |
+| trouvée | en 0,28 s le milieu se vide, la vraie carte arrive en grand **sur le décor** ; Confirmer ou Annuler | la vibration et le son de l'ajout |
+| illisible, floue, autre série | en 0,42 s le décor dit non, la caméra revient avec sa consigne | double vibration |
+
+- **La caméra ne se revoit qu'à la réponse** : la fiche s'affiche sur le décor,
+  pas sur l'image de la caméra.
+- **0,7 s au moins** : plus court, le rideau ferait un éclair. Si la carte est
+  reconnue **avant** la fin de la rafale, il ne tombe pas : la carte s'affiche
+  tout de suite, et cela suffit à dire qu'on peut relâcher.
+- **9 s au plus** : si le moteur ne répond pas, le rideau se relève seul.
+- La croix de fermeture reste au-dessus du rideau.
+- Le déclic se coupe dans les Réglages (« Carte prise à la caméra »), et le
+  lecteur respecte désormais le réglage des vibrations, qu'il ignorait.
+
+### Standard ou Reverse (2.8.0)
+
+Quand la carte existe en plusieurs tirages, la fiche en grand les montre sous
+son nom : un toucher choisit, rien d'autre à faire. **Standard est choisi
+d'avance** : la caméra ne sait pas reconnaître une reverse, et le dire à tort
+fausserait un master set. Revoir une carte prise (plateau du bas) montre le
+tirage de la dernière. Une carte qui n'a qu'un tirage ne change rien à l'écran.
+
+### Dans un navigateur
+
+Tesseract lisait la vidéo en continu : rien n'était jamais « pris ». Dès
+qu'une première lecture donne une carte, le lecteur prend maintenant **trois
+clichés** (0,3 s) avec la bande et le sens qui viennent de réussir, baisse le
+rideau, et décide sur eux. S'ils ne suffisent pas : « Illisible », et la
+lecture reprend.
+
+### Le contrat d'un décor — `themes/<id>/analyse.js`
+
+```js
+window.KBAnalyse = { style: '…', html: '…', phase: function (racine, phase) {} };
+```
+
+Shadow DOM à lui, `:host` plein écran et opaque, `data-phase` (`analyse`,
+`trouvee`, `rien`), `--lu` de 0 à 1, et deux emplacements vides,
+`[data-mot="relachez"]` et `[data-mot="analyse"]`, que le lecteur remplit :
+les mots sont les mêmes dans les sept thèmes. Pour regarder une scène sans
+carte : `KBLecteur.rideau('analyse', 0.5)`, `'trouvee'`, `'rien'`, `null`.
+
+### Les sept scènes
+
+| Thème | Pendant l'analyse | Trouvée | Rien |
+|---|---|---|---|
+| Électrique | la carte est un circuit entre deux électrodes ; un arc la parcourt et l'allume | le circuit se vide dans un éclair | le courant retombe |
+| Plante | une planche d'herbier ; une liane pousse autour du cadre, la feuille se colore | la planche se libère | la carte bascule |
+| Mer | la carte coule sous la barque ; le sonar l'éclaire, la sonde descend | elle remonte vers la lumière | le sonar s'éteint, elle coule |
+| Sable | un râteau trace ses sillons autour de la carte | elle laisse son empreinte | le sable la reprend |
+| Feu | un coup de marteau sur l'enclume ; la plaque chauffe de bas en haut | la forge flamboie | la plaque refroidit et tombe |
+| Craft | un tampon s'abat ; une loupe lit la broderie, un crayon coche | reste le trait de coupe | les coches s'effacent |
+| Arcade | une machine à pince saisit la carte et la relit en pixels | la pince remonte | elle lâche la carte |
+
+### Vérifié sur l'ordinateur
+
+- Chemin de l'APK, avec un faux plugin, **dans les sept thèmes** : reconnue
+  (prise → fiche en ≈ 1 s), reconnue avant la fin de la rafale (sans rideau),
+  illisible, moteur muet, viseur fermé pendant l'analyse.
+- Chemin du navigateur, avec une fausse caméra qui montre une vraie carte de
+  Règne Delta : lue, prise, rideau, fiche, dans les sept thèmes.
+
+### Pas vérifié
+
+- **Rien sur un vrai téléphone** : ni la force de la vibration, ni le son, ni
+  la fluidité des sept scènes pendant que ML Kit occupe le processeur.
+- Le compteur de scans du jour (2.5.0) se règle sur la carte **confirmée** : il
+  marche avec le rideau, vérifié sur l'ordinateur seulement.
+- L'APK n'a pas été recompilée : `KbCameraPlugin.java` ne change pas, mais il
+  faut un `npm run mobile:android` pour embarquer les nouvelles pages.
+- Le tirage (Standard ou Reverse) d'une carte scannée n'est pas reconnu : la
+  carte entre comme Standard, et se corrige sur sa fiche.

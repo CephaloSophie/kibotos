@@ -13,7 +13,7 @@ français et en anglais, servi à `/` aux visiteurs sans session et toujours
 | `/decouvrir` | la vitrine | la vitrine (« Bonjour », « Ouvrir ma collection ») |
 | une autre page | l'application, qui renvoie vers `/decouvrir?suite=<page>#entrer` | l'application |
 
-- Le serveur choisit à `/` selon la session (`app.js`) et répond avec
+- Le serveur choisit à `/` selon la session (`server/src/app/app.js`) et répond avec
   `Vary: Cookie` et `Cache-Control: no-cache` : sans eux, un cache servirait
   la vitrine à un compte connecté, ou l'inverse. Toutes les pages HTML
   partent sans cache.
@@ -21,30 +21,39 @@ français et en anglais, servi à `/` aux visiteurs sans session et toujours
   développement, Vite sert l'application à `/` quelle que soit la session, et
   la boucle serait sans fin.
 - Après la connexion, retour à `suite`, accepté seulement s'il commence par
-  un seul `/` (`suiteSure()`, `Entrer.jsx`) : jamais vers un autre site.
+  un seul `/` (`entree/suiteSure.js`) : jamais vers un autre site.
 - **Vérifié par** `server/test/vitrine.test.js` (six cas), qui pose trois
   pages factices grâce à `KIBOTOS_CLIENT_DIST`.
 
-## Fichiers
+## Rangement
 
-| Fichier | Rôle |
+Dans `client/src/vitrine/`. Le vocabulaire y est français : feuillet, planche,
+intercalaire.
+
+| Dossier | Rôle |
 |---|---|
-| `main.jsx` | monte `<Vitrine>` |
-| `Vitrine.jsx` | l'ordre des pages (`ORDRE`), leurs ancres (`ANCRES`), les feuillets en double page (`FEUILLETS_DOUBLE`), double ou simple page, langue, session, clavier, molette, menu des pages, intercalaires |
-| `Livre.jsx` | **le moteur** : des feuillets qui pivotent en 3D sur la reliure, geste du doigt ou de la souris, rafale de pages |
-| `pages.jsx` | le contenu de chaque page, `SECTIONS` (les six intercalaires et leurs couleurs), couverture, dos |
-| `Entrer.jsx` | connexion et inscription (page 0), `suiteSure()` |
-| `Simulateur.jsx` | la démonstration des sept thèmes mobiles (page 5) |
-| `cartes.js` | les cartes simulées de Règne Delta : `imageFloue()`, `fantome()` (la règle de transparence), `FONDU`, `FLOU`, `repartition()` |
-| `regne-delta.js` | pour chaque carte, une grille de 3 × 4 couleurs moyennes et le nombre d'exemplaires (instantané du 21 décembre 2026) |
-| `textes.js` | `TEXTES.fr` et `TEXTES.en`, de même forme ; `typo()` (espaces insécables du français), `langueInitiale()` |
-| `vitrine.css` | tout le style (≈ 1 950 lignes) : papier, reliure, intercalaires, keyframes des sept thèmes (`el-`, `pl-`, `mer-`, `sb-`, `feu-`, `cr-`, `ar-`) |
+| `main.jsx` · `Vitrine.jsx` | monte la page ; assemble le livre, la barre et les pages |
+| `classeur/` | les règles, sans React : l'ordre des pages (`ordre.js`), les feuillets (`feuillets.js`), les ancres (`adresse.js`), simple ou double page (`mesurer.js`), les six intercalaires (`sections.js`) |
+| `livre/` | **le moteur** : `Livre.jsx`, l'état des feuillets (`useFeuillets.js`), le geste (`useGeste.js`), le mouvement et la pose des angles (`mouvement.js`, `scene.js`) |
+| `pages/` | une page par fichier ; `pages/elements/` : ce qu'elles partagent |
+| `barre/` | barre du haut, menu des pages, intercalaires du téléphone, pied |
+| `entree/` | connexion et inscription (page 0) |
+| `demonstration/` | les cartes simulées de Règne Delta : grilles de couleurs, image floue, vue au travers |
+| `simulateur/` | le téléphone de la page 5 et l'animation de page des sept thèmes |
+| `textes/` | `fr.js` et `en.js`, de même forme ; espaces insécables (`typo.js`) ; langue de départ |
+| `hooks/` | fenêtre, clavier, molette, navigation, langue, session |
+| `styles/` | une feuille par partie ; `styles/simulateur/` : une par thème |
+
+La vitrine ne prend à l'application que les couvertures de classeurs et la
+version. **Vérifié par** `client/test/vitrine/` : ordre des pages, ancres,
+langues de même forme.
 
 ## Le classeur
 
 - **Ordre** : couverture → page 0 (l'intérieur noir de la couverture :
   connexion, inscription) → 1 → … → 11 (l'intérieur du carton arrière) →
-  dos (Cephalo Sophie, avec un **lien**, pas une ressource chargée).
+  dos (Cephalo Sophie, avec un **lien**, pas une ressource chargée, et celui
+  de `/supprimer-mon-compte` et de `/licences`).
 - **Ancres**, les mêmes dans les deux langues : `#entrer`, `#bienvenue`,
   `#classeurs`, `#plusieurs-fois`, `#themes`, `#demonstration`, `#lecteur`,
   `#tableaux-de-bord`, `#collections`, `#echanges`, `#partout`,
@@ -52,7 +61,7 @@ français et en anglais, servi à `/` aux visiteurs sans session et toujours
   la page affichée (écouteur `hashchange`).
 - **Double page** si la fenêtre fait au moins 900 px de large et qu'une page
   y tient à 340 px ; sinon une page (téléphone, tablette en portrait).
-- **Moteur** (`Livre.jsx`) : `etat` = le nombre de feuillets tournés. En
+- **Moteur** (`livre/`) : `etat` = le nombre de feuillets tournés. En
   double page, le verso du feuillet `etat − 1` à gauche, le recto du
   feuillet `etat` à droite ; en page simple, un feuillet par page.
   `perspective()` est dans le `transform` de chaque feuillet et le parent
@@ -79,7 +88,7 @@ français et en anglais, servi à `/` aux visiteurs sans session et toujours
   chaque `public/images/103/NNN.webp` réduit à 63 × 88, flou gaussien de
   rayon 6, moyenne en 3 × 4 ; les quantités lues, **en lecture seule**, dans
   `items`. Le fichier ne suit pas la collection : c'est voulu.
-- `Simulateur.jsx` montre le classeur Règne Delta (3 × 3, pochettes
+- `simulateur/` montre le classeur Règne Delta (3 × 3, pochettes
   transparentes) aux couleurs, aux pochettes et à l'animation de page de
   chacun des sept thèmes. Ce sont des **simulations**, pas des captures.
 - Les fantômes suivent la règle de `seeThroughPosition` (dos à profondeur
@@ -88,9 +97,9 @@ français et en anglais, servi à `/` aux visiteurs sans session et toujours
 ## Langues et polices
 
 - Choix de la langue : `?lang=`, puis `localStorage kb.vitrine.langue`,
-  puis la langue du navigateur.
+  puis la langue du navigateur (`textes/langueInitiale.js`).
 - **Tout texte ajouté l'est dans les deux langues**, avec la même clé dans
-  `TEXTES.fr` et `TEXTES.en`.
+  `textes/fr.js` et `textes/en.js` : un test échoue s'il en manque un.
 - EB Garamond (titres, grec compris) et Inter, par npm.
 
 ## Limites

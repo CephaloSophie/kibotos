@@ -305,6 +305,12 @@ button, input, a { font: inherit; color: inherit; }
 .champs-libres { display: grid; gap: 10px; }
 .recap p { margin: 0; }
 .recap p + p { margin-top: 4px; }
+.deux-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+.deux-choix .bouton { min-height: 48px; }
+.choix + .parties { margin-top: 12px; }
+.parties + .deux-choix { margin-top: 4px; }
+.bouton--effacer { color: var(--rouge); border-color: var(--rouge); }
+.parties { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--texte-2); }
 .bouton--confirmer { background: var(--rouge); color: #1a0705; border-color: var(--rouge); }
 .puce__editeur { display: block; font-size: 11px; font-weight: 500; opacity: .85; }
 .puce:has(.puce__editeur) { border-radius: 14px; line-height: 1.2; }
@@ -314,3 +320,27 @@ button, input, a { font: inherit; color: inherit; }
 .couv-champs input { width: 100%; min-width: 0; }
 .nuance__nom { font-size: 11.5px; line-height: 1.15; white-space: normal; text-align: center; hyphens: auto; overflow-wrap: anywhere; }
 .couv-apercu__titre { overflow-wrap: break-word; hyphens: auto; }
+
+/* — Objectifs et tirages (2.5.0) — */
+.but__tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.but__tete b { font-variant-numeric: tabular-nums; }
+.but__barre { display: block; height: 6px; margin: 6px 0 5px; border-radius: 99px; background: var(--fond-3); overflow: hidden; }
+.but__barre i { display: block; height: 100%; border-radius: inherit; background: var(--texte-2); transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+.but[aria-checked="true"] .but__barre i { background: var(--or); }
+.manquante { font: inherit; color: inherit; }
+.pastille--creuse { background: none; color: var(--or); border: 1px solid var(--or); }
+.tirage { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--fond-2); border: 1px dashed var(--bord); }
+.tirage--la { border-style: solid; border-color: var(--filet); }
+.tirage__tete { display: flex; justify-content: space-between; gap: 10px; }
+.tirage__tete b { color: var(--texte-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tirage--la .tirage__tete b { color: var(--or); }
+.tirage__gestes { display: flex; flex-wrap: wrap; gap: 8px; }
+.tirage__gestes .bouton { flex: 1 1 auto; }
+@media (prefers-reduced-motion: reduce) { .but__barre i { transition: none; } }
+
+/* Licences : un groupe par texte, à déplier. */
+.licence { border-top: 1px solid var(--filet); }
+.licence summary { display: flex; align-items: center; min-height: 56px; padding: 8px 0; cursor: pointer; }
+.licence ul { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; color: var(--texte-2); overflow-wrap: anywhere; }
+.licence ul b { color: var(--texte); }
+.licence pre { margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; color: var(--texte-2); }

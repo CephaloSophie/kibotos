@@ -1,0 +1,10 @@
+<div class="ctx" role="menu" [attr.aria-label]="'Actions : ' + menu.entry.label" [style.left.px]="menu.x" [style.top.px]="menu.y"
+     (keydown)="onKey($event)" data-testid="nav-context-menu">
+  <button type="button" role="menuitem" class="mi" (click)="toggleFavorite()">
+    <k-icon name="star" [size]="14" [filled]="nav.isFavorite(menu.entry.id)" />{{ nav.isFavorite(menu.entry.id) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}<kbd>F</kbd>
+  </button>
+  @for (a of menu.actions; track a.id) {
+    <button type="button" role="menuitem" class="mi" (click)="open(a)"><k-icon name="plus" [size]="14" />{{ a.label }}<kbd>N</kbd></button>
+  }
+  <button type="button" role="menuitem" class="mi" (click)="openInNewTab()"><k-icon name="external" [size]="14" />Ouvrir dans un nouvel onglet</button>
+</div>

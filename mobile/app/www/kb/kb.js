@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.4.0';
+  var VERSION = '2.8.0';
   // Le serveur proposé à l'application installée, tant qu'on n'en a pas choisi
   // un autre. Écrit par « npm run mobile:serveur -- <adresse> ».
   var SERVEUR_PAR_DEFAUT = 'https://kibotos.cephalosophie.com';
@@ -74,7 +74,7 @@
   }
 
   /* ───────── Environnement et mémoire locale ───────── */
-  var CLE = { serveur: 'kb.serveur', jeton: 'kb.jeton', theme: 'kb.theme', serie: 'kb.serie.', niveau: 'kb.niveau.' };
+  var CLE = { serveur: 'kb.serveur', jeton: 'kb.jeton', theme: 'kb.theme', serie: 'kb.serie.', niveau: 'kb.niveau.', accord: 'kb.lecteur.accord' };
   var natif = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
@@ -124,7 +124,7 @@
       cache: 'no-store'
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok) throw erreur(data.error || ('Erreur ' + res.status), res.status);
+        if (!res.ok) throw Object.assign(erreur(data.error || ('Erreur ' + res.status), res.status), { code: data.code });
         return data;
       });
     }, function () {
@@ -182,12 +182,37 @@
       location.replace(RACINE + 'index.html');
     });
   }
+  /** Le compte n'existe plus : rien de lui ne reste sur ce téléphone. Le thème et les sons sont à l'appareil. */
+  function oublierSession() {
+    try {
+      Object.keys(localStorage).forEach(function (cle) {
+        if (cle === CLE.jeton || cle === CLE.accord || [CLE.serie, CLE.niveau, 'kb.vus.'].some(function (debut) { return cle.indexOf(debut) === 0; })) localStorage.removeItem(cle);
+      });
+      sessionStorage.clear();
+    } catch (e) { /* mode privé */ }
+    location.replace(RACINE + 'index.html');
+  }
   function mettreAJourCompte(champs) {
     return requete('/auth/me', { methode: 'PATCH', corps: champs }).then(function (r) {
       utilisateur = r.user;
       categorieActive = r.user.activeCategoryId || null;
       return r.user;
     });
+  }
+
+  /* ───────── Parties chargées au premier usage (kb/<nom>.js) ───────── */
+  var chargements = {};
+  function chargerPartie(nom, message) {
+    if (!chargements[nom]) {
+      chargements[nom] = new Promise(function (ok, ko) {
+        var s = document.createElement('script');
+        s.src = RACINE + 'kb/' + nom + '.js';
+        s.onload = ok;
+        s.onerror = function () { chargements[nom] = null; ko(erreur(message, 0)); };
+        document.head.appendChild(s);
+      });
+    }
+    return chargements[nom];
   }
 
   /* ───────── Données d'un thème ───────── */
@@ -220,6 +245,11 @@
       binder: formatClasseur(s.binder),
       accueil: s.accueil || null,
       levels: st.levels || [],
+      // Set principal, master set, master ultra set, et celui que le collectionneur poursuit.
+      buts: s.goals || [],
+      but: s.goal || null,
+      // Les classeurs (niveaux) marqués d'un cœur.
+      favoris: (s.starred || []).slice(),
       demo: false
     };
   }
@@ -255,6 +285,13 @@
     var l = (s.levels || []).find(function (x) { return x.level === n; });
     return l || { owned: 0, valueEur: 0 };
   }
+  /** Où en est le classeur n d'une série, pour l'objectif poursuivi (ou la série entière). */
+  function avancement(s, n) {
+    var but = s.but && (s.buts || []).find(function (g) { return g.key === s.but; });
+    if (!but) return { owned: niveauDe(s, n).owned, total: s.total, but: null };
+    var l = (but.levels || []).find(function (x) { return x.level === n; });
+    return { owned: l ? l.owned : 0, total: l ? l.total : n > 1 ? but.cards : but.total, but: but };
+  }
 
   /**
    * Les deux étagères que les thèmes dessinent : « Mes séries » (deplies =
@@ -262,11 +299,13 @@
    * « Mes classeurs » (deplies = true), un par niveau, chacun à sa couverture.
    * Chaque entrée garde les champs d'une série (name, code, owned, total…) et
    * ajoute : cle, niveau, theme, couverture, matiere, fond, titre, sous,
-   * serieNom, fois, voir, courant (ce que le thème affiche déjà) et kb (le code
-   * à poser en data-kb pour l'ouvrir, null pour le classeur courant).
+   * serieNom, fois, voir, courant (ce que le thème affiche déjà), kb (le code
+   * à poser en data-kb pour l'ouvrir, null pour le classeur courant), favori,
+   * objectif, pct (l'avancement, pour l'objectif poursuivi) et ouvert (quand on
+   * l'a affiché pour la dernière fois sur ce téléphone).
    */
   function construireClasseurs(series, courante, niveauVu, deplies) {
-    var liste = [];
+    var liste = [], vus = classeursVus();
     series.forEach(function (s) {
       var runs = Math.max(1, s.runs || 1);
       var niveaux = deplies ? Array.from({ length: runs }, function (_, i) { return i + 1; }) : [1];
@@ -279,7 +318,7 @@
         var estCourante = s.id === courante.id;
         var courant = estCourante && (deplies ? n === niveauVu : niveauVu === 1);
         var lv = deplies ? niveauDe(s, n) : null;
-        var owned = lv ? lv.owned : s.owned;
+        var av = avancement(s, n);
         liste.push(Object.assign({}, s, {
           cle: s.id + ':' + n,
           niveau: deplies ? n : null,
@@ -295,7 +334,13 @@
             : (voir.serie && titre !== s.name ? s.name : null),
           serieNom: s.name,
           alias: null,
-          owned: owned,
+          // L'étagère suit l'objectif poursuivi : 97 sur 228 pour un master set, reverses comprises.
+          owned: av.owned,
+          total: av.total,
+          pct: av.total ? Math.floor(av.owned / av.total * 100) : 0,
+          objectif: av.but ? { cle: av.but.key, nom: av.but.name, court: av.but.short } : null,
+          favori: s.favoris.indexOf(n) >= 0,
+          ouvert: vus[s.id + ':' + n] || 0,
           // Un classeur tient un exemplaire par pochette.
           ownedQty: lv ? lv.owned : s.ownedQty,
           valueEur: lv ? lv.valueEur : s.valueEur,
@@ -307,6 +352,351 @@
       });
     });
     return liste;
+  }
+
+  /* ───────── La bibliothèque : « Mes classeurs » et « Mes séries » ─────────
+     Le noyau filtre, cherche, trie et retient ; chaque thème dessine ses livres. Les deux
+     étagères se règlent ensemble ; `quoi` dit laquelle on montre : 'classeurs' (un livre par
+     fois, par défaut) ou 'series' (un par série). */
+  function cleVus() { return 'kb.vus.' + (utilisateur ? utilisateur._id : ''); }
+  function classeursVus() { try { return JSON.parse(lire(cleVus())) || {}; } catch (e) { return {}; } }
+  function noterVu(id, n) {
+    var v = classeursVus();
+    v[id + ':' + n] = Date.now();
+    ecrire(cleVus(), JSON.stringify(v));
+  }
+  function sansAccent(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+  var FILTRES = [
+    { cle: 'tous', nom: 'Tous', garde: function () { return true; }, vide: 'Aucun classeur pour l’instant.' },
+    { cle: 'favoris', nom: 'Favoris', garde: function (c) { return c.favori; }, vide: 'Aucun favori : touchez le cœur d’un classeur.' },
+    { cle: 'encours', nom: 'En cours', garde: function (c) { return c.owned > 0 && c.owned < c.total; }, vide: 'Aucun classeur en cours.' },
+    { cle: 'complets', nom: 'Complets', garde: function (c) { return c.total > 0 && c.owned >= c.total; }, vide: 'Aucun classeur complet pour l’instant.' },
+    { cle: 'vides', nom: 'À commencer', garde: function (c) { return !c.owned; }, vide: 'Tous vos classeurs sont commencés.' }
+  ];
+  var TRIS = [
+    { cle: 'recents', nom: 'Récents', ordre: function (a, b) { return b.ouvert - a.ouvert; } },
+    { cle: 'avancement', nom: 'Avancement', ordre: function (a, b) { return b.owned / (b.total || 1) - a.owned / (a.total || 1); } },
+    { cle: 'nom', nom: 'De A à Z', ordre: function (a, b) { return a.titre.localeCompare(b.titre, 'fr', { numeric: true }); } },
+    { cle: 'valeur', nom: 'Valeur', ordre: function (a, b) { return b.valueEur - a.valueEur; } }
+  ];
+  var CLE_BIBLIO = 'kb.biblio';
+  var biblio = null, surBiblio = [];
+  function etatBiblio() {
+    if (biblio) return biblio;
+    try { biblio = JSON.parse(lire(CLE_BIBLIO)) || {}; } catch (e) { biblio = {}; }
+    if (!FILTRES.some(function (f) { return f.cle === biblio.filtre; })) biblio.filtre = 'tous';
+    if (!TRIS.some(function (t) { return t.cle === biblio.tri; })) biblio.tri = 'recents';
+    biblio.q = '';
+    return biblio;
+  }
+  function mesLivres(quoi) { var K = window.KIBOTOS; return (K && (quoi === 'series' ? K.mesSeries : K.mesClasseurs)) || []; }
+  var bibliotheque = {
+    /** { filtre, tri, q } : le filtre et le tri sont retenus d'une fois sur l'autre, pas la recherche. */
+    etat: function () { var e = etatBiblio(); return { filtre: e.filtre, tri: e.tri, q: e.q }; },
+    /** Les filtres utiles, avec leur compte : [{ cle, nom, n, actif }]. « Favoris » est toujours là. */
+    filtres: function (quoi) {
+      var e = etatBiblio(), livres = mesLivres(quoi);
+      return FILTRES.map(function (f) {
+        return { cle: f.cle, nom: f.nom, n: livres.filter(f.garde).length, actif: f.cle === e.filtre };
+      }).filter(function (f) { return f.n || f.actif || f.cle === 'favoris'; });
+    },
+    tris: function () { var e = etatBiblio(); return TRIS.map(function (t) { return { cle: t.cle, nom: t.nom, actif: t.cle === e.tri }; }); },
+    /** regler({ filtre, tri, q }) : ce qu'on ne donne pas ne change pas. Rend la liste. */
+    regler: function (choix, quoi) {
+      Object.assign(etatBiblio(), choix || {});
+      ecrire(CLE_BIBLIO, JSON.stringify({ filtre: biblio.filtre, tri: biblio.tri }));
+      return bibliotheque.liste(quoi);
+    },
+    /** Les livres à montrer (entrées de KIBOTOS.mesClasseurs ou mesSeries), favoris en tête, dans l'ordre choisi. */
+    liste: function (quoi) {
+      if (serieAffichee()) majEtageres(serieAffichee());
+      // Un seul livre : les thèmes n'offrent plus de filtre, celui d'avant le cacherait sans recours.
+      if (mesLivres(quoi).length < 2) Object.assign(etatBiblio(), { filtre: 'tous', q: '' });
+      var e = etatBiblio(), mots = sansAccent(e.q).split(/\s+/).filter(Boolean);
+      var garde = FILTRES.find(function (f) { return f.cle === e.filtre; }).garde;
+      var ordre = TRIS.find(function (t) { return t.cle === e.tri; }).ordre;
+      return mesLivres(quoi).filter(garde).filter(function (c) {
+        var texte = sansAccent([c.titre, c.serieNom, c.code, c.setNumber].join(' '));
+        return mots.every(function (m) { return texte.indexOf(m) >= 0; });
+      }).sort(function (a, b) { return (b.favori - a.favori) || ordre(a, b); });
+    },
+    /** La phrase à montrer quand la liste est vide. */
+    vide: function () {
+      var e = etatBiblio();
+      return e.q ? 'Aucun classeur pour « ' + e.q + ' ».' : FILTRES.find(function (f) { return f.cle === e.filtre; }).vide;
+    },
+    /** Marque un classeur (sa cle « <série>:<niveau> »), ou retire son cœur. data-kb="favori:<cle>" le fait seul. */
+    favori: function (cle) {
+      var p = String(cle).split(':'), n = Number(p[1]) || 1;
+      var s = ((window.KIBOTOS && window.KIBOTOS.series) || []).find(function (x) { return x.id === p[0]; });
+      if (!s) return false;
+      var oui = s.favoris.indexOf(n) < 0;
+      s.favoris = oui ? s.favoris.concat(n) : s.favoris.filter(function (x) { return x !== n; });
+      window.KIBOTOS.mesSeries.concat(window.KIBOTOS.mesClasseurs).forEach(function (c) { if (c.cle === cle) c.favori = oui; });
+      [].forEach.call(document.querySelectorAll('[data-kb="favori:' + cle + '"]'), function (b) { b.setAttribute('aria-pressed', String(oui)); });
+      sons.jouer(oui ? 'ajout' : 'ecran');
+      requete('/series/' + s.id, { methode: 'PATCH', corps: { starred: s.favoris } }).catch(echec);
+      surBiblio.forEach(function (fn) { fn(cle, oui); });
+      return oui;
+    },
+    /** fn(cle, favori), après chaque cœur posé ou retiré. */
+    quandChange: function (fn) { surBiblio.push(fn); }
+  };
+
+  /**
+   * Un rayon de livres qui défile à l'horizontale. Le thème donne un conteneur défilant dont
+   * chaque enfant [data-kb-livre="<cle>"] occupe une largeur FIXE ; le noyau écrit sur chacun,
+   * image par image, sa distance au centre :
+   *   --d : …-2, -1, 0, 1, 2… en largeurs de livre (0 = au centre, continue pendant le geste)
+   *   --a : la même en valeur absolue, bornée à 1 (0 au centre, 1 dès le voisin)
+   * et la classe est-centre sur celui du milieu. Tout l'effet s'écrit alors en CSS, avec des
+   * transform : jamais une largeur, qui déplacerait le défilement lui-même.
+   * Toucher un livre de côté l'amène au centre ; toucher celui du centre suit son data-kb.
+   * options : { centre(cle, element) } quand le livre du milieu change ; { memoire } si deux
+   * rayons doivent retenir chacun leur place. Rend { aller, maj, estCentre }.
+   */
+  var MARGE_RAYON = 8;
+  function rayon(conteneur, options) {
+    options = options || {};
+    var livres = [], mesures = [], courant = -1, attente = false, bouge = false, repos = null, largeur = 0, cle = 'kb.rayon' + (options.memoire ? '.' + options.memoire : '');
+    // offsetLeft se mesure depuis l'ancêtre positionné : ce doit être le rayon.
+    if (getComputedStyle(conteneur).position === 'static') conteneur.style.position = 'relative';
+    var doux = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    function mesurer() {
+      livres = [].slice.call(conteneur.querySelectorAll('[data-kb-livre]'));
+      mesures = livres.map(function (l) { l.kbRayon = outils; return { x: l.offsetLeft + l.offsetWidth / 2, l: l.offsetWidth }; });
+    }
+    function peindre() {
+      attente = false;
+      if (!livres.length || !conteneur.isConnected) return;
+      var milieu = conteneur.scrollLeft + conteneur.clientWidth / 2, proche = 0, ecart = Infinity;
+      mesures.forEach(function (m, i) { var e = Math.abs(m.x - milieu); if (e < ecart) { ecart = e; proche = i; } });
+      // Mille classeurs : seuls ceux qui se voient, et ceux qui viennent de sortir, sont repeints.
+      var de = Math.max(0, Math.min(proche, Math.max(0, courant)) - MARGE_RAYON), a = Math.min(livres.length - 1, Math.max(proche, courant) + MARGE_RAYON);
+      if (courant < 0) { de = 0; a = livres.length - 1; }
+      for (var i = de; i <= a; i += 1) {
+        var d = Math.max(-MARGE_RAYON, Math.min(MARGE_RAYON, (mesures[i].x - milieu) / (mesures[i].l || 1)));
+        livres[i].style.setProperty('--d', d.toFixed(3));
+        livres[i].style.setProperty('--a', Math.min(1, Math.abs(d)).toFixed(3));
+      }
+      if (proche === courant) return;
+      if (livres[courant]) livres[courant].classList.remove('est-centre');
+      var premier = courant < 0;
+      courant = proche;
+      livres[proche].classList.add('est-centre');
+      try { sessionStorage.setItem(cle, livres[proche].getAttribute('data-kb-livre')); } catch (e) { /* sans mémoire */ }
+      // Un cran sous le doigt, sans bruit.
+      if (!premier && bouge) sons.secouer(5);
+      if (options.centre) options.centre(livres[proche].getAttribute('data-kb-livre'), livres[proche]);
+    }
+    function demander() { if (!attente) { attente = true; requestAnimationFrame(peindre); } }
+    function placer(i, comment) {
+      if (!mesures[i]) return;
+      conteneur.scrollTo({ left: mesures[i].x - conteneur.clientWidth / 2, behavior: comment || doux });
+    }
+    var outils = {
+      /** Amène un livre au centre : son élément, sa cle, ou +1 / -1 pour le voisin. */
+      aller: function (qui, comment) {
+        var i = typeof qui === 'number' ? courant + qui : livres.findIndex(function (l) { return l === qui || l.getAttribute('data-kb-livre') === qui; });
+        placer(Math.max(0, Math.min(livres.length - 1, i)), comment);
+      },
+      estCentre: function (l) { return livres[courant] === l; },
+      /** Après avoir redessiné les livres : on reprend celui d'avant, sinon le classeur affiché, sinon le premier. */
+      maj: function () {
+        var avant = null, K = window.KIBOTOS;
+        try { avant = sessionStorage.getItem(cle); } catch (e) { /* sans mémoire */ }
+        courant = -1;
+        mesurer();
+        var chercher = function (k) { return livres.findIndex(function (l) { return l.getAttribute('data-kb-livre') === k; }); };
+        var i = chercher(avant);
+        if (i < 0 && K) i = chercher(K.currentSeriesId + ':' + K.niveau);
+        placer(Math.max(0, i), 'auto');
+        peindre();
+      }
+    };
+    conteneur.addEventListener('scroll', function () { demander(); }, { passive: true });
+    // Un cran se sent sous le doigt, pas quand le rayon se place tout seul.
+    // Rien ne reste accroché à la fenêtre : les thèmes redessinent l'étagère à chaque visite.
+    var relacher = function () { clearTimeout(repos); repos = setTimeout(function () { bouge = false; }, 1500); };
+    conteneur.addEventListener('pointerdown', function () {
+      bouge = true; clearTimeout(repos);
+      window.addEventListener('pointerup', relacher, { passive: true, once: true });
+    }, { passive: true });
+    conteneur.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      outils.aller(e.key === 'ArrowRight' ? 1 : -1);
+    });
+    conteneur.addEventListener('focusin', function (e) {
+      var l = e.target.closest('[data-kb-livre]');
+      // Au clavier seulement : au doigt, le toucher décide lui-même (voir le gestionnaire de data-kb).
+      if (l && !bouge && !outils.estCentre(l)) outils.aller(l, 'auto');
+    });
+    if (window.ResizeObserver) {
+      new ResizeObserver(function (tailles, observateur) {
+        if (!conteneur.isConnected) { observateur.disconnect(); return; }
+        // La largeur seule : le clavier du téléphone change la hauteur, pas la place des livres.
+        if (!conteneur.clientWidth || conteneur.clientWidth === largeur) return;
+        largeur = conteneur.clientWidth;
+        outils.maj();
+      }).observe(conteneur);
+    } else outils.maj();
+    return outils;
+  }
+
+  /* ───────── Objectifs : set principal, master set, master ultra set ─────────
+     Le serveur dit quelles cartes et quels tirages chacun demande (modules/series/domain/goals.js) ;
+     le noyau en refait le compte ici, sur les cartes déjà chargées : l'écran répond tout de
+     suite, sans réseau, et reste juste après un ajout. Mêmes règles : un exemplaire dont on
+     n'a rien dit vaut le premier tirage de la carte ; les tirages ne se comptent que dans le
+     classeur 1. Les thèmes ne lisent que KB.objectifs. */
+  var SERIE_ENTIERE = { key: null, name: 'Toute la série', short: 'Série', note: 'Chaque carte compte une fois' };
+  var surObjectif = [];
+
+  /** Ce que j'ai de chaque tirage, pour `q` exemplaires : le surplus va au premier tirage. */
+  function tiragesTenus(c, q) {
+    var tenus = {}, reste = q, premier = c.versions && c.versions[0];
+    (c.versions || []).slice().reverse().forEach(function (v) {
+      var n = Math.min(reste, (c.tirages || {})[v] || 0);
+      if (n) tenus[v] = n;
+      reste -= n;
+    });
+    if (reste > 0 && premier) tenus[premier] = (tenus[premier] || 0) + reste;
+    return tenus;
+  }
+  /** La réponse du serveur après une écriture : chaque exemplaire y porte son tirage. */
+  function relireTirages(c, item) {
+    if (!item || !item.copies || !c.versions || !c.versions.length) return;
+    c.tirages = {};
+    item.copies.forEach(function (x) { var v = x.version || c.versions[0]; c.tirages[v] = (c.tirages[v] || 0) + 1; });
+  }
+  /** Les tirages qu'un objectif demande d'une carte ; null si elle n'en fait pas partie, [] si un seul exemplaire suffit. */
+  function demande(c, cle) {
+    if (!cle) return [];
+    var b = (c.buts || []).find(function (g) { return g.k === cle; });
+    return b ? (b.v || []) : null;
+  }
+  function tiragesManquants(c, cle) {
+    var K = window.KIBOTOS, v = demande(c, cle);
+    if (!v || v.length < 2 || !(c.qty > 0) || (K && K.niveau > 1)) return [];
+    var tenus = tiragesTenus(c, c.qty);
+    return v.filter(function (x) { return !tenus[x]; });
+  }
+  function serieAffichee() { var K = window.KIBOTOS; return K && K.series && K.series[0]; }
+
+  function compterObjectif(but) {
+    var K = window.KIBOTOS, r = { cartes: 0, total: 0, owned: 0 };
+    K.cards.forEach(function (c) {
+      var v = demande(c, but.key);
+      if (!v) return;
+      var n = v.length > 1 && !(K.niveau > 1) ? v.length : 1;
+      r.cartes += 1;
+      r.total += n;
+      if (c.qty > 0) r.owned += n > 1 ? n - tiragesManquants(c, but.key).length : 1;
+    });
+    return {
+      cle: but.key, nom: but.name, court: but.short, note: but.note || null,
+      cartes: r.cartes, total: r.total, owned: r.owned, manque: r.total - r.owned,
+      pct: r.total ? Math.round(r.owned / r.total * 1000) / 10 : 0,
+      actif: (serieAffichee().but || null) === but.key
+    };
+  }
+
+  var rangees = null, rangeesDe = null;
+  var objectifs = {
+    /** Les objectifs de la série affichée, « Toute la série » en tête ; [] si l'administration n'en a pas donné. */
+    liste: function () {
+      var s = serieAffichee();
+      return s && s.buts.length ? [SERIE_ENTIERE].concat(s.buts).map(compterObjectif) : [];
+    },
+    /** Celui qu'on poursuit : { cle, nom, court, note, cartes, total, owned, manque, pct }. cle null = toute la série. */
+    actif: function () {
+      var s = serieAffichee();
+      return compterObjectif((s.but && s.buts.find(function (g) { return g.key === s.but; })) || SERIE_ENTIERE);
+    },
+    /** Les cartes du classeur, dans l'ordre des pochettes : toutes, ou celles de l'objectif. */
+    cartes: function () {
+      var K = window.KIBOTOS, but = serieAffichee().but || null;
+      if (!rangees || rangeesDe !== K.cards || rangees.but !== but) {
+        rangees = { but: but, cartes: but ? K.cards.filter(function (c) { return demande(c, but); }) : K.cards };
+        rangeesDe = K.cards;
+      }
+      return rangees.cartes;
+    },
+    /** La page du classeur où se trouve une carte ; null si l'objectif ne la demande pas. */
+    page: function (index) {
+      var p = positionDe(index), b = serieAffichee().binder;
+      return p < 0 ? null : Math.floor(p / (b.rows * b.cols)) + 1;
+    },
+    /** La carte d'après (sens 1) ou d'avant (-1) : dans l'objectif si elle en fait partie, sinon dans la série ; null au bout. */
+    voisine: function (ref, sens) {
+      var c = carte(ref), liste = objectifs.cartes(), i = liste.indexOf(c);
+      if (i < 0) { liste = window.KIBOTOS.cards; i = liste.indexOf(c); }
+      return i < 0 ? null : liste[i + sens] || null;
+    },
+    /** Les tirages qui manquent à une carte qu'on a déjà : ['Reverse'], ou []. */
+    manque: function (ref) { var c = carte(ref); return c ? tiragesManquants(c, serieAffichee().but || null) : []; },
+    /** Reste-t-il quelque chose à trouver sur cette carte, pour l'objectif poursuivi ? */
+    aTrouver: function (ref) {
+      var c = carte(ref), but = serieAffichee().but || null;
+      return !!c && !!demande(c, but) && (!(c.qty > 0) || tiragesManquants(c, but).length > 0);
+    },
+    /** Les tirages d'une carte et combien j'en ai : [{ nom, n, manque }] ; [] si elle n'en a qu'un. */
+    tirages: function (ref) {
+      var c = carte(ref);
+      if (!c || (c.versions || []).length < 2) return [];
+      var tenus = tiragesTenus(c, Math.max(c.qtyTotale || 0, c.qty || 0)), manquants = objectifs.manque(c);
+      return c.versions.map(function (v) { return { nom: v, n: tenus[v] || 0, manque: manquants.indexOf(v) >= 0 }; });
+    },
+    /** Poursuivre un autre objectif (null : toute la série). L'écran se redessine aussitôt. */
+    choisir: function (cle) {
+      var s = serieAffichee(), avant = pageAffichee();
+      cle = cle || null;
+      if (!s || (s.but || null) === cle) return;
+      s.but = cle;
+      majEtageres(s);
+      sons.jouer('ecran');
+      var envoi = requete('/series/' + s.id, { methode: 'PATCH', corps: { goal: cle } }).catch(echec);
+      redessiner('objectif', avant, envoi);
+    },
+    /**
+     * Un thème donne ici sa façon de se redessiner : fn({ raison: 'objectif' | 'tirage', page }).
+     * `page` est la page du classeur qui montre encore la carte qu'on regardait. Sans fonction,
+     * le noyau recharge le thème.
+     */
+    quandChange: function (fn) { surObjectif.push(fn); }
+  };
+  /** La première carte de la page de classeur affichée, pour ne pas perdre sa place. */
+  function pageAffichee() {
+    var m = location.hash.match(/^#\/classeur\/(\d+)/), s = serieAffichee();
+    if (!m || !s) return null;
+    return objectifs.cartes()[(Number(m[1]) - 1) * s.binder.rows * s.binder.cols] || null;
+  }
+  function redessiner(raison, carteVue, envoi) {
+    if (!surObjectif.length) { envoi.then(function () { location.reload(); }); return; }
+    var page = 1;
+    if (carteVue) {
+      var liste = objectifs.cartes(), i = liste.findIndex(function (c) { return c.index >= carteVue.index; });
+      page = objectifs.page(liste.length ? liste[i < 0 ? liste.length - 1 : i].index : 0) || 1;
+    }
+    surObjectif.forEach(function (fn) { fn({ raison: raison, page: page }); });
+  }
+  /** Les étagères gardent leurs objets : seuls les chiffres de la série affichée changent. */
+  function majEtageres(s) {
+    var K = window.KIBOTOS, frais = construireClasseurs([s], s, K.niveau, false).concat(construireClasseurs([s], s, K.niveau, true));
+    (K.mesSeries || []).concat(K.mesClasseurs || []).forEach(function (c) {
+      var f = frais.find(function (x) { return x.cle === c.cle && x.niveau === c.niveau; });
+      if (f) { c.owned = f.owned; c.total = f.total; c.pct = f.pct; c.objectif = f.objectif; }
+      // Le classeur ouvert se recompte sur les cartes en mémoire : juste, même après un ajout.
+      if (c.id === s.id && (c.niveau || 1) === K.niveau) {
+        var a = objectifs.actif(), t = totaux(K.cards);
+        c.owned = a.owned; c.total = a.total; c.pct = Math.floor(a.pct);
+        // Un classeur tient un exemplaire par pochette ; la série, tous ses exemplaires.
+        c.ownedQty = c.niveau ? t.ownedDistinct : t.ownedQty;
+        c.valueEur = c.niveau ? totaux(K.cards.map(function (x) { return { price: x.price, qty: Math.min(1, x.qty) }; })).valueEur : t.valueEur;
+      }
+    });
   }
 
   function cleSerie() { return CLE.serie + (utilisateur ? utilisateur._id : '') + '.' + (categorieActive || 'tout'); }
@@ -367,6 +757,8 @@
             id: String(c.id), index: c.index, number: c.number, identifier: c.identifier || null, name: c.name,
             rarity: c.rarity || '—', illustrator: c.illustrator || '—',
             price: c.price || 0, image: urlImage(c.image), qty: Math.max(0, c.qty - (niveau - 1)), qtyTotale: c.qty,
+            // Tirages : ceux qui existent, combien j'en ai de chacun, et les objectifs qui les demandent.
+            versions: c.versions || [], tirages: c.held || {}, buts: c.goals || [],
             favorites: c.favorites, firstAt: c.firstAt, lastAt: c.lastAt
           };
         });
@@ -375,11 +767,13 @@
         var ex = cartes.find(function (c) { return c.index === 51; }) || cartes[Math.floor(cartes.length / 2)] || { index: 1, name: '' };
         Object.assign(courante, {
           owned: t.ownedDistinct, ownedQty: t.ownedQty, valueEur: t.valueEur, total: cartes.length, levels: deck.series.levels || courante.levels,
+          buts: deck.series.goals || [], but: deck.series.goal || null,
           dos: deck.series.dos ? urlImage(deck.series.dos) : null,
           // Ce que la caméra lit en bas des cartes : code, langue, total imprimé.
           code: deck.series.code || courante.code, language: deck.series.language || null, printedTotal: deck.series.printedTotal || null
         });
         // La série affichée en tête : les maquettes lisent la première série réelle.
+        noterVu(courante.id, niveau);
         var series = [courante].concat(suivies.filter(function (s) { return s !== courante; }));
         var booster = deck.series.booster || courante.booster;
         return {
@@ -420,6 +814,76 @@
     return K.cards.find(function (c) { return c.index === n; }) || null;
   }
 
+  /* ───────── Le tirage, dans le lot ─────────
+     Une ligne du lot d'un thème porte `tirages`, un nom par exemplaire (null : le premier
+     tirage de la carte). Ils vivent sur la ligne : retirée, elle les emporte. Le thème pose
+     KB.lot.puce(ligne) dans sa ligne et passe `tirages` à KB.ajouterLot. */
+  var STYLE_PUCE = '.kb-tirage{position:relative;display:inline-flex;align-self:flex-start;align-items:center;gap:5px;max-width:100%;margin-top:5px;padding:4px 10px;border:1.5px solid currentColor;' +
+    'border-radius:999px;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;line-height:1.25;letter-spacing:0;text-transform:none;text-align:left;cursor:pointer}' +
+    '.kb-tirage::after{content:"";position:absolute;inset:-8px -4px}' +
+    '.kb-tirage .kb-tirage__nom{display:block;margin:0;color:inherit;font:inherit;letter-spacing:inherit;white-space:normal}' +
+    '.kb-tirage svg{flex:none;width:12px;height:12px}' +
+    '.kb-tirage--autre{box-shadow:inset 0 0 0 1.5px currentColor}';
+  var ICONE_TOUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>';
+  var lotTirages = {
+    /** Le tirage de chaque exemplaire de la ligne, dans l'ordre où ils y sont entrés. */
+    lire: function (ligne) {
+      var n = ligne.qty || ligne.n || 0, t = (ligne.tirages || []).slice(0, n);
+      while (t.length < n) t.push(null);
+      return t;
+    },
+    /** Le bouton à poser dans la ligne ; '' si la carte n'a qu'un tirage. */
+    puce: function (ligne) {
+      var c = carte(ligne.index || ligne.i);
+      if (!c || (c.versions || []).length < 2) return '';
+      if (!document.getElementById('kb-style-tirage')) {
+        var st = document.createElement('style');
+        st.id = 'kb-style-tirage';
+        st.textContent = STYLE_PUCE;
+        document.head.appendChild(st);
+      }
+      ligne.tirages = lotTirages.lire(ligne);
+      var parNom = c.versions.map(function (v, i) {
+        return { nom: v, n: ligne.tirages.filter(function (t) { return t ? t === v : i === 0; }).length };
+      }).filter(function (x) { return x.n; });
+      var dire = function (nom) { return parNom.length === 1 ? nom(parNom[0].nom) : parNom.map(function (x) { return x.n + '\u00a0' + nom(x.nom); }).join('\u00a0· '); };
+      // « Tampon (Professor Program) » : la place manque pour l'occasion, le lecteur d'écran la dit.
+      var dit = dire(String), court = dire(function (n) { return n.replace(/ \(.*\)$/, ''); });
+      return '<button type="button" class="kb-tirage' + (ligne.tirages.some(Boolean) ? ' kb-tirage--autre' : '') + '" data-kb="tirage-lot:' + c.index + '" ' +
+        'aria-label="' + esc(c.name) + ', tirage : ' + esc(dit) + '. Toucher pour changer"><span class="kb-tirage__nom">' + esc(court) + '</span>' + ICONE_TOUR + '</button>';
+    },
+    /** La combinaison suivante : 2 Standard, puis 1 et 1, puis 2 Reverse, et on recommence. */
+    suivant: function (ligne) {
+      var c = carte(ligne.index || ligne.i), k = c.versions.length;
+      var d = lotTirages.lire(ligne).map(function (t) { return Math.max(0, c.versions.indexOf(t)); }).sort(function (a, b) { return b - a; });
+      var i = d.length - 1;
+      while (i >= 0 && d[i] >= (i ? d[i - 1] : k - 1)) i--;
+      if (i >= 0) d[i]++;
+      for (var j = i + 1; j < d.length; j++) d[j] = 0;
+      ligne.tirages = d.map(function (v) { return v ? c.versions[v] : null; });
+      lotTirages.redire(ligne);
+    },
+    /** Le tirage du dernier exemplaire entré : celui que la caméra vient de lire. */
+    dernier: function (ligne, nom) {
+      var c = carte(ligne.index || ligne.i), t = lotTirages.lire(ligne);
+      if (nom !== undefined) {
+        t[t.length - 1] = nom === c.versions[0] ? null : nom;
+        ligne.tirages = t;
+        lotTirages.redire(ligne);
+      }
+      return t[t.length - 1] || c.versions[0];
+    },
+    /** La ligne du thème qui porte cette carte, ou null hors de l'écran d'ajout. */
+    ligne: function (c) { return (lecteurRappels && lecteurRappels.ligne && c && lecteurRappels.ligne(c)) || null; },
+    redire: function (ligne) {
+      var ancienne = document.querySelector('[data-kb="tirage-lot:' + (ligne.index || ligne.i) + '"]');
+      if (!ancienne) return;
+      var active = document.activeElement === ancienne, neuve = el(lotTirages.puce(ligne));
+      ancienne.replaceWith(neuve);
+      if (active) neuve.focus({ preventScroll: true });
+    }
+  };
+
   /* Les thèmes confirment eux-mêmes une action, tout de suite : le noyau ne parle
      qu'en cas d'échec. L'écran a alors déjà changé : on recharge, pour qu'il
      redise ce que le serveur a vraiment. */
@@ -432,26 +896,33 @@
 
   /* Dans le classeur n, une carte vaut max(0, quantité − (n − 1)) : après une
      écriture, on recale ce que le thème a déjà compté sur la quantité réelle. */
-  function recaler(c, delta) {
+  function recaler(c, delta, tirages) {
     var K = window.KIBOTOS;
+    c.tirages = c.tirages || {};
+    (tirages || []).forEach(function (v) { if (v) c.tirages[v] = (c.tirages[v] || 0) + 1; });
     c.qtyTotale = Math.max(0, (c.qtyTotale || 0) + delta);
+    c.tirages = tiragesTenus(c, c.qtyTotale);
     if (K && K.niveau > 1) c.qty = Math.max(0, c.qtyTotale - (K.niveau - 1));
   }
 
   var KB_ACTIONS = {
-    /** Un lot : [{ index | card, qty }], dans la limite du booster (KIBOTOS.lot), que le serveur vérifie. */
+    /** Un lot : [{ index | card, qty, tirages }], dans la limite du booster (KIBOTOS.lot), que le serveur vérifie. */
     ajouterLot: function (lignes) {
-      var touchees = [];
-      var lines = lignes.map(function (l) {
+      var touchees = [], lines = [];
+      lignes.forEach(function (l) {
         var c = carte(l.card || l.index);
-        if (!c) return null;
-        var q = Math.max(1, l.qty || 1);
-        touchees.push([c, q]);
-        return { cardId: c.id, quantity: q };
-      }).filter(Boolean);
+        if (!c) return;
+        var q = Math.max(1, l.qty || 1), tirages = lotTirages.lire({ qty: q, tirages: l.tirages });
+        touchees.push([c, q, tirages]);
+        // Une ligne du serveur par tirage : l'historique les montre, et les corrige, séparément.
+        [null].concat(c.versions || []).forEach(function (v) {
+          var n = tirages.filter(function (t) { return t === v; }).length;
+          if (n) lines.push(v ? { cardId: c.id, quantity: n, version: v } : { cardId: c.id, quantity: n });
+        });
+      });
       if (!lines.length) return Promise.resolve(null);
       return requete('/collection/batches', { methode: 'POST', corps: { lines: lines } }).then(function (r) {
-        touchees.forEach(function (x) { recaler(x[0], x[1]); });
+        touchees.forEach(function (x) { recaler(x[0], x[1], x[2]); });
         sons.jouer('lot');
         return r;
       }).catch(echec);
@@ -464,6 +935,7 @@
       if (d > 0) sons.jouer('ajout');
       return requete('/collection/cards/' + c.id + '/increment', { methode: 'POST', corps: { delta: d } }).then(function (r) {
         recaler(c, d);
+        relireTirages(c, r);
         return r;
       }).catch(echec);
     },
@@ -626,6 +1098,26 @@
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && feuilleOuverte) { e.stopPropagation(); fermerFeuille(); } }, true);
 
+  /* ───────── Diamants, VIP, scans (kb/boutique.js) ─────────
+     `economie` : la dernière réponse du serveur. Sans réglage publié par le back-office, ou face
+     à un serveur d'avant la 2.5.0, `enabled` manque et rien ne s'affiche. */
+  var economie = null;
+  function boutiqueOuverte() { return !!(economie && economie.enabled); }
+  function connexionDuJour() {
+    requete('/economy/connexion', { methode: 'POST', corps: {} }).then(function (r) {
+      economie = r.state;
+      if (r.granted) toast('+' + fmtNb.format(r.granted) + (r.granted > 1 ? ' diamants' : ' diamant') + ' pour votre connexion du jour');
+    }, function () { /* la collection s'ouvre sans eux */ });
+  }
+  function boutique() {
+    chargerPartie('boutique', 'La boutique n’a pas pu se charger').then(function () { window.KBBoutique.ouvrir(); }, function (e) { toast(e.message, 'erreur'); });
+  }
+  /** Identifiant d'une opération : le serveur ne la fait qu'une fois. */
+  function nouvelleOperation() {
+    var o = crypto.getRandomValues(new Uint8Array(16));
+    return [].map.call(o, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+
   /* ───────── Réglages ───────── */
   function blocThemes(actif) {
     var b = el('<div class="themes" role="list"></div>');
@@ -642,11 +1134,12 @@
 
   function ligneSerie(s, courante) {
     var bt = BINDER_THEMES.find(function (x) { return x.key === s.theme; }) || BINDER_THEMES[0];
-    var pct = s.total ? Math.round(s.owned / s.total * 100) : 0;
+    var av = avancement(s, 1);
+    var pct = av.total ? Math.floor(av.owned / av.total * 100) : 0;
     var l = el('<button type="button" class="serie' + (courante ? ' serie--courante' : '') + '" aria-current="' + (courante ? 'true' : 'false') + '">' +
       '<span class="serie__dos" style="background:linear-gradient(160deg,' + bt.from + ',' + bt.to + ');color:' + bt.ink + '">' + esc(s.code || '') + '</span>' +
       '<span class="serie__texte"><span class="serie__nom">' + esc(s.name) + '</span>' +
-      '<span class="serie__meta">' + s.owned + ' / ' + s.total + ' · ' + pct + ' %' + (s.alias ? ' · « ' + esc(s.alias) + ' »' : '') + '</span></span>' +
+      '<span class="serie__meta">' + av.owned + ' / ' + av.total + ' · ' + pct + ' %' + (av.but ? ' · ' + esc(av.but.short) : '') + (s.alias ? ' · « ' + esc(s.alias) + ' »' : '') + '</span></span>' +
       (courante ? '<span class="pastille">Affichée</span>' : '') + '</button>');
     l.addEventListener('click', function () { fermerFeuille(true); ouvrirSerie(s.id, '#/accueil'); });
     return l;
@@ -714,14 +1207,14 @@
       var titre = c.title || titreDe(s, n);
       var voir = {};
       (c.show || DEFAULT_SHOW).forEach(function (k) { voir[k] = true; });
-      var lv = niveauDe(s, n);
-      var pct = s.total ? Math.floor(lv.owned / s.total * 100) : 0;
+      var lv = niveauDe(s, n), av = avancement(s, n);
+      var pct = av.total ? Math.floor(av.owned / av.total * 100) : 0;
       return '<div class="couv-apercu" style="background:' + fondCouverture(t) + ';color:' + t.ink + '" aria-hidden="true">' +
         '<span class="couv-apercu__haut">' + (voir.code ? '<b style="color:' + t.accent + '">' + esc(s.code || '') + '</b>' : '<b></b>') +
         (voir.fois && runs > 1 ? '<i>' + n + '/' + runs + '</i>' : '') + '</span>' +
         '<span class="couv-apercu__titre" style="background:' + (t.light ? 'rgba(255,255,255,.32)' : 'rgba(0,0,0,.2)') + '">' + esc(titre) +
         (voir.serie && titre !== s.name ? '<small>' + esc(s.name) + '</small>' : '') + '</span>' +
-        '<span class="couv-apercu__bas">' + (voir.cartes ? lv.owned + ' / ' + s.total : '') + (voir.pourcentage ? '<b>' + pct + ' %</b>' : '') + '</span>' +
+        '<span class="couv-apercu__bas">' + (voir.cartes ? av.owned + ' / ' + av.total : '') + (voir.pourcentage ? '<b>' + pct + ' %</b>' : '') + '</span>' +
         (voir.valeur ? '<span class="couv-apercu__valeur">' + eur(lv.valueEur || 0) + '</span>' : '') +
         '</div>';
     }
@@ -875,8 +1368,9 @@
     sVide.appendChild(vides);
     corps.appendChild(sVide);
 
-    var sAccueil = el('<section class="section"><h3>Accueil</h3></section>');
+    var sAccueil = el('<section class="section"><h3>Accueil et favoris</h3></section>');
     sAccueil.appendChild(boutonAccueil(s, n));
+    sAccueil.appendChild(boutonFavori(s, n));
     corps.appendChild(sAccueil);
 
     var enreg = el('<button type="button" class="bouton bouton--large bouton--plein">Enregistrer</button>');
@@ -927,6 +1421,15 @@
     return b;
   }
 
+  /** Le cœur : ce classeur se range en tête de la bibliothèque, et sous le filtre « Favoris ». */
+  function boutonFavori(s, n) {
+    var b = el('<button type="button" class="choix-ligne etoile"><span class="etoile__ico" aria-hidden="true">' + ICONE_COEUR + '</span>' +
+      '<span class="serie__texte"><span class="serie__nom">Classeur favori</span><span class="serie__meta">Il se range en tête de « Mes classeurs ».</span></span></button>');
+    b.setAttribute('aria-pressed', String(s.favoris.indexOf(n) >= 0));
+    b.addEventListener('click', function () { b.setAttribute('aria-pressed', String(bibliotheque.favori(s.id + ':' + n))); });
+    return b;
+  }
+
   /** Changer le classeur de l'accueil d'un toucher, et choisir celui qu'on préfère. */
   function choisirClasseur() {
     var K = window.KIBOTOS;
@@ -945,7 +1448,7 @@
           '<button type="button" class="serie__ouvrir">' + apercuCouverture(c) +
           '<span class="serie__texte"><span class="serie__nom">' + esc(c.titre) + (c.courant ? '<span class="pastille pastille--ligne">Affiché</span>' : '') + '</span>' +
           '<span class="serie__meta">' + (c.runs > 1 ? 'Classeur ' + n + ' sur ' + c.runs + ' · ' : '') + (c.titre !== c.serieNom ? esc(c.serieNom) + ' · ' : '') +
-          c.owned + ' / ' + c.total + '</span></span></button>' +
+          c.owned + ' / ' + c.total + (c.objectif ? ' · ' + esc(c.objectif.court) : '') + '</span></span></button>' +
           '<button type="button" class="etoile-seule" aria-pressed="' + prefere + '" aria-label="' + (prefere ? 'Classeur d’accueil' : 'En faire le classeur d’accueil') + ' : ' + esc(c.titre) + '">' + ICONE_ETOILE + '</button></div>');
         ligne.querySelector('.serie__ouvrir').addEventListener('click', function () {
           fermerFeuille(true);
@@ -974,6 +1477,7 @@
     ouvrirFeuille('Choisir le classeur', corps);
   }
 
+  var ICONE_COEUR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2S3.6 15.3 3.6 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.6c0 6-8.4 10.9-8.4 10.9z"/></svg>';
   var ICONE_ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>';
 
   /* — Pochettes transparentes (section 9 de CLAUDE.md, seeThroughPosition côté serveur) —
@@ -984,7 +1488,7 @@
     var K = window.KIBOTOS;
     var s = K && K.series && K.series[0];
     if (!s || !s.binder || !s.binder.transparent) return null;
-    var cartes = K.cards, rows = s.binder.rows, cols = s.binder.cols, per = rows * cols;
+    var cartes = objectifs.cartes(), rows = s.binder.rows, cols = s.binder.cols, per = rows * cols;
     var pos = positionDe(index);
     if (pos < 0 || (cartes[pos].qty || 0) > 0) return null;
     var pages = Math.ceil(cartes.length / per);
@@ -1004,11 +1508,11 @@
   }
   var positions = null, positionsDe = null;
   function positionDe(index) {
-    var K = window.KIBOTOS;
-    if (positionsDe !== K.cards) {
+    var liste = objectifs.cartes();
+    if (positionsDe !== liste) {
       positions = {};
-      K.cards.forEach(function (c, i) { positions[c.index] = i; });
-      positionsDe = K.cards;
+      liste.forEach(function (c, i) { positions[c.index] = i; });
+      positionsDe = liste;
     }
     var p = positions[Number(index)];
     return p === undefined ? -1 : p;
@@ -1074,6 +1578,101 @@
     requestAnimationFrame(poserFantomes);
   }).observe(document.documentElement, { childList: true, subtree: true });
 
+  /* ───────── Objectifs et tirages : deux feuilles, les mêmes dans les sept thèmes ───────── */
+  var LISTE_PAS = 40;
+
+  /** Choisir son objectif, et voir ce qui manque pour le finir (data-kb="objectifs"). */
+  function feuilleObjectifs() {
+    var K = window.KIBOTOS, s = serieAffichee();
+    if (!s) return;
+    if (!s.buts.length) { toast('Cette série n’a pas d’objectif : elle se suit en entier.'); return; }
+    var corps = el('<div class="reglages"></div>'), montrees = LISTE_PAS;
+    var sChoix = el('<section class="section"><div class="choix-liste" role="radiogroup" aria-label="Mon objectif"></div></section>');
+    var sListe = el('<section class="section"></section>');
+    corps.appendChild(sChoix);
+    corps.appendChild(sListe);
+
+    function dessiner() {
+      var choix = sChoix.firstChild;
+      choix.innerHTML = '';
+      objectifs.liste().forEach(function (o) {
+        var l = el('<button type="button" class="choix-ligne but" role="radio" aria-checked="' + o.actif + '"><span class="choix-ligne__rond" aria-hidden="true"></span>' +
+          '<span class="serie__texte"><span class="but__tete"><span class="serie__nom">' + esc(o.nom) + '</span><b>' + Math.floor(o.pct) + ' %</b></span>' +
+          '<span class="but__barre" aria-hidden="true"><i style="width:' + o.pct + '%"></i></span>' +
+          '<span class="serie__meta">' + fmtNb.format(o.owned) + ' / ' + fmtNb.format(o.total) + (o.manque ? ' · ' + fmtNb.format(o.manque) + ' à trouver' : ' · complet') +
+          (o.note ? '<br>' + esc(o.note) : '') + '</span></span></button>');
+        l.addEventListener('click', function () { objectifs.choisir(o.cle); montrees = LISTE_PAS; dessiner(); });
+        choix.appendChild(l);
+      });
+      var a = objectifs.actif();
+      var manquantes = objectifs.cartes().filter(objectifs.aTrouver);
+      sListe.innerHTML = '<h3>À trouver' + (K.niveau > 1 ? ' · classeur ' + K.niveau : '') + '</h3>';
+      if (!manquantes.length) { sListe.appendChild(el('<p class="discret">Rien : « ' + esc(a.nom) + ' » est complet.</p>')); return; }
+      var liste = el('<div class="series"></div>');
+      manquantes.slice(0, montrees).forEach(function (c) {
+        var t = tiragesManquants(c, a.cle);
+        var l = el('<button type="button" class="serie manquante"><img class="mini-carte" src="' + esc(c.image) + '" alt="" loading="lazy" decoding="async">' +
+          '<span class="serie__texte"><span class="serie__nom">' + esc(c.name) + '</span><span class="serie__meta">n° ' + esc(c.number) + ' · ' + esc(c.rarity) + '</span></span>' +
+          (t.length ? '<span class="pastille pastille--creuse">' + esc(t.join(', ')) + '</span>' : '') + '</button>');
+        l.addEventListener('click', function () { fermerFeuille(true); location.hash = '#/carte/' + c.index; });
+        liste.appendChild(l);
+      });
+      sListe.appendChild(liste);
+      if (manquantes.length > montrees) {
+        var plus = el('<button type="button" class="bouton bouton--large">Voir plus (' + (manquantes.length - montrees) + ')</button>');
+        plus.addEventListener('click', function () { montrees += LISTE_PAS * 3; dessiner(); });
+        sListe.appendChild(plus);
+      }
+    }
+    dessiner();
+    ouvrirFeuille('Mon objectif', corps);
+  }
+
+  /** Les tirages d'une carte : en ajouter un, ou dire que l'un des miens est une reverse (data-kb="tirages:<index>"). */
+  function feuilleTirages(ref) {
+    var c = carte(ref);
+    if (!c || (c.versions || []).length < 2) return;
+    var corps = el('<div class="reglages"></div>');
+    function ecrire(chemin, methode, corpsEnvoye) {
+      var avant = pageAffichee();
+      return requete('/collection/cards/' + c.id + chemin, { methode: methode, corps: corpsEnvoye }).then(function (item) {
+        var ajoutes = (item.quantity || 0) - (c.qtyTotale || 0);
+        relireTirages(c, item);
+        c.qtyTotale = item.quantity || 0;
+        c.qty = Math.max(0, c.qtyTotale - ((window.KIBOTOS.niveau || 1) - 1));
+        if (ajoutes > 0) sons.jouer('ajout');
+        dessiner();
+        redessiner('tirage', avant, Promise.resolve());
+      }, function (err) { toast(err.message, 'erreur'); dessiner(); });
+    }
+    function dessiner() {
+      var tirages = objectifs.tirages(c), premier = tirages[0];
+      corps.innerHTML = '';
+      corps.appendChild(el('<section class="section"><div class="serie serie--fixe"><img class="mini-carte" src="' + esc(c.image) + '" alt="">' +
+        '<span class="serie__texte"><span class="serie__nom">' + esc(c.name) + '</span><span class="serie__meta">n° ' + esc(c.number) + ' · ' + (c.qtyTotale || 0) + ' exemplaire' + (c.qtyTotale > 1 ? 's' : '') + '</span></span></div></section>'));
+      var s = el('<section class="section"><p class="discret">Un exemplaire dont vous ne dites rien compte comme « ' + esc(premier.nom) + ' ».</p></section>');
+      tirages.forEach(function (t, i) {
+        var l = el('<div class="tirage' + (t.n ? ' tirage--la' : '') + '"><div class="tirage__tete"><span class="serie__nom">' + esc(t.nom) + '</span><b>' + (t.n ? '×' + t.n : t.manque ? 'à trouver' : 'aucun') + '</b></div>' +
+          '<div class="tirage__gestes"><button type="button" class="bouton bouton--petit bouton--plein" data-geste="plus">J’en ai un de plus</button>' +
+          (i > 0 && premier.n ? '<button type="button" class="bouton bouton--petit" data-geste="est">C’est l’un de mes ' + premier.n + ' « ' + esc(premier.nom) + ' »</button>' : '') +
+          (i > 0 && t.n ? '<button type="button" class="bouton bouton--petit" data-geste="non">Je me suis trompé</button>' : '') + '</div></div>');
+        l.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-geste]');
+          if (!b) return;
+          [].forEach.call(corps.querySelectorAll('button'), function (x) { x.disabled = true; });
+          var v = {};
+          v[t.nom] = b.dataset.geste === 'est' ? t.n + 1 : t.n - 1;
+          if (b.dataset.geste === 'plus') ecrire('/increment', 'POST', { delta: 1, version: t.nom });
+          else ecrire('', 'PATCH', { versions: v });
+        });
+        s.appendChild(l);
+      });
+      corps.appendChild(s);
+    }
+    dessiner();
+    ouvrirFeuille('Tirages', corps);
+  }
+
   /* ───────── Céder une carte : échange, don, vente, perte ─────────
      Mêmes règles que le web (section 12) : confirmé avant écriture, annulable
      dans l'historique ; les exemplaires qui partent sont les plus récents. */
@@ -1089,7 +1688,13 @@
     var c = carte(ref);
     if (!c) return;
     if (!c.qtyTotale) { toast('Vous n’avez pas encore cette carte : rien à céder.'); return; }
-    var etat = { kind: 'trade', quantity: 1, recue: null, prix: '', person: '', place: '', note: '' };
+    var tenus = objectifs.tirages(c).filter(function (t) { return t.n; });
+    var etat = { kind: 'trade', quantity: 1, part: '', recue: null, arrive: '', prix: '', person: '', place: '', note: '' };
+    /** Combien peuvent partir : tous, ou ceux du tirage choisi. */
+    function cedables() {
+      var t = tenus.find(function (x) { return x.nom === etat.part; });
+      return Math.min(99, t ? t.n : c.qtyTotale);
+    }
     var corps = el('<div class="reglages"></div>');
     var tete = el('<section class="section"><div class="serie serie--fixe">' + (c.image ? '<img class="mini-carte" src="' + esc(c.image) + '" alt="">' : '') +
       '<span class="serie__texte"><span class="serie__nom">' + esc(c.name) + '</span><span class="serie__meta">n° ' + esc(c.number) +
@@ -1114,8 +1719,18 @@
     corps.appendChild(recap);
 
     // Les champs gardent ce qu'on a tapé d'un type à l'autre : seuls ceux du type changent.
-    var champQte = el('<label class="champ"><span>Combien d’exemplaires</span><input type="number" inputmode="numeric" min="1" max="' + Math.min(99, c.qtyTotale) + '" value="1"></label>');
-    champQte.querySelector('input').addEventListener('input', function (e) { etat.quantity = Math.max(1, Math.min(Math.min(99, c.qtyTotale), Number(e.target.value) || 1)); majRecap(); });
+    var champQte = el('<label class="champ"><span>Combien d’exemplaires</span><input type="number" inputmode="numeric" min="1" max="' + cedables() + '" value="1"></label>');
+    champQte.querySelector('input').addEventListener('input', function (e) { etat.quantity = Math.max(1, Math.min(cedables(), Number(e.target.value) || 1)); majRecap(); });
+    /** Un tirage à choisir, en puces ; `surChoix` reçoit son nom. */
+    function choixTirage(titre, options, choisi, surChoix) {
+      var b = el('<div class="champ"><span>' + titre + '</span><div class="puces" role="radiogroup" aria-label="' + titre + '"></div></div>');
+      options.forEach(function (o) {
+        var p = el('<button type="button" class="puce" role="radio" aria-checked="' + (o.nom === choisi) + '">' + esc(o.texte) + '</button>');
+        p.addEventListener('click', function () { surChoix(o.nom); });
+        b.lastElementChild.appendChild(p);
+      });
+      return b;
+    }
     var champPrix = el('<label class="champ"><span>Prix de vente, par exemplaire (€)</span><input type="text" inputmode="decimal" placeholder="0,10" autocomplete="off"></label>');
     champPrix.querySelector('input').addEventListener('input', function (e) { etat.prix = e.target.value; majRecap(); });
     var recherche = el('<div class="catalogue"><label class="champ"><span>La carte reçue en échange</span><input type="search" inputmode="search" autocomplete="off" placeholder="Nom ou numéro"></label><div class="catalogue__liste" aria-live="polite"></div></div>');
@@ -1146,9 +1761,10 @@
             '<span class="serie__texte"><span class="serie__nom">' + esc(x.name) + '</span><span class="serie__meta">n° ' + esc(x.number) + ' · ' + esc(x.seriesName || x.setNumber || '') +
             (x.quantity ? ' · déjà ×' + x.quantity : '') + '</span></span></button>');
           l.addEventListener('click', function () {
-            etat.recue = { _id: String(x._id), name: x.name, number: x.number };
+            etat.recue = { _id: String(x._id), name: x.name, number: x.number, versions: x.versions || [] };
+            etat.arrive = '';
             [].forEach.call(resultats.children, function (y) { y.setAttribute('aria-checked', String(y === l)); });
-            majRecap();
+            dessiner();
           });
           resultats.appendChild(l);
         });
@@ -1168,6 +1784,7 @@
         methode: 'POST',
         corps: {
           kind: etat.kind, outCardId: c.id, inCardId: etat.recue ? etat.recue._id : undefined, quantity: etat.quantity,
+          outVersion: etat.part || undefined, inVersion: (etat.kind === 'trade' && etat.arrive) || undefined,
           priceEur: etat.kind === 'sale' ? prix : undefined,
           person: etat.person || undefined, place: etat.place || undefined, note: etat.note || undefined
         }
@@ -1181,8 +1798,8 @@
     function majRecap() {
       var m = MOUVEMENTS.find(function (x) { return x.cle === etat.kind; });
       var q = etat.quantity, ex = q + ' exemplaire' + (q > 1 ? 's' : '');
-      var phrase = m.verbe + ' ' + ex + ' de « ' + c.name + ' »';
-      if (etat.kind === 'trade') phrase += etat.recue ? ' contre « ' + etat.recue.name + ' » (n° ' + etat.recue.number + ')' : ' contre une carte à choisir';
+      var phrase = m.verbe + ' ' + ex + ' de « ' + c.name + ' »' + (etat.part ? ' en ' + etat.part : '');
+      if (etat.kind === 'trade') phrase += etat.recue ? ' contre « ' + etat.recue.name + ' »' + (etat.arrive ? ' en ' + etat.arrive : '') + ' (n° ' + etat.recue.number + ')' : ' contre une carte à choisir';
       if (etat.kind === 'sale') {
         var p = etat.prix.trim() ? Number(etat.prix.replace(',', '.')) : 0.1;
         phrase += ' à ' + (isFinite(p) ? eur(p) : '—') + ' l’exemplaire';
@@ -1197,8 +1814,23 @@
       confirmer = false;
       [].forEach.call(genres.children, function (o) { o.setAttribute('aria-checked', String(o.dataset.v === etat.kind)); });
       details.innerHTML = '';
-      if (c.qtyTotale > 1) details.appendChild(champQte);
-      if (etat.kind === 'trade') details.appendChild(recherche);
+      if (tenus.length > 1) {
+        details.appendChild(choixTirage('Quel tirage part', [{ nom: '', texte: 'Un double d’abord' }].concat(tenus.map(function (t) { return { nom: t.nom, texte: t.nom + ' ×' + t.n }; })), etat.part, function (nom) {
+          etat.part = nom;
+          etat.quantity = 1;
+          dessiner();
+        }));
+      }
+      champQte.querySelector('input').max = cedables();
+      champQte.querySelector('input').value = etat.quantity;
+      if (cedables() > 1) details.appendChild(champQte);
+      if (etat.kind === 'trade') {
+        details.appendChild(recherche);
+        var arrivees = etat.recue ? etat.recue.versions : [];
+        if (arrivees.length > 1) {
+          details.appendChild(choixTirage('Quel tirage arrive', arrivees.map(function (v) { return { nom: v, texte: v }; }), etat.arrive || arrivees[0], function (nom) { etat.arrive = nom; dessiner(); }));
+        }
+      }
       if (etat.kind === 'sale') details.appendChild(champPrix);
       details.appendChild(libres);
       majRecap();
@@ -1211,6 +1843,12 @@
   /* ───────── Historique : les lots d'ajout et les mouvements, annulables ───────── */
   var fmtJour = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   function quand(d) { try { return fmtJour.format(new Date(d)); } catch (e) { return ''; } }
+
+  /** « , Reverse » : les tirages d'un côté du mouvement, s'ils ont été dits. */
+  function tiragesDe(cote) {
+    var noms = ((cote && cote.versions) || []).filter(function (v, i, tous) { return v && tous.indexOf(v) === i; });
+    return noms.length ? ', ' + noms.join(', ') : '';
+  }
 
   function historique(onglet) {
     var corps = el('<div class="reglages"></div>');
@@ -1265,8 +1903,8 @@
           r.data.forEach(function (m) {
             var sortie = m.out && m.out.card ? m.out.card : {};
             var entree = m.in && m.in.card ? m.in.card : null;
-            var texte = (NOMS_MOUVEMENT[m.kind] || m.kind) + ' · ' + (m.out ? m.out.quantity : 1) + ' × ' + (sortie.name || '') + ' (n° ' + (sortie.number || '') + ')' +
-              (entree ? ' contre ' + entree.name + ' (n° ' + entree.number + ')' : '');
+            var texte = (NOMS_MOUVEMENT[m.kind] || m.kind) + ' · ' + (m.out ? m.out.quantity : 1) + ' × ' + (sortie.name || '') + ' (n° ' + (sortie.number || '') + tiragesDe(m.out) + ')' +
+              (entree ? ' contre ' + entree.name + ' (n° ' + entree.number + tiragesDe(m.in) + ')' : '');
             var meta = [quand(m.at), m.person, m.place, m.kind === 'sale' && m.priceEur !== null ? eur(m.priceEur) + ' l’exemplaire' : null, m.note].filter(Boolean).join(' · ');
             var ligne = el('<div class="serie serie--fixe serie--colonne' + (m.cancelled ? ' serie--annulee' : '') + '"><span class="serie__texte"><span class="serie__nom">' + esc(texte) + '</span>' +
               '<span class="serie__meta">' + esc(meta) + (m.cancelled ? ' · annulé' : '') + '</span></span>' +
@@ -1361,6 +1999,13 @@
     var K = window.KIBOTOS;
     var corps = el('<div class="reglages"></div>');
 
+    if (boutiqueOuverte()) {
+      var sEco = el('<section class="section" id="kb-boutique"><h3>Diamants et boutique</h3><p class="discret">' + fmtNb.format(economie.diamonds) + (economie.diamonds > 1 ? ' diamants' : ' diamant') +
+        (economie.vip.active ? ' · VIP' : '') + '. Classeurs, jours VIP et scans.</p><button type="button" class="bouton bouton--large">Ouvrir la boutique</button></section>');
+      sEco.querySelector('button').addEventListener('click', boutique);
+      corps.appendChild(sEco);
+    }
+
     var sThemes = el('<section class="section" id="kb-themes"><h3>Thème</h3><p class="discret">Sept façons de tenir la même collection. Le changement est immédiat ; vos cartes ne bougent pas.</p></section>');
     sThemes.appendChild(blocThemes(themeActif));
     corps.appendChild(sThemes);
@@ -1368,6 +2013,12 @@
     var sSons = el('<section class="section" id="kb-sons"><h3>Sons et vibrations</h3><p class="discret">Chaque thème a ses sons. 0 % : silence.</p></section>');
     sSons.appendChild(blocSons());
     corps.appendChild(sSons);
+
+    if (lecteur.natif()) {
+      var sLecteur = el('<section class="section" id="kb-lecteur"><h3>Lecteur de cartes</h3></section>');
+      corps.appendChild(sLecteur);
+      chargerPartie('accord', '').then(function () { sLecteur.appendChild(window.KBAccord.bloc()); }, function () { sLecteur.remove(); });
+    }
 
     var sSeries = el('<section class="section" id="kb-series"><h3>Série affichée</h3></section>');
     if (K && K.series && K.series.length) {
@@ -1408,15 +2059,23 @@
     var sCompte = el('<section class="section"><h3>Compte</h3>' +
       '<div class="compte"><span class="avatar" aria-hidden="true">' + esc((utilisateur.displayName || utilisateur.username).slice(0, 1).toUpperCase()) + '</span>' +
       '<span class="serie__texte"><span class="serie__nom">' + esc(utilisateur.displayName) + '</span><span class="serie__meta">@' + esc(utilisateur.username) + '</span></span></div>' +
-      '<button type="button" class="bouton bouton--large">Se déconnecter</button></section>');
+      '<button type="button" class="bouton bouton--large">Se déconnecter</button>' +
+      '<button type="button" class="bouton bouton--large bouton--effacer">Supprimer mon compte</button></section>');
     sCompte.querySelector('button').addEventListener('click', deconnecter);
+    sCompte.querySelector('.bouton--effacer').addEventListener('click', function () {
+      chargerPartie('compte', 'Cette page n’a pas pu se charger').then(function () { window.KBCompte.supprimer(utilisateur); }, function (e) { toast(e.message, 'erreur'); });
+    });
     corps.appendChild(sCompte);
 
     var sApropos = el('<section class="section"><h3>À propos</h3>' +
       '<p class="discret">Kibôtos mobile ' + VERSION + (natif ? ' · serveur ' + esc(serveur()) : '') + '</p>' +
       '<p class="discret kb-version-serveur" hidden></p>' +
-      '<p class="discret">L’inventaire, l’import et les sauvegardes sont dans la version complète, sur ordinateur.</p></section>');
+      '<p class="discret">L’inventaire, l’import et les sauvegardes sont dans la version complète, sur ordinateur.</p>' +
+      '<button type="button" class="bouton bouton--large bouton--licences">Licences des logiciels et des polices</button></section>');
     corps.appendChild(sApropos);
+    sApropos.querySelector('.bouton--licences').addEventListener('click', function () {
+      chargerPartie('licences', 'Les licences n’ont pas pu se charger').then(function () { return window.KBLicences.ouvrir(); }).catch(function (e) { toast(e.message, 'erreur'); });
+    });
     // Une application plus récente que son serveur (ou l'inverse) se voit ici.
     requete('/health').then(function (r) {
       if (!r || !r.version) return;
@@ -1436,8 +2095,7 @@
   }
 
   /**
-   * Une entrée du menu qui n'existe que dans la version complète. Pas de lien
-   * vers elle : elle mène aussi à l'administration, absente du mobile.
+   * Une entrée du menu qui n'existe que dans la version complète.
    */
   function indisponible(nom) {
     var corps = el('<div class="reglages"><p>« ' + esc(nom) + ' » n’est pas encore dans l’application mobile. ' +
@@ -1481,7 +2139,7 @@
         window.KIBOTOS = r.kibotos;
         var s = document.createElement('script');
         s.src = 'app.js';
-        s.onload = function () { cacherVoile(); bandeauNiveau(r.kibotos); };
+        s.onload = function () { cacherVoile(); bandeauNiveau(r.kibotos); connexionDuJour(); };
         s.onerror = function () { voileErreur('Le thème n’a pas pu se charger.', function () { location.reload(); }); };
         document.body.appendChild(s);
       }).catch(function (err) {
@@ -1498,13 +2156,20 @@
                 · "couvertures" (Réglages, couvertures des classeurs) · "couverture:<id>:<n>" (un classeur)
                 · "retour" (de la fiche d'une carte à la page d'où on l'a ouverte, KB.retourFiche())
                 · "reglages-classeur" (format, pochettes vides, accueil) · "choisir-classeur" (accueil)
-                · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements).
+                · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements)
+                · "boutique" (diamants, VIP, scans, classeurs)
+                · "objectifs" (set principal, master set… et ce qui manque) · "tirages:<index>" (reverse, tampon…)
+                · "tirage-lot:<index>" (le tirage d'une ligne du lot en cours)
+                · "favori:<cle>" (le cœur d'un classeur de la bibliothèque).
      Intercepté avant les gestionnaires du thème, qui n'ont rien à en savoir. */
   document.addEventListener('click', function (e) {
     var cible = e.target.closest && e.target.closest('[data-kb]');
     if (!cible) return;
     e.preventDefault();
     e.stopPropagation();
+    // Dans un rayon, un livre de côté vient d'abord au centre ; un clic de clavier ou de lecteur d'écran ouvre.
+    var livre = cible.closest('[data-kb-livre]');
+    if (livre && livre.kbRayon && e.detail && !livre.kbRayon.estCentre(livre)) { livre.kbRayon.aller(livre); return; }
     aller(cible.getAttribute('data-kb'), cible);
   }, true);
 
@@ -1522,32 +2187,53 @@
     else if (v === 'choisir-classeur') choisirClasseur();
     else if (v.indexOf('ceder:') === 0) ceder(v.slice(6));
     else if (v === 'historique') historique();
+    else if (v === 'boutique') boutique();
+    else if (v === 'objectifs') feuilleObjectifs();
+    else if (v.indexOf('favori:') === 0) bibliotheque.favori(v.slice(7));
+    else if (v.indexOf('tirages:') === 0) feuilleTirages(v.slice(8));
+    else if (v.indexOf('tirage-lot:') === 0) { var l = lotTirages.ligne(carte(v.slice(11))); if (l) lotTirages.suivant(l); }
     else if (v === 'retour') revenir();
   }
 
   /* — Lecteur de cartes par la caméra (mobile/LECTEUR.md) —
      Son code (kb/lecteur.js) et son moteur ne se chargent qu'au premier usage.
      Un thème branche son lot sur l'écran d'ajout :
-       KB.lecteur.brancher({ ajouter(carte) → 'plein' si le lot est plein, retirer(carte), valider() })
+       KB.lecteur.brancher({ ajouter(carte) → 'plein' si le lot est plein, retirer(carte), valider(),
+                             ligne(carte) → sa ligne du lot, pour le tirage })
      et pose data-kb-champ sur son champ de saisie, data-kb="camera" sur son bouton. */
-  var lecteurRappels = null, lecteurModule = null, lecteurChargement = null;
+  var lecteurRappels = null, lecteurModule = null;
   function chargerLecteur() {
-    if (lecteurModule) return Promise.resolve(lecteurModule);
-    if (!lecteurChargement) {
-      lecteurChargement = new Promise(function (ok, ko) {
-        var s = document.createElement('script');
-        s.src = RACINE + 'kb/lecteur.js';
-        s.onload = function () { lecteurModule = window.KBLecteur; ok(lecteurModule); };
-        s.onerror = function () { lecteurChargement = null; ko(erreur('Le lecteur de cartes n’a pas pu se charger', 0)); };
-        document.head.appendChild(s);
-      });
-    }
-    return lecteurChargement;
+    return chargerPartie('lecteur', 'Le lecteur de cartes n’a pas pu se charger').then(function () {
+      lecteurModule = window.KBLecteur;
+      return lecteurModule;
+    });
+  }
+  /** Sans la caméra, le numéro se tape : le curseur va dans le champ. */
+  function auClavier() {
+    var champ = document.querySelector('[data-kb-champ]');
+    var saisie = champ && (champ.matches('input') ? champ : champ.querySelector('input'));
+    if (saisie) saisie.focus();
   }
   var lecteur = {
     brancher: function (rappels) { lecteurRappels = rappels; },
     rappels: function () { return lecteurRappels; },
+    /** La caméra et le moteur de l'APK (KbCameraPlugin, ML Kit), ou null dans un navigateur. */
+    natif: function () {
+      var C = window.Capacitor;
+      return KB.natif && C && C.Plugins && C.Plugins.KbCamera && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('KbCamera') ? C.Plugins.KbCamera : null;
+    },
+    /** L'accord donné aux mesures de ML Kit : true, false, ou null tant que rien n'est répondu. */
+    accord: function () { var v = lire(CLE.accord); return v === null ? null : v === 'oui'; },
+    accorder: function (oui) { ecrire(CLE.accord, oui ? 'oui' : 'non'); },
     ouvrir: function (depuis) {
+      var accord = lecteur.natif() ? lecteur.accord() : true;
+      if (accord === null) {
+        chargerPartie('accord', 'Le lecteur de cartes n’a pas pu se charger').then(function () {
+          window.KBAccord.demander(function (oui) { if (oui) lecteur.ouvrir(depuis); else auClavier(); });
+        }, function (e) { toast(e.message, 'erreur'); });
+        return;
+      }
+      if (!accord) { toast('Caméra refusée : vous la rouvrez dans les Réglages.'); auClavier(); return; }
       chargerLecteur().then(function (m) { m.ouvrir(depuis); }, function (e) { toast(e.message, 'erreur'); });
     },
     fermer: function () { return lecteurModule ? lecteurModule.fermer() : false; },
@@ -1636,9 +2322,10 @@
     { cle: 'page', nom: 'Page du classeur tournée', defaut: true },
     { cle: 'ecran', nom: 'Changement d’écran', defaut: false },
     { cle: 'ajout', nom: 'Carte ajoutée', defaut: true },
-    { cle: 'lot', nom: 'Lot validé', defaut: true }
+    { cle: 'lot', nom: 'Lot validé', defaut: true },
+    { cle: 'prise', nom: 'Carte prise à la caméra', defaut: true }
   ];
-  var VIBRATIONS = { page: 8, ecran: 0, ajout: 18, lot: [20, 60, 30], refus: [45, 40, 45] };
+  var VIBRATIONS = { page: 8, ecran: 0, ajout: 18, lot: [20, 60, 30], prise: [14, 45, 22], refus: [45, 40, 45] };
   var sons = (function () {
     var ctx = null, bruitBlanc = null;
     function volume() { var v = parseInt(lire(CLE_VOLUME), 10); return isNaN(v) ? 50 : Math.max(0, Math.min(100, v)); }
@@ -1690,13 +2377,14 @@
       src.connect(f); f.connect(g); g.connect(sortie);
       src.start(t, Math.random() * 0.5); src.stop(t + o.d + 0.02);
     }
-    // Les voix : pour chaque thème, page, écran, ajout, lot, refus.
+    // Les voix : pour chaque thème, page, écran, ajout, lot, prise (le déclic du lecteur), refus.
     var VOIX = {
       electrique: {
         page: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 3000, f2: 6000, d: 0.06, g: 0.25 }); ton(c, s, { forme: 'square', f: 1800, f2: 900, d: 0.05, g: 0.08 }); },
         ecran: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 5000, d: 0.025, g: 0.15 }); },
         ajout: function (c, s) { ton(c, s, { forme: 'square', f: 880, f2: 1760, d: 0.08, g: 0.12 }); souffle(c, s, { filtre: 'highpass', f: 4000, d: 0.05, g: 0.15, t: 0.02 }); },
         lot: function (c, s) { [660, 880, 1320].forEach(function (f, i) { ton(c, s, { forme: 'square', f: f, d: 0.09, g: 0.1, t: i * 0.07 }); }); },
+        prise: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 6000, d: 0.03, g: 0.3 }); ton(c, s, { forme: 'sawtooth', f: 320, f2: 1900, d: 0.16, g: 0.09, t: 0.04 }); ton(c, s, { forme: 'square', f: 1900, d: 0.07, g: 0.08, t: 0.19 }); },
         refus: function (c, s) { ton(c, s, { forme: 'sawtooth', f: 200, f2: 110, d: 0.18, g: 0.12 }); }
       },
       plante: {
@@ -1704,6 +2392,7 @@
         ecran: function (c, s) { souffle(c, s, { f: 2200, q: 0.8, d: 0.08, g: 0.12, a: 0.02 }); },
         ajout: function (c, s) { ton(c, s, { forme: 'triangle', f: 560, f2: 380, d: 0.12, g: 0.35 }); ton(c, s, { f: 1120, d: 0.05, g: 0.08 }); },
         lot: function (c, s) { [523, 659, 784].forEach(function (f, i) { ton(c, s, { forme: 'triangle', f: f, d: 0.35, g: 0.25, t: i * 0.09 }); }); },
+        prise: function (c, s) { ton(c, s, { forme: 'triangle', f: 440, d: 0.1, g: 0.4 }); ton(c, s, { forme: 'triangle', f: 660, d: 0.22, g: 0.34, t: 0.1 }); souffle(c, s, { f: 2600, q: 0.8, d: 0.14, g: 0.12, a: 0.03, t: 0.06 }); },
         refus: function (c, s) { ton(c, s, { forme: 'triangle', f: 190, f2: 150, d: 0.18, g: 0.3 }); }
       },
       mer: {
@@ -1711,6 +2400,7 @@
         ecran: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 600, f2: 300, d: 0.14, g: 0.2, a: 0.04 }); },
         ajout: function (c, s) { ton(c, s, { f: 280, f2: 950, d: 0.12, g: 0.3, a: 0.01 }); },
         lot: function (c, s) { [0, 0.09, 0.2].forEach(function (t, i) { ton(c, s, { f: 300 + i * 120, f2: 1000 + i * 200, d: 0.1, g: 0.25, t: t }); }); },
+        prise: function (c, s) { ton(c, s, { f: 880, d: 0.42, g: 0.28 }); ton(c, s, { f: 880, d: 0.36, g: 0.09, t: 0.2 }); },
         refus: function (c, s) { ton(c, s, { f: 150, f2: 90, d: 0.22, g: 0.3 }); }
       },
       sable: {
@@ -1718,6 +2408,7 @@
         ecran: function (c, s) { souffle(c, s, { f: 1600, q: 1.4, d: 0.1, g: 0.12, a: 0.03 }); },
         ajout: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 700, d: 0.1, g: 0.3 }); ton(c, s, { f: 220, d: 0.12, g: 0.2 }); },
         lot: function (c, s) { [1046, 1318, 1568].forEach(function (f, i) { ton(c, s, { f: f, d: 0.6, g: 0.12, t: i * 0.11 }); }); },
+        prise: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 900, d: 0.07, g: 0.35 }); ton(c, s, { f: 784, d: 0.5, g: 0.16, t: 0.06 }); ton(c, s, { f: 1174, d: 0.6, g: 0.1, t: 0.15 }); },
         refus: function (c, s) { ton(c, s, { f: 110, f2: 80, d: 0.2, g: 0.35 }); }
       },
       feu: {
@@ -1725,6 +2416,7 @@
         ecran: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 2500, d: 0.03, g: 0.15 }); },
         ajout: function (c, s) { ton(c, s, { f: 1650, d: 0.35, g: 0.12 }); ton(c, s, { f: 2430, d: 0.25, g: 0.07 }); },
         lot: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 300, f2: 2000, d: 0.35, g: 0.3, a: 0.15 }); ton(c, s, { f: 1650, d: 0.4, g: 0.1, t: 0.25 }); },
+        prise: function (c, s) { ton(c, s, { f: 990, d: 0.24, g: 0.18 }); ton(c, s, { f: 2210, d: 0.16, g: 0.06 }); souffle(c, s, { filtre: 'highpass', f: 5200, f2: 1800, d: 0.32, g: 0.16, a: 0.04, t: 0.05 }); },
         refus: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 900, f2: 200, d: 0.25, g: 0.25 }); }
       },
       craft: {
@@ -1732,6 +2424,7 @@
         ecran: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 1500, d: 0.05, g: 0.15 }); },
         ajout: function (c, s) { souffle(c, s, { filtre: 'lowpass', f: 500, d: 0.08, g: 0.45 }); ton(c, s, { f: 150, f2: 90, d: 0.1, g: 0.3 }); },
         lot: function (c, s) { [0, 0.1].forEach(function (t) { souffle(c, s, { filtre: 'highpass', f: 3000, d: 0.03, g: 0.2, t: t }); }); souffle(c, s, { filtre: 'lowpass', f: 500, d: 0.1, g: 0.45, t: 0.25 }); },
+        prise: function (c, s) { souffle(c, s, { filtre: 'highpass', f: 3600, d: 0.03, g: 0.3 }); ton(c, s, { f: 190, f2: 95, d: 0.11, g: 0.4, t: 0.07 }); souffle(c, s, { filtre: 'lowpass', f: 700, d: 0.07, g: 0.45, t: 0.07 }); },
         refus: function (c, s) { for (var i = 0; i < 3; i++) souffle(c, s, { f: 1000 + i * 400, d: 0.05, g: 0.2, t: i * 0.05 }); }
       },
       arcade: {
@@ -1739,6 +2432,7 @@
         ecran: function (c, s) { ton(c, s, { forme: 'square', f: 784, d: 0.03, g: 0.07 }); },
         ajout: function (c, s) { ton(c, s, { forme: 'square', f: 1046, d: 0.06, g: 0.1 }); ton(c, s, { forme: 'square', f: 1568, d: 0.16, g: 0.1, t: 0.06 }); },
         lot: function (c, s) { [523, 659, 784, 1046].forEach(function (f, i) { ton(c, s, { forme: 'square', f: f, d: 0.08, g: 0.1, t: i * 0.07 }); }); },
+        prise: function (c, s) { [659, 988, 1318].forEach(function (f, i) { ton(c, s, { forme: 'square', f: f, d: 0.05, g: 0.1, t: i * 0.045 }); }); },
         refus: function (c, s) { ton(c, s, { forme: 'square', f: 330, d: 0.08, g: 0.1 }); ton(c, s, { forme: 'square', f: 165, d: 0.16, g: 0.1, t: 0.08 }); }
       }
     };
@@ -1746,8 +2440,7 @@
       var q = quand();
       if (!essai && !q[moment]) return;
       var vol = volume();
-      var v = VIBRATIONS[moment];
-      if (vibrer() && v && navigator.vibrate) { try { navigator.vibrate(v); } catch (e) { /* refusé : sans conséquence */ } }
+      if (VIBRATIONS[moment]) secouer(VIBRATIONS[moment]);
       if (!vol) return;
       var voix = VOIX[themeCourant() || THEME_PAR_DEFAUT] || VOIX.mer;
       if (!voix[moment]) return;
@@ -1759,7 +2452,9 @@
       g.connect(c.destination);
       try { voix[moment](c, g); } catch (e) { /* un son raté ne casse rien */ }
     }
-    return { jouer: jouer, volume: volume, quand: quand, vibrer: vibrer };
+    /** Vibrer sans son, si le collectionneur le veut bien. */
+    function secouer(motif) { if (vibrer() && navigator.vibrate) { try { navigator.vibrate(motif); } catch (e) { /* refusé : sans conséquence */ } } }
+    return { jouer: jouer, secouer: secouer, volume: volume, quand: quand, vibrer: vibrer };
   })();
 
   /** Le réglage des sons et vibrations, dans les Réglages. */
@@ -1791,7 +2486,7 @@
       if (e.target.checked && navigator.vibrate) navigator.vibrate(30);
     });
     b.querySelector('[data-ecouter]').addEventListener('click', function () {
-      ['page', 'ajout', 'lot'].forEach(function (m, i) { setTimeout(function () { sons.jouer(m, true); }, i * 650); });
+      ['page', 'ajout', 'prise', 'lot'].forEach(function (m, i) { setTimeout(function () { sons.jouer(m, true); }, i * 650); });
     });
     return b;
   }
@@ -1973,6 +2668,7 @@
     inscrire: inscrire,
     moi: moi,
     deconnecter: deconnecter,
+    oublierSession: oublierSession,
     mettreAJourCompte: mettreAJourCompte,
     changerTheme: changerTheme,
     demarrerTheme: demarrerTheme,
@@ -1990,6 +2686,16 @@
     /** Échanger, donner, vendre ou déclarer perdue une carte (data-kb="ceder:<index>"). */
     ceder: function (ref) { ceder(ref); },
     historique: historique,
+    /** Diamants et boutique : l'état du compte tel que le serveur l'a dit, ou null. */
+    boutique: boutique,
+    economie: function () { return economie; },
+    retenirEconomie: function (e) { economie = e; },
+    nouvelleOperation: nouvelleOperation,
+    /** « Mes classeurs » : filtres, recherche, tri, favoris ; et le rayon qui défile. */
+    bibliotheque: bibliotheque,
+    rayon: rayon,
+    /** Set principal, master set, master ultra set : où on en est, quelles cartes, ce qui manque. */
+    objectifs: objectifs,
     /** Ce qu'une pochette vide laisse voir en classeur transparent : { carte, profondeur, face, page } ou null. */
     fantome: fantome,
     /** Le même, en HTML à poser dans la pochette ; le noyau le fait seul sur [data-kb-poche]. */
@@ -2026,19 +2732,23 @@
     },
     /** Ce qu'un lecteur d'écran dit d'un classeur de l'étagère (KIBOTOS.mesSeries, KIBOTOS.mesClasseurs). */
     libelleClasseur: function (c) {
-      var pct = c.total ? Math.round(c.owned / c.total * 100) : 0;
-      return c.titre + (c.serieNom && c.titre !== c.serieNom ? ', série ' + c.serieNom : '') + ', ' + c.code + ', ' + c.owned + ' sur ' + c.total + ', ' + pct + ' %' +
+      var pct = c.total ? Math.floor(c.owned / c.total * 100) : 0;
+      return c.titre + (c.serieNom && c.titre !== c.serieNom ? ', série ' + c.serieNom : '') + ', ' + c.code + ', ' + (c.objectif ? c.objectif.nom + ', ' : '') + c.owned + ' sur ' + c.total + ', ' + pct + ' %' +
         (c.niveau ? (c.runs > 1 ? ', classeur ' + c.niveau + ' sur ' + c.runs : '') : (c.runs > 1 ? ', faite ' + c.runs + ' fois' : '')) +
-        (c.demo ? ', série d’exemple' : '') + ' : ouvrir le classeur';
+        (c.favori ? ', favori' : '') + (c.demo ? ', série d’exemple' : '') + ' : ouvrir le classeur';
     },
     /** Cartes détenues par nombre d'exemplaires, groupées au-delà de 8 : [{ min, max, n, court, long }]. */
     repartition: repartition,
     /**
      * Le son (et la vibration) d'un moment, s'il est activé dans les Réglages :
-     * 'page' (page du classeur tournée), 'ajout' (carte mise dans le lot), 'lot', 'refus'.
+     * 'page' (page du classeur tournée), 'ajout' (carte mise dans le lot), 'lot', 'prise' (le déclic du lecteur), 'refus'.
      * Le noyau joue lui-même 'ecran', 'lot', 'refus' et le +1 d'une fiche.
      */
     effet: function (moment) { sons.jouer(moment); },
+    /** Vibrer sans son (un motif de navigator.vibrate) ; rien si les vibrations sont coupées. */
+    vibrer: function (motif) { sons.secouer(motif); },
+    /** L'adresse de `www/`, d'où que la page ait été ouverte. */
+    racine: RACINE,
     reglages: reglages,
     indisponible: indisponible,
     toast: toast,
@@ -2050,6 +2760,7 @@
     favori: KB_ACTIONS.favori,
     aller: function (v) { aller(v); },
     lecteur: lecteur,
+    lot: { puce: lotTirages.puce, ligne: lotTirages.ligne, dernier: lotTirages.dernier },
     peutFavori: KB_ACTIONS.peutFavori,
     fermerFeuille: fermerFeuille,
     ouvrirFeuille: ouvrirFeuille,

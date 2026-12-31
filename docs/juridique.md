@@ -33,15 +33,16 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 | 1 | Visuels et textes des cartes | **oui** | usage décidé (21 décembre) ; accord des éditeurs à vérifier — avocat |
 | 2 | Catalogues récupérés (PokéCardex, TCGdex, Cardmarket, Bandai, Scryfall, YGOPRODeck, Lorcast) | **oui** | usage décidé (21 décembre) ; accord des éditeurs à vérifier — avocat |
 | 3 | Marques : Pokémon, Yu-Gi-Oh!, One Piece, Dragon Ball, Magic, Lorcana, Panini, Topps… et Kibôtos | oui (Kibôtos) | à vérifier |
-| 4 | ML Kit : mesures d'usage envoyées à Google | non, si déclaré | décidé, à faire |
+| 4 | ML Kit : mesures d'usage envoyées à Google | non, si déclaré | accord demandé dans l'application (2.8.0) ; à déclarer |
 | 5 | Données personnelles (RGPD), mineurs compris | **oui** | à faire |
-| 6 | Supprimer son compte (Google Play, RGPD) | **oui** (Google Play) | à faire |
+| 6 | ~~Supprimer son compte (Google Play, RGPD)~~ | **oui** (Google Play) | résolu (2.8.0) |
 | 7 | Mentions légales, CGU, CGV | **oui** | à faire |
 | 8 | Contenus importés par les utilisateurs (DSA) | non | à vérifier |
 | 9 | Abonnements et paiements | **oui** (avant d'encaisser) | à faire — avocat |
-| 10 | Licences des logiciels libres | non, mais obligatoire | à faire |
+| 10 | Licences des logiciels libres | non, mais obligatoire | écrans faits (2.8.0) ; liste Android à vérifier sur l'APK |
 | 11 | Règles de Google Play (permissions, fiche) | oui (Google Play) | à faire |
 | 12 | Accessibilité (directive européenne) | probablement non | à vérifier |
+| 13 | Boutique : diamants, classeurs, VIP, scans, publicité | **oui** (avant d'encaisser ou d'afficher une annonce) | à trancher — architecte, puis avocat |
 
 ---
 
@@ -141,7 +142,7 @@ l'architecte, 21 décembre 2026) :
 - **Magic, retouche des visuels** : réglé sur le principe, mais
   **l'application ne le respecte pas encore**. Dans le web, une carte
   manquante est passée en gris et pâlie (`.missing-visual` dans
-  `client/src/index.css`). Une carte vue au travers d'une pochette
+  `client/src/styles/index.css`). Une carte vue au travers d'une pochette
   transparente est floutée, pâlie et ternie, dans le web (`DEPTH_BLUR`,
   `DEPTH_FADE` et `saturate`, dans `Binder.jsx`) comme dans le mobile
   (`.kb-fantome` dans `kb.js`). Les thèmes mobiles ont aussi leurs filtres
@@ -211,7 +212,7 @@ plus haut, dans « Les visuels et les catalogues, expliqués simplement ».
 **La vitrine (2.4.0, 22 décembre 2026)** est la seule page **publique** de
 Kibôtos : elle ne montre **aucun visuel de carte**. Chaque carte de Règne
 Delta n'y est qu'une grille de 3 × 4 couleurs moyennes, prises une fois sur
-le visuel après un flou fort (`client/src/vitrine/regne-delta.js`) : ni
+le visuel après un flou fort (`client/src/vitrine/demonstration/regne-delta.js`) : ni
 dessin, ni nom, ni texte reconnaissable. À notre avis, rien de l'œuvre n'y
 est reproduit ; c'est à confirmer avec l'avocat en même temps que le reste.
 Si la réponse est non, des couleurs tirées au hasard donnent le même effet,
@@ -244,6 +245,9 @@ automatiquement** :
 - Règne Delta : depuis PokéCardex (`scripts/scrape.mjs`), prix compris
   (`priceSource: 'Cardmarket (via PokéCardex)'`) ;
 - 30ᵉ Anniversaire : depuis TCGdex, avec les prix de Cardmarket ;
+- 30 décembre 2026 : les listes de tirages (reverses), les dates de sortie et
+  trois illustrateurs ont été recoupés avec le dépôt ouvert de TCGdex
+  (licence MIT) ; aucun visuel nouveau n'a été copié ;
 - les dix séries de test du 21 décembre 2026 : listes officielles de Bandai
   (One Piece, Dragon Ball, sans prix), Scryfall (Magic, prix Cardmarket),
   YGOPRODeck (Yu-Gi-Oh!, prix Cardmarket) et Lorcast (Lorcana, prix
@@ -288,7 +292,7 @@ autorisation est interdit, même si chaque donnée isolée est libre. Le
 
 ## 4. ML Kit : mesures d'usage envoyées à Google
 
-**Statut : décidé (20 décembre 2026), à faire.**
+**Statut : décidé (20 décembre 2026) ; points 1 et 2 faits (2.8.0), points 3 et 4 à faire.**
 
 **Le problème.** Depuis la 2.3.0, l'APK lit les cartes avec **ML Kit Text
 Recognition v2** de Google, embarqué (`mobile/LECTEUR.md`, section 17).
@@ -327,10 +331,16 @@ empêchement à le publier et à le faire payer ?**
 
 **Ce qu'il faut faire.**
 
-1. Afficher dans l'application, **avant la première lecture**, ce que ML
+1. ~~Afficher dans l'application, **avant la première lecture**, ce que ML
    Kit envoie à Google, avec « Accepter » et « Refuser ». En cas de refus,
-   le bouton caméra n'ouvre pas le viseur et renvoie au clavier.
-2. Retenir ce choix et pouvoir le **changer dans les Réglages**.
+   le bouton caméra n'ouvre pas le viseur et renvoie au clavier.~~ Fait
+   (2.8.0, `mobile/app/www/kb/accord.js`).
+2. ~~Retenir ce choix et pouvoir le **changer dans les Réglages**.~~ Fait.
+   **À vérifier sur le téléphone** : le moteur n'est créé qu'à l'ouverture du
+   viseur, mais la bibliothèque de Google se prépare toute seule au lancement
+   de l'application (`MlKitInitProvider`). Si elle envoie quelque chose à ce
+   moment-là, il faudra retirer ce démarrage du manifeste Android et l'appeler
+   après l'accord.
 3. Le décrire dans la politique de confidentialité (sujet 5) et dans la
    fiche *Data safety* de Google Play (sujet 11).
 4. Relire en entier les conditions de ML Kit et des API Google.
@@ -364,13 +374,14 @@ notre avis des traceurs exemptés de consentement ; c'est à confirmer.
   quelle base légale (le contrat, pour la collection), combien de temps,
   chez quel **hébergeur** (le prestataire du serveur, à nommer), et les
   droits de chacun ;
-- la **suppression de son compte** par l'utilisateur lui-même (sujet 6) ;
-  l'export de la collection existe déjà ;
+- ~~la **suppression de son compte** par l'utilisateur lui-même~~ : fait
+  (sujet 6) ; l'export de la collection existe aussi ;
 - un **registre des traitements** : l'allègement des entreprises de moins
   de 250 personnes ne vaut pas pour un traitement régulier, et celui de
   Kibôtos l'est ;
 - la **sécurité** : l'authentification de **MongoDB n'est pas activée** sur
-  le serveur (`OBJECTIF.md`, Q7) ; aucune sauvegarde n'y est planifiée ;
+  le serveur (`OBJECTIF.md`, Q7) ; la base est copiée chaque jour depuis la
+  2.8.0, mais **sur le même disque** : une copie ailleurs reste à organiser ;
 - une procédure en cas de **fuite** : prévenir la CNIL sous 72 heures ;
 - **les mineurs** : en France, avant **15 ans**, le consentement doit être
   donné conjointement par le mineur et par un titulaire de l'autorité
@@ -382,9 +393,17 @@ notre avis des traceurs exemptés de consentement ; c'est à confirmer.
 **Sources** : [CNIL, les droits numériques des mineurs](https://www.cnil.fr/fr/les-droits-numeriques-des-mineurs),
 [CNIL, encadrer la capacité d'agir des mineurs en ligne](https://www.cnil.fr/fr/recommandation-1-encadrer-la-capacite-dagir-des-mineurs-en-ligne).
 
-## 6. Supprimer son compte (Google Play, RGPD)
+## 6. ~~Supprimer son compte (Google Play, RGPD)~~
 
-**Statut : à faire. Bloquant pour Google Play.**
+**Statut : résolu (2.8.0, 31 décembre 2026).** « Supprimer mon compte » dans
+« Mon compte » (web) et dans les Réglages (mobile), avec mot de passe,
+identifiant à retaper et copie proposée avant ; page publique, en français et
+en anglais : <https://kibotos.cephalosophie.com/supprimer-mon-compte> (après la
+mise en ligne de la 2.8.0). Reste une ligne au journal, sans nom, et les
+sauvegardes complètes, 30 jours au plus. **À faire par l'architecte** : donner
+cette adresse dans la fiche *Data safety* de Google Play. Quand il y aura des
+achats en euros, les factures devront être gardées dix ans : à ajouter à la
+page ce jour-là (sujet 9).
 
 **Le problème.** Google Play exige de toute application qui permet de créer
 un compte :
@@ -498,23 +517,34 @@ signalement ; relire les articles 11, 12, 16 et 17 du règlement (UE)
 
 ## 10. Licences des logiciels libres
 
-**Statut : à faire.**
+**Statut : fait (2.8.0), une liste à vérifier sur l'APK construite.**
 
 L'APK et le site redistribuent des logiciels sous licence :
 
 - **Tesseract.js** et **CameraX / AndroidX** : Apache 2.0 ;
 - **Capacitor**, **React** et la plupart des paquets npm : MIT ;
-- les **polices** embarquées : Inter et EB Garamond (la vitrine), sous SIL
-  Open Font License 1.1, par npm (`@fontsource-variable`) ; celles des
-  thèmes mobiles, à recenser ;
+- les **polices** embarquées : par npm sur le web (Inter, Outfit, EB
+  Garamond) ; dix-sept dans l'application mobile, toutes sous SIL Open Font
+  License 1.1 sauf Special Elite (Craft), sous Apache 2.0 ;
 - **ML Kit** : ses propres conditions (sujet 4), pas une licence libre.
 
 Les licences Apache 2.0 et MIT exigent de joindre leur texte (et, pour
 Apache, le fichier NOTICE s'il existe) à toute copie distribuée. Les
 licences de Tesseract sont déjà copiées dans `www/vendor/tesseract/`.
 
-**Ce qu'il faut faire.** Un écran « Licences » (Réglages du mobile, pied de
-page du web), produit automatiquement à partir des dépendances.
+**Fait (2.8.0).** `npm run licences` écrit la page publique `/licences` (lien
+au dos du classeur de la vitrine et dans « Fonctionnalités ») et la liste de
+l'application mobile (Réglages, « À propos », lisible sans réseau) : un texte
+par licence, chaque paquet avec sa version et ses droits. La liste vient des
+verrous npm ; les droits des polices sont ceux inscrits dans leurs fichiers.
+`npm run check` échoue si une dépendance distribuée ou une police change sans
+que la page suive. Le back-office, réservé à l'équipe, et ce qui tourne sur le
+serveur ne sont pas distribués : ils n'y sont pas.
+
+**À vérifier.** Les bibliothèques Android de l'APK (AndroidX, Kotlin, Guava) sont
+écrites à la main dans `mobile/app/tools/tiers.json` : npm ne les connaît pas.
+À la prochaine construction de l'APK, comparer avec
+`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`.
 
 ## 11. Règles de Google Play (permissions, fiche)
 
@@ -542,3 +572,29 @@ certains services en ligne vendus aux consommateurs. Les
 sont exemptées. Kibôtos l'est probablement aujourd'hui, ce qui reste à
 confirmer à mesure qu'il grandit. Les contrastes mesurés (4,5:1) et les
 cibles tactiles de 40 px vont déjà dans ce sens.
+
+## 13. Boutique : diamants, classeurs, VIP, scans, publicité
+
+**Statut : à trancher — l'architecte, puis un avocat, avant d'encaisser ou
+d'afficher une annonce.** Écrit le 23 décembre 2026, avec la 2.5.0.
+
+Le back-office sait vendre des classeurs, des jours VIP et des scans, et
+régler des annonces. Aujourd'hui rien n'est payé en argent et aucune annonce
+ne s'affiche. Points ouverts :
+
+- **Accès payant aux cartes de certains jeux.** La politique de Wizards
+  (Magic) interdit de faire payer l'accès à son contenu, et la décision du
+  21 décembre dit qu'aucune information de carte n'est réservée à certains.
+  Or une limite de classeurs, ou de scans, qu'on lève en payant peut être lue
+  comme un accès payant, et des annonces comme un usage commercial. **Ce qui
+  reste gratuit et sans limite** : consulter le catalogue et saisir ses cartes
+  au clavier. Piste : exempter les séries des jeux concernés, ou les retirer.
+- **Diamants.** Monnaie virtuelle gratuite, ni achetable ni remboursable
+  aujourd'hui. Vendus un jour contre des euros, ils demandent un prix
+  réel affiché et des règles de remboursement.
+- **Pas de tirage au sort payant** (coffres, boosters à contenu inconnu) :
+  chaque offre dit exactement ce qu'elle contient. À conserver : le hasard
+  payant relève de règles bien plus strictes, surtout pour les mineurs.
+- **Publicité** : consentement avant toute annonce en Europe, annonces non
+  personnalisées pour les mineurs, déclaration dans les fiches des stores.
+- **Paiements** : voir le sujet 9.
