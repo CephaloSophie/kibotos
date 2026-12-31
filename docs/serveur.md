@@ -1,6 +1,6 @@
 # Le serveur
 
-Node.js 24, Express 4, pilote MongoDB 6, modules ES (`"type": "module"`),
+Node.js 24, Express 4, pilote MongoDB 7, modules ES (`"type": "module"`),
 sans TypeScript ni ODM. Tout est dans `server/src/`, rangé en couches ; les
 règles entre couches sont vérifiées par `npm run architecture`
 ([architecture.md](architecture.md#les-couches-et-ce-qui-les-garde)).

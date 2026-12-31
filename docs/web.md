@@ -3,7 +3,7 @@
 L'espace des collectionneurs, à `/` une fois connecté. Code :
 `client/index.html` → `client/src/app/main.jsx`.
 
-**Pile** : React 18, React Router 6, TanStack Query 5, Tailwind CSS 4
+**Pile** : React 18, React Router 7, TanStack Query 5, Tailwind CSS 4
 (par `@tailwindcss/vite`), Vite 6, icônes `lucide-react`, polices
 `@fontsource-variable` (Inter, Outfit, EB Garamond). Modules ES, JSX, sans
 TypeScript.

@@ -3,7 +3,7 @@
 Une base MongoDB par environnement ([environnements.md](environnements.md)) :
 `pokedex` en local, `kibotos` en ligne, `pokedex_test` pour les essais ; et des
 bases jetables `kibotos_autotest_<pid>` pour `npm test`. Pas d'ODM : le
-pilote officiel (`mongodb` 6), et des collections décrites ici. Les index
+pilote officiel (`mongodb` 7), et des collections décrites ici. Les index
 sont créés au démarrage par `ensureIndexes()` (`server/src/core/database/indexes.js`), qui
 retire aussi les index du prototype mono-utilisateur (`LEGACY_INDEXES`).
 

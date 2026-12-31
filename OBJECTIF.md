@@ -201,13 +201,14 @@ ouverts, et désormais exposés à Internet :
   « Mes séries », pas l'espace disque. Contre-exemple : un compte peut encore
   importer jusqu'à 200 séries privées (`KIBOTOS_MAX_PRIVATE_SERIES`), de
   400 Mo chacune, sans en suivre aucune — de quoi remplir le disque que
-  partagent kydos, mantis et les autres. Recommandation : un plafond de
-  séries privées (ou d'espace) par compte, réglé comme les classeurs ;
-- mot de passe oublié, suppression de son compte, montée en charge, visuels
-  publics : inchangés. La suppression de son compte est en outre **exigée
-  par Google Play** (`docs/juridique.md`, sujet 6) ;
-- **sauvegardes** : aucune n'est planifiée sur le serveur, seulement celle du
-  démarrage ;
+  partagent kydos, mantis et les autres. **Réglé (2.8.0)** : les visuels d'un
+  compte ont un plafond d'espace (`KIBOTOS_MAX_STORAGE_MB`) ;
+- mot de passe oublié, montée en charge, visuels publics : inchangés ;
+- **suppression de son compte : réglée (2.8.0)**, dans l'application, sur le
+  web et par la page publique que Google Play exige ;
+- **sauvegardes : réglées en partie (2.8.0)**. Une copie complète par jour,
+  30 gardées, mais sur le même disque que la base : un disque perdu emporte les
+  deux. Il manque une copie ailleurs ;
 - l'authentification de **MongoDB n'est pas activée** sur ce serveur : elle
   concerne toutes ses applications, pas Kibôtos seul.
 
@@ -299,3 +300,4 @@ plus. C'est le coût ×7 de l'issue 1, payé cette fois par une fonction absente
 | 2026-12-23 | **Refonte de toutes les parties** (serveur, web, vitrine, back-office) à comportement égal, avec **cinq environnements** (`local`, `dev`, `test`, `recette`, `prod`), des frontières entre couches vérifiées par la machine, un contrôle unique (`npm run check`) et l'intégration continue ; version **2.6.0** | demande de l'architecte ; les choix lui ont été délégués. L'application mobile n'était pas dans la demande : inchangée. La recette est prête, mais n'est pas installée sur le serveur partagé |
 | 2026-12-30 | **Trois objectifs par série** — set principal, master set, master ultra set —, réglés dans le back-office carte par carte et tirage par tirage ; pourcentage et cartes à trouver par objectif, sans changer aucun compteur existant ; posés sur Règne Delta (103, 228, 234) et 30ᵉ Anniversaire (128, 158, 191). La **bibliothèque** du mobile défile à l'horizontale, se filtre, et un classeur se marque d'un **cœur**. Un **rideau** au thème choisi cache la caméra pendant l'analyse d'une carte ; version **2.7.0** | demande de l'architecte ; les choix lui ont été délégués (« je te fais confiance absolue pour choisir ») : **une pochette reste une carte** (une reverse manquante se marque, elle n'occupe pas une seconde pochette) ; un exemplaire non précisé vaut le tirage standard ; le cœur pour un classeur, l'étoile restant au classeur de l'accueil ; aucune définition officielle n'existant, tout se corrige dans le back-office |
 | 2026-12-31 | **`mainV2`** : la 2.6.0 de l'architecte et les trois fonctions ci-dessus réunies, écrites dans son architecture ; `main` reste à sa place, l'architecte la fait avancer quand il veut ; version **2.7.0** | demande de l'architecte : « tu peux lancer une branche mainV2 où tu merges toutes les branches réalisées », toutes les décisions déléguées |
+| 2026-12-31 | **2.8.0 : ce qui manquait pour d'autres que l'architecte.** Écritures d'un compte l'une après l'autre (des exemplaires se perdaient) ; tirage choisi à l'ajout et à l'échange ; suppression de son compte ; accord avant le lecteur de Google ; licences ; copie de la base chaque jour ; plafond d'espace par compte ; dépendances à jour ; sept thèmes mobiles testés | demande de l'architecte : « tu fais ton max pour que ce projet soit parfait », choix délégués : compte supprimé **aussitôt**, sans délai de repentir (mot de passe et identifiant exigés) ; copies gardées 30 jours ; la reverse n'est jamais devinée par la caméra, « Standard » est proposé et le joueur corrige |

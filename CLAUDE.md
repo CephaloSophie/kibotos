@@ -43,7 +43,7 @@ La **documentation technique** est dans **`docs/`** : `docs/README.md` dit
 par où commencer (architecture, environnements, données, API, règles métier,
 sécurité, web, back-office dans `docs/backoffice/`, mobile, vitrine, tests,
 exploitation, recettes pour faire évoluer le code). Elle est relevée dans le
-code de la 2.7.0 : quand elle diverge du code, le code fait foi, et le document
+code de la 2.8.0 : quand elle diverge du code, le code fait foi, et le document
 se corrige dans la même modification. `npm run docs:check` échoue si un
 document cite un fichier qui n'existe pas.
 
@@ -108,13 +108,15 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
 | `npm start` | MongoDB si besoin, build du front, serveur sur <http://127.0.0.1:4000> |
 | `npm run dev` | L'environnement `dev` (4200, sa propre base), en rechargement à chaud (Vite : 5173) |
 | `npm run env` · `env:clone -- --to dev` | L'environnement courant et l'origine de chaque réglage · copie la base locale vers une base de travail |
-| **`npm run check`** | **Tout ce qui doit être vrai avant de proposer du code** : tests, compilations, règles de code, architecture, contrastes, documentation, version (moins d'une minute, rien d'écrit dans le projet) |
-| `npm run e2e` | Les parcours dans un vrai Chrome, si un écran a changé |
+| **`npm run check`** | **Tout ce qui doit être vrai avant de proposer du code** : tests, compilations, règles de code, architecture, contrastes, documentation, licences, version (moins d'une minute, rien d'écrit dans le projet) |
+| `npm run e2e` | Les parcours dans un vrai Chrome (web, back-office, **sept thèmes mobiles**), si un écran a changé |
+| `npm run licences` | Après une dépendance ou une police ajoutée ou mise à jour : réécrit `/licences` et la liste du mobile |
 | `npm test` · `lint` · `architecture` · `docs:check` | Une étape seule : tests du serveur, règles de code, frontières entre couches, fichiers cités par la documentation |
 | `npm run backoffice` · `backoffice:init` · `backoffice:install` · `backoffice:test` · `backoffice:admin` · `backoffice:backup` | Le back-office sur <http://127.0.0.1:4050> (section 22) |
 | `npm run setup:admin -- --username <id>` | Crée le premier compte de Kibôtos et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
 | `npm run backup` | Une sauvegarde par compte : `backups/collection-<id>-<horodatage>.json` |
-| `npm run backup:full` | Toute la base, en EJSON, dans `backups/raw/` |
+| `npm run backup:full` · `backup:daily` | Toute la base, en EJSON compressé, dans `backups/raw/` · la même dans la rotation du jour (`backups/quotidiennes/`) |
+| `npm run restore:full -- <fichier> --vers <base neuve>` | Recharge une copie complète dans une base **neuve**, jamais par-dessus une autre |
 | `npm run backups` | Liste les sauvegardes de la base courante |
 | `npm run restore -- <fichier> --user <id> [--replace]` | Recharge une sauvegarde sur un compte |
 | `npm --prefix client run build` | Build du front seul (application et vitrine) |
@@ -207,8 +209,8 @@ docs/                 documentation technique (README.md : par où commencer), e
                       juridique.md (ce qu'il faut assurer avant de publier)
 ```
 
-Front : React 18 + Vite 6 + Tailwind v4 + React Router + TanStack Query.
-Serveur : Express 4 + driver MongoDB 6.
+Front : React 18 + Vite 6 + Tailwind v4 + React Router 7 + TanStack Query.
+Serveur : Express 4 + driver MongoDB 7.
 
 ### Collections Mongo
 
@@ -566,7 +568,10 @@ déduit des niveaux déjà stockés : `Σ levels[n].owned` pour `n ≤ R`.
 - Chaque opération est **confirmée** avant écriture et reste **annulable** :
   annuler remet exactement l'état d'avant.
 - Les exemplaires retirés sont **les plus récents** : le premier exemplaire
-  obtenu garnit le classeur, on cède les doubles.
+  obtenu garnit le classeur, on cède les doubles. On peut dire **quel tirage**
+  part et lequel arrive (`outVersion`, `inVersion`, 2.8.0).
+- Le mouvement garde les exemplaires partis (`out.copies`, `out.lost`) :
+  l'annulation les rend à leur date, avec leur note.
 
 ## 13. Format d'import de la collection
 
@@ -711,6 +716,12 @@ comptes et sa base si.
   membre de l'équipe par `npm run backoffice:admin`.
 - Changer de mot de passe ferme les autres sessions ; un compte désactivé est
   déconnecté sur-le-champ.
+- **Supprimer son compte** (2.8.0, `eraseAccount.js`) : par son propriétaire
+  seul, mot de passe et identifiant retapés ; tout part aussitôt, le compte en
+  dernier. Une collection Mongo nouvelle qui porte `userId` s'ajoute à `OWNED`,
+  ou `delete-account.test.js` échoue.
+- **Espace** : les visuels d'un compte sont plafonnés
+  (`KIBOTOS_MAX_STORAGE_MB`, 300 par défaut).
 
 ### Middlewares (`auth/middlewares/`, `server/src/core/http/`)
 
@@ -836,8 +847,6 @@ fois en prend trois (section 7). `server/src/modules/binders/services/binderQuot
 - `GET /api/series/binders` → `{ used, max, remaining, custom }` : « Mes
   séries » l'affiche, les réglages d'une série bornent le nombre de fois, le
   mobile le montre dans « Mes classeurs ».
-- Deux écritures simultanées peuvent dépasser la limite d'un classeur (pas de
-  transactions, section 18 « Limites connues ») ; la suivante est refusée.
 
 ### Séries privées et visibilité
 
@@ -871,7 +880,9 @@ sous `/api`, ni sous `/api/v1`. Vérifié par `api.test.js`.
 
 ### Limites connues
 
-- Cache et limiteur vivent **en mémoire, par processus** : une seule instance
+- **Les écritures d'un compte passent l'une après l'autre** (`inTurn`, 2.8.0) :
+  presque toutes relisent un document pour le réécrire. Cette file, le cache et
+  le limiteur vivent **en mémoire, par processus** : une seule instance
   (PM2 en `fork`, 1 instance). Plusieurs instances demanderaient Redis ou
   équivalent.
 - MongoDB en standalone : **pas de transactions**. Une écriture en plusieurs
@@ -913,6 +924,11 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   (`data-kb="historique"` : lots et sorties, annulables) s'ouvre depuis
   « Mes cartes » et les Réglages. Ni inventaire ni import sur le mobile, et
   plus aucune entrée « bientôt disponible ».
+- **Le tirage d'une carte ajoutée** (2.8.0) : `KB.lot.puce(l)` pose sur la ligne
+  du lot de chaque thème la puce « Standard / Reverse », `l.tirages` les porte,
+  et le lecteur les demande sur la carte reconnue.
+- **Tests** (2.8.0) : `e2e/mobile.test.mjs` pilote les sept thèmes ; un écran
+  de thème qui change s'y vérifie.
 - **Lisibilité (2.2.0)** : aucun texte sous 11 px dans un thème, 12 px pour
   les libellés ; le jargon d'un thème habille les titres, jamais un chiffre ni
   une action (« pochettes vides », pas « pochettes éteintes ») ; un bouton qui
@@ -1064,8 +1080,9 @@ décisions et mesures dans **`mobile/LECTEUR.md`**.
   reçoit des **mesures d'usage** (modèle du téléphone, version, latence,
   erreurs), sans option pour les couper. **Décision de l'architecte** : les
   déclarer à Google Play et aux utilisateurs ; **qui refuse n'a pas la
-  caméra** et garde la saisie au clavier. L'écran de consentement reste à
-  écrire (`docs/juridique.md`, sujet 4). Son moteur pèse 11 Mo
+  caméra** et garde la saisie au clavier. L'accord se demande avant la
+  première lecture et se change dans les Réglages (`kb/accord.js`, 2.8.0 ;
+  `docs/juridique.md`, sujet 4). Son moteur pèse 11 Mo
   par architecture : `abiFilters` limite l'APK à `arm64-v8a`, `armeabi-v7a`,
   `x86_64` (47,5 Mo en débogage).
 - `KBLecteur.diagnostic()` (moteur, résolution, dernières durées),
@@ -1180,7 +1197,7 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.7.0 au
+**Une seule source : `version` du `package.json` racine** (2.8.0 au
 31 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
@@ -1209,6 +1226,13 @@ d'elle-même, après la sauvegarde automatique du démarrage. Chacune est
 idempotente : reconnaissable à ses données (prix, identifiants) ou marquée
 dans la collection `migrations` (boosters, `categories-2.2.0`,
 `objectifs-2.7.0-<code>`).
+
+### Sauvegardes du serveur
+
+Chaque jour, une copie complète dans `backups/quotidiennes/`, gardée
+`KIBOTOS_BACKUP_DAYS` jours (30 ; 0 : aucune). C'est ce que promet la page
+`/supprimer-mon-compte` : l'allonger, c'est corriger cette page. Elles sont
+**sur le même disque** que la base.
 
 ## 21. Vitrine
 
@@ -1585,3 +1609,11 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     trois fonctions ci-dessus écrites dans son architecture, l'onglet
     « Objectifs » dans le nouveau back-office. Toutes les décisions déléguées
     à Claude, « soigneusement, à chaque changement » ; `main` n'est pas touchée.
+52. **Le projet parfait** (2.8.0, 31 décembre 2026) : « tu fais ton max pour que
+    ce projet soit parfait ». Compris comme : chercher ce qui empêcherait
+    d'autres que l'architecte de s'y fier, et corriger tout ce qui se finit et
+    se teste sans lui. Des exemplaires qui se perdaient en tapant vite, une
+    annulation d'échange qui retirait une carte ; le tirage choisi à l'ajout et
+    à l'échange ; suppression de son compte, accord avant la caméra, licences ;
+    copie quotidienne, plafond d'espace, dépendances à jour ; sept thèmes
+    mobiles testés. Ce qui dépend de lui est dans `docs/juridique.md`.

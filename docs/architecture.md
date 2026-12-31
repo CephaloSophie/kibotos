@@ -109,7 +109,7 @@ Une base MongoDB, 19 collections, rangées en cinq familles
 
 ## Le front web
 
-React 18, React Router 6, TanStack Query 5, Tailwind CSS 4, Vite 6,
+React 18, React Router 7, TanStack Query 5, Tailwind CSS 4, Vite 6,
 lucide-react pour les icônes, polices par `@fontsource-variable`.
 
 - **Une fonctionnalité, un dossier** : `client/src/features/<fonction>/`, avec

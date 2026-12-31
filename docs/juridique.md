@@ -380,7 +380,8 @@ notre avis des traceurs exemptés de consentement ; c'est à confirmer.
   de 250 personnes ne vaut pas pour un traitement régulier, et celui de
   Kibôtos l'est ;
 - la **sécurité** : l'authentification de **MongoDB n'est pas activée** sur
-  le serveur (`OBJECTIF.md`, Q7) ; aucune sauvegarde n'y est planifiée ;
+  le serveur (`OBJECTIF.md`, Q7) ; la base est copiée chaque jour depuis la
+  2.8.0, mais **sur le même disque** : une copie ailleurs reste à organiser ;
 - une procédure en cas de **fuite** : prévenir la CNIL sous 72 heures ;
 - **les mineurs** : en France, avant **15 ans**, le consentement doit être
   donné conjointement par le mineur et par un titulaire de l'autorité

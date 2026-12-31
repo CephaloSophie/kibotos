@@ -3,6 +3,53 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.8.0 — 31 décembre 2026
+
+Version mineure : ce qui manquait pour confier Kibôtos à d'autres que son
+auteur. Aucune donnée à migrer, rien à ressaisir.
+
+### Des exemplaires qui se perdaient
+
+- **Seize « + » d'un coup n'enregistraient que huit exemplaires** : deux
+  écritures simultanées du même compte s'effaçaient l'une l'autre. Elles
+  passent maintenant l'une après l'autre. Une collection saisie en tapant vite
+  peut compter moins que la réalité : un pointage (Inventaire) le dira.
+- **Une annulation d'échange refusée** retirait quand même la carte reçue :
+  elle ne touche plus à rien.
+- **Annuler** un échange, un don, une vente ou une perte rend les mêmes
+  exemplaires : leur date, leur note, et les étiquettes et favoris de la carte.
+
+### Standard ou reverse, partout
+
+- Le tirage se choisit **au moment de l'ajout** : sur la ligne du lot, et sur
+  la carte que le lecteur vient de reconnaître, sur le web et dans les sept
+  thèmes.
+- **En cédant une carte**, on dit quel tirage part, et lequel arrive.
+
+### Votre compte, vos données
+
+- **Supprimer son compte** soi-même : « Mon compte », Réglages du téléphone,
+  et la page publique `/supprimer-mon-compte` que Google Play exige.
+- **Votre accord avant la caméra** : dans l'APK, le lecteur de Google envoie
+  des mesures techniques ; on le dit avant, et refuser garde le clavier.
+- **Licences** des logiciels et des polices : `/licences`, et les Réglages du
+  téléphone. `npm run licences` les écrit, `npm run check` les surveille.
+
+### Un serveur qui se protège
+
+- **Une copie complète de la base chaque jour**, gardée 30 jours
+  (`KIBOTOS_BACKUP_DAYS`) ; `npm run restore:full` en recharge une dans une
+  base neuve, jamais par-dessus une autre.
+- **Un plafond d'espace** pour les visuels d'un compte : personne ne remplit
+  seul le disque partagé.
+- **Bibliothèques à jour** : pilote MongoDB 7, Mongoose, React Router 7 et
+  adm-zip, dont les versions précédentes avaient des failles publiées.
+
+### Des contrôles qui voient le téléphone
+
+- Les **sept thèmes mobiles** sont pilotés dans un vrai navigateur (`npm run
+  e2e`) : écrans, bibliothèque, lot, lecteur, reverse, licences.
+
 ## 2.7.0 — 31 décembre 2026
 
 Version mineure : trois fonctions nouvelles, écrites dans l'architecture de la

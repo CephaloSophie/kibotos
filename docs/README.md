@@ -6,7 +6,7 @@ casser en les modifiant. Il s'adresse à un développeur ou à une IA qui
 reprend le projet pour le faire évoluer, le corriger ou le restructurer.
 
 Tout ce qui est écrit ici a été relevé dans le code de la **version 2.6.0**
-(23 décembre 2026), puis complété pour la **2.7.0** (31 décembre 2026) : les
+(23 décembre 2026), puis complété pour la **2.8.0** (31 décembre 2026) : les
 objectifs d'une série, la bibliothèque et le rideau du lecteur. `npm run
 docs:check` vérifie que chaque fichier cité existe. Quand le code et ce dossier divergent, **le code fait
 foi** : corrigez alors le document dans la même modification.
