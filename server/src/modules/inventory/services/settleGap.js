@@ -1,6 +1,7 @@
 import { col } from '../../../core/database/collections.js';
 import { cardSnapshot } from '../../cards/domain/cardSnapshot.js';
-import { addCopies, removeCopies } from '../../collection/services/copies.js';
+import { addCopies } from '../../collection/services/copies.js';
+import { removeForMovement } from '../../movements/services/removeForMovement.js';
 import { canSeeCard } from '../../series/domain/visibility.js';
 
 /** Sortie tracée : on saura d'où vient la différence, et on peut revenir dessus. */
@@ -22,10 +23,9 @@ async function declareLoss(userId, card, quantity, inventoryId) {
     createdAt: now,
   });
   try {
-    await removeCopies(userId, card._id, quantity);
+    await removeForMovement(userId, insertedId, card._id, quantity);
     return true;
   } catch {
-    await col.movements().deleteOne({ _id: insertedId, userId });
     return false;
   }
 }

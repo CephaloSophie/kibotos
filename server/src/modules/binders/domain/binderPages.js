@@ -9,11 +9,14 @@ export class BinderPages {
    * @param cards     toutes les cartes de la série, triées par numéro
    * @param pageSize  pochettes par page
    * @param ownedAt   (position) → la pochette est-elle garnie, au niveau affiché ?
+   * @param doneAt    (position) → n'y a-t-il plus rien à y trouver ? Un objectif peut
+   *                  demander la reverse d'une carte déjà rangée.
    */
-  constructor(cards, pageSize, ownedAt) {
+  constructor(cards, pageSize, ownedAt, doneAt = ownedAt) {
     this.cards = cards;
     this.pageSize = pageSize;
     this.ownedAt = ownedAt;
+    this.doneAt = doneAt;
     this.total = cards.length;
     this.count = Math.max(1, Math.ceil(this.total / pageSize));
   }
@@ -40,28 +43,34 @@ export class BinderPages {
   }
 
   /**
-   * L'état de chaque page, au niveau demandé : complète (toutes ses pochettes
-   * garnies), incomplète, ou vide. C'est ce qui permet de compter les pages et
-   * d'aller droit à l'une d'elles.
+   * L'état de chaque page, au niveau demandé : complète (il n'y reste rien à
+   * trouver), incomplète, ou vide. C'est ce qui permet de compter les pages et
+   * d'aller droit à l'une d'elles. `incomplete`, avec un objectif : combien de ses
+   * pochettes garnies attendent encore un tirage.
    */
   map() {
     return Array.from({ length: this.count }, (_, i) => {
       const start = i * this.pageSize;
       const end = Math.min(this.total, start + this.pageSize);
       let owned = 0;
-      for (let position = start; position < end; position += 1) if (this.ownedAt(position)) owned += 1;
+      let incomplete = 0;
+      for (let position = start; position < end; position += 1) {
+        if (!this.ownedAt(position)) continue;
+        owned += 1;
+        if (!this.doneAt(position)) incomplete += 1;
+      }
       const slots = end - start;
-      const status = owned === slots ? 'complete' : owned === 0 ? 'empty' : 'partial';
-      return { page: i + 1, owned, slots, status };
+      const status = owned === slots && !incomplete ? 'complete' : owned === 0 ? 'empty' : 'partial';
+      return { page: i + 1, owned, slots, status, ...(incomplete ? { incomplete } : {}) };
     });
   }
 
-  /** La prochaine position possédée (ou manquante) hors de la page `from` ; -1 s'il n'y en a plus. */
+  /** La prochaine position possédée (ou à laquelle il manque quelque chose) hors de la page `from` ; -1 s'il n'y en a plus. */
   seek({ owned, from, forward }) {
     const step = forward ? 1 : -1;
     const first = forward ? from * this.pageSize : (from - 1) * this.pageSize - 1;
     for (let position = first; position >= 0 && position < this.total; position += step) {
-      if (this.ownedAt(position) === owned) return position;
+      if (owned ? this.ownedAt(position) : !this.doneAt(position)) return position;
     }
     return -1;
   }

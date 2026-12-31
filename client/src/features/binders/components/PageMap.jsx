@@ -2,6 +2,13 @@ import { BadgeCheck, Circle, CircleDashed } from 'lucide-react';
 import { count, plural } from '../../../shared/format/numbers.js';
 import { cx } from '../../../shared/ui/cx.js';
 
+/** « Page 3 — 9 / 9 pochettes garnies · 2 tirages à trouver ». */
+function pageTitle({ page, owned, incomplete = 0, slots, status }) {
+  const state = { complete: ' · complète', empty: ' · vide', partial: '' }[status];
+  const printings = incomplete ? ` · ${incomplete} carte${plural(incomplete)} sans tous ses tirages` : '';
+  return `Page ${page} — ${owned} / ${slots} pochettes garnies${state}${printings}`;
+}
+
 /**
  * Toutes les pages du classeur d'un coup d'œil.
  *
@@ -37,7 +44,7 @@ export function PageMap({ map, stats, current, markComplete, onGo, compact }) {
               type="button"
               onClick={() => onGo(pg.page)}
               aria-current={here ? 'page' : undefined}
-              title={`Page ${pg.page} — ${pg.owned} / ${pg.slots} pochettes garnies${done ? ' · complète' : pg.owned === 0 ? ' · vide' : ''}`}
+              title={pageTitle(pg)}
               className={cx(
                 'relative flex flex-col items-center justify-center overflow-hidden rounded-lg border transition-colors',
                 compact ? 'h-10 w-9' : 'h-12 w-11',

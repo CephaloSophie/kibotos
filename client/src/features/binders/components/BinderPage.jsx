@@ -35,7 +35,7 @@ export function BinderPage({
           {complete && (
             <span
               className="inline-flex items-center gap-1 rounded-full border border-mint-500/45 bg-mint-500/12 px-1.5 py-px text-[0.66rem] font-semibold text-mint"
-              title="Toutes les pochettes de cette page sont garnies"
+              title="Il n'y a plus rien à trouver sur cette page"
             >
               <BadgeCheck className="size-3.5" /> Complète
             </span>

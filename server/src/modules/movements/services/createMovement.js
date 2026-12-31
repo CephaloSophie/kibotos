@@ -2,10 +2,10 @@ import { col } from '../../../core/database/collections.js';
 import { HttpError } from '../../../core/http/HttpError.js';
 import { round2 } from '../../../core/numbers.js';
 import { cardSnapshot } from '../../cards/domain/cardSnapshot.js';
-import { exportedPrintings } from '../../collection/domain/printings.js';
-import { addCopies, loadCard, removeCopies, toDate } from '../../collection/services/copies.js';
+import { addCopies, loadCard, toDate } from '../../collection/services/copies.js';
 import { refreshUserSeriesStatsMany } from '../../series/services/userStats.js';
 import { KINDS } from '../domain/kinds.js';
+import { removeForMovement } from './removeForMovement.js';
 
 /**
  * Enregistre un mouvement et l'applique à la collection.
@@ -59,18 +59,8 @@ export async function createMovement({ user, body }) {
   const { insertedId } = await col.movements().insertOne(doc);
 
   // On retire d'abord : si la collection ne suit pas, rien n'a été ajouté.
-  try {
-    const { removed } = await removeCopies(userId, outCard._id, quantity);
-    // Les tirages partis, pour qu'une annulation rende la reverse et pas une carte ordinaire.
-    const { versions } = exportedPrintings(removed);
-    if (versions) {
-      doc.out.versions = versions;
-      await col.movements().updateOne({ _id: insertedId, userId }, { $set: { 'out.versions': versions } });
-    }
-  } catch (err) {
-    await col.movements().deleteOne({ _id: insertedId, userId });
-    throw err;
-  }
+  const versions = await removeForMovement(userId, insertedId, outCard._id, quantity);
+  if (versions) doc.out.versions = versions;
 
   if (inCard) {
     await addCopies(userId, inCard, quantity, { acquiredAt: at, movementId: insertedId });

@@ -164,6 +164,31 @@ describe('objectifs d\'une série', () => {
     assert.equal((await fiche(bob)).goal, null, 'le choix d\'Alice reste à Alice');
   });
 
+  it('ne dit une page complète que s\'il n\'y reste rien à trouver', async () => {
+    // Deux cartes par page : la première page a les cartes 1 et 2, détenues ; il manque le tampon de la 2.
+    const classeur = async (q) => (await alice.client.get(`/api/series/${serie}/binder?rows=1&cols=2&spread=1&${q}`)).data;
+    const page1 = async (goal) => (await classeur(`goal=${goal}`)).pageMap[0];
+    assert.deepEqual(await page1('master'), { page: 1, owned: 2, slots: 2, status: 'complete' });
+    assert.deepEqual(await page1('ultra'), { page: 1, owned: 2, incomplete: 1, slots: 2, status: 'partial' });
+    assert.equal((await page1('all')).status, 'complete', 'toute la série : une carte détenue suffit');
+    assert.equal((await classeur('goal=ultra&page=2&seek=missing&from=2&dir=prev')).found.index, 2, 'le saut vers une manquante trouve le tampon');
+    assert.equal((await classeur('goal=master&page=2&seek=missing&from=2&dir=prev')).found, null);
+  });
+
+  it('rend la reverse d\'une perte annulée au pointage', async () => {
+    const eve = await app.makeUser('eve');
+    assert.equal((await ajoute(eve, 1, 'Reverse')).status, 200);
+    const { _id, lines } = (await eve.client.post('/api/inventory/sessions', { scope: 'all', seriesId: serie })).data;
+    await eve.client.patch(`/api/inventory/sessions/${_id}/lines/${lines[0]._id}`, { counted: 0 });
+    assert.equal((await eve.client.post(`/api/inventory/sessions/${_id}/close`, { apply: true })).status, 200);
+    assert.equal((await objectif(eve, 'master')).owned, 0);
+
+    const perte = await col.movements().findOne({ userId: eve.user._id, kind: 'loss' });
+    assert.equal((await eve.client.del(`/api/movements/${perte._id}`)).status, 200);
+    const item = await col.items().findOne({ userId: eve.user._id });
+    assert.deepEqual(item.copies.map((c) => c.version), ['Reverse']);
+  });
+
   it('part avec le deck du téléphone, l\'export de la série et la sauvegarde', async () => {
     const deck = (await alice.client.get(`/api/v1/series/${serie}/deck`)).data;
     assert.deepEqual([deck.series.goal, deck.series.goals.length, deck.cards.length], ['principal', 3, 6]);

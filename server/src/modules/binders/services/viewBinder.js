@@ -3,6 +3,7 @@ import { clampInt } from '../../../core/numbers.js';
 import { escapeRegex, normalize } from '../../../core/text.js';
 import { itemLookup } from '../../cards/domain/itemLookup.js';
 import { levelFields, ownershipFields } from '../../collection/domain/ownershipQuery.js';
+import { countPrintings } from '../../collection/domain/printings.js';
 import { seriesBackImage } from '../../media/services/imageStorage.js';
 import { goalCardsMatch, goalStages } from '../../series/domain/goalQuery.js';
 import { parseGoalKey } from '../../series/domain/goals.js';
@@ -26,18 +27,30 @@ const layoutOf = (query, saved) => normalizeBinder({
   transparent: query.transparent ?? saved?.transparent,
 });
 
+/** Le collectionneur tient-il tous les tirages que l'objectif demande de cette carte ? */
+function hasPrintings(card, goal, item) {
+  const asked = card.goals.find((g) => g.k === goal)?.v ?? [];
+  const mine = countPrintings(item.copies, card.versions);
+  return asked.every((version) => mine[version]);
+}
+
 /** Les cartes rangées, dans l'ordre des numéros, et ce qui en est possédé au niveau demandé. */
 async function loadPages(userId, { seriesId, level, goal, pageSize }) {
   const [cards, items] = await Promise.all([
-    col.cards().find({ seriesId, ...goalCardsMatch(goal) }).project({ index: 1, number: 1 }).sort({ index: 1 }).limit(20000).toArray(),
-    col.items().find({ userId, seriesId }, { projection: { cardId: 1, quantity: 1 } }).toArray(),
+    col.cards().find({ seriesId, ...goalCardsMatch(goal) }).project({ index: 1, number: 1, ...(goal ? { versions: 1, goals: 1 } : {}) })
+      .sort({ index: 1 }).limit(20000).toArray(),
+    col.items().find({ userId, seriesId }, { projection: { cardId: 1, quantity: 1, ...(goal ? { 'copies.version': 1 } : {}) } }).toArray(),
   ]);
   // La possession de toute la série, pas des seules pages affichées : la carte des
   // pages, le saut vers une manquante et la vue au travers en ont besoin.
-  const quantities = new Map(items.map((item) => [String(item.cardId), item.quantity]));
-  const quantityOf = (cardId) => quantities.get(String(cardId)) ?? 0;
+  const held = new Map(items.map((item) => [String(item.cardId), item]));
+  const quantityOf = (cardId) => held.get(String(cardId))?.quantity ?? 0;
   const ownedAt = (position) => (cards[position] ? quantityOf(cards[position]._id) >= level : false);
-  return { pages: new BinderPages(cards, pageSize, ownedAt), quantityOf };
+  // Au-delà du premier classeur, un tirage n'est rangé nulle part : la carte compte une fois.
+  const doneAt = goal && level === 1
+    ? (position) => ownedAt(position) && hasPrintings(cards[position], goal, held.get(String(cards[position]._id)))
+    : ownedAt;
+  return { pages: new BinderPages(cards, pageSize, ownedAt, doneAt), quantityOf };
 }
 
 /** `?find=` : la page d'une carte précise, par son numéro ou son nom. */
