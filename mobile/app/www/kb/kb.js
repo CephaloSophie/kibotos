@@ -491,8 +491,12 @@
     };
     conteneur.addEventListener('scroll', function () { demander(); }, { passive: true });
     // Un cran se sent sous le doigt, pas quand le rayon se place tout seul.
-    conteneur.addEventListener('pointerdown', function () { bouge = true; clearTimeout(repos); }, { passive: true });
-    window.addEventListener('pointerup', function () { clearTimeout(repos); repos = setTimeout(function () { bouge = false; }, 1500); }, { passive: true });
+    // Rien ne reste accroché à la fenêtre : les thèmes redessinent l'étagère à chaque visite.
+    var relacher = function () { clearTimeout(repos); repos = setTimeout(function () { bouge = false; }, 1500); };
+    conteneur.addEventListener('pointerdown', function () {
+      bouge = true; clearTimeout(repos);
+      window.addEventListener('pointerup', relacher, { passive: true, once: true });
+    }, { passive: true });
     conteneur.addEventListener('keydown', function (e) {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       e.preventDefault();
@@ -504,7 +508,8 @@
       if (l && !bouge && !outils.estCentre(l)) outils.aller(l, 'auto');
     });
     if (window.ResizeObserver) {
-      new ResizeObserver(function () {
+      new ResizeObserver(function (tailles, observateur) {
+        if (!conteneur.isConnected) { observateur.disconnect(); return; }
         // La largeur seule : le clavier du téléphone change la hauteur, pas la place des livres.
         if (!conteneur.clientWidth || conteneur.clientWidth === largeur) return;
         largeur = conteneur.clientWidth;
