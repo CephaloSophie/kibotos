@@ -74,7 +74,7 @@
   }
 
   /* ───────── Environnement et mémoire locale ───────── */
-  var CLE = { serveur: 'kb.serveur', jeton: 'kb.jeton', theme: 'kb.theme', serie: 'kb.serie.', niveau: 'kb.niveau.' };
+  var CLE = { serveur: 'kb.serveur', jeton: 'kb.jeton', theme: 'kb.theme', serie: 'kb.serie.', niveau: 'kb.niveau.', accord: 'kb.lecteur.accord' };
   var natif = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
@@ -186,7 +186,7 @@
   function oublierSession() {
     try {
       Object.keys(localStorage).forEach(function (cle) {
-        if (cle === CLE.jeton || [CLE.serie, CLE.niveau, 'kb.vus.'].some(function (debut) { return cle.indexOf(debut) === 0; })) localStorage.removeItem(cle);
+        if (cle === CLE.jeton || cle === CLE.accord || [CLE.serie, CLE.niveau, 'kb.vus.'].some(function (debut) { return cle.indexOf(debut) === 0; })) localStorage.removeItem(cle);
       });
       sessionStorage.clear();
     } catch (e) { /* mode privé */ }
@@ -1899,6 +1899,12 @@
     sSons.appendChild(blocSons());
     corps.appendChild(sSons);
 
+    if (lecteur.natif()) {
+      var sLecteur = el('<section class="section" id="kb-lecteur"><h3>Lecteur de cartes</h3></section>');
+      corps.appendChild(sLecteur);
+      chargerPartie('accord', '').then(function () { sLecteur.appendChild(window.KBAccord.bloc()); }, function () { sLecteur.remove(); });
+    }
+
     var sSeries = el('<section class="section" id="kb-series"><h3>Série affichée</h3></section>');
     if (K && K.series && K.series.length) {
       var listeSeries = el('<div class="series"></div>');
@@ -2080,10 +2086,32 @@
       return lecteurModule;
     });
   }
+  /** Sans la caméra, le numéro se tape : le curseur va dans le champ. */
+  function auClavier() {
+    var champ = document.querySelector('[data-kb-champ]');
+    var saisie = champ && (champ.matches('input') ? champ : champ.querySelector('input'));
+    if (saisie) saisie.focus();
+  }
   var lecteur = {
     brancher: function (rappels) { lecteurRappels = rappels; },
     rappels: function () { return lecteurRappels; },
+    /** La caméra et le moteur de l'APK (KbCameraPlugin, ML Kit), ou null dans un navigateur. */
+    natif: function () {
+      var C = window.Capacitor;
+      return KB.natif && C && C.Plugins && C.Plugins.KbCamera && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('KbCamera') ? C.Plugins.KbCamera : null;
+    },
+    /** L'accord donné aux mesures de ML Kit : true, false, ou null tant que rien n'est répondu. */
+    accord: function () { var v = lire(CLE.accord); return v === null ? null : v === 'oui'; },
+    accorder: function (oui) { ecrire(CLE.accord, oui ? 'oui' : 'non'); },
     ouvrir: function (depuis) {
+      var accord = lecteur.natif() ? lecteur.accord() : true;
+      if (accord === null) {
+        chargerPartie('accord', 'Le lecteur de cartes n’a pas pu se charger').then(function () {
+          window.KBAccord.demander(function (oui) { if (oui) lecteur.ouvrir(depuis); else auClavier(); });
+        }, function (e) { toast(e.message, 'erreur'); });
+        return;
+      }
+      if (!accord) { toast('Caméra refusée : vous la rouvrez dans les Réglages.'); auClavier(); return; }
       chargerLecteur().then(function (m) { m.ouvrir(depuis); }, function (e) { toast(e.message, 'erreur'); });
     },
     fermer: function () { return lecteurModule ? lecteurModule.fermer() : false; },

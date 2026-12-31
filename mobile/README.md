@@ -179,6 +179,8 @@ app/
     kb/entree.js        les étapes de l'entrée
     kb/kb-systeme.css   la couche commune (feuilles, messages), dans un Shadow DOM
     kb/lecteur.js       le lecteur de cartes par caméra, chargé à la demande
+    kb/accord.js, compte.js, boutique.js   l'accord avant ML Kit, la suppression
+                        du compte, la boutique : à la demande aussi
     vendor/tesseract/   le moteur de lecture, copié par tools/vendor.mjs
     themes/<id>/        les sept maquettes, branchées sur le noyau
   android/              projet Android généré par Capacitor (build ignoré par git)

@@ -64,10 +64,7 @@
   }
   function lireRetenu(cle) { try { return localStorage.getItem(cle); } catch (x) { return null; } }
   function retenir(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (x) { /* navigation privée */ } }
-  function plugin() {
-    var C = window.Capacitor;
-    return KB.natif && C && C.Plugins && C.Plugins.KbCamera && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('KbCamera') ? C.Plugins.KbCamera : null;
-  }
+  function plugin() { return KB.lecteur.natif(); }
 
   /* ───────── Le moteur ───────── */
   var moteur = null;

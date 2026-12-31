@@ -305,6 +305,10 @@ button, input, a { font: inherit; color: inherit; }
 .champs-libres { display: grid; gap: 10px; }
 .recap p { margin: 0; }
 .recap p + p { margin-top: 4px; }
+.deux-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+.deux-choix .bouton { min-height: 48px; }
+.choix + .parties { margin-top: 12px; }
+.parties + .deux-choix { margin-top: 4px; }
 .bouton--effacer { color: var(--rouge); border-color: var(--rouge); }
 .parties { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--texte-2); }
 .bouton--confirmer { background: var(--rouge); color: #1a0705; border-color: var(--rouge); }

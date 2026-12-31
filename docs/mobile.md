@@ -32,6 +32,7 @@ mobile/app/
     index.html            page d'entrée : charge kb/kb.js puis kb/entree.js
     kb/
       kb.js               le noyau (≈ 2 560 lignes)
+      accord.js           l'accord demandé avant ML Kit (APK, à la demande)
       compte.js           supprimer son compte (chargé à la demande)
       entree.js           serveur (APK), connexion, inscription, choix des collections et du thème
       lecteur.js          le lecteur de cartes, chargé à la demande (≈ 1 840 lignes)
@@ -240,6 +241,7 @@ l'habille seulement par des variables (`--lecteur-*`).
 | `kb.biblio` | filtre et tri de la bibliothèque |
 | `kb.vus.<compte>` | quand chaque classeur a été ouvert sur ce téléphone (tri « Récents ») |
 | `kb.lecteur.camera` | caméra retenue par le lecteur web |
+| `kb.lecteur.accord` | `oui` ou `non` aux mesures de ML Kit ; absent tant que rien n'est répondu |
 | `sessionStorage kb.lance.*` | classeur d'accueil déjà appliqué dans cette session |
 | `sessionStorage kb.rayon.*` | le livre au centre de chaque rayon |
 | `sessionStorage kb.parcours` | chaîne de l'historique, repli de `retourFiche()` |

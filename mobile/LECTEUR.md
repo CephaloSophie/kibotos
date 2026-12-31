@@ -789,8 +789,13 @@ concentré sur la référence est trop pénible. Il demande :
 
   **Décision de l'architecte (20 décembre 2026)** : ces mesures sont
   déclarées à Google Play et aux utilisateurs. **Qui refuse n'a pas la
-  lecture par la caméra** et garde la saisie au clavier. L'écran de
-  consentement reste à écrire (`docs/juridique.md`, sujet 4).
+  lecture par la caméra** et garde la saisie au clavier. L'écran
+  existe depuis la 2.8.0 (`www/kb/accord.js`) : posée avant la première
+  ouverture du viseur, dans l'APK seulement (Tesseract n'envoie rien) ;
+  « Refuser » et « Accepter » ont le même poids ; le choix se change dans les
+  Réglages, « Lecteur de cartes ». `KB.lecteur.ouvrir()` est le seul passage :
+  sans accord, ni le viseur ni ML Kit ne démarrent (`docs/juridique.md`,
+  sujet 4).
 
 ### Comment ça marche
 

@@ -33,7 +33,7 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 | 1 | Visuels et textes des cartes | **oui** | usage décidé (21 décembre) ; accord des éditeurs à vérifier — avocat |
 | 2 | Catalogues récupérés (PokéCardex, TCGdex, Cardmarket, Bandai, Scryfall, YGOPRODeck, Lorcast) | **oui** | usage décidé (21 décembre) ; accord des éditeurs à vérifier — avocat |
 | 3 | Marques : Pokémon, Yu-Gi-Oh!, One Piece, Dragon Ball, Magic, Lorcana, Panini, Topps… et Kibôtos | oui (Kibôtos) | à vérifier |
-| 4 | ML Kit : mesures d'usage envoyées à Google | non, si déclaré | décidé, à faire |
+| 4 | ML Kit : mesures d'usage envoyées à Google | non, si déclaré | accord demandé dans l'application (2.8.0) ; à déclarer |
 | 5 | Données personnelles (RGPD), mineurs compris | **oui** | à faire |
 | 6 | ~~Supprimer son compte (Google Play, RGPD)~~ | **oui** (Google Play) | résolu (2.8.0) |
 | 7 | Mentions légales, CGU, CGV | **oui** | à faire |
@@ -292,7 +292,7 @@ autorisation est interdit, même si chaque donnée isolée est libre. Le
 
 ## 4. ML Kit : mesures d'usage envoyées à Google
 
-**Statut : décidé (20 décembre 2026), à faire.**
+**Statut : décidé (20 décembre 2026) ; points 1 et 2 faits (2.8.0), points 3 et 4 à faire.**
 
 **Le problème.** Depuis la 2.3.0, l'APK lit les cartes avec **ML Kit Text
 Recognition v2** de Google, embarqué (`mobile/LECTEUR.md`, section 17).
@@ -331,10 +331,16 @@ empêchement à le publier et à le faire payer ?**
 
 **Ce qu'il faut faire.**
 
-1. Afficher dans l'application, **avant la première lecture**, ce que ML
+1. ~~Afficher dans l'application, **avant la première lecture**, ce que ML
    Kit envoie à Google, avec « Accepter » et « Refuser ». En cas de refus,
-   le bouton caméra n'ouvre pas le viseur et renvoie au clavier.
-2. Retenir ce choix et pouvoir le **changer dans les Réglages**.
+   le bouton caméra n'ouvre pas le viseur et renvoie au clavier.~~ Fait
+   (2.8.0, `mobile/app/www/kb/accord.js`).
+2. ~~Retenir ce choix et pouvoir le **changer dans les Réglages**.~~ Fait.
+   **À vérifier sur le téléphone** : le moteur n'est créé qu'à l'ouverture du
+   viseur, mais la bibliothèque de Google se prépare toute seule au lancement
+   de l'application (`MlKitInitProvider`). Si elle envoie quelque chose à ce
+   moment-là, il faudra retirer ce démarrage du manifeste Android et l'appeler
+   après l'accord.
 3. Le décrire dans la politique de confidentialité (sujet 5) et dans la
    fiche *Data safety* de Google Play (sujet 11).
 4. Relire en entier les conditions de ML Kit et des API Google.
