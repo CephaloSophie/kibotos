@@ -117,29 +117,36 @@ règle 7).
 | Canal de service | `127.0.0.1:4310` (port de Kibôtos + 10), jamais relayé par Nginx |
 | Base | `kibotos_backoffice`, utilisateur MongoDB à elle |
 
-Avant de commencer, vérifier que 4310 et 4350 sont libres (`ss -ltn`). Puis :
+**D'une seule commande**, depuis l'ordinateur qui a l'accès SSH, sur `main` à
+jour :
 
-1. DNS : un enregistrement A vers 217.160.186.250 ;
-2. MongoDB : un utilisateur `kibotos_backoffice`, `readWrite` sur cette seule
-   base ;
-3. dans `/opt/kibotos/.env`, ajouter `KIBOTOS_SERVICE_KEY=<clé>`
-   (`openssl rand -hex 32`) ;
-4. créer `/opt/kibotos/backoffice/server/.env` (600) :
+```bash
+bash deploy/installer-backoffice.sh <identifiant du premier membre>
+```
 
-   ```
-   KIBOTOS_ENV=prod
-   BACKOFFICE_MONGO_URL=mongodb://kibotos_backoffice:<mot de passe>@127.0.0.1:27017/?authSource=kibotos_backoffice
-   BACKOFFICE_MASTER_KEY=<openssl rand -base64 32, gardée aussi ailleurs>
-   KIBOTOS_SERVICE_KEY=<la même clé>
-   ```
+Elle prépare le serveur (`KIBOTOS_ENV`, clés, base et utilisateur MongoDB du
+back-office), lance `npm run deploy -- --avec-backoffice`, demande le mot de
+passe du premier membre, puis obtient le certificat et pose le site Nginx.
+Chaque étape regarde ce qui est déjà fait : en cas d'arrêt, corriger et
+relancer. **Une seule chose reste à la main** : l'enregistrement DNS, type A,
+de `backoffice.kibotos.cephalosophie.com` vers 217.160.186.250. Sans lui, tout
+le reste se fait quand même, et la commande dit de la relancer.
 
-5. `npm run deploy -- --avec-backoffice` ;
-6. sur le serveur, dans `backoffice/server`, le premier membre :
-   `BACKOFFICE_ADMIN_PASSWORD='…' node dist/cli/setupAdmin.js --username <id>` ;
-7. certificat par webroot, puis copier
-   `deploy/nginx/backoffice.kibotos.cephalosophie.com.conf`, `nginx -t`,
-   `systemctl reload nginx` ;
-8. `pm2 save`.
+Répétée le 31 décembre 2026 sur un faux serveur (Ubuntu, Node 24, PM2, MongoDB
+7, Nginx, une autre application), de la 2.4.0 à la 2.8.0 : collection
+identique, autre application intacte, arrêts propres sans DNS, sans certificat,
+port pris ou Nginx déjà en erreur. Jamais encore sur le vrai.
+
+Ce qu'elle écrit, et qui ne doit être nulle part ailleurs :
+
+- `/opt/kibotos/.env` : `KIBOTOS_ENV=prod` et `KIBOTOS_SERVICE_KEY`, l'ancien
+  fichier copié dans `backups/` ;
+- `/opt/kibotos/backoffice/server/.env` (600) : `BACKOFFICE_MONGO_URL`,
+  `BACKOFFICE_MASTER_KEY` — **à garder ailleurs aussi** — et la même clé de
+  service ;
+- `/etc/nginx/conf.d/backoffice.kibotos.cephalosophie.com.conf`.
+
+Ensuite, chaque mise à jour se fait par `npm run deploy -- --avec-backoffice`.
 
 Le retirer : `pm2 delete kibotos-backoffice && pm2 save`, ôter son fichier
 Nginx et son certificat. Sa base, seulement après sauvegarde et sur accord.
