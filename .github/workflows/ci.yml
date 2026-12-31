@@ -1,12 +1,12 @@
 # Les deux commandes de docs/tests.md, à chaque demande de fusion et à chaque
-# arrivée sur main. Lit le dépôt et rien d'autre : aucun secret, aucune mise en
+# arrivée sur main ou mainV2. Lit le dépôt et rien d'autre : aucun secret, aucune mise en
 # ligne.
 name: Contrôles
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, mainV2]
 
 permissions:
   contents: read
