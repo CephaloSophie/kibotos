@@ -1048,7 +1048,7 @@
   /* ---------- la forge : le menu ---------- */
   // De bas en haut, depuis le foyer : la plus vive (ajouter) au milieu de l'éventail.
   const FLAMES = [
-    { id: 'atelier', label: 'Atelier', sub: 'catalogue, réglages', icon: 'i-enclume', w: 0.85, kind: 'froide' },
+    { id: 'atelier', label: 'Atelier', sub: 'vérifier, échanger…', icon: 'i-enclume', w: 0.85, kind: 'froide' },
     { id: 'accueil', label: 'Accueil', icon: 'i-foyer', href: () => '#/accueil' },
     { id: 'series', label: 'Mes séries', icon: 'i-series', href: () => '#/series' },
     { id: 'ajout', label: 'Ajouter des cartes', icon: 'i-marteau', href: () => '#/ajout', w: 1.45, kind: 'vive' },
@@ -1057,6 +1057,8 @@
   ];
   // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
   const TOOLS = [
+    { id: 'verifier', label: 'Vérifier une carte', icon: 'i-verifier' },
+    { id: 'carnet', label: 'Carnet d’échange', icon: 'i-echanges' },
     { id: 'catalogue', label: 'Catalogue des séries', icon: 'i-catalogue' },
     { id: 'reglages', label: 'Réglages', icon: 'i-reglages' },
   ];
@@ -1182,8 +1184,7 @@
 
   function activateTool(id) {
     closeForge();
-    if (id === 'reglages') KB.reglages();
-    else KB.reglages('catalogue');
+    KB.aller(id);
   }
 
   function toggleHand() {

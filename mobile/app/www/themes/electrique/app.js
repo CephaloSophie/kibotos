@@ -1037,6 +1037,8 @@
       <span class="nd-row">${icon(m.ic)}<b>${m.label}</b></span>
       <span class="nd-meta">${m.meta}</span></a>`).join('');
     const sec = [
+      { label: 'Vérifier une carte', ic: 'i-verifier', kb: 'verifier', meta: 'l’ai-je déjà' },
+      { label: 'Carnet d’échange', ic: 'i-echange', kb: 'carnet', meta: 'je cherche, j’échange' },
       { label: 'Catalogue des séries', ic: 'i-layers', kb: 'catalogue', meta: 'suivre une série' },
       { label: 'Réglages', ic: 'i-sliders', kb: 'reglages', meta: 'thème, compte' },
     ];

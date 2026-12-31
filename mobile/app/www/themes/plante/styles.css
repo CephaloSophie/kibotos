@@ -950,7 +950,7 @@ input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-se
 .recherche .loupe-camera .ico { position: static; transform: none; color: var(--fern-deep); }
 .loupe-camera:focus-visible { outline: 2.5px solid var(--terra-ink); outline-offset: 2px; }
 /* Le viseur de la caméra (kb/lecteur.js) : la planche d'herbier ; l'accent, du pollen, se lit sur l'image. */
-.recherche[data-kb-champ] { --lecteur-accent: var(--pollen); --lecteur-fond: var(--sheet); --lecteur-encre: var(--ink); --lecteur-rayon: 22px; --lecteur-police: var(--sans); --lecteur-bouton: var(--fern); --lecteur-bouton-encre: var(--sheet); --lecteur-mot: " · récoltée"; }
+body, .recherche[data-kb-champ] { --lecteur-accent: var(--pollen); --lecteur-fond: var(--sheet); --lecteur-encre: var(--ink); --lecteur-rayon: 22px; --lecteur-police: var(--sans); --lecteur-bouton: var(--fern); --lecteur-bouton-encre: var(--sheet); --lecteur-mot: " · récoltée"; }
 
 .resume {
   margin: 12px 2px 12px; font: 600 13px/1.4 var(--sans); color: var(--ink-2);

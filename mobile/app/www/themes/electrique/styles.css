@@ -1004,7 +1004,7 @@ button.bh-id .bh-t span { color: var(--tx2); }
 .entry-cam .ic { width: 24px; height: 24px; }
 .entry-cam:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 /* Le viseur de la caméra (kb/lecteur.js), sous tension. */
-.entry-f { --lecteur-accent: var(--volt); --lecteur-fond: var(--g1); --lecteur-encre: var(--tx); --lecteur-rayon: 10px; --lecteur-police: var(--mono); --lecteur-bouton: var(--volt); --lecteur-bouton-encre: var(--volt-ink); --lecteur-mot: " · branchée"; }
+body, .entry-f { --lecteur-accent: var(--volt); --lecteur-fond: var(--g1); --lecteur-encre: var(--tx); --lecteur-rayon: 10px; --lecteur-police: var(--mono); --lecteur-bouton: var(--volt); --lecteur-bouton-encre: var(--volt-ink); --lecteur-mot: " · branchée"; }
 .entry-f input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font: 600 18px/1 var(--mono); color: var(--lcd-tx); caret-color: var(--volt); }
 .entry-f input::placeholder { color: #6F8A99; font-weight: 500; font-size: 15px; }
 .entry-f input:disabled { opacity: .5; }

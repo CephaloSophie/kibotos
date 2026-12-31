@@ -227,7 +227,7 @@
     { nom: 'classeurs', label: 'Mes classeurs', ico: 'i-hublot', href: function () { return '#/classeurs'; } }
   ];
   // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
-  var LARGE = [['Catalogue des séries', 'i-catalogue'], ['Réglages', 'i-gouvernail']];
+  var LARGE = [['verifier', 'Vérifier une carte', 'i-verifier'], ['carnet', 'Carnet d’échange', 'i-echanges'], ['catalogue', 'Catalogue des séries', 'i-catalogue'], ['reglages', 'Réglages', 'i-gouvernail']];
   var nav = $('#maree'), haute = $('#maree-haute'), basse = $('#maree-basse'), poignee = $('#poignee');
   var mareeOuverte = false, mareeTimer;
 
@@ -238,8 +238,8 @@
         '<span class="fond__txt"><strong>' + d.label + '</strong><small>' + lieuTexte(d.nom) + '</small></span></a></li>';
     }).join('');
     $('#large').innerHTML = LARGE.map(function (l, i) {
-      return '<li style="--d:' + (i + 8) + '"><button type="button" data-large="' + l[0].replace(/­/g, '') + '">' +
-        '<span class="large__bulle">' + ico(l[1]) + '</span><span class="large__txt">' + l[0] + '</span></button></li>';
+      return '<li style="--d:' + (i + 8) + '"><button type="button" data-large="' + l[0] + '">' +
+        '<span class="large__bulle">' + ico(l[2]) + '</span><span class="large__txt">' + l[1] + '</span></button></li>';
     }).join('');
     $$('[data-flotte]', haute).forEach(function (el, i) { el.style.setProperty('--d', i < 2 ? i : i === 2 ? 2 : 7); });
   }
@@ -1475,10 +1475,7 @@
     }
   });
   /* Les entrées du grand large : le catalogue et les Réglages, tenus par le noyau. */
-  function grandLarge(nom) {
-    if (nom === 'Réglages') return KB.reglages();
-    if (nom === 'Catalogue des séries') return KB.reglages('catalogue');
-  }
+  function grandLarge(cle) { KB.aller(cle); }
 
   window.addEventListener('hashchange', rendre);
   document.body.classList.add('sans-transition');

@@ -849,7 +849,7 @@ button.hero__but .ico { width: 18px; height: 18px; }
 .saisie__camera .ico { width: 24px; height: 24px; }
 .saisie__camera:focus-visible { outline: 3px solid #2AA6B4; outline-offset: 2px; }
 /* Le viseur de la caméra (kb/lecteur.js) prend les couleurs du grand large. */
-.saisie__champ { --lecteur-accent: #FF7A62; --lecteur-fond: #F3FBF9; --lecteur-encre: #062B40; --lecteur-rayon: 18px; --lecteur-police: "Sora", system-ui, sans-serif; --lecteur-mot: " · dans le filet"; --lecteur-bouton: #FF7A62; --lecteur-bouton-encre: #062B40; }
+body, .saisie__champ { --lecteur-accent: #FF7A62; --lecteur-fond: #F3FBF9; --lecteur-encre: #062B40; --lecteur-rayon: 18px; --lecteur-police: "Sora", system-ui, sans-serif; --lecteur-mot: " · dans le filet"; --lecteur-bouton: #FF7A62; --lecteur-bouton-encre: #062B40; }
 .saisie__champ input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; font-size: 18px; color: #062B40; }
 .saisie__champ input::placeholder { color: #557A8C; opacity: 1; }
 .saisie__aide { margin-top: 8px; font-size: 13px; color: var(--ink-2); }

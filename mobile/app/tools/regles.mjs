@@ -13,6 +13,7 @@ const COPIE = path.join(RACINE, 'mobile/app/www/kb/regles.js');
 const SOURCES = [
   'server/src/modules/binders/domain/pocketPlan.js',
   'server/src/modules/binders/domain/seeThrough.js',
+  'server/src/modules/tradebook/domain/tradeNeeds.js',
   'client/src/features/binders/domain/freeCover.js',
 ];
 

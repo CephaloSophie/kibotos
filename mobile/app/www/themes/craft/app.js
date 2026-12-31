@@ -867,7 +867,7 @@
   /* ---------- Sommaire ---------- */
   // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
   var SECONDAIRES = [
-    ['Catalogue et outils', [['catalogue', 'Catalogue des séries', 'catalogue'], ['reglages', 'Réglages', 'reglages']]]
+    ['Outils et catalogue', [['verifier', 'Vérifier une carte', 'verifier'], ['carnet', 'Carnet d’échange', 'echanges'], ['catalogue', 'Catalogue des séries', 'catalogue'], ['reglages', 'Réglages', 'reglages']]]
   ];
   var Sommaire = {
     ouvert: false,
@@ -1135,10 +1135,7 @@
     rafraichir();
     billet((i >= 0 ? 'Retirée de « ' : 'Épinglée dans « ') + f.name + ' ».');
   }
-  function secondaire(cle) {
-    if (cle === 'reglages') return KB.reglages();
-    KB.reglages('catalogue');
-  }
+  function secondaire(cle) { KB.aller(cle); }
   $('#voile').addEventListener('click', function () { if (voileFermer) voileFermer(); });
   $('#loupeVue').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
 

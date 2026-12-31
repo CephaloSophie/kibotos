@@ -1054,7 +1054,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .saisie-camera .ico { --ip: var(--bristol); --it: var(--encre); width: 24px; height: 24px; }
 .saisie-camera:focus-visible { outline: 2.6px solid var(--tampon); outline-offset: 2px; }
 /* Le viseur de la caméra (kb/lecteur.js) : bristol et moutarde, à la machine à écrire. */
-.saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond: var(--bristol); --lecteur-encre: var(--encre); --lecteur-rayon: 3px; --lecteur-police: var(--f-texte); --lecteur-bouton: var(--encre); --lecteur-bouton-encre: var(--bristol); --lecteur-mot: " · dans la pochette"; }
+body, .saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond: var(--bristol); --lecteur-encre: var(--encre); --lecteur-rayon: 3px; --lecteur-police: var(--f-texte); --lecteur-bouton: var(--encre); --lecteur-bouton-encre: var(--bristol); --lecteur-mot: " · dans la pochette"; }
 .saisie .ico { --ip: var(--encre); --it: var(--bristol); }
 /* Le bouton de la caméra est encre sur bristol : sa règle doit l'emporter sur celle du champ. */
 .saisie .saisie-camera .ico { --ip: var(--bristol); --it: var(--encre); }

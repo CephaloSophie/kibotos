@@ -1754,7 +1754,7 @@ button:disabled { cursor: default; }
 .aj-cam { width: 56px; height: 58px; color: var(--or); }
 .aj-cam:focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
 /* Le viseur de la caméra (kb/lecteur.js) : la plaque de fonte, l'or pour viser. */
-.aj-field { --lecteur-accent: var(--or); --lecteur-fond: var(--plaque); --lecteur-encre: var(--texte); --lecteur-rayon: 6px; --lecteur-police: var(--f-ui); --lecteur-bouton: var(--or); --lecteur-bouton-encre: var(--encre); --lecteur-mot: " · au creuset"; }
+body, .aj-field { --lecteur-accent: var(--or); --lecteur-fond: var(--plaque); --lecteur-encre: var(--texte); --lecteur-rayon: 6px; --lecteur-police: var(--f-ui); --lecteur-bouton: var(--or); --lecteur-bouton-encre: var(--encre); --lecteur-mot: " · au creuset"; }
 .aj-sugg {
   position: absolute;
   left: 0;

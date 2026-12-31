@@ -14,6 +14,9 @@
  *  - dans un navigateur, getUserMedia et Tesseract.js (servi depuis vendor/ : rien ne vient
  *    d'ailleurs), qui lit la bande de la référence ; l'illustration confirme.
  *
+ * Et deux modes, qu'un toucher échange : « Ajouter », tout ce qui précède ; « Vérifier », qui dit
+ * si l'on a la carte, parmi toutes ses séries, sans rien ajouter (section « Vérifier », kb/verifier/).
+ *
  * Chargé à la demande par kb.js (KB.lecteur.ouvrir).
  */
 (function () {
@@ -620,6 +623,7 @@
     suivante: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="9" height="14" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 11h6M18.5 8.5 21 11l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     autre: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 11v4M12 17.5v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     plein: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 6V4.5h8V6M8 12.5h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    cible: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     clavier: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13.5h1M17 13.5h1M9 13.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
   };
   /* Ce que dit chaque état : une couleur, une icône, un ou deux mots. */
@@ -636,7 +640,10 @@
     autre: { icone: 'autre', mot: 'Autre série' },
     plein: { icone: 'plein', mot: 'Lot plein' },
     pause: { icone: 'carte', mot: 'En pause' },
-    refus: { icone: 'annuler', mot: 'Caméra indisponible' }
+    refus: { icone: 'annuler', mot: 'Caméra indisponible' },
+    la: { icone: 'valider', mot: 'Vous l’avez' },
+    manque: { icone: 'cible', mot: 'Il vous la manque' },
+    hors: { icone: 'carte', mot: 'Vous ne l’avez pas' }
   };
 
   var STYLE = [
@@ -715,7 +722,11 @@
     '.viseur[data-etat="sombre"] .lampe:not([aria-pressed="true"]){animation:appel 1s ease-in-out infinite;color:var(--att)}',
     '@keyframes appel{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--att) 45%,transparent)}}',
     '.scans{flex:none;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.55);font-size:12px;font-weight:700;white-space:nowrap}',
-    '.serie{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:700;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.92}',
+    '.serie{position:absolute;left:16px;right:16px;top:calc(var(--haut) + 54px);z-index:2;text-align:center;font-size:13px;font-weight:700;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    /* Ajouter ou vérifier : le même viseur. */
+    '.modes{flex:1;min-width:0;max-width:260px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;background:rgba(4,6,10,.72)}',
+    '.modes button{min-height:42px;border-radius:999px;font-size:14px;font-weight:700;color:#fff}',
+    '.modes button[aria-checked="true"]{background:var(--a);color:#111}',
     /* La bulle « +1 » : une seule à la fois, la nouvelle chasse l’ancienne. */
     '.bulle{position:absolute;left:50%;top:calc(var(--haut) + 62px);z-index:4;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:8px 16px 8px 8px;border-radius:999px;',
     'background:var(--ok-fonce);color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);transform:translateX(-50%);animation:bulle .42s cubic-bezier(.2,.9,.3,1.35)}',
@@ -749,7 +760,7 @@
     '@keyframes tombe{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}',
     '@keyframes leve{to{opacity:0;transform:translateY(-4%)}}',
     '.viseur[data-rideau="analyse"] .haut{z-index:5}',
-    '.viseur[data-rideau] .serie,.viseur[data-rideau] .lampe{visibility:hidden}',
+    '.viseur[data-rideau] .serie,.viseur[data-rideau] .lampe,.viseur[data-rideau] .modes{visibility:hidden}',
     '.viseur[data-rideau] .pastille{display:none}',
     /* La carte reconnue s'affiche sur le décor du thème ; le flou coûterait cher sur un fond qui bouge. */
     '.viseur[data-rideau] .confirmation{background:rgba(4,6,10,.72);backdrop-filter:none;-webkit-backdrop-filter:none}',
@@ -802,10 +813,10 @@
         '<p class="pastille" role="status" aria-live="polite"></p>' +
         '<div class="haut">' +
           '<button type="button" class="rond fermer" aria-label="Fermer la caméra">' + ICONES.fermer + '</button>' +
-          '<span class="serie"></span>' +
+          '<div class="modes" role="radiogroup" aria-label="Que faire des cartes lues"><button type="button" role="radio" data-mode="ajouter">Ajouter</button><button type="button" role="radio" data-mode="verifier">Vérifier</button></div>' +
           '<span class="scans" hidden></span>' +
           '<button type="button" class="rond lampe" aria-label="Lampe" aria-pressed="false" hidden>' + ICONES.lampe + '</button>' +
-        '</div>' +
+        '</div><p class="serie" style="margin:0"></p>' +
         '<div class="plateau">' +
           '<div class="vignettes" aria-label="Cartes prises à la caméra"><span class="vide">Aucune carte prise</span></div>' +
           '<div class="lot"><span class="compte"></span>' +
@@ -831,7 +842,7 @@
     var $ = function (s) { return ombre.querySelector(s); };
     return {
       hote: hote, ombre: ombre, viseur: $('.viseur'), scene: $('.scene'), video: $('video'), cadre: $('.cadre'), pastille: $('.pastille'),
-      serie: $('.serie'), scans: $('.scans'), lampe: $('.lampe'), vignettes: $('.vignettes'), compte: $('.compte'), validerLot: $('.valider-lot'),
+      modes: $('.modes'), clavier: $('.clavier'), serie: $('.serie'), scans: $('.scans'), lampe: $('.lampe'), vignettes: $('.vignettes'), compte: $('.compte'), validerLot: $('.valider-lot'),
       rideau: $('.rideau'), decor: $('.decor'), dit: $('.dit'),
       confirmation: $('.confirmation'), grande: $('.grande'), legende: $('.legende'), tirages: $('.tirages'),
       prepa: $('.prepa'), refus: $('.refus'), refusTxt: $('.refus-txt'), pause: $('.pause'), $: $
@@ -1198,7 +1209,8 @@
     if (s.remaining <= 0) finDesScans(e, 'Vos scans du jour sont utilisés. La saisie au clavier reste libre.');
   }
   function finDesScans(e, message) {
-    if (etat !== e) return;
+    // Vérifier n'ajoute rien : c'est libre, même quand les scans du jour sont utilisés.
+    if (etat !== e || verifie(e)) return;
     // Une carte affichée en grand attend une réponse : elle n'est pas encore comptée, on la retire.
     var attente = e.attente;
     if (attente && !attente.plein && !e.ui.confirmation.hidden) retirerUne(attente.carte);
@@ -1279,6 +1291,7 @@
       if (e.phase !== 'rafale') return;
       e.mesures.prise = d.ms;
       poser('analyse');
+      if (verifie(e)) { vibrer(12); return; }
       baisserRideau(e);
       avancerRideau(e, e.lectures.length / RAFALE_N);
       signaler('prise', { ms: d.ms, n: d.n });
@@ -1288,29 +1301,32 @@
       avancerRideau(e, e.lectures.length / RAFALE_N);
       e.mesures.lecture = d.ms;
       e.mesures.nettete = d.nettete;
-      var id = identifier(e.lectures, e.savoir, false);
-      signaler('lecture', {
+      var id = designer(e, e.lectures, false);
+      signaler('lecture', Object.assign({
         texte: (d.lignes || []).map(function (l) { return l.t; }).join('\n'), ms: d.ms, nettete: d.nettete, index: d.index, moteur: 'mlkit',
-        exactes: lireImage(d, e.savoir).lu.exactes.map(function (c) { return c.number; }),
-        noms: Array.from(lireImage(d, e.savoir).noms.values()).map(function (c) { return c.number; }),
         decision: id && (id.carte ? id.carte.number : id.autre), mode: id && id.mode
-      });
+      }, verifie(e) ? {} : {
+        exactes: lireImage(d, e.savoir).lu.exactes.map(function (c) { return c.number; }),
+        noms: Array.from(lireImage(d, e.savoir).noms.values()).map(function (c) { return c.number; })
+      }));
       if (id && id.sure) {
         plugin().stop().catch(function () {});
         conclure(e, id);
       }
     } else if (type === 'fin') {
       if (e.phase !== 'rafale') return;
-      conclure(e, identifier(e.lectures, e.savoir, true));
+      conclure(e, designer(e, e.lectures, true));
     }
   }
 
+  function nettetes(e) { return e.lectures.map(function (d) { return d.nettete || 0; }).sort(function (a, b) { return a - b; }); }
+  function lignesLues(e) { return Math.max.apply(null, e.lectures.map(function (d) { return (d.lignes || []).length; }).concat([0])); }
   /** Une rafale finie (ou arrêtée tôt) : la carte, ou un signal, et la veille reprend. */
   function conclure(e, id) {
     e.phase = 'conclusion';
     e.presents = 0;
-    var nets = e.lectures.map(function (d) { return d.nettete || 0; }).sort(function (a, b) { return a - b; });
-    var lignes = Math.max.apply(null, e.lectures.map(function (d) { return (d.lignes || []).length; }).concat([0]));
+    if (verifie(e)) { conclureVerification(e, id); return; }
+    var nets = nettetes(e), lignes = lignesLues(e);
     signaler('rafale', { decision: id && (id.carte ? id.carte.number : id.autre), mode: id && id.mode, lues: e.lectures.length, nettete: nets[nets.length - 1] || 0, lignes: lignes });
     finirRideau(e, !!(id && id.carte), function () {
       e.phase = 'veille';
@@ -1321,11 +1337,14 @@
       }
       natifMode(e, 'veille');
       if (id && id.autre) { e.attenteDepart = id.autre; e.motsDepart = e.motsVeille; autreSerie(id.autre); return; }
-      if (nets.length && nets[nets.length - 1] < SEUIL_FLOU_NATIF) { signalerUnMoment('floue'); vibrer([20, 60, 20]); return; }
-      // Du texte, mais ni numéro ni nom : on le dit, et on recommence seul.
-      if (lignes >= PRESENCE_LIGNES) { signalerUnMoment('illisible'); vibrer([20, 60, 20]); return; }
-      poser('cherche');
+      direRate(nets, lignes);
     });
+  }
+  function direRate(nets, lignes) {
+    if (nets.length && nets[nets.length - 1] < SEUIL_FLOU_NATIF) { signalerUnMoment('floue'); vibrer([20, 60, 20]); return; }
+    // Du texte, mais ni numéro ni nom : on le dit, et on recommence seul.
+    if (lignes >= PRESENCE_LIGNES) { signalerUnMoment('illisible'); vibrer([20, 60, 20]); return; }
+    poser('cherche');
   }
   /** Le moteur ne répond plus (ou, dans un navigateur, les clichés n'ont rien donné) : on recommence. */
   function sansReponse(e) {
@@ -1346,14 +1365,14 @@
     // série partagent beaucoup de mots (Faiblesse, Retraite, Illus.) : le nom ou le numéro lus
     // en veille le disent mieux, quand ils sont lisibles.
     if (e.attenteDepart) {
-      var vue = presente ? identifier([{ lignes: lignes }], e.savoir, true) : null;
-      var autreCarte = vue && (vue.carte ? String(vue.carte.id) : vue.autre) !== String(e.attenteDepart);
+      var vue = presente ? designer(e, [{ lignes: lignes }], true) : null;
+      var autreCarte = vue && !vue.plusieurs && (vue.carte ? String(vue.carte.id) : vue.autre) !== String(e.attenteDepart);
       if (!presente) e.absences = (e.absences || 0) + 1;
       else if (autreCarte || (e.motsDepart && e.motsDepart.size >= 3 && communs(mots, e.motsDepart) < DIFFERENTE_MOTS)) e.absences = 2;
       else e.absences = 0;
       if (e.absences >= 2) { e.attenteDepart = null; e.absences = 0; }
       else {
-        if (!signalTenu()) poser('suivante');
+        if (!signalTenu()) poser(verifie(e) ? e.ton : 'suivante');
         return;
       }
     }
@@ -1616,6 +1635,7 @@
   }
 
   function traiter(e, brut, emp, duree, passe, mesure) {
+    if (verifie(e)) { traiterVerification(e, brut, emp, duree, mesure); return; }
     var lu = analyser(brut, e.savoir);
     var choix = lu.autre ? null : decider(lu, emp, e);
     var vote = lu.autre ? 'a:' + lu.autre : !choix ? null : (choix.mode === 'texte' ? 't:' : 'c:') + choix.carte.id;
@@ -1630,13 +1650,7 @@
       candidats: lu.candidats.map(function (x) { return x.carte.number; }), exactes: lu.exactes.map(function (c) { return c.number; }),
       mode: choix && choix.mode, score: choix && arrondi(choix.s), marge: choix && arrondi(choix.marge)
     });
-    var vu = vote || lu.brut || lu.candidats.length;
-    if (vu) e.derniereLecture = Date.now();
-    // Une carte dans le cadre : de quoi lire (contraste), ou quelque chose de lu.
-    var presente = vu || (mesure && mesure.nettete !== null);
-    e.depuisPresente = presente ? (e.depuisPresente || Date.now()) : 0;
-    var floue = mesure && mesure.nettete !== null && mesure.nettete < SEUIL_FLOU;
-    e.flous = !vu && floue ? (e.flous || 0) + 1 : 0;
+    var presente = compterVue(e, vote || lu.brut || lu.candidats.length, mesure);
 
     var stable = majoritaire(e.votes);
     var carte = null, mode = null;
@@ -1664,8 +1678,20 @@
     }
     if (e.rideau) return;
     if (!e.bloque && (vote || lu.exactes.length === 1)) { prendreCliches(e, passe); return; }
+    direVue(e, presente);
+  }
+  /** Une carte dans le cadre : de quoi lire (contraste), ou quelque chose de lu. */
+  function compterVue(e, vu, mesure) {
+    if (vu) e.derniereLecture = Date.now();
+    var presente = vu || (mesure && mesure.nettete !== null);
+    e.depuisPresente = presente ? (e.depuisPresente || Date.now()) : 0;
+    var floue = mesure && mesure.nettete !== null && mesure.nettete < SEUIL_FLOU;
+    e.flous = !vu && floue ? (e.flous || 0) + 1 : 0;
+    return presente;
+  }
+  function direVue(e, presente) {
     if (signalTenu()) return;
-    if (e.bloque) { poser('suivante'); return; }
+    if (e.bloque) { poser(verifie(e) ? e.ton : 'suivante'); return; }
     if (e.flous >= 3) { signalerUnMoment('floue'); e.flous = 0; return; }
     if (e.depuisPresente && Date.now() - e.depuisPresente > ILLISIBLE_MS) { signalerUnMoment('illisible'); e.depuisPresente = Date.now(); return; }
     poser(presente ? 'analyse' : 'cherche');
@@ -1684,6 +1710,131 @@
       if (!e.reference) e.reference = empreinte(e).sig;
       poser('suivante');
     } else poser('cherche');
+  }
+
+
+  /* ───────── Vérifier : la même caméra, sans rien ajouter (kb/verifier/) ─────────
+     Pas de rideau, pas de question, pas de scan compté : la réponse s'affiche sous le viseur, qui
+     cherche déjà la carte suivante. Toutes les séries du compte, pas seulement celle affichée. */
+  function verifie(e) { return e.mode === 'verifier'; }
+  function designer(e, lectures, final) {
+    if (!verifie(e)) return identifier(lectures, e.savoir, final);
+    return e.recon ? e.recon.identifier(lectures, final) : null;
+  }
+  /** « Ajouter » écrit dans le lot de l'écran d'ajout : ailleurs, il faut d'abord y aller. */
+  function surAjout() { return !!KB.lecteur.rappels() && !!document.querySelector('[data-kb-champ]'); }
+
+  function poserMode(e, mode) {
+    e.mode = mode;
+    e.ui.viseur.setAttribute('data-mode', mode);
+    [].forEach.call(e.ui.modes.children, function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === mode)); });
+    e.ui.serie.textContent = mode === 'verifier' ? 'Toutes vos séries' : [e.savoir.serie.name, e.savoir.serie.code, e.savoir.langue].filter(Boolean).join(' · ');
+    e.ui.clavier.lastChild.textContent = mode === 'verifier' ? 'Chercher au clavier' : 'Revenir au clavier';
+    if (mode === 'verifier') preparerVerification(e);
+    else KB.requete('/economy/scans').then(function (s) { suivreScans(e, s); }, function () { /* serveur d'avant la 2.5.0 : sans limite */ });
+  }
+  function changerMode(mode) {
+    var e = etat;
+    if (!e || e.mode === mode) return;
+    if (mode === 'ajouter' && !surAjout()) { fermer(false); KB.lecteur.ajouter(); return; }
+    if (e.natif && e.phase === 'rafale') plugin().stop().catch(function () {});
+    Object.assign(e, { votes: [], exactesVues: [], lectures: [], bloque: null, reference: null, ecarts: 0, attenteDepart: null, absences: 0, presents: 0, tenuJusqua: 0, cliches: null });
+    poserMode(e, mode);
+    vibrer(12);
+    if (e.enPause || !e.ui.prepa.hidden || !e.ui.refus.hidden) return;
+    poser('cherche');
+    if (e.natif) { e.phase = 'veille'; natifMode(e, 'veille'); } else if (mode === 'ajouter' && !e.deckPret) precharger(e);
+  }
+
+  function preparerVerification(e) {
+    if (e.verif) { e.verif.attendre(); return; }
+    var rate = 'La vérification n’a pas pu se charger';
+    Promise.all([KB.partie('carnet/monde', rate), KB.partie('verifier/reconnaitre', rate), KB.partie('verifier/verifier', rate)]).then(function () {
+      if (etat !== e) return;
+      e.verif = window.KBVerifier(e.ui, {
+        choisie: function (c) { repondreVerification(e, c); },
+        ouvrirCarnet: function () { fermer(false); KB.carnet.ouvrir({ onglet: 'tout', recherche: true }); },
+        echanger: function (c) { fermer(false); KB.carnet.echanger(c, KB.lecteur.verifier); }
+      });
+      e.verif.attendre();
+      function connaitre(monde) { e.monde = monde; e.recon = window.KBReconnaitre(monde); }
+      return window.KBMonde.charger({
+        provisoire: function (monde) { if (etat === e) { connaitre(monde); e.verif.dire('Mise à jour de vos cartes…'); } },
+        avance: function (part) { if (etat === e) e.verif.dire('Chargement de vos cartes, ' + Math.round(part * 100) + ' %'); }
+      }).then(function (monde) {
+        if (etat !== e) return;
+        connaitre(monde);
+        var n = KB.nb(monde.cartes().length) + ' cartes de ' + monde.series.length + (monde.series.length > 1 ? ' séries' : ' série');
+        e.verif.dire(monde.horsLigne ? 'Hors ligne : votre collection du ' + new Date(monde.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : n);
+        signaler('carnet', { cartes: monde.cartes().length, series: monde.series.length, horsLigne: monde.horsLigne });
+      });
+    }).catch(function (err) { if (etat === e) { if (e.verif) e.verif.dire(err.message); else KB.toast(err.message, 'erreur'); } });
+  }
+
+  function repondreVerification(e, carte, doute) {
+    e.ton = e.verif.repondre(carte, doute);
+    poser(e.ton);
+    e.attenteDepart = carte.id;
+    e.motsDepart = e.motsVeille;
+    e.absences = 0;
+    signaler('verifie', { carte: carte.id, numero: carte.number, nom: carte.name, n: carte.qty, ton: e.ton, doute: !!doute });
+  }
+
+  /** Rien chez moi, ou le numéro seul a parlé : le catalogue entier tranche, s'il y a du réseau. */
+  function demanderAuCatalogue(e, lectures, autre, siRien) {
+    poser('analyse');
+    var vague = e.vague = (e.vague || 0) + 1;
+    (e.recon ? e.recon.demander(lectures, autre) : Promise.resolve(null)).then(function (r) {
+      if (etat !== e || !verifie(e) || vague !== e.vague) return;
+      if (e.natif) { e.phase = 'veille'; natifMode(e, 'veille'); }
+      if (r) repondreVerification(e, e.monde.carte(r.series.id, r.card.index) || e.verif.inconnue(r));
+      else siRien();
+    });
+  }
+  function conclureVerification(e, id) {
+    signaler('rafale', { decision: id && id.carte && id.carte.number, lues: e.lectures.length });
+    if (id && (id.plusieurs || (id.carte && !id.doute))) {
+      e.phase = 'veille';
+      natifMode(e, 'veille');
+      if (id.carte) { repondreVerification(e, id.carte); return; }
+      proposerVerification(e, id.plusieurs);
+      return;
+    }
+    var nets = nettetes(e), lignes = lignesLues(e);
+    demanderAuCatalogue(e, e.lectures, id && id.autre, function () {
+      if (id && id.carte) repondreVerification(e, id.carte, true);
+      else if (!e.recon) signalerUnMoment('analyse', 'Chargement…');
+      else direRate(nets, lignes);
+    });
+  }
+  function proposerVerification(e, cartes) {
+    e.verif.proposer(cartes);
+    e.ton = 'suivante';
+    e.attenteDepart = '?';
+    e.motsDepart = e.motsVeille;
+    e.absences = 0;
+    signaler('choix', { cartes: cartes.map(function (c) { return c.id; }) });
+  }
+
+  /** Dans un navigateur, la référence seule se lit ; l'illustration départage les séries de même total. */
+  function traiterVerification(e, brut, emp, duree, mesure) {
+    if (!e.recon) { poser('analyse', 'Chargement…'); return; }
+    var lu = e.recon.lire(brut);
+    lu.cartes.forEach(reference);
+    var notes = lu.cartes.filter(function (c) { return pretes.get(String(c.id)); }).map(function (c) { return { c: c, s: correlation(emp, pretes.get(String(c.id))) }; }).sort(function (a, b) { return b.s - a.s; });
+    var image = notes.length && notes[0].s >= SEUIL_IMAGE && (notes.length < 2 || notes[0].s - notes[1].s >= MARGE_IMAGE) ? notes[0].c : null;
+    var vote = image ? 'c:' + image.id : lu.cartes.length === 1 ? 't:' + lu.cartes[0].id : lu.cartes.length ? 't:?' : lu.identifiant ? 'a:' + lu.identifiant : null;
+    e.votes.push(vote);
+    while (e.votes.length > VOTES) e.votes.shift();
+    signaler('lecture', { texte: brut, vote: vote, ms: duree, moteur: 'tesseract', nettete: mesure && mesure.nettete, exactes: lu.cartes.map(function (c) { return c.number; }) });
+    var presente = compterVue(e, vote || lu.brut, mesure), stable = majoritaire(e.votes);
+    if (!stable || (e.bloque && e.bloque.slice(2) === stable.slice(2))) { direVue(e, presente); return; }
+    Object.assign(e, { votes: [], bloque: stable, reference: emp, ecarts: 0 });
+    if (stable === 't:?') { proposerVerification(e, lu.cartes); return; }
+    if (stable.charAt(0) === 'a') { demanderAuCatalogue(e, [], stable.slice(2), function () { e.ton = 'illisible'; signalerUnMoment('illisible', 'Carte inconnue'); }); return; }
+    var carte = lu.cartes.find(function (c) { return String(c.id) === stable.slice(2); }) || e.monde.carte(stable.slice(2).split(':')[0], stable.slice(2).split(':')[1]);
+    // L'image ne confirme pas (reflets, visuel absent) : le numéro, lu trois fois, reste à comparer d'un œil.
+    if (carte) repondreVerification(e, carte, stable.charAt(0) === 't');
   }
 
 
@@ -1707,7 +1858,7 @@
       signaler('pret', { moteur: e.natif ? 'mlkit' : 'tesseract', resolution: e.resolution });
       if (e.natif) return;
       e.moteur = moteurWeb;
-      precharger(e);
+      if (!verifie(e)) precharger(e);
       clearTimeout(e.veille);
       e.veille = setTimeout(function () { veille(e); }, VEILLE_MS);
       // Une seule boucle de lecture : après une pause, la lecture d'avant peut encore être en cours.
@@ -1760,15 +1911,16 @@
   }
 
   /* ───────── Ouvrir, fermer ───────── */
-  function ouvrir(depuis) {
+  /** `mode` : « ajouter » (par défaut), depuis l'écran d'ajout ; « verifier », de partout. */
+  function ouvrir(depuis, mode) {
     if (etat) fermer();
     var rappels = KB.lecteur.rappels();
     var champ = (depuis && depuis.closest && depuis.closest('[data-kb-champ]')) || document.querySelector('[data-kb-champ]');
-    if (!rappels) { KB.toast('La caméra s’ouvre depuis l’écran d’ajout.'); return; }
+    if (!rappels && mode !== 'verifier') { KB.toast('La caméra s’ouvre depuis l’écran d’ajout.'); return; }
     styleDocument();
     var natif = !!plugin();
     var ui = construire(natif);
-    habiller(ui.hote, champ);
+    habiller(ui.hote, champ || document.body);
     var savoir = connaissance();
     etat = {
       ui: ui, champ: champ, savoir: savoir, natif: natif, votes: [], exactesVues: [], bloque: null, reference: null, ecarts: 0,
@@ -1776,16 +1928,19 @@
       toileBande: document.createElement('canvas'), toileEmpreinte: document.createElement('canvas'),
       derniereLecture: Date.now()
     };
-    var s = savoir.serie;
-    ui.serie.textContent = [s.name, s.code, savoir.langue].filter(Boolean).join(' · ');
     document.body.appendChild(ui.hote);
     poserDecor(etat, DECOR);
     chargerDecor().then(function (d) { var e = etat; if (e && e.ui === ui && !e.rideau) poserDecor(e, d); });
     document.documentElement.classList.add('kb-scan');
     rendrePlateau(null);
 
-    ui.$('.fermer').addEventListener('click', function () { fermer(true); });
-    ui.$('.clavier').addEventListener('click', function () { fermer(true); });
+    ui.$('.fermer').addEventListener('click', function () { fermer(true); KB.rattraper(); });
+    ui.clavier.addEventListener('click', function () {
+      if (!verifie(etat)) { fermer(true); return; }
+      fermer(false);
+      KB.carnet.ouvrir({ onglet: 'tout', recherche: true });
+    });
+    ui.modes.addEventListener('click', function (x) { var b = x.target.closest('button'); if (b) changerMode(b.dataset.mode); });
     ui.$('.reessayer').addEventListener('click', lancer);
     ui.$('.reprendre').addEventListener('click', reprendre);
     ui.$('.oui').addEventListener('click', function () { repondre(true); });
@@ -1801,8 +1956,7 @@
     window.addEventListener('resize', etat.auRedimensionnement);
     document.addEventListener('visibilitychange', quandCache);
     etat.surveillance = setInterval(surveiller, 5000);
-    var ouvert = etat;
-    KB.requete('/economy/scans').then(function (s) { suivreScans(ouvert, s); }, function () { /* serveur d'avant la 2.5.0 : sans limite */ });
+    poserMode(etat, mode === 'verifier' ? 'verifier' : 'ajouter');
     lancer();
   }
 
@@ -1824,7 +1978,7 @@
     e.ui.hote.remove();
     document.documentElement.classList.remove('kb-scan', 'kb-scan-natif');
     signaler('ferme', { prises: e.prises.reduce(function (t, p) { return t + p.n; }, 0) });
-    if (versClavier) {
+    if (versClavier && !verifie(e)) {
       var champ = document.querySelector('[data-kb-champ] input');
       if (champ) champ.focus({ preventScroll: true });
     }
@@ -1832,9 +1986,11 @@
   }
 
   window.KBLecteur = {
+    /** Ce que kb/verifier/reconnaitre.js reprend : lire et décider, série par série. */
+    outils: { identifier: identifier, analyser: analyser, normal: normal, chiffres: chiffres, langues: LANGUES },
     ouvrir: ouvrir,
     // Retour d'Android, sortie de l'écran : le clavier ne s'ouvre pas tout seul.
-    fermer: function () { return fermer(false); },
+    fermer: function () { var verifiait = etat && verifie(etat), ferme = fermer(false); if (verifiait) KB.rattraper(); return ferme; },
     actif: function () { return !!etat; },
     // Exposés pour les essais : les mêmes analyses que pendant la lecture.
     analyser: function (texte) { return analyser(texte, connaissance()); },
@@ -1866,6 +2022,14 @@
       clearTimeout(e.minuteurRideau);
       avancerRideau(e, lu === undefined ? 0.5 : lu);
       phaseRideau(e, phase);
+      return true;
+    },
+    /** Pour les essais : en mode « Vérifier », une rafale lue par le moteur natif (`lectures`, comme `identifier`), jusqu'à sa réponse. */
+    verifier: function (lectures) {
+      var e = etat;
+      if (!e || !e.recon) return false;
+      e.lectures = lectures.map(function (d) { return { lignes: d.lignes, nettete: 90 }; });
+      conclureVerification(e, designer(e, e.lectures, true));
       return true;
     },
     /** Pour les essais : répondre à la carte affichée en grand, comme d'un toucher. */

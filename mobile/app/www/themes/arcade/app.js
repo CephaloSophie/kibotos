@@ -199,6 +199,16 @@
       '.....#****#.....', '......####......', '.......##.......', '.......##.......',
       '.......##.......', '..############..', '.#++++++++++++#.', '.#+**+++++++++#.',
       '.#++++++++++++#.', '..############..', '................', '................'],
+    viseur: [
+      '................', '.####......####.', '.#............#.', '.#............#.',
+      '.#..........+.#.', '...........++...', '..........++....', '..++.....++.....',
+      '...++...++......', '....++.++.......', '.....+++........', '.#....+.......#.',
+      '.#............#.', '.#............#.', '.####......####.', '................'],
+    echange: [
+      '................', '................', '...........#....', '...........##...',
+      '.############+..', '.############++.', '...........##...', '...........#....',
+      '....#...........', '...##...........', '.++############.', '..+############.',
+      '...##...........', '....#...........', '................', '................'],
     dip: [
       '................', '................', '................', '................',
       '################', '#++++++++++++++#', '#++**++##++**++#', '#++**++##++**++#',
@@ -1287,6 +1297,8 @@
   ];
   // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
   var MENU_BONUS = [
+    { id: 'verifier', icon: 'viseur', label: 'Vérifier une carte', kb: 'verifier' },
+    { id: 'carnet', icon: 'echange', label: 'Carnet d’échange', kb: 'carnet' },
     { id: 'catalogue', icon: 'livre', label: 'Catalogue des séries', kb: 'catalogue' },
     { id: 'reglages', icon: 'dip', label: 'Réglages', kb: 'reglages' },
   ];
@@ -1296,7 +1308,7 @@
       '<section class="menu" role="dialog" aria-modal="true" aria-labelledby="menu-t">' +
         '<header class="m-head"><h2 class="m-title" id="menu-t">Choisir un écran</h2>' +
           '<p class="m-help">Touchez un écran — ou la croix pour choisir, puis <b class="kA">A</b></p></header>' +
-        '<div class="m-sec"><h3 class="m-k">Catalogue et réglages</h3><div class="m-bonus">' +
+        '<div class="m-sec"><h3 class="m-k">Outils et catalogue</h3><div class="m-bonus">' +
           MENU_BONUS.map(function (b) {
             return '<button type="button" class="tile sm" data-tile="' + b.id + '"' + (b.go ? ' data-go="' + b.go + '"' : ' data-k="' + esc(b.kb) + '"') + '>' + ic(b.icon, 't-ic') + '<span class="t-l">' + b.label + '</span></button>';
           }).join('') +

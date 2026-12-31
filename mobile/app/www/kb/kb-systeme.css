@@ -356,3 +356,23 @@ button, input, a { font: inherit; color: inherit; }
 .licence ul { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; color: var(--texte-2); overflow-wrap: anywhere; }
 .licence ul b { color: var(--texte); }
 .licence pre { margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; color: var(--texte-2); }
+
+/* ── Noter un échange (kb/carnet/echange.js) : deux cartes face à face ── */
+.echange__cotes { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; gap: 8px; padding: 14px 0 6px; }
+.echange__cotes > svg { width: 28px; height: 28px; fill: none; stroke: var(--or); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.echange__cote { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; text-align: center; }
+.echange__cote > small { font-size: 13px; font-weight: 650; color: var(--texte-2); }
+.echange__cote--vide { min-height: 196px; align-content: center; padding: 10px; border: 2px dashed var(--bord); border-radius: 14px; background: none; cursor: pointer; }
+.echange__cote--vide b { font-size: 40px; font-weight: 300; line-height: 1; color: var(--or); }
+.echange__cote--vide span { font-size: 14px; font-weight: 600; }
+.echange__carte { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 6px; border: 1px solid var(--filet); border-radius: 14px; background: var(--fond-2); cursor: pointer; }
+.echange__carte img { width: min(104px, 100%); aspect-ratio: 63 / 88; object-fit: contain; border-radius: 6px; }
+.echange__carte span { max-width: 100%; font-size: 14px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.echange__carte small { font-size: 12px; color: var(--texte-2); }
+.echange__cote .puces { justify-content: center; }
+.echange__choisir, .echange__fin { display: grid; gap: 12px; padding: 10px 0 4px; }
+.echange__valeur { margin: 0; text-align: center; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.echange__valeur:empty { display: none; }
+.echange__qui { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.echange__qui input { width: 100%; min-width: 0; }
+@media (orientation: landscape) and (max-height: 500px) { .echange__cote--vide { min-height: 120px; } .echange__carte img { width: 70px; } }

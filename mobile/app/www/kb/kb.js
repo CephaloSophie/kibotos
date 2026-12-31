@@ -115,7 +115,7 @@
     if (options.corps !== undefined) entetes['Content-Type'] = 'application/json';
     var jeton = lire(CLE.jeton);
     if (natif && jeton) entetes.Authorization = 'Bearer ' + jeton;
-    if (categorieActive) entetes['X-Kibotos-Category'] = categorieActive;
+    if (categorieActive && !options.toutes) entetes['X-Kibotos-Category'] = categorieActive;
     return fetch(base + '/api/v1' + chemin, {
       method: options.methode || 'GET',
       headers: entetes,
@@ -177,7 +177,7 @@
     });
   }
   function deconnecter() {
-    return requete('/auth/logout', { methode: 'POST' }).catch(function () { /* déjà fermée */ }).then(function () {
+    return Promise.all([requete('/auth/logout', { methode: 'POST' }).catch(function () { /* déjà fermée */ }), oublierCarnet()]).then(function () {
       ecrire(CLE.jeton, null);
       location.replace(RACINE + 'index.html');
     });
@@ -190,7 +190,12 @@
       });
       sessionStorage.clear();
     } catch (e) { /* mode privé */ }
-    location.replace(RACINE + 'index.html');
+    return oublierCarnet().then(function () { location.replace(RACINE + 'index.html'); });
+  }
+  /** Le carnet gardé pour les salons (kb/carnet/monde.js) s'en va avec la session. */
+  function oublierCarnet() {
+    if (!lire('kb.carnet') && !window.KBMonde) return Promise.resolve();
+    return chargerPartie('carnet/monde', '').then(function () { return window.KBMonde.oublier(); }).catch(function () { /* rien de gardé */ });
   }
   function mettreAJourCompte(champs) {
     return requete('/auth/me', { methode: 'PATCH', corps: champs }).then(function (r) {
@@ -207,6 +212,7 @@
       chargements[nom] = new Promise(function (ok, ko) {
         var s = document.createElement('script');
         s.src = RACINE + 'kb/' + nom + '.js';
+        s.async = false; // exécutées dans l'ordre demandé : une partie s'appuie sur la précédente
         s.onload = ok;
         s.onerror = function () { chargements[nom] = null; ko(erreur(message, 0)); };
         document.head.appendChild(s);
@@ -660,6 +666,15 @@
       var tenus = tiragesTenus(c, Math.max(c.qtyTotale || 0, c.qty || 0)), manquants = objectifs.manque(c);
       return c.versions.map(function (v) { return { nom: v, n: tenus[v] || 0, manque: manquants.indexOf(v) >= 0 }; });
     },
+    /** Combien peuvent partir, tous classeurs garnis : la règle du carnet d'échange. Pour une pochette
+        à part (c.tirage), ceux de ce tirage. */
+    enTrop: function (c) {
+      var s = serieAffichee(), v = demande(c, s.but || null), vraie = carte(c.index), tenus = {};
+      var q = vraie.qtyTotale === undefined ? vraie.qty : vraie.qtyTotale;
+      if ((c.versions || []).length > 1) { var t = tiragesTenus(vraie, q); c.versions.forEach(function (x) { if (t[x]) tenus[x] = t[x]; }); }
+      var r = window.KBRegles.tradeNeeds({ quantity: q, held: tenus, runs: s.runs || 1, asked: v || [], inGoal: !!v });
+      return c.tirage ? r.spares[c.tirage] || 0 : r.spare;
+    },
     /** Poursuivre un autre objectif (null : toute la série). L'écran se redessine aussitôt. */
     choisir: function (cle) {
       var s = serieAffichee(), avant = pageAffichee();
@@ -988,6 +1003,19 @@
     location.reload();
   }
 
+  /** La même chose d'une carte de n'importe quelle collection : on y passe d'abord. */
+  function allerSerie(id, categorie, hash) {
+    var ailleurs = categorieActive && categorie && String(categorie) !== String(categorieActive);
+    (ailleurs ? mettreAJourCompte({ activeCategoryId: String(categorie) }) : Promise.resolve()).then(function () {
+      if (ailleurs || perime) { ecrire(CLE.niveau + id, null); ecrire(cleSerie(), String(id)); location.replace(location.pathname + hash); location.reload(); return; }
+      ouvrirSerie(id, hash);
+    }, function (e) { toast(e.message, 'erreur'); });
+  }
+  /* Un échange noté depuis le carnet change des quantités que le thème a déjà comptées : il se recharge
+     quand on y revient, pas avant — à une table d'échange, on en note plusieurs à la suite. */
+  var perime = false;
+  function rattraper() { if (perime) location.reload(); }
+
   function changerTheme(id) {
     ecrire(CLE.theme, id);
     location.replace(urlTheme(id, '#/accueil'));
@@ -1039,7 +1067,8 @@
     setTimeout(function () { v.remove(); }, 320);
     ajusterBarres();
   }
-  function voileErreur(message, reessayer) {
+  /** `horsLigne` : le serveur ne répond pas ; ce que le téléphone garde se lit quand même. */
+  function voileErreur(message, reessayer, horsLigne) {
     if (!voile) montrerVoile(themeCourant() || THEME_PAR_DEFAUT);
     voile.querySelector('.voile__barre').remove();
     voile.querySelector('.voile__texte').textContent = message;
@@ -1048,7 +1077,13 @@
     b1.addEventListener('click', reessayer);
     var b2 = el('<button type="button" class="bouton">' + (natif ? 'Changer de serveur' : 'Se reconnecter') + '</button>');
     b2.addEventListener('click', function () { ecrire(CLE.jeton, null); location.replace(RACINE + 'index.html'); });
-    actions.appendChild(b1); actions.appendChild(b2);
+    actions.appendChild(b1);
+    if (horsLigne && lire('kb.carnet')) {
+      var b3 = el('<button type="button" class="bouton">Mon carnet d’échange, hors ligne</button>');
+      b3.addEventListener('click', function () { cacherVoile(); carnet.ouvrir({ aLaFermeture: function () { location.reload(); } }); });
+      actions.appendChild(b3);
+    }
+    actions.appendChild(b2);
     voile.appendChild(actions);
   }
 
@@ -2010,7 +2045,7 @@
         document.body.appendChild(s);
       }).catch(function (err) {
         if (err.statut === 401) { ecrire(CLE.jeton, null); location.replace(RACINE + 'index.html'); return; }
-        voileErreur(err.message, function () { location.reload(); });
+        voileErreur(err.message, function () { location.reload(); }, !err.statut);
       });
     }
     if (natif && (!serveur() || !lire(CLE.jeton))) { location.replace(RACINE + 'index.html'); return; }
@@ -2022,6 +2057,8 @@
                 · "couvertures" (Réglages, couvertures des classeurs) · "couverture:<id>:<n>" (un classeur)
                 · "retour" (de la fiche d'une carte à la page d'où on l'a ouverte, KB.retourFiche())
                 · "livre" (le grand classeur, deux pages, téléphone couché)
+                · "verifier" (la caméra dit si l'on a la carte, sans rien ajouter)
+                · "carnet" (le carnet d'échange : ce que je cherche, ce que j'échange)
                 · "reglages-classeur" (format, pochettes vides, accueil) · "choisir-classeur" (accueil)
                 · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements)
                 · "boutique" (diamants, VIP, scans, classeurs)
@@ -2043,6 +2080,8 @@
   /** Les mêmes codes, appelés par un thème qui doit d'abord refermer son menu. */
   function aller(v, cible) {
     if (v === 'camera') lecteur.ouvrir(cible);
+    else if (v === 'verifier') lecteur.verifier();
+    else if (v === 'carnet') carnet.ouvrir();
     else if (v === 'reglages') reglages();
     else if (v === 'catalogue') reglages('catalogue');
     else if (v.indexOf('serie:') === 0) ouvrirSerie(v.slice(6));
@@ -2074,6 +2113,19 @@
     ouvert: function () { return !!window.KBLivre && window.KBLivre.ouvert(); },
     retour: function () { return !!window.KBLivre && window.KBLivre.retour(); }
   };
+  /* — Le carnet d'échange (kb/carnet/) : ce que je cherche, ce que j'échange, même sans réseau. — */
+  var carnet = {
+    /** { onglet : 'cherche' | 'echange' | 'tout', recherche : le clavier s'ouvre } */
+    ouvrir: function (options) { return avecCarnet(function (C) { C.ouvrir(options || {}); }); },
+    /** Noter un échange où cette carte part, ou arrive ; `apres` : où revenir ensuite. */
+    echanger: function (c, apres) { return avecCarnet(function (C) { C.echanger(c, apres); }); },
+    retour: function () { return !!window.KBCarnet && window.KBCarnet.retour(); }
+  };
+  function avecCarnet(faire) {
+    var rate = 'Le carnet d’échange n’a pas pu se charger';
+    return Promise.all(['regles', 'carnet/monde', 'carnet/echange', 'carnet/carnet'].map(function (n) { return chargerPartie(n, rate); }))
+      .then(function () { faire(window.KBCarnet); }).catch(function (e) { toast(e.message, 'erreur'); });
+  }
   /** Les barres du système s'effacent devant un classeur couché. */
   function barres(visibles) {
     if (!Barres || !Barres.show) return;
@@ -2100,7 +2152,7 @@
     });
   }
   /** Sans la caméra, le numéro se tape : le curseur va dans le champ. */
-  function auClavier() {
+  function versLeChamp() {
     var champ = document.querySelector('[data-kb-champ]');
     var saisie = champ && (champ.matches('input') ? champ : champ.querySelector('input'));
     if (saisie) saisie.focus();
@@ -2116,16 +2168,28 @@
     /** L'accord donné aux mesures de ML Kit : true, false, ou null tant que rien n'est répondu. */
     accord: function () { var v = lire(CLE.accord); return v === null ? null : v === 'oui'; },
     accorder: function (oui) { ecrire(CLE.accord, oui ? 'oui' : 'non'); },
-    ouvrir: function (depuis) {
+    /** `mode` : « verifier » dit si l'on a la carte, sans rien ajouter ; sinon, la carte entre dans le lot. */
+    ouvrir: function (depuis, mode) {
+      var auClavier = mode === 'verifier' ? function () { carnet.ouvrir({ onglet: 'tout', recherche: true }); } : versLeChamp;
       var accord = lecteur.natif() ? lecteur.accord() : true;
       if (accord === null) {
         chargerPartie('accord', 'Le lecteur de cartes n’a pas pu se charger').then(function () {
-          window.KBAccord.demander(function (oui) { if (oui) lecteur.ouvrir(depuis); else auClavier(); });
+          window.KBAccord.demander(function (oui) { if (oui) lecteur.ouvrir(depuis, mode); else auClavier(); });
         }, function (e) { toast(e.message, 'erreur'); });
         return;
       }
       if (!accord) { toast('Caméra refusée : vous la rouvrez dans les Réglages.'); auClavier(); return; }
-      chargerLecteur().then(function (m) { m.ouvrir(depuis); }, function (e) { toast(e.message, 'erreur'); });
+      chargerLecteur().then(function (m) { m.ouvrir(depuis, mode); }, function (e) { toast(e.message, 'erreur'); });
+    },
+    verifier: function () { lecteur.ouvrir(null, 'verifier'); },
+    /** De n'importe quel écran : celui d'ajout, puis la caméra. */
+    ajouter: function () {
+      location.hash = '#/ajout';
+      var essais = 0;
+      (function attendre() {
+        if (lecteurRappels && document.querySelector('[data-kb-champ]')) lecteur.ouvrir();
+        else if (essais++ < 20) setTimeout(attendre, 100);
+      })();
     },
     fermer: function () { return lecteurModule ? lecteurModule.fermer() : false; },
     actif: function () { return !!(lecteurModule && lecteurModule.actif()); }
@@ -2532,6 +2596,7 @@
     App.addListener('backButton', function () {
       if (lecteur.fermer()) return;
       if (fermerFeuille()) return;
+      if (carnet.retour()) return;
       if (livre.retour()) return;
       var accueil = !location.hash || location.hash === '#/accueil' || location.hash === '#/';
       if (accueil) { App.exitApp(); return; }
@@ -2556,6 +2621,11 @@
     normaliserServeur: normaliserServeur,
     definirServeur: function (url) { ecrire(CLE.serveur, url); },
     requete: requete,
+    urlImage: urlImage,
+    /** Charge `kb/<nom>.js` une fois. */
+    partie: chargerPartie,
+    /** À qui sont les données gardées sur ce téléphone ; null tant que le compte n'est pas connu. */
+    compte: function () { return utilisateur ? serveur() + '|' + utilisateur._id : null; },
     connecter: connecter,
     inscrire: inscrire,
     moi: moi,
@@ -2566,6 +2636,9 @@
     demarrerTheme: demarrerTheme,
     ouvrirSerie: ouvrirSerie,
     ouvrirClasseur: ouvrirClasseur,
+    allerSerie: allerSerie,
+    aRattraper: function () { perime = true; },
+    rattraper: rattraper,
     couverture: couvertureParCle,
     /** D'où vient la fiche affichée : { hash, nom, libelle, vers }. Le lien porte data-kb="retour". */
     retourFiche: retourFiche,
@@ -2661,6 +2734,7 @@
     favori: KB_ACTIONS.favori,
     aller: function (v) { aller(v); },
     lecteur: lecteur,
+    carnet: carnet,
     lot: { puce: lotTirages.puce, ligne: lotTirages.ligne, dernier: lotTirages.dernier },
     peutFavori: KB_ACTIONS.peutFavori,
     fermerFeuille: fermerFeuille,

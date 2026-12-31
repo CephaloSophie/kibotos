@@ -49,8 +49,8 @@
     if (filtre === 'doubles') return enTrop(c) > 0;
     return true;
   }
-  /** Ce qu'on peut céder : au-delà de ce que ses classeurs demandent, quel que soit celui qu'on regarde. */
-  function enTrop(c) { return Math.max(0, (c.tirage ? c.qty : c.qtyTotale || 0) - (window.KIBOTOS.series[0].runs || 1)); }
+  /** Ce qu'on peut céder, quel que soit le classeur qu'on regarde. */
+  function enTrop(c) { return KB.objectifs.enTrop(c); }
 
   function htmlPoche(poche) {
     var c = C.carteEn(poche), tenue = racine.dataset.ranger !== undefined && window.KBLivreRanger.tient(poche);

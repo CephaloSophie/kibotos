@@ -152,6 +152,8 @@
   ];
   // Doublons et favoris sont des filtres de « Mes cartes » ; échanges et historique vivent sur la fiche et dans « Mes cartes ».
   var RACINES = [
+    { cle: 'verifier', txt: 'Vérifier une carte', ico: 'i-verifier' },
+    { cle: 'carnet', txt: 'Carnet d’échange', ico: 'i-echanges' },
     { cle: 'catalogue', txt: 'Catalogue des séries', ico: 'i-catalogue' },
     { cle: 'reglages', txt: 'Réglages', ico: 'i-reglages' }
   ];
@@ -366,10 +368,8 @@
   $('#racines').addEventListener('click', function (e) {
     var b = e.target.closest('[data-racine]');
     if (!b) return;
-    var cle = b.dataset.racine;
     fermerTige();
-    if (cle === 'catalogue') KB.reglages('catalogue');
-    else KB.reglages();
+    KB.aller(b.dataset.racine);
   });
 
   window.addEventListener('resize', function () { if (tige.classList.contains('visible')) disposerTige(); });

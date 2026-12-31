@@ -1,0 +1,97 @@
+/* Kibôtos mobile — le carnet d'échange. Les couleurs et les lettres viennent du thème
+   (themes/<id>/livre.css) ; ici, la mise en page, la même pour les sept. */
+:host { all: initial; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+h1, h2, p, dl, dd { margin: 0; padding: 0; }
+.livre {
+  --fond: #14161d; --encre: #f2efe8; --encre-2: #b9bdc9; --accent: #f5b83d; --sur-accent: #1a1205; --surface: #1f232d; --filet: #565d6e;
+  --la: #7fe0a2; --manque: #ff9d8f; --texte: system-ui, sans-serif; --titre: var(--texte); --chiffre: var(--texte);
+}
+.carnet {
+  position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--fond); color: var(--encre); font: 500 14px/1.25 var(--texte);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); -webkit-tap-highlight-color: transparent;
+}
+.carnet > * { position: relative; }
+.carnet > .decor { position: absolute; inset: 0; pointer-events: none; opacity: .55; }
+/* Son plateau de coupe a la forme d’un classeur ouvert : derrière une liste, il la barrerait. */
+.carnet--craft > .decor { display: none; }
+.carnet svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.carnet :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.carnet button { cursor: pointer; touch-action: manipulation; }
+
+.cn-tete { display: flex; align-items: center; gap: 4px; padding: 8px 8px 4px 16px; }
+.cn-tete h1 { flex: 1; min-width: 0; font: 700 22px/1.1 var(--titre); }
+.carnet--arcade .cn-tete h1 { font-size: 17px; }
+/* Dans la police de texte de la borne, un 2 ressemble à un 8 : ici, tout se compte. */
+.carnet--arcade :is(.cn-carte__texte span, .cn-carte__n small, .cn-etat, .cn-onglets small, .cn-liste h2 small, .cn-fiche p, .cn-fiche dd) { font-family: var(--chiffre); font-size: 17px; }
+.carnet--arcade :is(.cn-liste, .cn-fiche) h2 { font-size: 15px; }
+.carnet--electrique .cn-tete h1 { font-size: 20px; }
+.cn-rond { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; }
+.cn-onglets { display: grid; grid-template-columns: 1.25fr 1.25fr .8fr; gap: 4px; margin: 0 12px; padding: 4px; border-radius: 14px; background: var(--surface); }
+.cn-onglets button { min-height: 44px; padding: 0 4px; border: 0; border-radius: 10px; background: none; font-weight: 700; white-space: nowrap; }
+.cn-onglets small { font: 700 12px/1 var(--texte); font-variant-numeric: tabular-nums; }
+.cn-onglets [aria-selected="true"] { background: var(--accent); color: var(--sur-accent); }
+.cn-outils, .cn-filtres { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; }
+.cn-champ { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 1.5px solid var(--filet); border-radius: 14px; background: var(--surface); }
+.cn-champ:focus-within { border-color: var(--accent); }
+.cn-champ input { flex: 1; min-width: 0; height: 46px; border: 0; outline: 0; background: none; font-size: 16px; }
+.carnet .cn-champ input:focus-visible { outline: 0; }
+.cn-champ input::placeholder { color: var(--encre-2); opacity: 1; }
+.cn-champ input::-webkit-search-cancel-button { display: none; }
+.cn-bouton { flex: none; min-height: 48px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid var(--filet); border-radius: 14px; background: var(--surface); font-weight: 700; }
+.cn-bouton--plein { border-color: var(--accent); background: var(--accent); color: var(--sur-accent); }
+.cn-filtres select { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--filet); border-radius: 12px; background: var(--surface); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+.cn-filtres option { background: #fff; color: #111; }
+.cn-etat { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px 6px; font-size: 13px; font-weight: 600; color: var(--encre-2); }
+
+.cn-liste { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px calc(env(safe-area-inset-bottom) + 24px); }
+.cn-liste h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 -12px; padding: 12px 16px 6px; background: var(--fond); font: 700 17px/1.15 var(--titre); }
+.cn-liste h2 small { flex: none; max-width: 60%; font: 600 12px/1.2 var(--texte); color: var(--encre-2); text-align: right; }
+.cn-suite { display: block; height: 1px; }
+.cn-vide { padding: 40px 20px; text-align: center; font-size: 15px; color: var(--encre-2); }
+.cn-carte { width: 100%; min-height: 64px; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 5px 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--filet) 45%, transparent); background: none; text-align: left; content-visibility: auto; contain-intrinsic-size: auto 66px; }
+.cn-carte img { width: 40px; aspect-ratio: 63 / 88; object-fit: contain; border-radius: 3px; background: color-mix(in srgb, var(--encre) 8%, transparent); }
+.cn-carte__texte { display: grid; gap: 2px; min-width: 0; }
+.cn-carte__texte b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-carte__texte span { font-size: 13px; color: var(--encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-carte__n { display: grid; justify-items: end; gap: 1px; }
+.cn-carte__n b { font: 700 19px/1.1 var(--chiffre); font-variant-numeric: tabular-nums; }
+.cn-carte__n small { font-size: 12px; color: var(--encre-2); font-variant-numeric: tabular-nums; }
+.cn-carte--absente img { filter: grayscale(1); opacity: .45; }
+.cn-carte--absente .cn-carte__n b { font: 700 13px/1.2 var(--texte); color: var(--manque); }
+
+/* En grand : pour montrer ses cartes à quelqu'un, comme on tend un classeur. */
+.cn-liste--images { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; align-content: start; grid-auto-rows: max-content; }
+.cn-liste--images h2, .cn-liste--images .cn-suite, .cn-liste--images .cn-vide { grid-column: 1 / -1; }
+.cn-liste--images .cn-carte { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 0; border: 0; content-visibility: visible; }
+.cn-liste--images .cn-carte img { width: 100%; border-radius: 5px; }
+.cn-liste--images .cn-carte__texte b { font-size: 12px; }
+.cn-liste--images .cn-carte__texte span { font-size: 12px; }
+.cn-liste--images .cn-carte__n { position: absolute; right: 4px; top: 4px; }
+.cn-liste--images .cn-carte__n small { display: none; }
+.cn-liste--images .cn-carte__n b { padding: 3px 8px; border-radius: 99px; background: var(--accent); color: var(--sur-accent); font-size: 15px; }
+
+.cn-fiche { position: absolute !important; inset: 0; z-index: 3; display: flex; align-items: flex-end; background: rgba(3, 5, 9, .66); animation: cn-voile .2s ease-out; }
+.cn-fiche section { position: relative; width: 100%; max-height: 92%; overflow-y: auto; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px 16px; padding: 20px 16px calc(env(safe-area-inset-bottom) + 16px); border-radius: 20px 20px 0 0; border-top: 1.5px solid var(--filet); background: var(--surface); outline: 0; animation: cn-monte .28s cubic-bezier(.2, .9, .3, 1.1); }
+@keyframes cn-voile { from { background: transparent; } }
+@keyframes cn-monte { from { transform: translateY(40%); } }
+.cn-fiche .cn-rond { position: absolute; right: 6px; top: 6px; }
+.cn-fiche img { width: 128px; aspect-ratio: 63 / 88; object-fit: contain; border-radius: 7px; }
+.cn-fiche__texte { min-width: 0; }
+.cn-fiche h2 { padding-right: 44px; font: 700 21px/1.12 var(--titre); overflow-wrap: anywhere; }
+.cn-fiche p { margin-top: 3px; font-size: 13px; color: var(--encre-2); }
+.cn-fiche dl { display: grid; gap: 7px; margin-top: 10px; }
+.cn-fiche dt { font-size: 12px; font-weight: 600; color: var(--encre-2); }
+.cn-fiche dd { font-size: 15px; font-weight: 700; }
+.cn-fiche__gestes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.cn-fiche__gestes .cn-bouton { flex: 1 1 auto; }
+
+/* Couché : la liste prend toute la hauteur, les réglages passent à gauche. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .carnet { display: grid; grid-template: "tete liste" auto "onglets liste" auto "outils liste" auto "filtres liste" auto "etat liste" 1fr / minmax(290px, 38%) 1fr; }
+  .cn-tete { grid-area: tete; } .cn-onglets { grid-area: onglets; } .cn-outils { grid-area: outils; } .cn-filtres { grid-area: filtres; } .cn-etat { grid-area: etat; align-content: start; } .cn-liste { grid-area: liste; padding-top: 6px; }
+  .cn-fiche { align-items: center; justify-content: center; } .cn-fiche section { width: min(640px, 94%); max-height: 96%; border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .cn-fiche, .cn-fiche section { animation: none; } }
