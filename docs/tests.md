@@ -25,6 +25,7 @@ fusion et à chaque arrivée sur `main`.
 | `architecture` | les frontières entre couches ([architecture.md](architecture.md#les-couches-et-ce-qui-les-garde)) | `npm run architecture` |
 | `docs` | chaque fichier cité par la documentation existe | `npm run docs:check` |
 | `contraste-studio` · `contraste-atelier` | les couleurs des modèles d'affichage | `node client/src/templates/check-contrast.mjs studio` |
+| `licences` | `/licences` et la liste du mobile disent les dépendances distribuées telles qu'elles sont ([juridique.md](juridique.md), sujet 10) | `npm run licences:check` |
 | `version` | la version est la même partout | `npm run version:check` |
 
 `npm run check -- lint api` ne lance que ces étapes ; `-- --rapide` laisse de

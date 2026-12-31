@@ -212,13 +212,13 @@ Le projet en a peu, toutes par npm (règle 4 : rien d'externe).
 | Où | Dépendance | Pourquoi |
 |---|---|---|
 | serveur | `express` 4 | HTTP |
-| serveur | `mongodb` 6 | le pilote officiel, sans ODM |
+| serveur | `mongodb` 7 | le pilote officiel, sans ODM |
 | serveur | `multer` 2 | les envois de fichiers (ZIP de visuels) |
 | serveur | `adm-zip` | lire ces ZIP |
 | outil | `pm2` 7 | faire tourner les serveurs en local |
 | outil | `eslint` 9, `dependency-cruiser` | règles de code, frontières entre couches |
 | outil | `playwright-core` | piloter le Chrome déjà installé, pour `npm run e2e` |
-| web | `react` 18, `react-dom`, `react-router-dom` 6 | interface |
+| web | `react` 18, `react-dom`, `react-router-dom` 7 | interface |
 | web | `@tanstack/react-query` 5 | état serveur, cache, invalidation |
 | web | `lucide-react` | icônes en SVG |
 | web | `tailwindcss` 4, `@tailwindcss/vite`, `vite` 6, `@vitejs/plugin-react` | compilation et styles |
@@ -231,3 +231,6 @@ Le projet en a peu, toutes par npm (règle 4 : rien d'externe).
 Les sauvegardes, la sécurité (en-têtes, CSRF, limiteur), le hachage des mots
 de passe (scrypt de Node) et les graphiques (SVG à la main) sont écrits sans
 dépendance.
+
+Une dépendance du web ou du mobile, ou une police, ajoutée ou mise à jour :
+`npm run licences` (`npm run check` le réclame).

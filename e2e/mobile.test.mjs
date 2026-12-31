@@ -57,6 +57,15 @@ describe('l’application mobile', { concurrency: 3 }, () => {
       assert.deepEqual(t.errors, []);
     });
 
+    it('ouvre ses réglages, jusqu’aux licences', async () => {
+      await t.page.evaluate(() => window.KB.reglages());
+      await t.page.getByRole('button', { name: 'Licences des logiciels et des polices' }).click();
+      await t.page.getByText('SIL Open Font License 1.1').click();
+      await t.page.getByText('SIL OPEN FONT LICENSE Version 1.1').waitFor();
+      assert.ok(await overflow(t.page) <= 0);
+      await t.page.evaluate(() => window.KB.fermerFeuille());
+    });
+
     it('range les classeurs dans la bibliothèque, un livre au centre', async () => {
       await t.aller('classeurs');
       await t.page.locator('.est-centre').first().waitFor();

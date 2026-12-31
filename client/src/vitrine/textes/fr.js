@@ -162,6 +162,7 @@ export const fr = {
     lien: 'cephalosophie.com',
     lienAide: 'Le site de Cephalo Sophie (nouvel onglet)',
     suppression: 'Supprimer mon compte',
+    licences: 'Licences',
   },
   simulation: 'Simulation d’un classeur dans le thème',
 };

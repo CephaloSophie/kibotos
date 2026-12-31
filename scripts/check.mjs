@@ -41,6 +41,7 @@ const STEPS = [
   { name: 'contraste-studio', label: 'Contrastes du modèle Studio', ...node('client/src/templates/check-contrast.mjs', 'studio') },
   { name: 'contraste-atelier', label: 'Contrastes du modèle Atelier', ...node('client/src/templates/check-contrast.mjs', 'atelier') },
   { name: 'docs', label: 'Fichiers cités par la documentation', ...node('scripts/docs.mjs') },
+  { name: 'licences', label: 'Licences des dépendances distribuées', ...npm('.', 'run', 'licences:check') },
   { name: 'version', label: 'Version identique partout', ...npm('.', 'run', 'version:check') },
 ];
 

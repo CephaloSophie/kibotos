@@ -65,6 +65,10 @@ export function Features() {
           ))}
         </div>
       </section>
+
+      <p className="text-center text-[0.8rem] text-muted">
+        <a href="/licences" className="underline underline-offset-4 hover:text-[var(--text-1)]">Licences des logiciels et des polices</a>
+      </p>
     </div>
   );
 }

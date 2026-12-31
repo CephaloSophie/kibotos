@@ -34,6 +34,7 @@ mobile/app/
       kb.js               le noyau (≈ 2 560 lignes)
       accord.js           l'accord demandé avant ML Kit (APK, à la demande)
       compte.js           supprimer son compte (chargé à la demande)
+      licences.js, .json  les licences des logiciels et des polices ; la liste est écrite par `npm run licences`
       entree.js           serveur (APK), connexion, inscription, choix des collections et du thème
       lecteur.js          le lecteur de cartes, chargé à la demande (≈ 1 840 lignes)
       kb-systeme.css      styles des écrans du noyau (dans un Shadow DOM)
@@ -52,6 +53,7 @@ mobile/app/
     couvertures.mjs       recopie les 24 couvertures de client/src/binderThemes.js dans kb.js
     icones.mjs            icône et écran de démarrage Android, tirés de www/kb/icone.svg
     serveur.mjs           écrit SERVEUR_PAR_DEFAUT dans kb.js (npm run mobile:serveur)
+    tiers.json            polices et bibliothèques Android embarquées, pour `npm run licences`
     vendor.mjs            copie Tesseract.js dans www/vendor/ (chemins locaux, pas de CDN)
 ```
 

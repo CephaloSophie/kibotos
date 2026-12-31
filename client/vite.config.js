@@ -9,7 +9,7 @@ const { version: VERSION } = JSON.parse(readFileSync(new URL('../package.json', 
 const target = `http://127.0.0.1:${API_PORT}`;
 
 // Les pages à lire de `public/`, que le serveur donne sans extension.
-const DOCUMENTS = ['/supprimer-mon-compte'];
+const DOCUMENTS = ['/supprimer-mon-compte', '/licences'];
 
 /*
  * Deux pages, un seul front : `index.html` pour les collectionneurs,

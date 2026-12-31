@@ -168,6 +168,7 @@ export const en = {
     lien: 'cephalosophie.com',
     lienAide: 'Cephalo Sophie’s website (new tab)',
     suppression: 'Delete my account',
+    licences: 'Licences',
   },
   simulation: 'Simulated binder in the theme',
 };

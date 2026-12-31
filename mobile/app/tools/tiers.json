@@ -1,0 +1,128 @@
+{
+  "polices": [
+    {
+      "fichier": "pixelify-sans",
+      "nom": "Pixelify Sans",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)"
+    },
+    {
+      "fichier": "press-start-2p",
+      "nom": "Press Start 2P",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name \"Press Start 2P\""
+    },
+    {
+      "fichier": "vt323",
+      "nom": "VT323",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)"
+    },
+    {
+      "fichier": "bricolage-grotesque",
+      "nom": "Bricolage Grotesque",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)"
+    },
+    {
+      "fichier": "caveat",
+      "nom": "Caveat",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)"
+    },
+    {
+      "fichier": "special-elite",
+      "nom": "Special Elite",
+      "licence": "Apache-2.0",
+      "droits": "Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved."
+    },
+    {
+      "fichier": "jetbrains-mono",
+      "nom": "JetBrains Mono",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"
+    },
+    {
+      "fichier": "unbounded",
+      "nom": "Unbounded",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)"
+    },
+    {
+      "fichier": "big-shoulders-display",
+      "nom": "Big Shoulders Display",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)"
+    },
+    {
+      "fichier": "red-hat-display",
+      "nom": "Red Hat Display",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)"
+    },
+    {
+      "fichier": "dm-serif-display",
+      "nom": "DM Serif Display",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC."
+    },
+    {
+      "fichier": "sora",
+      "nom": "Sora",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)"
+    },
+    {
+      "fichier": "fraunces",
+      "nom": "Fraunces",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)"
+    },
+    {
+      "fichier": "manrope",
+      "nom": "Manrope",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)"
+    },
+    {
+      "fichier": "instrument-serif",
+      "nom": "Instrument Serif",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)"
+    },
+    {
+      "fichier": "syne",
+      "nom": "Syne",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2019 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)"
+    },
+    {
+      "fichier": "inter",
+      "nom": "Inter",
+      "licence": "OFL-1.1",
+      "droits": "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)"
+    }
+  ],
+  "android": [
+    {
+      "nom": "AndroidX (Activity, AppCompat, CameraX, CoordinatorLayout, Core, Fragment, WebKit, Window)",
+      "licence": "Apache-2.0",
+      "droits": "Copyright The Android Open Source Project"
+    },
+    {
+      "nom": "Kotlin et kotlinx.coroutines",
+      "licence": "Apache-2.0",
+      "droits": "Copyright JetBrains s.r.o. et les contributeurs de Kotlin"
+    },
+    {
+      "nom": "Guava ListenableFuture",
+      "licence": "Apache-2.0",
+      "droits": "Copyright The Guava Authors"
+    },
+    {
+      "nom": "Google ML Kit (reconnaissance de texte)",
+      "licence": "Conditions de Google",
+      "droits": "Google LLC"
+    }
+  ]
+}

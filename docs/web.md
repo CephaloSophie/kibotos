@@ -98,10 +98,11 @@ qu'aucun écran n'a traité.
 
 ### Les pages à lire — `client/public/`
 
-`/supprimer-mon-compte` : du HTML et une feuille de style (`document.css`), sans
-script, copiés tels quels par Vite et servis sans extension. Elles se lisent
-sans compte : c'est l'adresse à donner à Google Play (`docs/juridique.md`,
-sujet 6). Une page de plus s'ajoute aussi à `DOCUMENTS` dans
+`/supprimer-mon-compte` et `/licences` : du HTML et une feuille de style
+(`document.css`), sans script, copiés tels quels par Vite et servis sans
+extension. Elles se lisent sans compte. La première est l'adresse à donner à
+Google Play (`docs/juridique.md`, sujet 6) ; la seconde est écrite par
+`npm run licences`, jamais à la main. Une page de plus s'ajoute aussi à `DOCUMENTS` dans
 `client/vite.config.js`, pour le développement.
 
 ## Navigation — `app/layout/navigation.js`

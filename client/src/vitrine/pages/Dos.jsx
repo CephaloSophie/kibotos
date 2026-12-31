@@ -13,7 +13,7 @@ export function Dos({ t, langue }) {
         {t.dos.lien} <ExternalLink aria-hidden="true" />
       </a>
       <p className="dos-livre__droits">
-        © 2026 Cephalo Sophie · <a href={langue === 'en' ? '/supprimer-mon-compte#en' : '/supprimer-mon-compte'}>{t.dos.suppression}</a>
+        © 2026 Cephalo Sophie · <a href={langue === 'en' ? '/supprimer-mon-compte#en' : '/supprimer-mon-compte'}>{t.dos.suppression}</a> · <a href="/licences">{t.dos.licences}</a>
       </p>
     </div>
   );

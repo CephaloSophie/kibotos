@@ -2031,8 +2031,12 @@
     var sApropos = el('<section class="section"><h3>À propos</h3>' +
       '<p class="discret">Kibôtos mobile ' + VERSION + (natif ? ' · serveur ' + esc(serveur()) : '') + '</p>' +
       '<p class="discret kb-version-serveur" hidden></p>' +
-      '<p class="discret">L’inventaire, l’import et les sauvegardes sont dans la version complète, sur ordinateur.</p></section>');
+      '<p class="discret">L’inventaire, l’import et les sauvegardes sont dans la version complète, sur ordinateur.</p>' +
+      '<button type="button" class="bouton bouton--large bouton--licences">Licences des logiciels et des polices</button></section>');
     corps.appendChild(sApropos);
+    sApropos.querySelector('.bouton--licences').addEventListener('click', function () {
+      chargerPartie('licences', 'Les licences n’ont pas pu se charger').then(function () { return window.KBLicences.ouvrir(); }).catch(function (e) { toast(e.message, 'erreur'); });
+    });
     // Une application plus récente que son serveur (ou l'inverse) se voit ici.
     requete('/health').then(function (r) {
       if (!r || !r.version) return;
@@ -2704,6 +2708,8 @@
     effet: function (moment) { sons.jouer(moment); },
     /** Vibrer sans son (un motif de navigator.vibrate) ; rien si les vibrations sont coupées. */
     vibrer: function (motif) { sons.secouer(motif); },
+    /** L'adresse de `www/`, d'où que la page ait été ouverte. */
+    racine: RACINE,
     reglages: reglages,
     indisponible: indisponible,
     toast: toast,

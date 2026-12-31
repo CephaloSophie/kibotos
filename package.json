@@ -47,6 +47,8 @@
     "lint": "eslint server scripts client backoffice e2e mobile *.js *.cjs --max-warnings 0",
     "architecture": "depcruise server/src scripts client/src backoffice/server/src backoffice/front/src config",
     "docs:check": "node scripts/docs.mjs",
+    "licences": "node scripts/licences.mjs",
+    "licences:check": "node scripts/licences.mjs --verifier",
     "check": "node scripts/check.mjs",
     "pm2:start": "pm2 start ecosystem.config.cjs --only kibotos,kibotos-backoffice",
     "pm2:test": "pm2 start ecosystem.config.cjs --only kibotos-test,kibotos-backoffice-test",

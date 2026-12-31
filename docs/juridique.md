@@ -39,7 +39,7 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 | 7 | Mentions légales, CGU, CGV | **oui** | à faire |
 | 8 | Contenus importés par les utilisateurs (DSA) | non | à vérifier |
 | 9 | Abonnements et paiements | **oui** (avant d'encaisser) | à faire — avocat |
-| 10 | Licences des logiciels libres | non, mais obligatoire | à faire |
+| 10 | Licences des logiciels libres | non, mais obligatoire | écrans faits (2.8.0) ; liste Android à vérifier sur l'APK |
 | 11 | Règles de Google Play (permissions, fiche) | oui (Google Play) | à faire |
 | 12 | Accessibilité (directive européenne) | probablement non | à vérifier |
 | 13 | Boutique : diamants, classeurs, VIP, scans, publicité | **oui** (avant d'encaisser ou d'afficher une annonce) | à trancher — architecte, puis avocat |
@@ -516,23 +516,34 @@ signalement ; relire les articles 11, 12, 16 et 17 du règlement (UE)
 
 ## 10. Licences des logiciels libres
 
-**Statut : à faire.**
+**Statut : fait (2.8.0), une liste à vérifier sur l'APK construite.**
 
 L'APK et le site redistribuent des logiciels sous licence :
 
 - **Tesseract.js** et **CameraX / AndroidX** : Apache 2.0 ;
 - **Capacitor**, **React** et la plupart des paquets npm : MIT ;
-- les **polices** embarquées : Inter et EB Garamond (la vitrine), sous SIL
-  Open Font License 1.1, par npm (`@fontsource-variable`) ; celles des
-  thèmes mobiles, à recenser ;
+- les **polices** embarquées : par npm sur le web (Inter, Outfit, EB
+  Garamond) ; dix-sept dans l'application mobile, toutes sous SIL Open Font
+  License 1.1 sauf Special Elite (Craft), sous Apache 2.0 ;
 - **ML Kit** : ses propres conditions (sujet 4), pas une licence libre.
 
 Les licences Apache 2.0 et MIT exigent de joindre leur texte (et, pour
 Apache, le fichier NOTICE s'il existe) à toute copie distribuée. Les
 licences de Tesseract sont déjà copiées dans `www/vendor/tesseract/`.
 
-**Ce qu'il faut faire.** Un écran « Licences » (Réglages du mobile, pied de
-page du web), produit automatiquement à partir des dépendances.
+**Fait (2.8.0).** `npm run licences` écrit la page publique `/licences` (lien
+au dos du classeur de la vitrine et dans « Fonctionnalités ») et la liste de
+l'application mobile (Réglages, « À propos », lisible sans réseau) : un texte
+par licence, chaque paquet avec sa version et ses droits. La liste vient des
+verrous npm ; les droits des polices sont ceux inscrits dans leurs fichiers.
+`npm run check` échoue si une dépendance distribuée ou une police change sans
+que la page suive. Le back-office, réservé à l'équipe, et ce qui tourne sur le
+serveur ne sont pas distribués : ils n'y sont pas.
+
+**À vérifier.** Les bibliothèques Android de l'APK (AndroidX, Kotlin, Guava) sont
+écrites à la main dans `mobile/app/tools/tiers.json` : npm ne les connaît pas.
+À la prochaine construction de l'APK, comparer avec
+`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`.
 
 ## 11. Règles de Google Play (permissions, fiche)
 
