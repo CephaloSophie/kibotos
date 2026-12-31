@@ -118,7 +118,8 @@ function assertRemoteEnvironment() {
  */
 function backUpServer() {
   step('Sauvegarde complète de la base du serveur');
-  remote('npm run backup:full --silent');
+  // Dans la rotation des 30 jours. Un serveur d'avant la 2.8.0 n'a pas cette commande.
+  remote('npm run backup:daily --silent || npm run backup:full --silent');
   // Au premier envoi, le back-office n'existe pas encore là-bas : rien à sauvegarder.
   if (WITH_BACKOFFICE) remote('if [ -f backoffice/server/dist/cli/backup.js ]; then cd backoffice/server && node dist/cli/backup.js; fi');
 }

@@ -170,6 +170,9 @@ Derrière Nginx, `req.ip` lit l'adresse dans `X-Forwarded-For` grâce à
 - Un visuel est reconnu **à ses octets** (`sniffImage`, `media/domain/imageFormats.js`), pas à
   son nom : PNG, JPEG, WebP, GIF ou AVIF. Un SVG ou un HTML déguisé est refusé
   (`KIBOTOS_MAX_IMAGE_MB`, 8 Mo).
+- Les visuels privés d'un compte tiennent dans `KIBOTOS_MAX_STORAGE_MB` (300 Mo) :
+  mesuré sur le disque avant d'en écrire un seul (`storageQuota.js`), 413
+  au-delà. Ils partagent le disque du serveur avec d'autres applications.
 - Les chemins d'un ZIP sont réduits à leur nom de fichier : rien ne s'écrit
   hors du dossier de la série.
 

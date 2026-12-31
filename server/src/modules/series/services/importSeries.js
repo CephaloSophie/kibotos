@@ -6,11 +6,12 @@ import { HttpError } from '../../../core/http/HttpError.js';
 import { actorOf } from '../../audit/services/audit.js';
 import { syncItemSnapshots } from '../../cards/services/syncItemSnapshots.js';
 import { imageBaseDirFor } from '../../media/services/imageStorage.js';
+import { assertStorageRoom } from '../../media/services/storageQuota.js';
 import { importedCard, importedSeries } from '../domain/importedDocuments.js';
 import { validateSeriesPayload } from '../domain/seriesPayload.js';
 import { indexZip } from '../domain/zipImages.js';
 import { refreshSeriesCatalog } from './catalogStats.js';
-import { importImages, importLogo } from './importImages.js';
+import { importImages, importLogo, incomingBytes } from './importImages.js';
 import { removeAbsentCards } from './removeAbsentCards.js';
 import { readGoals } from './seriesGoals.js';
 
@@ -47,6 +48,7 @@ export async function importSeries(payload, zipBuffer = null, mode = 'merge', op
   if (guard) await guard(existing);
   const goals = meta.goals !== undefined ? await readGoals(meta.goals, existing?._id, cards) : null;
   if (!existing && ownerId) await assertPrivateSeriesRoom(ownerId);
+  if (ownerId) await assertStorageRoom(ownerId, incomingBytes(cards, meta.logo, zipIndex));
 
   // L'identifiant d'abord : les visuels vont dans le dossier de leur série.
   const seriesId = existing?._id ?? new ObjectId();

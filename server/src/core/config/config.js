@@ -52,6 +52,7 @@ export const config = {
 
   /** Plafonds par collectionneur pour ses séries privées. */
   maxPrivateSeries: () => Number(env('KIBOTOS_MAX_PRIVATE_SERIES', 200)) || 200,
+  maxStorageBytes: () => (Number(env('KIBOTOS_MAX_STORAGE_MB', 300)) || 300) * 1024 * 1024,
   maxImageBytes: () => (Number(env('KIBOTOS_MAX_IMAGE_MB', 8)) || 8) * 1024 * 1024,
 
   /**
@@ -75,6 +76,8 @@ export const config = {
   storageDir: () => path.resolve(ROOT, env('KIBOTOS_STORAGE_DIR', 'storage')),
   /** Clé des liens signés vers les visuels privés ; vide, tirée au hasard à chaque démarrage. */
   mediaSecret: () => env('KIBOTOS_MEDIA_SECRET', ''),
-  /** Au-delà de ce nombre de comptes, la sauvegarde du démarrage cède la place à `backup:full`. */
+  /** Une copie complète de la base par jour, gardée ce nombre de jours ; 0 : aucune. */
+  backupDays: () => Number(env('KIBOTOS_BACKUP_DAYS', 0)) || 0,
+  /** Au-delà de ce nombre de comptes, la sauvegarde du démarrage laisse la place à celle du jour. */
   autoBackupMaxUsers: () => Number(env('KIBOTOS_AUTO_BACKUP_MAX_USERS', 20)) || 20,
 };

@@ -117,8 +117,9 @@ Réglages facultatifs, avec leur valeur par défaut (liste complète :
 | `KIBOTOS_ALLOWED_ORIGINS` | Vite (5173) | origines admises pour une écriture par cookie |
 | `KIBOTOS_TRUST_PROXY` | `loopback` | derrière un proxy (nginx…) |
 | `KIBOTOS_LOGIN_MAX` · `KIBOTOS_LOGIN_WINDOW_MIN` | `10` · `15` | tentatives de connexion par adresse et par fenêtre |
-| `KIBOTOS_MAX_PRIVATE_SERIES` · `KIBOTOS_MAX_IMAGE_MB` | `200` · `8` | plafonds des séries privées |
+| `KIBOTOS_MAX_PRIVATE_SERIES` · `KIBOTOS_MAX_STORAGE_MB` · `KIBOTOS_MAX_IMAGE_MB` | `200` · `300` · `8` | plafonds des séries privées : nombre et place par compte, poids d'un visuel |
 | `KIBOTOS_STORAGE_DIR` | `storage/` | visuels des séries privées |
+| `KIBOTOS_BACKUP_DAYS` | `30` (`local`, `prod`), `0` | une copie complète de la base par jour, gardée ce nombre de jours ; `0` : aucune |
 | `KIBOTOS_AUTO_BACKUP_MAX_USERS` | `20` | au-delà, plus de sauvegarde par compte au démarrage |
 | `KIBOTOS_APP_ORIGINS` | `http://localhost`, `https://localhost`, `capacitor://localhost` | origines de l'application mobile native admises par CORS (jeton, jamais de cookie) |
 | `KIBOTOS_MEDIA_SECRET` | tiré au démarrage | clé des liens signés vers les visuels privés ; à fixer pour qu'ils survivent à un redémarrage |

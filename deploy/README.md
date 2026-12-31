@@ -57,7 +57,7 @@ Le script :
    fin, et y écrit `REVISION` (le commit) ; refuse si la version n'y est pas la
    même partout, ou si le `.env` du serveur ne dit pas `KIBOTOS_ENV=prod` ;
 3. fait une **sauvegarde complète** de la base du serveur (`npm run
-   backup:full`, dans `/opt/kibotos/backups/raw/`), puis construit le front
+   backup:daily`, dans `/opt/kibotos/backups/kibotos/quotidiennes/`), puis construit le front
    dans le dossier temporaire, depuis les verrous du commit (`npm ci`) — le
    serveur n'a pas les outils de build ;
 4. copie par `rsync --checksum` ce commit, plus `client/dist` ; **ne copie ni
@@ -158,10 +158,18 @@ l'architecte dans le message courant.
 
 Sauvegardes du serveur :
 
-- à chaque démarrage, une par compte, dans `/opt/kibotos/backups/` ;
+- **chaque jour, toute la base**, dans `/opt/kibotos/backups/kibotos/quotidiennes/`,
+  gardée 30 jours (`KIBOTOS_BACKUP_DAYS`, `config/environments/prod.env`) : le
+  serveur s'en charge, sans cron ;
+- à chaque démarrage, une par compte, dans `/opt/kibotos/backups/kibotos/` ;
+- à chaque mise en ligne, une complète, dans la même rotation de 30 jours ;
 - à la main : `ssh root@217.160.186.250 'cd /opt/kibotos && PATH=/root/.nvm/versions/node/v24.21.0/bin:$PATH npm run backup:full'`.
 
-Aucune sauvegarde n'est planifiée (cron) : à décider.
+Toutes sont sur le disque du serveur : une panne du disque les emporterait
+avec la base. En copier une ailleurs, chaque semaine par exemple, reste à
+décider. Les copies complètes d'avant la 2.8.0 (`backups/raw/`) ne
+s'effacent pas seules : passés 30 jours, à l'architecte de les effacer, car
+`/supprimer-mon-compte` promet qu'un compte supprimé n'y reste pas davantage.
 
 ## Pièges rencontrés
 
@@ -190,7 +198,8 @@ Aucune sauvegarde n'est planifiée (cron) : à décider.
 option) —, jamais en
 copiant un vieux dossier à la main. Une migration de données déjà passée ne se
 défait pas ainsi : la sauvegarde complète prise par le déploiement
-(`/opt/kibotos/backups/raw/`) est là pour ça.
+(`/opt/kibotos/backups/kibotos/quotidiennes/`) est là pour ça :
+`npm run restore:full -- <fichier> --vers <base neuve>`.
 
 **Kibôtos entier** — tout ce qui a été ajouté au serveur, et rien d'autre :
 

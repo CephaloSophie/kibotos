@@ -212,10 +212,12 @@ ce qui s'applique.
 | `KIBOTOS_TRUST_PROXY` | `loopback` | derrière Nginx, pour lire la vraie adresse |
 | `KIBOTOS_LOGIN_MAX`, `KIBOTOS_LOGIN_WINDOW_MIN` | 10, 15 | tentatives de connexion par adresse et par fenêtre |
 | `KIBOTOS_MAX_PRIVATE_SERIES` | 200 | séries privées par compte |
+| `KIBOTOS_MAX_STORAGE_MB` | 300 | place des visuels privés d'un compte, en Mo |
 | `KIBOTOS_MAX_IMAGE_MB` | 8 | poids d'un visuel |
 | `KIBOTOS_MEDIA_SECRET` | tiré au démarrage | secret des liens signés ; sans lui, un lien meurt avec le processus |
 | `KIBOTOS_STORAGE_DIR` | `storage/` | visuels des séries privées |
 | `KIBOTOS_CLIENT_DIST` | `client/dist` | dossier du front servi (les tests y posent des pages factices) |
+| `KIBOTOS_BACKUP_DAYS` | 0 ; 30 en `local` et `prod` | une copie complète par jour, gardée ce nombre de jours |
 | `KIBOTOS_AUTO_BACKUP_MAX_USERS` | 20 | comptes sauvegardés au démarrage, au plus |
 | `KIBOTOS_SANS_DOCKER` | non | `1` : le lanceur ne démarre jamais Docker (serveur en ligne) |
 | `KIBOTOS_ADMIN_PASSWORD` | demandé | mot de passe de `npm run setup:admin` |

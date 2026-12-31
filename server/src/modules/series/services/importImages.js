@@ -3,6 +3,16 @@ import { checkImageBuffer, decodeBase64Image, safeFileName } from '../../media/d
 import { writeSeriesImage } from '../../media/services/imageStorage.js';
 import { lookupZip } from '../domain/zipImages.js';
 
+const base64Bytes = (data) => (typeof data === 'string' ? Math.floor(data.length * 0.75) : 0);
+
+/** Ce que les visuels d'un import pèseront sur le disque, sans en décoder aucun. */
+export function incomingBytes(cards, logo, zipIndex) {
+  return cards.reduce(
+    (total, card) => total + (card.imageBase64 ? base64Bytes(card.imageBase64) : lookupZip(zipIndex, card)?.header.size ?? 0),
+    base64Bytes(logo?.base64 ?? logo),
+  );
+}
+
 /** Chemin déjà présent dans public/ (séries historiques, données de départ). */
 function catalogPath(image, imageBaseDir) {
   const clean = String(image).replace(/^\/+/, '');

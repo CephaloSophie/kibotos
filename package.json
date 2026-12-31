@@ -40,6 +40,8 @@
     "restore": "node scripts/backup.mjs --restore",
     "backups": "node scripts/backup.mjs --list",
     "backup:full": "node scripts/backup.mjs --full",
+    "backup:daily": "node scripts/backup.mjs --daily",
+    "restore:full": "node scripts/backup.mjs --restore-full",
     "test": "node scripts/test.mjs",
     "e2e": "node scripts/e2e.mjs",
     "lint": "eslint server scripts client backoffice e2e mobile *.js *.cjs --max-warnings 0",

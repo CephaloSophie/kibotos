@@ -22,6 +22,12 @@ export function getDb() {
   return db;
 }
 
+/** Une autre base du même serveur : recharger une copie à côté, sans toucher à la courante. */
+export function siblingDb(name) {
+  if (!client) throw new Error('Base non connectée');
+  return client.db(name);
+}
+
 export async function ping() {
   await getDb().command({ ping: 1 });
   return true;

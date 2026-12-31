@@ -4,6 +4,7 @@ import { actorOf } from '../../audit/services/audit.js';
 import { assertBinderRoom } from '../../binders/services/binderQuota.js';
 import { newCard } from '../../cards/domain/newCard.js';
 import { choosePosition } from '../../cards/services/choosePosition.js';
+import { assertStorageRoom } from '../../media/services/storageQuota.js';
 import { writeCardImage } from '../../media/services/writeCardImage.js';
 import { refreshSeriesCatalog } from './catalogStats.js';
 import { loadOwnSeries } from './loadSeries.js';
@@ -29,6 +30,7 @@ export async function addPrivateCard({ user, params, body }) {
   const basePriceEur = readPrice(body.priceEur);
   // Une carte de plus peut dépasser la capacité du classeur : avant toute écriture.
   await assertBinderRoom(user, seriesId, { cards: (series.totalCards ?? 0) + 1 });
+  await assertStorageRoom(user._id, Math.floor(String(body.imageBase64 ?? '').length * 0.75));
 
   const now = new Date();
   const image = await writeCardImage(series, index, body.imageBase64);

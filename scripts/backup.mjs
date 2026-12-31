@@ -4,6 +4,8 @@
  *
  *   npm run backup                          → une sauvegarde par collectionneur
  *   npm run backup:full                     → toute la base (EJSON), dans backups/raw/
+ *   npm run backup:daily                    → la même, dans la rotation de celles du jour
+ *   npm run restore:full -- <fichier> --vers <base neuve>
  *   npm run backups                         → liste les sauvegardes
  *   npm run restore -- <fichier> --user <identifiant> [--replace]
  *
@@ -16,7 +18,8 @@
  * à la main, compte par compte, avec les types de MongoDB.
  *
  * Le serveur fait de même à chaque démarrage : une sauvegarde par tranche de
- * 6 heures, les 40 dernières gardées par compte (`modules/backup`).
+ * 6 heures, les 40 dernières gardées par compte ; et, chaque jour, une copie
+ * complète gardée `KIBOTOS_BACKUP_DAYS` jours (`modules/backup`).
  */
 import path from 'node:path';
 import { loadEnvironment, ROOT } from '../server/src/core/config/environment.js';
@@ -24,11 +27,13 @@ import { readArgs } from './lib/args.mjs';
 
 loadEnvironment();
 const { config } = await import('../server/src/core/config/config.js');
-const { close, connect } = await import('../server/src/core/database/connection.js');
+const { close, connect, siblingDb } = await import('../server/src/core/database/connection.js');
 const { backupDir, listBackups } = await import('../server/src/modules/backup/services/backupFiles.js');
 const { backupNow } = await import('../server/src/modules/backup/services/backupNow.js');
+const { rotatingBackup } = await import('../server/src/modules/backup/services/dailyBackup.js');
 const { dumpDatabase } = await import('../server/src/modules/backup/services/dumpDatabase.js');
 const { restoreBackup } = await import('../server/src/modules/backup/services/restoreBackup.js');
+const { restoreDatabase } = await import('../server/src/modules/backup/services/restoreDatabase.js');
 
 const { flag, option, positional } = readArgs();
 const shown = (file) => path.relative(ROOT, file);
@@ -48,10 +53,19 @@ async function restore() {
     + (res.unknown.length ? ` — ${res.unknown.length} référence(s) inconnue(s)` : ''));
 }
 
-async function dump() {
-  const res = await dumpDatabase();
-  const summary = Object.entries(res.counts).map(([k, n]) => `${k} ${n}`).join(', ');
-  console.log(`✔ Base entière → ${shown(res.file)}\n  ${summary}`);
+const summary = (counts) => Object.entries(counts).map(([k, n]) => `${k} ${n}`).join(', ');
+
+async function dump(write) {
+  const res = await write();
+  console.log(`✔ Base entière → ${shown(res.file)}\n  ${summary(res.counts)}`);
+}
+
+async function restoreFull() {
+  const file = option('--restore-full');
+  const target = option('--vers');
+  if (!file || !target) throw new Error('Indiquez le fichier et une base neuve : npm run restore:full -- backups/raw/….ejson.gz --vers <base>');
+  const counts = await restoreDatabase(path.resolve(ROOT, file), siblingDb(target));
+  console.log(`✔ Copie rechargée dans « ${target} » : ${summary(counts)}`);
 }
 
 async function backup() {
@@ -66,7 +80,9 @@ try {
   await connect();
   if (flag('--list')) await list();
   else if (flag('--restore')) await restore();
-  else if (flag('--full')) await dump();
+  else if (flag('--restore-full')) await restoreFull();
+  else if (flag('--daily')) await dump(rotatingBackup);
+  else if (flag('--full')) await dump(dumpDatabase);
   else await backup();
 } catch (err) {
   console.error(`✖ ${err.message}`);
