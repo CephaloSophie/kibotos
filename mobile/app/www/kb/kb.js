@@ -182,12 +182,37 @@
       location.replace(RACINE + 'index.html');
     });
   }
+  /** Le compte n'existe plus : rien de lui ne reste sur ce téléphone. Le thème et les sons sont à l'appareil. */
+  function oublierSession() {
+    try {
+      Object.keys(localStorage).forEach(function (cle) {
+        if (cle === CLE.jeton || [CLE.serie, CLE.niveau, 'kb.vus.'].some(function (debut) { return cle.indexOf(debut) === 0; })) localStorage.removeItem(cle);
+      });
+      sessionStorage.clear();
+    } catch (e) { /* mode privé */ }
+    location.replace(RACINE + 'index.html');
+  }
   function mettreAJourCompte(champs) {
     return requete('/auth/me', { methode: 'PATCH', corps: champs }).then(function (r) {
       utilisateur = r.user;
       categorieActive = r.user.activeCategoryId || null;
       return r.user;
     });
+  }
+
+  /* ───────── Parties chargées au premier usage (kb/<nom>.js) ───────── */
+  var chargements = {};
+  function chargerPartie(nom, message) {
+    if (!chargements[nom]) {
+      chargements[nom] = new Promise(function (ok, ko) {
+        var s = document.createElement('script');
+        s.src = RACINE + 'kb/' + nom + '.js';
+        s.onload = ok;
+        s.onerror = function () { chargements[nom] = null; ko(erreur(message, 0)); };
+        document.head.appendChild(s);
+      });
+    }
+    return chargements[nom];
   }
 
   /* ───────── Données d'un thème ───────── */
@@ -1000,7 +1025,7 @@
   /* ───────── Diamants, VIP, scans (kb/boutique.js) ─────────
      `economie` : la dernière réponse du serveur. Sans réglage publié par le back-office, ou face
      à un serveur d'avant la 2.5.0, `enabled` manque et rien ne s'affiche. */
-  var economie = null, boutiqueChargement = null;
+  var economie = null;
   function boutiqueOuverte() { return !!(economie && economie.enabled); }
   function connexionDuJour() {
     requete('/economy/connexion', { methode: 'POST', corps: {} }).then(function (r) {
@@ -1009,16 +1034,7 @@
     }, function () { /* la collection s'ouvre sans eux */ });
   }
   function boutique() {
-    if (!boutiqueChargement) {
-      boutiqueChargement = new Promise(function (ok, ko) {
-        var s = document.createElement('script');
-        s.src = RACINE + 'kb/boutique.js';
-        s.onload = ok;
-        s.onerror = function () { boutiqueChargement = null; ko(erreur('La boutique n’a pas pu se charger', 0)); };
-        document.head.appendChild(s);
-      });
-    }
-    boutiqueChargement.then(function () { window.KBBoutique.ouvrir(); }, function (e) { toast(e.message, 'erreur'); });
+    chargerPartie('boutique', 'La boutique n’a pas pu se charger').then(function () { window.KBBoutique.ouvrir(); }, function (e) { toast(e.message, 'erreur'); });
   }
   /** Identifiant d'une opération : le serveur ne la fait qu'une fois. */
   function nouvelleOperation() {
@@ -1922,8 +1938,12 @@
     var sCompte = el('<section class="section"><h3>Compte</h3>' +
       '<div class="compte"><span class="avatar" aria-hidden="true">' + esc((utilisateur.displayName || utilisateur.username).slice(0, 1).toUpperCase()) + '</span>' +
       '<span class="serie__texte"><span class="serie__nom">' + esc(utilisateur.displayName) + '</span><span class="serie__meta">@' + esc(utilisateur.username) + '</span></span></div>' +
-      '<button type="button" class="bouton bouton--large">Se déconnecter</button></section>');
+      '<button type="button" class="bouton bouton--large">Se déconnecter</button>' +
+      '<button type="button" class="bouton bouton--large bouton--effacer">Supprimer mon compte</button></section>');
     sCompte.querySelector('button').addEventListener('click', deconnecter);
+    sCompte.querySelector('.bouton--effacer').addEventListener('click', function () {
+      chargerPartie('compte', 'Cette page n’a pas pu se charger').then(function () { window.KBCompte.supprimer(utilisateur); }, function (e) { toast(e.message, 'erreur'); });
+    });
     corps.appendChild(sCompte);
 
     var sApropos = el('<section class="section"><h3>À propos</h3>' +
@@ -2053,19 +2073,12 @@
      Un thème branche son lot sur l'écran d'ajout :
        KB.lecteur.brancher({ ajouter(carte) → 'plein' si le lot est plein, retirer(carte), valider() })
      et pose data-kb-champ sur son champ de saisie, data-kb="camera" sur son bouton. */
-  var lecteurRappels = null, lecteurModule = null, lecteurChargement = null;
+  var lecteurRappels = null, lecteurModule = null;
   function chargerLecteur() {
-    if (lecteurModule) return Promise.resolve(lecteurModule);
-    if (!lecteurChargement) {
-      lecteurChargement = new Promise(function (ok, ko) {
-        var s = document.createElement('script');
-        s.src = RACINE + 'kb/lecteur.js';
-        s.onload = function () { lecteurModule = window.KBLecteur; ok(lecteurModule); };
-        s.onerror = function () { lecteurChargement = null; ko(erreur('Le lecteur de cartes n’a pas pu se charger', 0)); };
-        document.head.appendChild(s);
-      });
-    }
-    return lecteurChargement;
+    return chargerPartie('lecteur', 'Le lecteur de cartes n’a pas pu se charger').then(function () {
+      lecteurModule = window.KBLecteur;
+      return lecteurModule;
+    });
   }
   var lecteur = {
     brancher: function (rappels) { lecteurRappels = rappels; },
@@ -2505,6 +2518,7 @@
     inscrire: inscrire,
     moi: moi,
     deconnecter: deconnecter,
+    oublierSession: oublierSession,
     mettreAJourCompte: mettreAJourCompte,
     changerTheme: changerTheme,
     demarrerTheme: demarrerTheme,

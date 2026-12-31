@@ -12,7 +12,9 @@ export function Dos({ t, langue }) {
       <a className="bouton bouton--or dos-livre__lien" href="https://cephalosophie.com" target="_blank" rel="noopener" aria-label={t.dos.lienAide}>
         {t.dos.lien} <ExternalLink aria-hidden="true" />
       </a>
-      <p className="dos-livre__droits">© 2026 Cephalo Sophie</p>
+      <p className="dos-livre__droits">
+        © 2026 Cephalo Sophie · <a href={langue === 'en' ? '/supprimer-mon-compte#en' : '/supprimer-mon-compte'}>{t.dos.suppression}</a>
+      </p>
     </div>
   );
 }

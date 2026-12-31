@@ -14,6 +14,14 @@ export const loginLimiter = rateLimiter({
   message: 'Trop de tentatives de connexion. Patientez quelques minutes avant de réessayer.',
 });
 
+/* Une session ouverte sur un appareil emprunté ne doit pas servir à deviner le mot de passe. */
+export const passwordLimiter = rateLimiter({
+  windowMs: config.loginWindowMs(),
+  max: config.loginMaxAttempts(),
+  key: (req) => String(req.user._id),
+  message: 'Trop d\'essais de mot de passe. Patientez quelques minutes avant de réessayer.',
+});
+
 export const signupLimiter = rateLimiter({
   windowMs: 60 * 60_000,
   max: 10,

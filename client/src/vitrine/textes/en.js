@@ -167,6 +167,7 @@ export const en = {
     maison: 'the home of Kibôtos',
     lien: 'cephalosophie.com',
     lienAide: 'Cephalo Sophie’s website (new tab)',
+    suppression: 'Delete my account',
   },
   simulation: 'Simulated binder in the theme',
 };

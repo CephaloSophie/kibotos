@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, History, KeyRound, Laptop, LogOut, Shield, Smartphone, UserRound } from 'lucide-react';
+import { ArrowLeftRight, History, KeyRound, Laptop, LogOut, Shield, Smartphone, Trash2, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { dateLong } from '../../../shared/format/dates.js';
 import { Badge } from '../../../shared/ui/Badge.jsx';
@@ -12,8 +12,9 @@ import { CategoryChooser } from '../../categories/components/CategoryChooser.jsx
 import { useAuth } from '../AuthProvider.jsx';
 import { authApi } from '../authApi.js';
 import { AccountSection } from '../components/AccountSection.jsx';
+import { DeleteAccount } from '../components/DeleteAccount.jsx';
 
-/** Mon compte : profil, collections suivies, mot de passe, appareils connectés. */
+/** Mon compte : profil, collections suivies, mot de passe, appareils connectés, suppression. */
 export function Account() {
   const { user, update, logout } = useAuth();
   const toast = useToast();
@@ -142,6 +143,10 @@ export function Account() {
             </li>
           ))}
         </ul>
+      </AccountSection>
+
+      <AccountSection icon={Trash2} title="Supprimer mon compte" subtitle="Définitif, sur tous vos appareils">
+        <DeleteAccount username={user.username} />
       </AccountSection>
     </div>
   );

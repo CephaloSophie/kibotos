@@ -105,6 +105,8 @@ export function createApp() {
     app.use(express.static(clientDist, {
       maxAge: '1h',
       index: false,
+      // Les pages à lire de client/public : /supprimer-mon-compte, sans extension.
+      extensions: ['html'],
       setHeaders: (res, file) => { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); },
     }));
     const vitrineHtml = path.join(clientDist, 'vitrine.html');

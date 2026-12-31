@@ -8,6 +8,9 @@ const API_PORT = process.env.VITE_API_PORT || 4200;
 const { version: VERSION } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const target = `http://127.0.0.1:${API_PORT}`;
 
+// Les pages à lire de `public/`, que le serveur donne sans extension.
+const DOCUMENTS = ['/supprimer-mon-compte'];
+
 /*
  * Deux pages, un seul front : `index.html` pour les collectionneurs,
  * `vitrine.html` pour les visiteurs. En développement, /decouvrir sert la
@@ -19,6 +22,7 @@ const vitrineFallback = () => ({
     server.middlewares.use((req, _res, next) => {
       const [path, query] = (req.url ?? '').split('?');
       if (path === '/decouvrir') req.url = `/vitrine.html${query ? `?${query}` : ''}`;
+      if (DOCUMENTS.includes(path)) req.url = `${path}.html`;
       next();
     });
   },

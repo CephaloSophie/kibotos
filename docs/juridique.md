@@ -35,7 +35,7 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 | 3 | Marques : Pokémon, Yu-Gi-Oh!, One Piece, Dragon Ball, Magic, Lorcana, Panini, Topps… et Kibôtos | oui (Kibôtos) | à vérifier |
 | 4 | ML Kit : mesures d'usage envoyées à Google | non, si déclaré | décidé, à faire |
 | 5 | Données personnelles (RGPD), mineurs compris | **oui** | à faire |
-| 6 | Supprimer son compte (Google Play, RGPD) | **oui** (Google Play) | à faire |
+| 6 | ~~Supprimer son compte (Google Play, RGPD)~~ | **oui** (Google Play) | résolu (2.8.0) |
 | 7 | Mentions légales, CGU, CGV | **oui** | à faire |
 | 8 | Contenus importés par les utilisateurs (DSA) | non | à vérifier |
 | 9 | Abonnements et paiements | **oui** (avant d'encaisser) | à faire — avocat |
@@ -368,8 +368,8 @@ notre avis des traceurs exemptés de consentement ; c'est à confirmer.
   quelle base légale (le contrat, pour la collection), combien de temps,
   chez quel **hébergeur** (le prestataire du serveur, à nommer), et les
   droits de chacun ;
-- la **suppression de son compte** par l'utilisateur lui-même (sujet 6) ;
-  l'export de la collection existe déjà ;
+- ~~la **suppression de son compte** par l'utilisateur lui-même~~ : fait
+  (sujet 6) ; l'export de la collection existe aussi ;
 - un **registre des traitements** : l'allègement des entreprises de moins
   de 250 personnes ne vaut pas pour un traitement régulier, et celui de
   Kibôtos l'est ;
@@ -386,9 +386,17 @@ notre avis des traceurs exemptés de consentement ; c'est à confirmer.
 **Sources** : [CNIL, les droits numériques des mineurs](https://www.cnil.fr/fr/les-droits-numeriques-des-mineurs),
 [CNIL, encadrer la capacité d'agir des mineurs en ligne](https://www.cnil.fr/fr/recommandation-1-encadrer-la-capacite-dagir-des-mineurs-en-ligne).
 
-## 6. Supprimer son compte (Google Play, RGPD)
+## 6. ~~Supprimer son compte (Google Play, RGPD)~~
 
-**Statut : à faire. Bloquant pour Google Play.**
+**Statut : résolu (2.8.0, 31 décembre 2026).** « Supprimer mon compte » dans
+« Mon compte » (web) et dans les Réglages (mobile), avec mot de passe,
+identifiant à retaper et copie proposée avant ; page publique, en français et
+en anglais : <https://kibotos.cephalosophie.com/supprimer-mon-compte> (après la
+mise en ligne de la 2.8.0). Reste une ligne au journal, sans nom, et les
+sauvegardes complètes, 30 jours au plus. **À faire par l'architecte** : donner
+cette adresse dans la fiche *Data safety* de Google Play. Quand il y aura des
+achats en euros, les factures devront être gardées dix ans : à ajouter à la
+page ce jour-là (sujet 9).
 
 **Le problème.** Google Play exige de toute application qui permet de créer
 un compte :

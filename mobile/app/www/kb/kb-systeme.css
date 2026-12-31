@@ -305,6 +305,8 @@ button, input, a { font: inherit; color: inherit; }
 .champs-libres { display: grid; gap: 10px; }
 .recap p { margin: 0; }
 .recap p + p { margin-top: 4px; }
+.bouton--effacer { color: var(--rouge); border-color: var(--rouge); }
+.parties { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--texte-2); }
 .bouton--confirmer { background: var(--rouge); color: #1a0705; border-color: var(--rouge); }
 .puce__editeur { display: block; font-size: 11px; font-weight: 500; opacity: .85; }
 .puce:has(.puce__editeur) { border-radius: 14px; line-height: 1.2; }

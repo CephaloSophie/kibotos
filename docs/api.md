@@ -41,6 +41,7 @@ et 2 fichiers pour l'envoi multipart du back-office.
 | POST | `/auth/logout` | | ferme la session |
 | GET | `/auth/me` | | le compte (`publicUser`) |
 | PATCH | `/auth/me` | `{ displayName?, email?, categoryIds?, activeCategoryId? }` | |
+| DELETE | `/auth/me` | `{ password, username }` | supprime le compte et tout ce qu'il possède, sans retour (`eraseAccount.js`) ; 400 si l'un des deux est faux. Limiteur, partagé avec `/auth/password` |
 | POST | `/auth/password` | `{ currentPassword, newPassword }` | ferme les autres sessions |
 | GET | `/auth/sessions` | | appareils connectés |
 | DELETE | `/auth/sessions/:id` | | ferme une session |

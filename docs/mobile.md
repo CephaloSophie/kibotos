@@ -32,6 +32,7 @@ mobile/app/
     index.html            page d'entrée : charge kb/kb.js puis kb/entree.js
     kb/
       kb.js               le noyau (≈ 2 560 lignes)
+      compte.js           supprimer son compte (chargé à la demande)
       entree.js           serveur (APK), connexion, inscription, choix des collections et du thème
       lecteur.js          le lecteur de cartes, chargé à la demande (≈ 1 840 lignes)
       kb-systeme.css      styles des écrans du noyau (dans un Shadow DOM)

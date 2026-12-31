@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { MongoClient } from 'mongodb';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,7 +19,8 @@ export const TEST_DB = `kibotos_autotest_${process.ppid}`;
 process.env.MONGO_DB = TEST_DB;
 process.env.KIBOTOS_SIGNUP = 'open';
 process.env.KIBOTOS_SERVICE_KEY = 'cle-de-service-des-tests-0123456789abcdef';
-process.env.KIBOTOS_STORAGE_DIR = await mkdtemp(path.join(os.tmpdir(), 'kibotos-storage-'));
+// Sans attendre : le module importé juste après celui-ci lit déjà ces réglages.
+process.env.KIBOTOS_STORAGE_DIR = mkdtempSync(path.join(os.tmpdir(), 'kibotos-storage-'));
 
 const db = await import('../src/core/database/connection.js');
 const { createApp } = await import('../src/app/app.js');
@@ -30,7 +32,7 @@ const { createUser } = await import('../src/modules/users/services/createUser.js
 const { ensureDefaultCategory } = await import('../src/modules/categories/services/ensureDefaultCategory.js');
 const { col: collections } = await import('../src/core/database/collections.js');
 const { ensureIndexes } = await import('../src/core/database/indexes.js');
-const { PUBLIC_DIR } = await import('../src/modules/media/services/imageStorage.js');
+const { PUBLIC_DIR, STORAGE_DIR } = await import('../src/modules/media/services/imageStorage.js');
 
 export const col = collections;
 
@@ -148,6 +150,8 @@ async function viderBase() {
 
 /** Démarre l'application sur un port libre, avec une base vide. */
 export async function startServer() {
+  // Un module du serveur importé avant ce fichier aurait déjà choisi le vrai dossier des visuels privés.
+  if (STORAGE_DIR !== process.env.KIBOTOS_STORAGE_DIR) throw new Error('Importez server/test/helpers.js avant les modules du serveur');
   await db.connect();
   if (!db.getDb().databaseName.startsWith('kibotos_autotest_')) throw new Error('Base de test inattendue');
   // Les bases laissées par une exécution terminée partent, celles du back-office comprises.

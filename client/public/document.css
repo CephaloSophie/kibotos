@@ -1,0 +1,27 @@
+/* Les pages à lire, hors de l'application et sans script : /supprimer-mon-compte, /licences. */
+:root {
+  color-scheme: light dark;
+  --fond: #f7f4ee; --carte: #ffffff; --trait: #d9d2c4; --texte: #1d1b18; --texte-2: #57524a; --or: #7a5a12;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fond: #0e0d0c; --carte: #191715; --trait: #38342e; --texte: #f3eee4; --texte-2: #b9b1a3; --or: #e2bd6a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 1rem/1.6 system-ui, sans-serif; overflow-wrap: break-word; }
+main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+header a { color: var(--or); font-weight: 600; text-decoration: none; }
+h1 { font: 600 clamp(1.7rem, 5vw, 2.3rem)/1.2 Georgia, serif; margin: 1.5rem 0 .75rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+p, ul, ol { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; }
+li { margin: .3rem 0; }
+a { color: var(--or); }
+.discret { color: var(--texte-2); font-size: .92rem; }
+.carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 1rem; padding: 1.25rem 1.4rem; margin: 1.25rem 0; }
+.carte h2:first-child { margin-top: 0; }
+.bouton { display: inline-block; padding: .75rem 1.25rem; border-radius: .8rem; background: var(--texte); color: var(--fond); font-weight: 600; text-decoration: none; }
+section + section { border-top: 1px solid var(--trait); margin-top: 3rem; padding-top: 1rem; }
+details { border-top: 1px solid var(--trait); padding: .6rem 0; }
+summary { cursor: pointer; min-height: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6rem; }
+summary span { color: var(--texte-2); font-size: .88rem; }
+pre { white-space: pre-wrap; font-size: .8rem; line-height: 1.5; color: var(--texte-2); }

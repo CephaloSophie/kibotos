@@ -26,6 +26,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'user.create': 'a créé le compte joueur',
   'user.update': 'a modifié le compte joueur',
   'user.password': 'a changé le mot de passe du joueur',
+  'user.delete': 'a supprimé son compte joueur',
   'player.grant': 'a fait un don à',
   'settings.update': 'a modifié les réglages',
   'auth.login': 's\'est connecté·e :',

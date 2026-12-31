@@ -90,11 +90,19 @@ qu'aucun écran n'a traité.
 | `/import` | `Import` | importer une série, une collection ; sauvegarder |
 | `/boutique` | `Shop` | diamants, classeurs, VIP, scans, offres |
 | `/fonctionnalites` | `Features` | tout ce que fait l'application (à tenir à jour) |
-| `/compte` | `Account` | compte, mot de passe, appareils, collections |
+| `/compte` | `Account` | compte, mot de passe, appareils, collections, suppression du compte |
 | `*` | → `/` | |
 
 `useDailyDiamonds()` (`features/economy/economyQueries.js`) reçoit les diamants du jour à l'ouverture ;
 `DiamondsLink` (`app/layout/`) montre le solde et mène à la boutique.
+
+### Les pages à lire — `client/public/`
+
+`/supprimer-mon-compte` : du HTML et une feuille de style (`document.css`), sans
+script, copiés tels quels par Vite et servis sans extension. Elles se lisent
+sans compte : c'est l'adresse à donner à Google Play (`docs/juridique.md`,
+sujet 6). Une page de plus s'ajoute aussi à `DOCUMENTS` dans
+`client/vite.config.js`, pour le développement.
 
 ## Navigation — `app/layout/navigation.js`
 

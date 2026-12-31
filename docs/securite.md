@@ -95,6 +95,25 @@ Chaque rôle a les droits de ceux d'en dessous. Les permissions sont écrites
   un port que Nginx ne relaie pas, et exige une clé comparée en temps
   constant (`server/src/app/serviceApp.js`). Vérifié par `api.test.js`.
 
+## Supprimer son compte — `users/services/eraseAccount.js`
+
+`DELETE /auth/me`, avec le mot de passe et l'identifiant retapé : un téléphone
+prêté reste connecté, et rien ne revient ensuite. Dans l'ordre : le compte est
+marqué `deleting` et ses sessions fermées ; tout ce qui porte `userId` part ;
+puis ses séries privées, leurs cartes, leurs visuels ; ses sauvegardes ; enfin
+le compte. Coupé en route, `finishDeletions()` reprend dans la minute.
+
+- **Une nouvelle collection qui porte `userId` s'ajoute à `OWNED`** :
+  `delete-account.test.js` cherche l'identifiant et le nom dans toute la base,
+  et échoue si l'un d'eux reste.
+- **Ce qui reste** : une ligne `user.delete` au journal, sans nom ; les
+  sauvegardes complètes, 30 jours au plus ([exploitation.md](exploitation.md)).
+- Une sauvegarde complète rechargée ferait revenir les comptes supprimés
+  depuis : la refaire suivre des `user.delete` du journal, dont `target.id`
+  donne le compte.
+- Un compte d'avant la 2.5.0 qui administrait garde sa signature sur les
+  séries du catalogue qu'il a publiées.
+
 ## Requêtes d'un autre site (CSRF) — `csrfGuard`
 
 Seules les **écritures par cookie** sont contrôlées (un jeton `Bearer` ne

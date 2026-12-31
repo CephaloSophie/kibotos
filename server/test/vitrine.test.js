@@ -18,6 +18,7 @@ before(async () => {
   dist = await mkdtemp(path.join(os.tmpdir(), 'kibotos-dist-'));
   await writeFile(path.join(dist, 'index.html'), '<!DOCTYPE html><title>application</title>');
   await writeFile(path.join(dist, 'vitrine.html'), '<!DOCTYPE html><title>vitrine</title>');
+  await writeFile(path.join(dist, 'supprimer-mon-compte.html'), '<!DOCTYPE html><title>suppression</title>');
   process.env.KIBOTOS_CLIENT_DIST = dist;
   app = await startServer();
 });
@@ -60,6 +61,12 @@ describe('vitrine', () => {
   it('laisse les autres adresses à l\'application, sans page d\'administration', async () => {
     assert.match((await app.client().get('/collection')).text, /<title>application<\/title>/);
     assert.match((await app.client().get('/admin')).text, /<title>application<\/title>/);
+  });
+
+  it('donne la page de suppression de compte sans session, sans extension', async () => {
+    const res = await app.client().get('/supprimer-mon-compte');
+    assert.match(res.text, /<title>suppression<\/title>/);
+    assert.equal(res.headers.get('cache-control'), 'no-cache');
   });
 
   it('ne garde pas les pages HTML en cache', async () => {

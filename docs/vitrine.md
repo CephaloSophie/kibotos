@@ -52,7 +52,8 @@ langues de même forme.
 
 - **Ordre** : couverture → page 0 (l'intérieur noir de la couverture :
   connexion, inscription) → 1 → … → 11 (l'intérieur du carton arrière) →
-  dos (Cephalo Sophie, avec un **lien**, pas une ressource chargée).
+  dos (Cephalo Sophie, avec un **lien**, pas une ressource chargée, et celui
+  de `/supprimer-mon-compte`).
 - **Ancres**, les mêmes dans les deux langues : `#entrer`, `#bienvenue`,
   `#classeurs`, `#plusieurs-fois`, `#themes`, `#demonstration`, `#lecteur`,
   `#tableaux-de-bord`, `#collections`, `#echanges`, `#partout`,

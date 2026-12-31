@@ -44,7 +44,7 @@ nom.
 | `email` | chaîne, facultatif | unique quand présent |
 | `passwordHash` | chaîne | scrypt (`auth/domain/passwords.js`) ; **jamais** renvoyé par l'API |
 | `role` | `user` · `editor` · `admin` · `superadmin` | voir [securite.md](securite.md) |
-| `status` | `active` · `disabled` | un compte désactivé est déconnecté sur-le-champ |
+| `status` | `active` · `disabled` · `deleting` | un compte désactivé est déconnecté sur-le-champ ; `deleting` : suppression en cours, reprise chaque minute si un arrêt l'a coupée |
 | `categoryIds` | ObjectId[] | les collections choisies (Pokémon, One Piece…) |
 | `activeCategoryId` | ObjectId ou `null` | la collection affichée ; `null` = toutes |
 | `maxBinders` | entier ou absent | limite de classeurs propre au compte ; absent = le défaut |

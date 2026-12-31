@@ -161,6 +161,7 @@ export const fr = {
     maison: 'la maison de Kibôtos',
     lien: 'cephalosophie.com',
     lienAide: 'Le site de Cephalo Sophie (nouvel onglet)',
+    suppression: 'Supprimer mon compte',
   },
   simulation: 'Simulation d’un classeur dans le thème',
 };
