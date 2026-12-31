@@ -26,7 +26,9 @@ export function Tradebook() {
   const toast = useToast();
   const [query, setQuery] = useQueryState({ liste: 'cherche', tri: 'classeur' });
   const [shown, setShown] = useState(PER_PAGE);
-  const search = useDebounced(query.q ?? '', 150);
+  // Le champ garde ce qu'on tape ; l'adresse le suit, plus lentement que des doigts pressés.
+  const [typed, setTyped] = useState(query.q ?? '');
+  const search = useDebounced(typed, 150);
   const { data: book, isLoading, error } = useTradebook();
   const tab = TRADE_TABS.find((t) => t.key === query.liste) ?? TRADE_TABS[0];
 
@@ -70,15 +72,15 @@ export function Tradebook() {
         </div>
         <div className="relative min-w-0 flex-1 basis-full sm:basis-56">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-3)]" />
-          <Input type="search" className="pl-9" value={query.q ?? ''} onChange={(e) => change({ q: e.target.value })} placeholder="Numéro ou nom" aria-label="Chercher un numéro, un nom ou une série" />
+          <Input type="search" className="pl-9" value={typed} onChange={(e) => { setTyped(e.target.value); change({ q: e.target.value }); }} placeholder="Numéro ou nom" aria-label="Chercher un numéro, un nom ou une série" />
         </div>
-        <Select className="min-w-0 flex-1 sm:max-w-60 sm:flex-none" aria-label="Classeur" value={query.serie ?? ''} onChange={(e) => change({ serie: e.target.value })}>
+        <div className="min-w-0 flex-1 sm:flex-none"><Select className="sm:w-auto sm:max-w-60" aria-label="Classeur" value={query.serie ?? ''} onChange={(e) => change({ serie: e.target.value })}>
           <option value="">Tous les classeurs</option>
           {(book ?? []).map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-        </Select>
-        <Select className="min-w-0 flex-1 sm:w-auto sm:flex-none" aria-label="Ordre" value={query.tri} onChange={(e) => change({ tri: e.target.value })}>
+        </Select></div>
+        <div className="min-w-0 flex-1 sm:flex-none"><Select className="sm:w-auto" aria-label="Ordre" value={query.tri} onChange={(e) => change({ tri: e.target.value })}>
           {TRADE_SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-        </Select>
+        </Select></div>
       </div>
 
       {isLoading && <SkeletonGrid n={8} />}

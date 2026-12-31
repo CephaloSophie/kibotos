@@ -533,7 +533,7 @@
     el.innerHTML = tete(quoi) +
       '<div class="titre"><p class="kicker">' + lieuTexte(quoi) + '</p><h1>' + (quoi === 'classeurs' ? 'Mes classeurs' : 'Mes séries') + '</h1><p class="sous">' + esc(compte) + '</p></div>' +
       (tous.length > 1 ? '<div class="reglette">' +
-        '<button type="button" class="bouton-rond" data-biblio-chercher aria-expanded="false" aria-label="Chercher un classeur">' + ico('i-loupe') + '</button>' +
+        '<button type="button" class="bouton-rond" data-biblio-chercher aria-expanded="false" aria-label="Chercher un classeur">' + ico('i-loupe') + '</button>' + KB.mur.bouton('bouton-rond', 'ico') +
         '<button type="button" class="banc" data-biblio-tri></button>' +
         '<div class="reglette__filtres" role="group" aria-label="Filtrer les classeurs"></div>' +
         '<label class="recherche__champ">' + ico('i-loupe') + '<span class="vh">Chercher un classeur</span>' +

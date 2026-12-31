@@ -310,7 +310,7 @@
           '<p class="main">' + esc(series ? pluriel(n, 'série suivie', 'séries suivies') : KB.texteClasseurs() || pluriel(n, 'classeur', 'classeurs')) + '</p></div>' +
           (plusieurs ? '<div class="recherche" id="etRecherche"' + (q ? '' : ' hidden') + '><label class="vh" for="champEtagere">Chercher un classeur par titre, série ou code</label>' + ico('loupe') +
             '<input id="champEtagere" type="search" data-biblio-q inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="un titre, un code…" value="' + esc(q) + '"></div>' +
-            '<button class="btn btn-reglages carre" type="button" data-biblio-chercher aria-expanded="' + !!q + '" aria-label="' + (q ? 'Fermer la recherche' : 'Chercher un classeur') + '">' + ico(q ? 'fermer' : 'loupe') + '</button>' : '') +
+            '<button class="btn btn-reglages carre" type="button" data-biblio-chercher aria-expanded="' + !!q + '" aria-label="' + (q ? 'Fermer la recherche' : 'Chercher un classeur') + '">' + ico(q ? 'fermer' : 'loupe') + '</button>' + KB.mur.bouton('btn btn-reglages carre', 'ico-mur') : '') +
         '</header>' +
         (plusieurs ? '<div class="et-filtres" id="etFiltres" role="group" aria-label="Montrer">' + B.filtres(quoi).map(function (f) {
           return '<button class="et-filtre" type="button" data-biblio-filtre="' + f.cle + '" aria-pressed="' + f.actif + '">' + f.nom + ' <small>' + f.n + '</small></button>';

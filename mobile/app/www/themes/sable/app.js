@@ -326,7 +326,7 @@
       '<header><p class="heure-k"><span class="num">' + (series ? 'II' : 'III') + '</span><span class="fouille-note">' + esc(note) + '</span></p>' +
       '<h1 class="titre">' + (series ? 'Mes séries' : 'Mes classeurs') + '</h1></header>' +
       (total > 1 ? '<div class="outils" id="outils">' +
-        '<button type="button" class="outil" data-action="chercher" data-biblio-chercher aria-expanded="false" aria-label="Chercher un classeur">' + ic('loupe') + '</button>' +
+        '<button type="button" class="outil" data-action="chercher" data-biblio-chercher aria-expanded="false" aria-label="Chercher un classeur">' + ic('loupe') + '</button>' + KB.mur.bouton('outil', 'ic') +
         '<div class="tamis" id="tamis" role="group" aria-label="Filtrer"></div>' +
         '<button type="button" class="outil outil-tri" id="tri" data-action="trier" data-biblio-tri></button>' +
         '<label class="champ champ-stele">' + ic('loupe') + '<span class="vh">Chercher un classeur</span>' +

@@ -1208,6 +1208,7 @@ body, .saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond
 /* ---------- 2.2.0 : classeur affiché, céder, historique ---------- */
 .tete-actions { flex: none; display: flex; gap: 8px; }
 .btn-reglages.carre { width: 48px; padding: 0; justify-content: center; }
+.btn-reglages .ico-mur { width: 24px; height: 24px; }
 .btn-reglages.carre .ico { width: 24px; height: 24px; }
 .album-cadre { max-width: max(220px, calc((100dvh - 330px) * var(--ratio, .716) + 30px)); margin: 0 auto; }
 .classeur-affiche {

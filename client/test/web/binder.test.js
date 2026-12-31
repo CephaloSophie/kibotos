@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { binderWall } from '../../src/features/binders/domain/binderWall.js';
 import { coverContent } from '../../src/features/binders/domain/coverContent.js';
 import { coverOf } from '../../src/features/binders/domain/covers.js';
 import { leafClass } from '../../src/features/binders/domain/leafClass.js';
@@ -63,5 +64,20 @@ describe('le classeur comme le vrai', () => {
   it('compte ses pochettes', () => {
     assert.match(capacityText({ sheets: 20, rows: 3, cols: 3 }), /20 feuilles · 40 pages · 360 pochettes/);
     assert.match(capacityText({ sheets: 20, rows: 3, cols: 3, sides: 1 }), /180 pochettes/);
+  });
+});
+
+describe('le mur de classeurs', () => {
+  const entry = (title, place, owned = 0, value = 0) => ({ title, place, owned, total: 4, value });
+  const all = [entry('Zed', 'Boîte 10', 4, 1), entry('Éclat', 'Boîte 2', 3, 9), entry('151', '', 1), entry('Arène 10', 'Boîte 2'), entry('Arène 9', 'Boîte 2')];
+  const shape = (order) => binderWall(all, order).map((g) => `${g.label}: ${g.entries.map((e) => e.title).join(', ')}`);
+
+  it('range par emplacement, les sans-place en dernier', () => {
+    assert.deepEqual(shape('place'), ['Boîte 2: Arène 9, Arène 10, Éclat', 'Boîte 10: Zed', 'Sans emplacement: 151']);
+  });
+  it('range par lettre, par avancement, par valeur', () => {
+    assert.deepEqual(shape('name'), ['0-9: 151', 'A: Arène 9, Arène 10', 'E: Éclat', 'Z: Zed']);
+    assert.deepEqual(shape('progress'), ['Complets: Zed', '75 % et plus: Éclat', 'De 25 à 50 %: 151', 'À commencer: Arène 9, Arène 10']);
+    assert.deepEqual(shape('value')[0].slice(0, 13), ': Éclat, Zed,');
   });
 });

@@ -563,6 +563,8 @@ a { color: inherit; }
 .biblio-outils .etiquettes { flex: 1; min-width: 0; margin: 0 0 0 -16px; padding: 2px 18px 2px 16px; }
 .biblio-outils .recherche { flex: 1; margin: 0; display: none; }
 .biblio-outils .champ { min-height: 48px; }
+.biblio-outils .ico-mur { width: 22px; height: 22px; }
+.biblio-outils.cherche [data-kb] { display: none; }
 .biblio-outils .btn-rond .ico:last-child { display: none; }
 .biblio-outils.cherche .etiquettes, .biblio-outils.cherche .btn-rond .ico:first-child { display: none; }
 .biblio-outils.cherche .recherche, .biblio-outils.cherche .btn-rond .ico:last-child { display: block; }

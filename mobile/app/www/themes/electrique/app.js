@@ -251,7 +251,7 @@
     return `<div class="bb" id="bb"${q ? ' data-cherche' : ''}>
       <div class="bb-filtres" id="bb-filtres" role="group" aria-label="Classeurs à montrer">${filtresHTML()}</div>
       <button class="bb-btn bb-tri" type="button" data-biblio-tri></button>
-      <button class="bb-btn" type="button" data-biblio-chercher aria-controls="bb-q" aria-label="Chercher un classeur">${icon('i-search')}</button>
+      <button class="bb-btn" type="button" data-biblio-chercher aria-controls="bb-q" aria-label="Chercher un classeur">${icon('i-search')}</button>${KB.mur.bouton('bb-btn', 'ic')}
       <label class="search bb-q" id="bb-q">${icon('i-search')}<span class="sr">Chercher un classeur</span>
         <input type="search" data-biblio-q enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nom ou code" value="${esc(q)}">
         <button class="clear-q" type="button" data-act="biblio-fermer" aria-label="Fermer la recherche">${icon('i-close', 'ic-s')}</button>

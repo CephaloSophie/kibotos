@@ -1,4 +1,4 @@
-import { matchesWords, searchWords } from './tradeSearch.js';
+import { matchesWords, searchWords } from '../../../shared/format/search.js';
 
 export const TRADE_SORTS = [
   { key: 'classeur', label: 'Par classeur' },

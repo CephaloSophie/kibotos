@@ -631,7 +631,7 @@
     var q = KB.bibliotheque.etat().q;
     state.cherche = state.cherche || !!q;
     return '<div class="bi-barre' + (state.cherche ? ' cherche' : '') + '" id="biBarre">' +
-      '<button type="button" class="bi-loupe" data-act="chercher" data-biblio-chercher aria-expanded="' + state.cherche + '" aria-label="Chercher un classeur">' + ic('loupe', 'lo-ouvrir') + ic('croix', 'lo-fermer') + '</button>' +
+      '<button type="button" class="bi-loupe" data-act="chercher" data-biblio-chercher aria-expanded="' + state.cherche + '" aria-label="Chercher un classeur">' + ic('loupe', 'lo-ouvrir') + ic('croix', 'lo-fermer') + '</button>' + KB.mur.bouton('bi-loupe bi-mur', 'ic') +
       '<input class="bi-q" id="biQ" type="search" data-biblio-q autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Nom ou code" aria-label="Chercher un classeur par nom ou code" value="' + esc(q) + '">' +
       '<div class="bi-filtres" role="group" aria-label="Filtrer les classeurs">' +
         KB.bibliotheque.filtres(quoi).map(function (f) {

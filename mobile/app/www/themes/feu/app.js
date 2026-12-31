@@ -367,7 +367,7 @@
         ${BIBLIO.filtres(S.quoi).map((f) => `<button type="button" class="seg" data-act="biblio-filtre" data-biblio-filtre="${f.cle}" aria-pressed="${f.actif}"><b>${f.nom}</b><small>${f.n}</small></button>`).join('')}
       </div></div>
       <button type="button" class="thermo-btn ch" data-act="biblio-tri" data-biblio-tri>${triHTML()}</button>
-      <button type="button" class="icon-btn ch" data-act="biblio-chercher" data-biblio-chercher aria-label="Chercher un classeur">${icon('i-chercher')}</button>
+      <button type="button" class="icon-btn ch" data-act="biblio-chercher" data-biblio-chercher aria-label="Chercher un classeur">${icon('i-chercher')}</button>${KB.mur.bouton('icon-btn ch', 'ic')}
       <label class="search ch">${icon('i-chercher')}<span class="vh">Chercher un classeur par titre, série ou code</span>
         <input type="search" data-biblio-q placeholder="Titre, série ou code" value="${esc(e.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
       <button type="button" class="icon-btn ch tamis-fermer" data-act="biblio-fermer" aria-label="Fermer la recherche">${icon('i-fermer')}</button>

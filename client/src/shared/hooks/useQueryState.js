@@ -22,8 +22,9 @@ export function useQueryState(defaults = {}) {
 
   const update = useCallback((patch) => {
     const initial = JSON.parse(defaultsKey);
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
+    setParams(() => {
+      // L'adresse elle-même, pas l'état de React : deux réglages à la suite s'effaceraient l'un l'autre.
+      const next = new URLSearchParams(window.location.search);
       for (const [key, value] of Object.entries(patch)) {
         if (value === undefined || value === null || value === '' || value === initial[key]) next.delete(key);
         else next.set(key, String(value));

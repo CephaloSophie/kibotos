@@ -476,7 +476,8 @@ body.menu-open .btn-a { box-shadow: 0 4px 0 #6d1554, 0 5px 0 #000, 0 0 0 4px #0b
 .bi-q::-webkit-search-cancel-button { display: none; }
 .bi-q:focus { --fc: var(--cyan); }
 .cherche .bi-q { display: block; }
-.cherche .bi-filtres, .cherche .bi-tri { display: none; }
+.bi-barre:not(.cherche):has(.bi-mur) { grid-template-columns: 48px 48px minmax(0, 1fr) auto; }
+.cherche .bi-filtres, .cherche .bi-tri, .cherche .bi-mur { display: none; }
 
 /* La vitrine : un mur, la planche, et par-dessus le rayon qui défile. Sur un écran haut, l'étagère
    du dessus occupe la place : des tranches éteintes, sans titre, qu'on ne prend pas pour les siennes. */

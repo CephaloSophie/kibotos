@@ -15,7 +15,8 @@ const SOURCES = [
   'server/src/modules/binders/domain/seeThrough.js',
   'server/src/modules/tradebook/domain/tradeNeeds.js',
   'client/src/features/binders/domain/freeCover.js',
-  'client/src/features/tradebook/domain/tradeSearch.js',
+  'client/src/features/binders/domain/binderWall.js',
+  'client/src/shared/format/search.js',
   'client/src/features/tradebook/domain/tradeTabs.js',
 ];
 

@@ -1,5 +1,5 @@
 import { pocketPlace } from './pocketPlace.js';
-import { plainText } from './tradeSearch.js';
+import { plainText } from '../../../shared/format/search.js';
 
 /** Une ligne de `/tradebook/cards` : les zéros de la fin ne voyagent pas. */
 function readCard(row, at, series) {

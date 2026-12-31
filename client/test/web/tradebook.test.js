@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { pocketPlace } from '../../src/features/tradebook/domain/pocketPlace.js';
 import { readBook } from '../../src/features/tradebook/domain/readBook.js';
-import { matchesWords, plainText, searchWords } from '../../src/features/tradebook/domain/tradeSearch.js';
+import { matchesWords, plainText, searchWords } from '../../src/shared/format/search.js';
 import { TRADE_TABS, tradeListLines } from '../../src/features/tradebook/domain/tradeTabs.js';
 import { bySeries, totals, tradeView } from '../../src/features/tradebook/domain/tradeView.js';
 

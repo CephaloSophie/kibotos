@@ -406,6 +406,13 @@
     biblio.q = '';
     return biblio;
   }
+  /* Un rayon se parcourt du doigt : au-delà, on ne fait que défiler, et le téléphone saccade. Le mur montre tout. */
+  var RAYON_MAX = 60;
+  function filtreBiblio(cle) { return FILTRES.find(function (f) { return f.cle === cle; }) || FILTRES[0]; }
+  function repondBiblio(c, q) {
+    var texte = sansAccent([c.titre, c.serieNom, c.code, c.setNumber].join(' '));
+    return sansAccent(q).split(/\s+/).every(function (m) { return texte.indexOf(m) >= 0; });
+  }
   function mesLivres(quoi) { var K = window.KIBOTOS; return (K && (quoi === 'series' ? K.mesSeries : K.mesClasseurs)) || []; }
   var bibliotheque = {
     /** { filtre, tri, q } : le filtre et le tri sont retenus d'une fois sur l'autre, pas la recherche. */
@@ -424,23 +431,35 @@
       ecrire(CLE_BIBLIO, JSON.stringify({ filtre: biblio.filtre, tri: biblio.tri }));
       return bibliotheque.liste(quoi);
     },
-    /** Les livres à montrer (entrées de KIBOTOS.mesClasseurs ou mesSeries), favoris en tête, dans l'ordre choisi. */
-    liste: function (quoi) {
+    /** Toute l'étagère, à jour, sans filtre ni limite. */
+    tous: function (quoi) {
       if (serieAffichee()) majEtageres(serieAffichee());
+      return mesLivres(quoi);
+    },
+    garde: function (cle) { return filtreBiblio(cle).garde; },
+    repond: repondBiblio,
+    videDe: function (cle) { return filtreBiblio(cle).vide; },
+    /**
+     * Les livres à montrer (entrées de KIBOTOS.mesClasseurs ou mesSeries), favoris en tête, dans l'ordre
+     * choisi : les soixante premiers. Les autres se retrouvent par la recherche, ou sur le mur.
+     */
+    liste: function (quoi) {
+      bibliotheque.tous(quoi);
       // Un seul livre : les thèmes n'offrent plus de filtre, celui d'avant le cacherait sans recours.
       if (mesLivres(quoi).length < 2) Object.assign(etatBiblio(), { filtre: 'tous', q: '' });
-      var e = etatBiblio(), mots = sansAccent(e.q).split(/\s+/).filter(Boolean);
-      var garde = FILTRES.find(function (f) { return f.cle === e.filtre; }).garde;
+      var e = etatBiblio(), garde = filtreBiblio(e.filtre).garde;
       var ordre = TRIS.find(function (t) { return t.cle === e.tri; }).ordre;
-      return mesLivres(quoi).filter(garde).filter(function (c) {
-        var texte = sansAccent([c.titre, c.serieNom, c.code, c.setNumber].join(' '));
-        return mots.every(function (m) { return texte.indexOf(m) >= 0; });
-      }).sort(function (a, b) { return (b.favori - a.favori) || ordre(a, b); });
+      var gardes = mesLivres(quoi).filter(garde).filter(function (c) { return repondBiblio(c, e.q); })
+        .sort(function (a, b) { return (b.favori - a.favori) || ordre(a, b); });
+      bibliotheque.caches = Math.max(0, gardes.length - RAYON_MAX);
+      return gardes.slice(0, RAYON_MAX);
     },
+    /** Combien de livres la dernière liste a laissés au mur. */
+    caches: 0,
     /** La phrase à montrer quand la liste est vide. */
     vide: function () {
       var e = etatBiblio();
-      return e.q ? 'Aucun classeur pour « ' + e.q + ' ».' : FILTRES.find(function (f) { return f.cle === e.filtre; }).vide;
+      return e.q ? 'Aucun classeur pour « ' + e.q + ' ».' : filtreBiblio(e.filtre).vide;
     },
     /** Marque un classeur (sa cle « <série>:<niveau> »), ou retire son cœur. data-kb="favori:<cle>" le fait seul. */
     favori: function (cle) {
@@ -511,6 +530,15 @@
       if (!mesures[i]) return;
       conteneur.scrollTo({ left: mesures[i].x - conteneur.clientWidth / 2, behavior: comment || doux });
     }
+    /** Après le dernier livre, ceux que le rayon ne montre pas : dans sa marge, donc sans déplacer personne. */
+    function suite() {
+      var b = conteneur.querySelector('.kb-suite'), fin = mesures[mesures.length - 1];
+      if (b) b.remove();
+      if (!fin || !bibliotheque.caches) return;
+      b = el('<button type="button" class="kb-suite" data-kb="tous-les-classeurs" aria-label="Voir tous les classeurs : encore ' + bibliotheque.caches + '" style="position:absolute;z-index:3;top:50%;left:' + (fin.x + fin.l / 2 + 10) + 'px;' +
+        'width:76px;height:76px;margin-top:-38px;border:0;border-radius:50%;background:#14161de6;color:#fff;font:700 13px/1.15 system-ui,sans-serif"><b style="display:block;font-size:17px">+' + fmtNb.format(bibliotheque.caches) + '</b>Tout voir</button>');
+      conteneur.appendChild(b);
+    }
     var outils = {
       /** Amène un livre au centre : son élément, sa cle, ou +1 / -1 pour le voisin. */
       aller: function (qui, comment) {
@@ -524,6 +552,7 @@
         try { avant = sessionStorage.getItem(cle); } catch (e) { /* sans mémoire */ }
         courant = -1;
         mesurer();
+        suite();
         var chercher = function (k) { return livres.findIndex(function (l) { return l.getAttribute('data-kb-livre') === k; }); };
         var i = chercher(avant);
         if (i < 0 && K) i = chercher(K.currentSeriesId + ':' + K.niveau);
@@ -996,7 +1025,7 @@
   function ouvrirClasseur(id, n, hash) {
     var K = window.KIBOTOS;
     n = Math.max(1, Number(n) || 1);
-    if (K && String(id) === K.currentSeriesId && n === K.niveau) { location.hash = hash || '#/classeur/1'; return; }
+    if (K && String(id) === K.currentSeriesId && n === K.niveau && !perime) { location.hash = hash || '#/classeur/1'; return; }
     ecrire(CLE.niveau + id, n > 1 ? String(n) : null);
     ecrire(cleSerie(), String(id));
     location.replace(location.pathname + (hash || '#/classeur/1'));
@@ -1207,8 +1236,8 @@
     b.appendChild(el('<p class="discret">' + (texte ? esc(texte) + '. ' : '') +
       'Une série faite trois fois tient dans trois classeurs. Touchez-en un pour choisir sa couverture.</p>'));
     var liste = el('<div class="series"></div>');
-    (K.mesClasseurs || []).forEach(function (c) {
-      if (c.demo) return;
+    var tous = (K.mesClasseurs || []).filter(function (c) { return !c.demo; });
+    tous.slice(0, LISTE_MAX).forEach(function (c) {
       var t = c.couverture;
       var l = el('<button type="button" class="serie">' +
         '<span class="serie__dos" style="background:' + c.fond + ';color:' + t.ink + '">' + esc(c.code || '') + '</span>' +
@@ -1219,6 +1248,7 @@
       l.addEventListener('click', function () { habiller(c.id, c.niveau || 1); });
       liste.appendChild(l);
     });
+    if (tous.length > LISTE_MAX) liste.appendChild(boutonMur(tous.length));
     b.appendChild(liste);
     return b;
   }
@@ -1418,6 +1448,13 @@
 
   /** Changer le classeur de l'accueil d'un toucher, et choisir celui qu'on préfère. */
   /** `vers` : l'écran où montrer le classeur choisi (l'accueil si rien n'est dit). */
+  /* Dans une feuille, une longue liste ne se lit pas : elle se cherche, ou se voit sur le mur. */
+  var LISTE_COURTE = 8, LISTE_MAX = 30;
+  function boutonMur(n) {
+    var b = el('<button type="button" class="bouton bouton--large">Voir les ' + fmtNb.format(n) + ' classeurs</button>');
+    b.addEventListener('click', function () { fermerFeuille(true); mur.ouvrir(); });
+    return b;
+  }
   function choisirClasseur(vers) {
     vers = vers || '#/accueil';
     var K = window.KIBOTOS;
@@ -1425,10 +1462,15 @@
     var corps = el('<div class="reglages"></div>');
     var sListe = el('<section class="section"><p class="discret">Touchez un classeur pour l’afficher. L’étoile en fait votre classeur d’accueil, ouvert au lancement.</p></section>');
     var liste = el('<div class="series"></div>');
+    var tous = (K.mesClasseurs || []).filter(function (c) { return !c.demo; }).sort(function (a, b) { return (b.courant - a.courant) || (b.favori - a.favori) || (b.ouvert - a.ouvert); });
+    var champ = el('<label class="champ"><input type="search" autocomplete="off" enterkeyhint="search" placeholder="Nom ou code" aria-label="Chercher un classeur"></label>');
+    champ.hidden = tous.length <= LISTE_COURTE;
+    champ.addEventListener('input', dessiner);
+    sListe.appendChild(champ);
     function dessiner() {
+      var trouves = tous.filter(function (c) { return repondBiblio(c, champ.querySelector('input').value.trim()); });
       liste.innerHTML = '';
-      (K.mesClasseurs || []).forEach(function (c) {
-        if (c.demo) return;
+      trouves.slice(0, LISTE_MAX).forEach(function (c) {
         var s = (K.series || []).find(function (x) { return x.id === c.id; });
         var n = c.niveau || 1;
         var prefere = !!s && s.accueil === n;
@@ -1455,6 +1497,7 @@
         });
         liste.appendChild(ligne);
       });
+      if (trouves.length > LISTE_MAX) liste.appendChild(boutonMur(trouves.length));
     }
     dessiner();
     sListe.appendChild(liste);
@@ -2059,6 +2102,7 @@
                 · "livre" (le grand classeur, deux pages, téléphone couché)
                 · "verifier" (la caméra dit si l'on a la carte, sans rien ajouter)
                 · "carnet" (le carnet d'échange : ce que je cherche, ce que j'échange)
+                · "tous-les-classeurs" (le mur : tous d'un coup, par emplacement)
                 · "reglages-classeur" (format, pochettes vides, accueil) · "choisir-classeur" (accueil)
                 · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements)
                 · "boutique" (diamants, VIP, scans, classeurs)
@@ -2082,6 +2126,7 @@
     if (v === 'camera') lecteur.ouvrir(cible);
     else if (v === 'verifier') lecteur.verifier();
     else if (v === 'carnet') carnet.ouvrir();
+    else if (v === 'tous-les-classeurs') mur.ouvrir();
     else if (v === 'reglages') reglages();
     else if (v === 'catalogue') reglages('catalogue');
     else if (v.indexOf('serie:') === 0) ouvrirSerie(v.slice(6));
@@ -2113,6 +2158,33 @@
     ouvert: function () { return !!window.KBLivre && window.KBLivre.ouvert(); },
     retour: function () { return !!window.KBLivre && window.KBLivre.retour(); }
   };
+  /* — Le mur (kb/mur/) : tous les classeurs, là où ils sont rangés. — */
+  var mur = {
+    /** { recherche : le clavier s'ouvre } */
+    ouvrir: function (options) {
+      if (!window.KIBOTOS) return Promise.resolve();
+      return Promise.all(['regles', 'mur/mur'].map(function (n) { return chargerPartie(n, 'Vos classeurs n’ont pas pu se charger'); }))
+        .then(function () { return window.KBMur.ouvrir(options); }).catch(function (e) { toast(e.message, 'erreur'); });
+    },
+    retour: function () { return !!window.KBMur && window.KBMur.retour(); },
+    /** Le bouton qui y mène, aux classes du thème ; rien tant qu'un rayon se parcourt d'un geste. */
+    bouton: function (classe, icone) {
+      if (window.KIBOTOS.mesClasseurs.length <= 6) return '';
+      return '<button type="button" class="' + classe + '" data-kb="tous-les-classeurs" aria-haspopup="dialog" aria-label="Voir tous les classeurs">' +
+        '<svg class="' + icone + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4.5v6.5H4zM10 4h4.5v6.5H10zM16 4h4v6.5h-4zM4 13.5h4.5V20H4zM10 13.5h4.5V20H10zM16 13.5h4V20h-4z"/></svg></button>';
+    }
+  };
+  /** Des classeurs réglés d'un coup (PATCH /series/binders) : les séries en mémoire suivent. */
+  function classeursRegles(liste, format) {
+    var K = window.KIBOTOS;
+    liste.forEach(function (x) {
+      var s = K.series.find(function (y) { return y.id === String(x.id); });
+      if (!s) return;
+      if (x.level > 1) s.binders[x.level] = x.binder; else s.binder = x.binder;
+      // Le classeur affiché a changé de pages : le thème les a déjà comptées.
+      if (format && s.id === K.currentSeriesId) perime = true;
+    });
+  }
   /* — Le carnet d'échange (kb/carnet/) : ce que je cherche, ce que j'échange, même sans réseau. — */
   var carnet = {
     /** { onglet : 'cherche' | 'echange' | 'tout', recherche : le clavier s'ouvre } */
@@ -2597,6 +2669,7 @@
       if (lecteur.fermer()) return;
       if (fermerFeuille()) return;
       if (carnet.retour()) return;
+      if (mur.retour()) return;
       if (livre.retour()) return;
       var accueil = !location.hash || location.hash === '#/accueil' || location.hash === '#/';
       if (accueil) { App.exitApp(); return; }
@@ -2735,6 +2808,10 @@
     aller: function (v) { aller(v); },
     lecteur: lecteur,
     carnet: carnet,
+    mur: mur,
+    /** Où est rangé le classeur n d'une série (« Salon, étagère 2 »), ou une chaîne vide. */
+    lieuClasseur: function (id, n) { var s = window.KIBOTOS.series.find(function (x) { return x.id === id; }); return (s && binderAuNiveau(s, n).place) || ''; },
+    classeursRegles: classeursRegles,
     lot: { puce: lotTirages.puce, ligne: lotTirages.ligne, dernier: lotTirages.dernier },
     peutFavori: KB_ACTIONS.peutFavori,
     fermerFeuille: fermerFeuille,

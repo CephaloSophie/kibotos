@@ -634,6 +634,10 @@ html[data-motion-page="none"] .tpl-route {
   }
 }
 
+/* Une barre d'actions qui reste sous la main : au-dessus des onglets du téléphone. */
+.tpl-floating-bar { bottom: 1rem; }
+[data-nav="tabs"] .tpl-floating-bar { bottom: calc(var(--tpl-tabbar-height) + env(safe-area-inset-bottom, 0px) + 2.25rem); }
+
 /* ================================================== sur le papier
    Un écran qui s'imprime pose un `.tpl-print-only` : lui seul sort. */
 .tpl-print-only { display: none; }

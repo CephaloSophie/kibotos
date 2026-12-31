@@ -134,4 +134,22 @@ describe('le classeur physique', () => {
     assert.deepEqual([s.binder.sheets, s.binder.place, s.binders[2].rows, s.theme, s.covers[2].theme], [10, 'Salon', 4, '#c0392b', '#112233']);
     assert.equal(cles(await classeur('spread=1', bob)), '2 1 3 4');
   });
+
+  it('règle plusieurs classeurs d\'un coup : leur place, leur format, sans toucher aux pochettes', async () => {
+    const regler = (body, qui = alice) => qui.client.patch('/api/series/binders', body);
+    const avant = (await alice.client.get(`/api/series/${serie}`)).data;
+    const { status, data } = await regler({ binders: [{ id: serie, level: 1 }, { id: serie, level: 2 }, { id: serie, level: 3 }], binder: { place: 'Grenier' } });
+    assert.deepEqual([status, data.data.map((b) => [b.level, b.binder.place])], [200, [[1, 'Grenier'], [2, 'Grenier']]], 'la série ne se fait que deux fois');
+    const apres = (await alice.client.get(`/api/series/${serie}`)).data;
+    assert.deepEqual(apres.binder, { ...avant.binder, place: 'Grenier' });
+    assert.equal(apres.binders[2].place, 'Grenier');
+
+    for (const mauvais of [{}, { binders: [], binder: { place: 'x' } }, { binders: [{ id: 'non' }], binder: { place: 'x' } }, { binders: [{ id: serie }], binder: {} }, { binders: [{ id: serie }], binder: { arrangements: {} } }]) {
+      assert.equal((await regler(mauvais)).status, 400);
+    }
+    // Bob suit la même série : son classeur est le sien, celui d'Alice n'a pas bougé.
+    assert.equal((await regler({ binders: [{ id: serie }], binder: { place: 'Chez Bob' } }, bob)).status, 200);
+    assert.equal((await alice.client.get(`/api/series/${serie}`)).data.binder.place, 'Grenier');
+    assert.equal((await regler({ binders: [{ id: 'a'.repeat(24) }], binder: { place: 'x' } })).status, 404);
+  });
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Boxes, ChevronDown, ChevronRight, Heart, LibraryBig, List, Plus, Search, X } from 'lucide-react';
+import { Boxes, ChevronDown, ChevronRight, Heart, Plus, Search, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { count, plural } from '../../../shared/format/numbers.js';
 import { useQueryState } from '../../../shared/hooks/useQueryState.js';
@@ -12,10 +12,13 @@ import { Select } from '../../../shared/ui/Select.jsx';
 import { Spinner } from '../../../shared/ui/Spinner.jsx';
 import { useToast } from '../../../shared/ui/ToastProvider.jsx';
 import { cx } from '../../../shared/ui/cx.js';
+import { WALL_ORDERS } from '../../binders/domain/binderWall.js';
 import { BinderCount } from '../components/BinderCount.jsx';
+import { BinderWall } from '../components/BinderWall.jsx';
 import { NewCustomSeries } from '../components/NewCustomSeries.jsx';
 import { SeriesRow } from '../components/SeriesRow.jsx';
 import { SeriesShelf } from '../components/SeriesShelf.jsx';
+import { SHELF_VIEWS, ShelfViews } from '../components/ShelfViews.jsx';
 import { useSeriesList } from '../seriesQueries.js';
 
 const SORTS = [
@@ -25,6 +28,9 @@ const SORTS = [
   { key: 'value', label: 'Valeur possédée' },
   { key: 'recent', label: 'Modifiées récemment' },
 ];
+
+/** Le choix retenu par le navigateur, sinon le premier. */
+const savedAmong = (choices, key) => (choices.find((c) => c.key === localStorage.getItem(key)) ?? choices[0]).key;
 
 /**
  * « Mes séries » : celles que vous faites réellement.
@@ -38,11 +44,14 @@ export function MySeries() {
   const [query, setQuery] = useQueryState({ page: 1, limit: 12, sort: 'completion' });
   const [expand, setExpand] = useState(() => localStorage.getItem('mySeriesExpand') === '1');
   // Étagère de classeurs par défaut ; la liste détaillée reste à un clic.
-  const [view, setView] = useState(() => (localStorage.getItem('mySeriesView') === 'list' ? 'list' : 'shelf'));
+  const [view, setView] = useState(() => savedAmong(SHELF_VIEWS, 'mySeriesView'));
   const chooseView = (v) => { localStorage.setItem('mySeriesView', v); setView(v); };
+  const wall = view === 'wall';
+  const [order, setOrder] = useState(() => savedAmong(WALL_ORDERS, 'mySeriesWall'));
+  const chooseOrder = (key) => { localStorage.setItem('mySeriesWall', key); setOrder(key); };
   const [creating, setCreating] = useState(false);
 
-  const { data, isFetching } = useSeriesList({ ...query, tracked: 'true', withCards: view === 'list' ? 8 : 0 });
+  const { data, isFetching } = useSeriesList({ ...query, tracked: 'true', withCards: view === 'list' ? 8 : 0 }, { enabled: !wall });
   const list = data?.data ?? [];
   const starred = query.starred === 'true';
   const showStarred = (on) => setQuery({ starred: on ? 'true' : undefined, page: 1 });
@@ -53,6 +62,17 @@ export function MySeries() {
       return !v;
     });
   };
+
+  const none = (
+    <EmptyState
+      icon={Boxes}
+      title="Aucune série suivie"
+      action={<Button as={Link} to="/series" variant="primary"><Boxes className="size-4" /> Choisir mes séries</Button>}
+    >
+      Marquez une série comme « suivie » dans le catalogue, ou créez une série personnelle
+      pour y ranger des cartes qu'aucun import ne déclare.
+    </EmptyState>
+  );
 
   return (
     <div className="space-y-5">
@@ -86,42 +106,26 @@ export function MySeries() {
           />
         </div>
 
-        <div role="group" aria-label="Présentation" className="flex items-center gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--surface-1)] p-0.5">
-          {[
-            { key: 'shelf', label: 'Classeurs', icon: LibraryBig },
-            { key: 'list', label: 'Liste', icon: List },
-          ].map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={view === key}
-              onClick={() => chooseView(key)}
-              className={cx(
-                'inline-flex min-h-9 items-center gap-1.5 rounded-[0.6rem] px-3 text-[0.8rem] font-medium transition-colors',
-                view === key ? 'bg-[var(--surface-3)] text-[var(--text-1)]' : 'text-[var(--text-2)] hover:text-[var(--text-1)]',
-              )}
-            >
-              <Icon className="size-4" /> {label}
-            </button>
-          ))}
-        </div>
+        <ShelfViews view={view} onChange={chooseView} />
 
         <Chip active={starred} onClick={() => showStarred(!starred)} title="Seulement les classeurs marqués d'un cœur">
           <Heart className="size-3.5" fill={starred ? 'currentColor' : 'none'} /> Favoris
         </Chip>
 
-        <Chip active={expand} onClick={toggleExpand}>
-          {expand ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-          {view === 'shelf' ? 'Un classeur par fois' : 'Détailler chaque fois'}
-        </Chip>
+        {!wall && (
+          <Chip active={expand} onClick={toggleExpand}>
+            {expand ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+            {view === 'shelf' ? 'Un classeur par fois' : 'Détailler chaque fois'}
+          </Chip>
+        )}
 
         <Select
-          value={query.sort ?? 'completion'}
-          onChange={(e) => setQuery({ sort: e.target.value, page: 1 })}
+          value={wall ? order : query.sort ?? 'completion'}
+          onChange={(e) => (wall ? chooseOrder(e.target.value) : setQuery({ sort: e.target.value, page: 1 }))}
           className="w-auto min-w-44"
           aria-label="Trier mes séries"
         >
-          {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          {(wall ? WALL_ORDERS : SORTS).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
         </Select>
 
         {query.q && (
@@ -131,7 +135,9 @@ export function MySeries() {
         )}
       </div>
 
-      {isFetching && !list.length ? (
+      {wall ? (
+        <BinderWall order={order} search={query.q} starred={starred} empty={none} />
+      ) : isFetching && !list.length ? (
         <div className="grid place-items-center py-20"><Spinner /></div>
       ) : !list.length && starred ? (
         <EmptyState
@@ -142,14 +148,7 @@ export function MySeries() {
           Touchez le cœur d'un classeur pour le retrouver ici, et dans la bibliothèque du téléphone.
         </EmptyState>
       ) : !list.length ? (
-        <EmptyState
-          icon={Boxes}
-          title="Aucune série suivie"
-          action={<Button as={Link} to="/series" variant="primary"><Boxes className="size-4" /> Choisir mes séries</Button>}
-        >
-          Marquez une série comme « suivie » dans le catalogue, ou créez une série personnelle
-          pour y ranger des cartes qu'aucun import ne déclare.
-        </EmptyState>
+        none
       ) : (
         <>
           <p className="tabular text-[0.8rem] text-muted">

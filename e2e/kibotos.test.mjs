@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { startServer } from '../server/test/helpers.js';
 import { DESKTOP, openBrowser, PHONE } from './support/browser.mjs';
+import { fillLibrary, giveRoom } from './support/library.mjs';
 
 const SERIE = {
   series: { name: 'Série d’essai', code: 'ESS', setNumber: '012', totalCards: 12, goals: [{ key: 'principal', cards: '1-10' }, { key: 'master', cards: '*', versions: ['Standard', 'Reverse'] }] },
@@ -79,3 +80,54 @@ for (const [nom, appareil] of [['ordinateur', DESKTOP], ['téléphone', PHONE]])
     });
   });
 }
+
+describe('un grand collectionneur, sur le web', { concurrency: false }, () => {
+  let client;
+  let page;
+  let errors;
+  let context;
+  before(async () => {
+    const joueur = await kibotos.makeUser('grand-joueur');
+    client = joueur.client;
+    await giveRoom('grand-joueur');
+    await fillLibrary({ client, count: 3 });
+    ({ page, errors, context } = await browser.page(kibotos.base, DESKTOP));
+    await context.request.post('/api/auth/login', { data: { username: 'grand-joueur', password: joueur.password }, headers: { origin: kibotos.base } });
+  });
+  after(() => context?.close());
+
+  it('voit tous ses classeurs d\'un coup, et en range plusieurs ensemble', async () => {
+    await page.goto('/mes-series');
+    await page.getByRole('button', { name: 'Ensemble' }).click();
+    const livres = page.locator('main section a[href*="vue=classeur"]');
+    await livres.first().waitFor();
+    assert.equal(await livres.count(), 60);
+    await page.getByRole('button', { name: 'Ranger' }).click();
+    const choix = page.locator('main section button[aria-pressed]');
+    await choix.nth(0).click();
+    await choix.nth(4).click();
+    await page.getByLabel('Emplacement').fill('Vitrine');
+    await page.getByLabel('Format des pages').selectOption({ label: '4 × 4' });
+    await page.getByRole('button', { name: 'Appliquer' }).click();
+    await page.getByRole('heading', { name: 'Vitrine' }).waitFor();
+    const { data } = await client.get('/api/series/tracked');
+    const ranges = data.data.flatMap((s) => [s.binder, ...Object.values(s.binders ?? {})]).filter((b) => b?.place === 'Vitrine');
+    assert.deepEqual(ranges.map((b) => [b.rows, b.cols]), [[4, 4], [4, 4]]);
+  });
+
+  it('prépare sa liste d\'échange, la cherche et la copie', async () => {
+    const imported = await client.post('/api/series/import', SERIE);
+    const { data } = await client.get(`/api/series/${imported.data.series._id}/deck`);
+    await client.patch(`/api/series/${imported.data.series._id}`, { tracked: true, runs: 1 });
+    await client.post(`/api/collection/cards/${data.cards[4].id}/increment`, { delta: 3 });
+    await page.goto('/carnet');
+    await page.getByRole('button', { name: /J.échange/ }).click();
+    await page.getByRole('link', { name: /Carte 5/ }).getByText('×2').waitFor();
+    assert.match(await page.locator('.tpl-print-only').textContent(), /005 ×2/);
+    await page.getByRole('button', { name: /Je cherche/ }).click();
+    await page.getByRole('searchbox').fill('carte 12');
+    await page.getByText('1 carte à trouver').waitFor();
+    assert.equal(await page.locator('main a', { hasText: 'Carte' }).count(), 1);
+    assert.deepEqual(errors, []);
+  });
+});

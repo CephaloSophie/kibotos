@@ -641,7 +641,7 @@
       (seul ? '' : '<div class="biblio-outils' + (q ? ' cherche' : '') + '" id="outils"><div class="etiquettes" id="filtres" role="group" aria-label="Montrer"></div>' +
         '<div class="recherche" role="search">' + ico('i-loupe') + '<label class="vh" for="champ-biblio">Chercher un classeur par titre, série ou code</label>' +
         '<input id="champ-biblio" class="champ" type="search" data-biblio-q autocomplete="off" placeholder="Titre, série ou code" value="' + esc(q) + '"></div>' +
-        '<button class="btn-rond" type="button" data-act="biblio-chercher" data-biblio-chercher aria-controls="champ-biblio">' + ico('i-loupe') + ico('i-fermer') + '</button></div>') +
+        '<button class="btn-rond" type="button" data-act="biblio-chercher" data-biblio-chercher aria-controls="champ-biblio">' + ico('i-loupe') + ico('i-fermer') + '</button>' + KB.mur.bouton('btn-rond', 'ico-mur') + '</div>') +
       '<section class="serre" aria-label="Le rayon">' + VERRIERE + '<div class="rayon" id="rayon"></div>' +
       '<p class="rayon-vide" id="rayon-vide" role="status" hidden></p><p class="cote" id="cote" aria-hidden="true"></p></section>' +
       '<div class="gestes" id="gestes"></div>' +

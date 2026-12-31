@@ -11,6 +11,9 @@ export const seriesApi = {
   counts: (id, params) => request(`/series/${id}/counts${qs(params)}`),
   update: (id, body) => request(`/series/${id}`, { method: 'PATCH', body }),
 
+  /** Le même format, le même emplacement, pour plusieurs classeurs : { binders: [{ id, level }], binder }. */
+  setBinders: (body) => request('/series/binders', { method: 'PATCH', body }),
+
   /** Série personnelle : contient les cartes qu'aucun import ne déclare. */
   createCustom: (body) => request('/series/custom', { method: 'POST', body }),
   addCard: (id, body) => request(`/series/${id}/cards`, { method: 'POST', body }),
