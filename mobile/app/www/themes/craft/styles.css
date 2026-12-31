@@ -56,6 +56,9 @@
   --grain-kraft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95 .32' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .12 0 0 0 0 .05 0 0 0 1 -.36'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23a)'/%3E%3C/svg%3E");
   --grain-papier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='4' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23a)'/%3E%3C/svg%3E");
   --points: radial-gradient(circle at 1px 1px, rgba(87, 75, 63, .2) 1.05px, transparent 1.6px);
+  --frise-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='28'%3E%3Cpath stroke='%23000' stroke-width='1.35' stroke-linecap='round' d='M12.6 0.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M12.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M0.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M12.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M24.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M12.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M12.6 24.6l2.8 2.8m0-2.8l-2.8 2.8M28.6 24.6l2.8 2.8m0-2.8l-2.8 2.8'/%3E%3C/svg%3E");
+  --frise-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='28'%3E%3Cpath stroke='%23000' stroke-width='1.35' stroke-linecap='round' d='M8.6 0.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 0.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M0.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M24.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M12.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M32.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M0.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M24.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 24.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 24.6l2.8 2.8m0-2.8l-2.8 2.8'/%3E%3C/svg%3E");
+  --frise-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='28'%3E%3Cpath stroke='%23000' stroke-width='1.35' stroke-linecap='round' d='M0.6 0.6l2.8 2.8m0-2.8l-2.8 2.8M32.6 0.6l2.8 2.8m0-2.8l-2.8 2.8M0.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M28.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M32.6 4.6l2.8 2.8m0-2.8l-2.8 2.8M4.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M24.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M28.6 8.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M12.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M24.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M36.6 12.6l2.8 2.8m0-2.8l-2.8 2.8M12.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M20.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M32.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M36.6 16.6l2.8 2.8m0-2.8l-2.8 2.8M16.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M36.6 20.6l2.8 2.8m0-2.8l-2.8 2.8M8.6 24.6l2.8 2.8m0-2.8l-2.8 2.8M24.6 24.6l2.8 2.8m0-2.8l-2.8 2.8'/%3E%3C/svg%3E");
   --dechire: polygon(3px 0, calc(100% - 4px) 0, 100% 22%, calc(100% - 3px) 41%, 100% 63%, calc(100% - 4px) 82%, calc(100% - 1px) 100%, 4px 100%, 0 80%, 3px 58%, 0 37%, 4px 18%);
 }
 
@@ -91,12 +94,15 @@ img { display: block; max-width: 100%; }
 .saut:focus { left: 56px; }
 
 /* ---------- L'établi et le carnet ---------- */
-.etabli { position: relative; min-height: 100vh; min-height: 100dvh; }
+/* Une vue qui arrive glisse de 10 px : sans ce bord net, l'étagère, large comme l'écran, élargirait la page. */
+.etabli { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: clip; }
 .carnet {
   position: relative;
+  /* De chaque côté du texte jusqu'au bord de l'écran : l'étagère s'en sert pour le traverser. */
+  --marge-g: 24px; --marge-d: calc(12px + var(--gouttiere));
   margin-right: var(--gouttiere);
   min-height: 100vh; min-height: 100dvh;
-  padding: calc(var(--haut) + 16px) 12px calc(var(--bas) + 128px) 24px;
+  padding: calc(var(--haut) + 16px) calc(var(--marge-d) - var(--gouttiere)) calc(var(--bas) + 128px) var(--marge-g);
   background:
     var(--grain-papier),
     var(--points) 6px 6px / 18px 18px,
@@ -345,12 +351,34 @@ img { display: block; max-width: 100%; }
 .pct-tampon small { font: 400 12px/1.2 var(--f-machine); letter-spacing: .12em; margin-top: 2px; }
 .canevas-toile { margin: 14px 0 8px; }
 .canevas-toile svg { display: block; width: 100%; height: auto; }
-.canevas-pied { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .canevas-pied .main { color: var(--encre); font-size: 22px; }
-.legende-point { display: inline-flex; align-items: center; gap: 6px; font: 400 12.5px/1.2 var(--f-machine); color: var(--encre-2); }
-.legende-point i { width: 12px; height: 12px; display: inline-block; background:
+
+/* Le mètre ruban, déroulé jusqu'où l'on en est : l'avancement d'un objectif, d'un carnet. */
+.metre {
+  position: relative; --crans: 0 100% / 100% 5px no-repeat;
+  background: repeating-linear-gradient(90deg, var(--crayon) 0 1px, transparent 1px 10%) var(--crans), linear-gradient(var(--crayon), var(--crayon)) 0 100% / 100% 1px no-repeat;
+}
+.metre::before {
+  content: ''; position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--p)) 0 0); border: solid var(--encre); border-width: 1.3px 0;
+  background: repeating-linear-gradient(90deg, var(--encre) 0 1px, transparent 1px 10%) var(--crans), var(--moutarde);
+}
+.metre::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--p); width: 3px; margin-left: -1.5px; background: var(--encre); border-radius: 1px; }
+
+/* L'objectif poursuivi, sur une étiquette bordée d'un mètre ruban. La cible déborde du papier, sans pousser la page. */
+.objectif { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; padding: 0; border: 0; background: none; text-align: left; }
+.objectif-ruban {
+  position: relative; display: block; padding: 4px 21px 0 8px; font: 700 13.5px/1.15 var(--f-texte); font-stretch: 84%; white-space: nowrap;
+  background: var(--bristol); box-shadow: 0 0 0 1.3px var(--encre), 1px 2px 0 1px rgba(34, 26, 20, .25);
+}
+.objectif-ruban::after { content: ''; position: absolute; right: 8px; top: 6px; width: 6px; height: 6px; border: solid var(--encre); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+.objectif .metre { display: block; height: 6px; margin: 2px -21px 0 -8px; }
+.objectif:active .objectif-ruban { transform: translateY(1px); }
+.legende-point { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font: 400 12.5px/1.2 var(--f-machine); color: var(--encre-2); }
+.legende-point span { display: inline-flex; align-items: center; gap: 6px; }
+.legende-point i { width: 12px; height: 12px; background:
   linear-gradient(45deg, transparent 42%, var(--fil) 42% 58%, transparent 58%),
   linear-gradient(-45deg, transparent 42%, var(--fil) 42% 58%, transparent 58%); }
+.legende-point .demi { background: linear-gradient(-45deg, transparent 42%, var(--fil) 42% 58%, transparent 58%); }
 
 .tickets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
 .ticket {
@@ -413,64 +441,183 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .barre-val { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; background: var(--bristol); padding: 0 2px; }
 .graph-note { margin: 10px 0 0; font: 400 12.5px/1.4 var(--f-machine); color: var(--encre-2); }
 
-/* ---------- Mes séries : la pile de carnets ---------- */
-.pile { position: relative; display: flex; flex-direction: column; gap: 0; padding: 8px 2px 0; }
+/* ---------- Mes séries et Mes classeurs : l'étagère de l'atelier ---------- */
+.tete--etagere { align-items: center; min-height: 58px; margin-bottom: 8px; }
+.tete--etagere > div { flex: 1; }
+.tete--etagere .recherche { margin: 0; }
+
+/* Les filtres : des étiquettes de bagage, sur une seule ligne qui défile. */
+.et-filtres {
+  display: flex; gap: 6px; margin: 0 -4px; padding: 0 4px; overflow-x: auto; scrollbar-width: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 5px calc(100% - 26px), transparent); mask: linear-gradient(90deg, transparent, #000 5px calc(100% - 26px), transparent);
+}
+.et-filtres::-webkit-scrollbar { display: none; }
+.et-filtres::after { content: ''; flex: none; width: 16px; }
+.et-filtre {
+  position: relative; flex: none; min-height: 44px; padding: 0 12px 0 25px; border: 0;
+  font: 700 14.5px/1 var(--f-texte); font-stretch: 84%; color: var(--encre);
+  background: linear-gradient(var(--t, var(--kraft-clair)), var(--t, var(--kraft-clair))) 0 50% / 100% 34px no-repeat;
+  --coupe: polygon(10px 5px, 100% 5px, 100% 39px, 10px 39px, 0 30px, 0 14px);
+  -webkit-clip-path: var(--coupe); clip-path: var(--coupe);
+}
+.et-filtre::before {
+  content: ''; position: absolute; left: 9px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+  background: var(--creme); box-shadow: 0 0 0 1.6px rgba(34, 26, 20, .7);
+}
+.et-filtre::after { content: ''; position: absolute; inset: 7px 3px 7px 21px; border: 1.3px dashed rgba(34, 26, 20, .4); border-width: 1.3px 0; pointer-events: none; }
+.et-filtre small { margin-left: 2px; font: 400 14px/1 var(--f-machine); }
+.et-filtre[aria-pressed="true"] { --t: var(--encre); color: var(--bristol); }
+.et-filtre[aria-pressed="true"]::after { border-color: rgba(246, 239, 224, .5); }
+
+/* La planche traverse l'écran, gouttière comprise : le carnet du milieu est au milieu du téléphone. */
+.etagere {
+  --cw: min(50vw, calc((100dvh - 356px) * .585), 230px);     /* une couverture */
+  --h: clamp(200px, calc(100dvh - 356px), calc(var(--cw) * 1.8));
+  --pas: 40px;                                                /* la place d'un carnet, vu de dos */
+  --ecart: calc(var(--cw) * .5 + var(--h) * .07 - 28px);      /* le voisin s'écarte, et s'appuie sur la couverture */
+  position: relative;
+  margin: clamp(0px, calc((100dvh - 760px) * .3), 44px) calc(var(--marge-d) * -1) 0 calc(var(--marge-g) * -1);
+}
+.rayon {
+  position: relative; z-index: 1; display: flex; height: calc(var(--h) + 50px); padding: 18px 0 32px; margin-bottom: -32px;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.rayon::-webkit-scrollbar { display: none; }
+.rayon::before, .rayon::after { content: ''; flex: none; width: calc(50% - var(--pas) / 2); }
+
+.livre {
+  --v: max(-1, min(1, var(--d, 2)));                          /* de quel côté du centre, sans dépasser le voisin */
+  --t: calc(var(--a, 1) * (2 - var(--a, 1)));                 /* 1 vu de dos, 0 de face ; il finit de tourner tout près du centre */
+  position: relative; flex: none; width: var(--pas); height: var(--h); padding: 0; border: 0; background: none;
+  color: var(--encre); text-align: left; scroll-snap-align: center;
+  content-visibility: auto; contain-intrinsic-size: 40px 300px; overflow-clip-margin: 160px;
+}
+.livre.est-centre { z-index: 1; }
+/* Comme de vrais livres, ils penchent vers le vide laissé par celui qu'on tire ; plus loin, ils se redressent. */
+.livre-pose {
+  position: absolute; inset: 0; transform-origin: 50% 100%;
+  transform: translateX(calc(var(--v) * var(--ecart))) rotate(calc(var(--v) * -5.2deg + max(-1, min(1, var(--d, 2) * .2)) * 4.6deg + var(--biais) * var(--a, 1)));
+}
+/* La boîte pivote sur l'arête qui joint le dos à la couverture, et s'avance de 8 px au bord de la planche. */
+.livre-tour {
+  position: absolute; left: 50%; bottom: 0; width: 0; height: calc(var(--h) * var(--format)); transform-style: preserve-3d;
+  transform: perspective(1100px) translate(calc(var(--cw) * -.5 + (var(--cw) + var(--ep)) * .5 * var(--t)), calc(8px - 8px * var(--t))) rotateY(calc(90deg * var(--t)));
+}
+.dos, .couv { position: absolute; top: 0; bottom: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* La couture japonaise fait le tour du carnet : quatre fils sur le dos, les mêmes sur la couverture. */
+.dos, .couv {
+  --fil: linear-gradient(var(--fil-c), var(--fil-c));
+  --toile: repeating-linear-gradient(0deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 3px);
+}
 .dos {
-  position: relative; display: flex; align-items: center; gap: 10px;
-  height: var(--h); margin: 0 var(--mr, 0px) -1px var(--ml, 0px); padding: 8px 10px 12px 12px;
-  text-decoration: none; color: var(--encre);
+  right: 0; width: var(--ep); border-radius: 3px; transform-origin: 100% 50%; transform: rotateY(-90deg);
   background:
-    var(--kb-matiere, none),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, var(--c1), var(--c2));
-  border-radius: 3px 6px 6px 3px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .18), inset 0 -3px 0 rgba(0, 0, 0, .25), 0 2px 0 rgba(34, 26, 20, .55), 0 4px 6px rgba(40, 24, 8, .3);
-  transform: rotate(var(--r, 0deg));
-  transition: transform .25s var(--ease-papier);
+    var(--fil) 0 4% / 100% 2px no-repeat, var(--fil) 0 34% / 100% 2px no-repeat, var(--fil) 0 66% / 100% 2px no-repeat, var(--fil) 0 96% / 100% 2px no-repeat,
+    linear-gradient(90deg, rgba(0, 0, 0, .4), rgba(0, 0, 0, 0) 22%, rgba(255, 255, 255, .16) 40%, rgba(255, 255, 255, 0) 62%, rgba(0, 0, 0, .34)),
+    var(--toile), var(--fond);
 }
-.dos:active { transform: rotate(var(--r, 0deg)) translateX(-6px); }
-.dos-etiquette {
-  position: relative; flex: 1 1 auto; min-width: 0; padding: 6px 10px 6px 12px;
-  background: var(--grain-papier), var(--bristol);
-  box-shadow: 0 0 0 1px rgba(34, 26, 20, .3), 1px 1px 2px rgba(0, 0, 0, .25);
-  border-radius: 2px;
+.dos-titre, .dos-pied, .couv-titre, .couv-cote { background: var(--bristol); box-shadow: 0 0 0 1px rgba(34, 26, 20, .35), 1px 1px 0 1px rgba(34, 26, 20, .22); }
+.dos-titre {
+  position: absolute; left: 50%; top: 45%; display: flex; align-items: center; gap: 7px;
+  width: 23px; max-height: 68%; padding: 9px 0; border-radius: 1.5px;
+  writing-mode: vertical-rl; transform: translate(-50%, -50%) rotate(180deg); white-space: nowrap;
 }
-.dos-nom { display: block; font-size: 17px; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dos-surnom { display: block; font-family: var(--f-main); font-weight: 600; font-size: 18px; line-height: 1; color: var(--encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dos-code { display: block; margin-top: 2px; font: 400 12.5px/1.2 var(--f-machine); color: var(--encre-2); letter-spacing: .04em; }
-.dos-cote {
-  flex: none; display: grid; justify-items: center; width: 64px; padding: 5px 2px 4px;
-  background: var(--bristol); border-radius: 50% / 40%;
-  box-shadow: 0 0 0 1px rgba(34, 26, 20, .3), 1px 1px 2px rgba(0, 0, 0, .25);
-}
-.dos-cote b { font-size: 19px; line-height: 1; }
-.dos-cote small { font: 400 11.5px/1.2 var(--f-machine); color: var(--encre-2); }
-.dos-fois {
-  position: absolute; right: 54px; top: 2px; z-index: 2; padding: 2px 7px 1px; color: var(--tampon);
-  font: 400 17px/1.1 var(--f-machine); letter-spacing: .04em;
-  border: 2.4px solid currentColor; border-radius: 5px; background: var(--bristol);
-  box-shadow: 1px 1px 2px rgba(0, 0, 0, .3);
-  transform: rotate(-8deg);
-}
-/* La progression est cousue le long du dos : points de fil, puis trous d'aiguille. */
-.dos-couture {
-  position: absolute; left: 12px; right: 12px; bottom: 4px; height: 3px;
+.dos-titre b { min-height: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; font-weight: 800; font-stretch: 86%; line-height: 23px; }
+.dos-titre .fois { font-size: 12px; line-height: 23px; }
+.dos-pied { position: absolute; left: 50%; bottom: 7%; min-width: 27px; padding: 4px 1px 3px; border-radius: 45%; transform: translateX(-50%); text-align: center; }
+.dos-pied b { display: block; font-size: 12px; line-height: 1; font-stretch: 75%; letter-spacing: -.03em; white-space: nowrap; }
+/* La progression reste cousue le long du dos, du pied vers la tête. */
+.couture {
+  position: absolute; right: 2.5px; bottom: 6px; top: 6px; width: 2.5px;
   background:
-    repeating-linear-gradient(90deg, var(--fil-c) 0 6px, transparent 6px 10px) 0 0 / var(--p) 100% no-repeat,
-    radial-gradient(circle, rgba(0, 0, 0, .45) 1px, transparent 1.4px) 0 50% / 10px 3px repeat-x;
+    repeating-linear-gradient(0deg, var(--fil-c) 0 6px, transparent 6px 9px) 0 100% / 100% var(--p) no-repeat,
+    radial-gradient(circle, rgba(0, 0, 0, .5) .9px, transparent 1.3px) 0 100% / 2.5px 9px repeat-y;
 }
+.fois { flex: none; font: 400 14px/1 var(--f-machine); color: var(--tampon); }
+.feutre { position: absolute; --ip: #c8475a; --it: #ffe3e7; stroke: var(--bristol); stroke-width: 3.4; paint-order: stroke; }
+.dos .feutre { left: 50%; top: -7px; width: 25px; height: 25px; margin-left: -12.5px; }
+
+.couv {
+  left: 0; width: var(--cw); border-radius: 2px 7px 7px 2px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .28), rgba(0, 0, 0, .6) 45%, rgba(0, 0, 0, .3)) calc(100% - 9px) 0 / 6px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--fil-c) 0 10px, transparent 10px 14px) 15px 0 / 2px 100% no-repeat,
+    var(--fil) 0 4% / 16px 2px no-repeat, var(--fil) 0 34% / 16px 2px no-repeat, var(--fil) 0 66% / 16px 2px no-repeat, var(--fil) 0 96% / 16px 2px no-repeat,
+    linear-gradient(90deg, rgba(0, 0, 0, .3), rgba(0, 0, 0, .12) 20px, rgba(0, 0, 0, .32) 20px, rgba(0, 0, 0, 0) 23px),
+    var(--toile), var(--fond);
+  /* Les pages, puis le plat du dessous. */
+  box-shadow: 1px 1px 0 #efe4cd, 2px 2px 0 #cdbfa2, 3px 3px 0 #efe4cd, 4px 4px 0 #bfae8e, 5px 5px 0 #2f2318;
+}
+.couv-titre { position: absolute; left: 28px; right: 21px; top: 9%; display: grid; gap: 3px; padding: 11px 7px 8px 9px; transform: rotate(-.8deg); }
+.couv-titre::before { content: ''; position: absolute; inset: 3px; border: 1px solid rgba(176, 54, 43, .6); outline: 1px solid rgba(62, 101, 135, .35); outline-offset: -3px; }
+.couv-titre b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: calc(var(--cw) * .094); font-weight: 800; font-stretch: 84%; line-height: 1.06; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.couv-titre .main { font-size: calc(var(--cw) * .1); line-height: 1; color: var(--encre-2); }
+.couv-code { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 13px; line-height: 1.2; color: var(--encre-2); }
+.couv-code .fois { padding: 2px 5px 0; border: 2px solid currentColor; border-radius: 4px; font-size: 14px; transform: rotate(-7deg); }
+/* Une frise au point de croix, un motif par carnet. */
+.couv-frise { position: absolute; left: 24px; right: 15px; bottom: calc(14% + 64px); height: 28px; background: var(--fil-c); -webkit-mask: var(--frise) 50% 50% repeat-x; mask: var(--frise) 50% 50% repeat-x; }
+.livre--vise .couv-frise { bottom: calc(14% + 78px); }
+.couv-cote { position: absolute; left: 28px; right: 21px; bottom: 9%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 4px; padding: 6px 7px 8px; transform: rotate(.6deg); }
+.couv-cote b { font-size: calc(var(--cw) * .125); font-stretch: 90%; line-height: 1.1; }
+.couv-cote small { font-size: 13px; font-weight: 600; font-stretch: 84%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.couv-cote .metre { flex: 0 0 100%; height: 13px; margin-top: 3px; }
+/* L'objectif dit ce que compte l'étiquette : il en est l'onglet. */
+.couv-objectif {
+  position: absolute; left: 0; bottom: 100%; max-width: 100%; padding: 4px 14px 2px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 700 13px/16px var(--f-texte); font-stretch: 82%;
+  background: linear-gradient(0deg, rgba(34, 26, 20, .28) 1px, transparent 1px), var(--kraft-clair);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
+}
+.couv .feutre { right: -8px; top: -10px; width: 40px; height: 40px; transform: rotate(10deg); }
+/* Fini : un ruban fait le tour du carnet. */
+.livre--fini .couture { background: none; }
+.livre--fini .dos::before, .livre--fini .couv::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 78%; height: 9px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .25), transparent 40%, rgba(0, 0, 0, .25)), var(--tampon);
+}
+/* Le carnet ouvert sur l'établi garde son signet. */
+.signet { position: absolute; left: 50%; bottom: -19px; width: 10px; height: 20px; margin-left: -5px; background: linear-gradient(90deg, rgba(0, 0, 0, .22), transparent 45%), var(--tampon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.couv .signet { left: 72%; }
+
 .planche {
-  height: 22px; margin: 10px -12px 0 -24px;
-  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 37px), linear-gradient(180deg, #8a6035, #6e4a26);
-  box-shadow: 0 6px 8px rgba(40, 24, 8, .35), inset 0 2px 0 rgba(255, 255, 255, .15);
+  position: relative; height: 44px;
+  background:
+    linear-gradient(180deg, rgba(40, 24, 8, .5), rgba(40, 24, 8, 0) 12px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 37px),
+    linear-gradient(180deg, #a87a49 0 13px, #d0a672 13px 14px, #8a6035 14px, #6e4a26);
+  box-shadow: 0 6px 8px rgba(40, 24, 8, .35);
 }
-.planche-note { margin: 14px 0 0; padding-right: 56px; color: var(--encre-2); }
+/* L'ombre du carnet qu'on présente : une seule, posée au milieu de la planche. */
+.planche::before { content: ''; position: absolute; left: calc(50% - var(--cw) * .62); top: -4px; width: calc(var(--cw) * 1.24); height: 24px; background: radial-gradient(50% 50%, rgba(30, 18, 6, .6), rgba(30, 18, 6, 0)); }
+.planche-tri { position: absolute; z-index: 2; left: var(--marge-g); bottom: -7px; min-height: 44px; padding: 0; border: 0; background: none; }
+.planche-tri span {
+  display: inline-flex; align-items: center; gap: 5px; height: 25px; padding: 0 10px 0 6px; border-radius: 2px;
+  font: 400 13px/1 var(--f-machine); color: var(--encre); background: var(--bristol);
+  box-shadow: 0 0 0 1.5px var(--encre), 0 0 0 3.5px #d9b26a, 0 0 0 4.5px rgba(34, 26, 20, .7);
+}
+.planche-tri .ico { width: 15px; height: 15px; --ip: var(--encre); }
+
+.et-gestes { display: flex; gap: 8px; margin: 14px 0 0; }
+.et-gestes .btn { padding: 8px 11px; font-size: 15.5px; white-space: nowrap; }
+.et-gestes .btn:first-child { flex: 1; }
+.et-gestes .btn.carre { flex: none; width: 48px; padding: 0; }
+
+/* Rien à montrer : les carnets absents, au crayon. */
+.et-vide { display: none; }
+.est-vide .rayon { visibility: hidden; }
+.est-vide + .et-gestes { visibility: hidden; }
+.est-vide .planche::before { content: none; }
+.est-vide .et-vide { position: absolute; z-index: 1; left: var(--marge-g); right: var(--marge-d); bottom: 36px; display: grid; justify-items: center; gap: 0; }
+.et-vide p { order: -1; max-width: 15em; margin: 0 0 22px; padding: 12px 16px 10px; text-align: center; font-size: 22px; background: var(--bristol); box-shadow: 0 0 0 1px rgba(34, 26, 20, .2), 1px 3px 0 rgba(34, 26, 20, .18); transform: rotate(-1.2deg); }
+.et-vide-carnets { display: flex; align-items: flex-end; gap: 7px; }
+.et-vide-carnets i { width: 38px; height: calc(var(--h) * .52); border: 1.8px dashed var(--crayon-fonce); border-radius: 3px; transform-origin: 100% 100%; }
+.et-vide-carnets i:nth-child(2) { height: calc(var(--h) * .47); }
+.et-vide-carnets i:nth-child(3) { transform-origin: 0 100%; transform: rotate(-9deg); margin-left: 24px; }
 
 /* ---------- Classeur ---------- */
-.tete--classeur { align-items: center; margin-bottom: 12px; }
+.tete--classeur { align-items: center; margin-bottom: 8px; }
 .tete--classeur .titre { font-size: 27px; }
-.sous { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 6px 0 0; }
+.sous { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 5px 0 0; }
 .sous .main { margin: 0; font-size: 19px; }
 .btn-reglages { flex: none; min-height: 48px; padding: 8px 12px; font-size: 15px; }
 
@@ -514,6 +661,14 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 }
 .poch--vide .num { font-family: var(--f-main); font-weight: 700; font-size: 28px; line-height: 1; color: var(--crayon-fonce); }
 .poch--vide .nom { font-family: var(--f-main); font-weight: 500; font-size: 16px; line-height: 1; color: var(--crayon-fonce); overflow-wrap: anywhere; }
+/* La languette d'un tirage à trouver dépasse du bas de la pochette, à l'opposé de la gommette. */
+.languette {
+  position: absolute; z-index: 3; left: -3px; bottom: -8px; max-width: calc(100% - 21px); padding: 2px 6px 2px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 700 11.5px/1.15 var(--f-texte); font-stretch: 75%; color: var(--encre);
+  background: var(--corail); box-shadow: 0 0 0 1px rgba(34, 26, 20, .7); border-radius: 1px 7px 7px 1px;
+}
+.languette:last-child { max-width: calc(100% + 6px); }
+.tuile .languette { bottom: -4px; }
 .feuille .tampon { right: 6px; top: 4px; }
 .feuille.complete { box-shadow: 0 0 0 1px rgba(34, 26, 20, .22), 1px 3px 8px rgba(40, 24, 8, .25), inset 0 0 0 4px rgba(176, 54, 43, .0); }
 
@@ -589,6 +744,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .mini { display: grid; grid-template-columns: repeat(3, 6px); gap: 2px; justify-self: end; }
 .mini i { width: 6px; height: 8px; border-radius: 1px; background: var(--encre); }
 .mini i.v { background: transparent; box-shadow: inset 0 0 0 1px var(--crayon); }
+.mini i.r, .legende-pages i.demi { background: linear-gradient(-45deg, var(--encre) 50%, transparent 50%); box-shadow: inset 0 0 0 1px var(--encre); }
 .mini i.x { background: transparent; box-shadow: none; }
 .vignette-jauge { grid-column: 1 / -1; height: 4px; margin-top: 3px; border-radius: 2px; background: rgba(130, 119, 103, .3); overflow: hidden; }
 .vignette-jauge i { display: block; height: 100%; width: var(--p); background: var(--jean); }
@@ -769,6 +925,10 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .herbier dt { font: 400 13px/1.3 var(--f-machine); color: var(--encre-2); letter-spacing: .03em; }
 .herbier dd { margin: 0; font-weight: 700; font-size: 15.5px; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
 .herbier dd small { font-weight: 400; color: var(--encre-2); font-size: 13.5px; }
+.tirages { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-height: 44px; margin: -3px 0; padding: 4px 0; border: 0; background: none; text-align: left; align-items: center; }
+.tirage { padding: 5px 9px 4px; font-size: 14px; font-weight: 600; line-height: 1.15; background: var(--creme); box-shadow: 0 0 0 1px rgba(34, 26, 20, .45), 1px 2px 0 rgba(34, 26, 20, .2); }
+.tirage b { font-weight: 800; white-space: nowrap; }
+.tirage--manque { background: var(--corail); border-radius: 1px 8px 8px 1px; }
 .batons { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 6px; }
 .batons svg { width: 26px; height: 18px; --ip: var(--crayon-fonce); }
 .batons { flex-wrap: wrap; max-width: 100%; }
@@ -783,8 +943,9 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .liste[aria-pressed="true"] .ico { --ip: var(--encre); --it: var(--l); }
 .fiche-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin: 18px 0 0; }
 .btn-coeur[aria-pressed="true"] { background: #f2c4cb; }
-.btn-coeur .ico { --ip: #c8475a; --it: var(--kraft-clair); }
-.btn-coeur[aria-pressed="true"] .ico { --it: #f2c4cb; }
+.btn-coeur .ico { --ip: #b93a4d; --it: #f2c4cb; }
+/* Pas encore posé : le cœur reste à découper, en pointillé. */
+.btn-coeur[aria-pressed="false"] .ico { --ip: transparent; --it: var(--encre); }
 .note-fiche { margin: 12px 2px 0; color: var(--encre-2); font-size: 19px; }
 
 /* ---------- Sommaire ---------- */
@@ -985,7 +1146,8 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .billet.vu { transform: translateY(0) rotate(-1deg); }
 
 /* ---------- Main gauche : tout bascule de l'autre côté ---------- */
-[data-main="gauche"] .carnet { margin-right: 0; margin-left: var(--gouttiere); padding-left: 12px; padding-right: 24px;
+[data-main="gauche"] .carnet { --marge-g: calc(12px + var(--gouttiere)); --marge-d: 24px;
+  margin-right: 0; margin-left: var(--gouttiere); padding-left: calc(var(--marge-g) - var(--gouttiere)); padding-right: var(--marge-d);
   box-shadow: -1px 0 0 #e6dbc4, -2px 0 0 #cdbfa2, -3px 0 0 #ebe1cc, -4px 0 0 #c9b99b, -5px 0 0 #e3d8c1, -7px 4px 14px rgba(50, 30, 10, .38); }
 [data-main="gauche"] .carnet::before { left: auto; right: 9px; }
 [data-main="gauche"] .carnet::after { left: auto; right: 8px; }
@@ -1021,7 +1183,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 
 /* Écrans étroits (360 px) : on resserre sans rien couper. */
 @media (max-width: 374px) {
-  .carnet { padding-left: 21px; padding-right: 10px; }
+  .carnet { --marge-g: 21px; --marge-d: calc(10px + var(--gouttiere)); }
   .titre { font-size: 30px; }
   .tete--classeur .titre { font-size: 24px; }
   .canevas-nombre b { font-size: 52px; }
@@ -1034,8 +1196,11 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
   .polaroid-val { font-size: 13.5px; }
   .etiq-ficelle span { font-size: 12.5px; }
   .poch--vide .num { font-size: 24px; }
+  .languette { padding: 2px 4px 2px 3px; font-size: 11px; }
   .poch--vide .nom { font-size: 14.5px; }
-  .dos-cote { width: 58px; }
+  .tete--etagere .main { font-size: 17.5px; white-space: nowrap; }
+  .et-gestes .btn { padding: 8px; font-size: 14.5px; gap: 6px; }
+  .et-gestes .ico { width: 20px; height: 20px; }
   .btn-reglages span { display: none; }
   .btn-reglages { width: 48px; padding: 0; }
 }
