@@ -44,7 +44,8 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   // Ces outils exécutent du code dans la page qu'ils mesurent.
-  { files: ['mobile/tools/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  // Un parcours fait exécuter des fonctions dans la page qu'il pilote.
+  { files: ['mobile/tools/**/*.mjs', 'e2e/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs', globals: globals.node } },
   {
     files: ['client/src/**/*.{js,jsx}'],

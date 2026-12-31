@@ -55,6 +55,11 @@ for (const [nom, appareil] of [['ordinateur', DESKTOP], ['téléphone', PHONE]])
       await champ.fill('7/012');
       await champ.press('Enter');
       await fenetre.getByText('Carte 7').first().waitFor();
+      // Deux exemplaires, dont une reverse : deux lignes, une seule carte.
+      await fenetre.getByLabel('Tirage : Carte 7').selectOption('Reverse');
+      await champ.fill('7/012');
+      await champ.press('Enter');
+      await fenetre.getByText('1 / 50').first().waitFor();
       await fenetre.getByRole('button', { name: 'Valider l\'ajout' }).click();
       await page.keyboard.press('Escape');
 
@@ -62,11 +67,11 @@ for (const [nom, appareil] of [['ordinateur', DESKTOP], ['téléphone', PHONE]])
       await page.getByText('Carte 7').first().waitFor();
 
       await page.goto(`/series/${serie}?vue=classeur`);
-      await page.getByTitle('007/012 — Carte 7 · 1 ex.').waitFor();
+      await page.getByTitle('007/012 — Carte 7 · 2 ex.').waitFor();
 
       // Un objectif change ce que le classeur montre, et ce qui manque.
       await page.getByRole('radio', { name: /Master set/ }).click();
-      await page.getByTitle('007/012 — Carte 7 · 1 ex. · à trouver : Reverse').waitFor();
+      await page.getByTitle('007/012 — Carte 7 · 2 ex.', { exact: true }).waitFor();
       await page.getByRole('radio', { name: /Set principal/ }).click();
       await page.getByText('10 %').first().waitFor();
       assert.deepEqual(errors, []);

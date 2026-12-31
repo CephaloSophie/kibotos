@@ -61,7 +61,9 @@ côté ce qui compile ou demande MongoDB.
 | `collection.test.js` | 13 | compteurs (25 exemplaires en double sur 4 cartes), lots et leur annulation, échanges et sorties, pointage, import refusé en bloc, export au prix source |
 | `api.test.js` | 36 | authentification, rôles, circuit de validation d'une série, catégories, séries privées et isolement, santé |
 | `economy.test.js` | 20 | rien ne change sans publication ; publication refusée en bloc ; diamants une fois par jour ; achats simultanés, `opId` rejoué, opération interrompue reprise ; capacité des classeurs ; scans |
-| `goals.test.js` | 18 | objectifs d'une série : règles et refus, avancement par objectif et par niveau, tirages des exemplaires (cédés, perdus, rendus), compteurs de la section 5 inchangés, classeur, pages complètes et manquantes d'un objectif, canal du back-office, migration (une fois, sans écraser) |
+| `goals.test.js` | 19 | objectifs d'une série : règles et refus, avancement par objectif et par niveau, tirages des exemplaires (saisis dans un lot, cédés, perdus, rendus), compteurs de la section 5 inchangés, classeur, pages complètes et manquantes d'un objectif, canal du back-office, migration (une fois, sans écraser) |
+| `delete-account.test.js` | 5 | supprimer son compte : mot de passe et identifiant exigés, tout ce qui est à lui part (visuels et sauvegardes compris), rien de ce qui est aux autres, journal anonymisé, suppression interrompue reprise |
+| `backup.test.js` | 7 | copie complète du jour (une par jour, rotation), restauration dans une base neuve seulement, plafond de place des visuels privés |
 | `booster.test.js` | 11 | booster d'une série : lot refusé avant écriture, série par série ; correction de ligne ; couvertures de chaque classeur |
 | `mobile.test.js` | 8 | jeton sans CSRF, deck d'un seul tenant, 404 sur la série privée d'un autre, liens signés, CORS de l'application native, `/mobile/` sans cache, caméra et moteur à `/mobile/` seulement, administration fermée au mobile |
 | `binder-quota.test.js` | 7 | limite de classeurs : hausse refusée sans écriture, baisse toujours permise, limite propre journalisée, import sans classeur libre |
@@ -84,13 +86,14 @@ de vrais serveurs sur des bases jetables et pilote le Chrome installé
 
 | Fichier | Parcours |
 |---|---|
-| `e2e/kibotos.test.mjs` | un visiteur feuillette la vitrine ; sur ordinateur et sur téléphone, un collectionneur crée son compte, ajoute une carte, la retrouve dans son classeur et choisit un objectif |
+| `e2e/kibotos.test.mjs` | un visiteur feuillette la vitrine ; sur ordinateur et sur téléphone, un collectionneur crée son compte, ajoute une carte et sa reverse, les retrouve dans son classeur et choisit un objectif |
+| `e2e/mobile.test.mjs` | **chacun des sept thèmes** : chaque écran sans erreur ni débordement, la bibliothèque, un lot au clavier avec une reverse, l'accord avant la caméra, une carte lue (faux greffon natif, `support/phone.mjs`), la reverse manquante trouvée et le retour au classeur |
 | `e2e/backoffice.test.mjs` | un membre de l'équipe se connecte, ouvre chaque page du menu, trouve une page au clavier, et règle les objectifs d'une série |
 
 Un parcours échoue aussi si la page lève une erreur JavaScript.
-Les deux fichiers passent en même temps, chacun par son lanceur : la base jetable
+Les fichiers passent en même temps, chacun par son lanceur : la base jetable
 porte le numéro du lanceur, et partagée, l'un la viderait pendant que l'autre
-s'en sert.
+s'en sert. Les sept thèmes passent trois à la fois, chacun avec son compte.
 
 ## Écrire un test
 
@@ -145,7 +148,7 @@ Règles :
 
 | Sujet | Où en est-on |
 |---|---|
-| **L'application mobile** (`mobile/app/www/`) | aucun test automatique de ses écrans, ni du lecteur de cartes ; vérifiée à la main, dans les sept thèmes |
+| **L'allure de l'application mobile** | les parcours vérifient ce qu'elle fait dans les sept thèmes, pas si c'est beau ni lisible ; à regarder à chaque changement d'écran |
 | L'APK, la caméra, ML Kit | seulement sur un vrai téléphone (`mobile/LECTEUR.md`) |
 | Les écrans un par un, dans chaque modèle et chaque thème | les parcours n'en ouvrent qu'une partie, dans Chrome seulement |
 | `npm run deploy` | jamais essayé automatiquement contre un vrai serveur |
