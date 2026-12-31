@@ -664,8 +664,11 @@
       if (f) { c.owned = f.owned; c.total = f.total; c.pct = f.pct; c.objectif = f.objectif; }
       // Le classeur ouvert se recompte sur les cartes en mémoire : juste, même après un ajout.
       if (c.id === s.id && (c.niveau || 1) === K.niveau) {
-        var a = objectifs.actif();
+        var a = objectifs.actif(), t = totaux(K.cards);
         c.owned = a.owned; c.total = a.total; c.pct = Math.floor(a.pct);
+        // Un classeur tient un exemplaire par pochette ; la série, tous ses exemplaires.
+        c.ownedQty = c.niveau ? t.ownedDistinct : t.ownedQty;
+        c.valueEur = c.niveau ? totaux(K.cards.map(function (x) { return { price: x.price, qty: Math.min(1, x.qty) }; })).valueEur : t.valueEur;
       }
     });
   }
