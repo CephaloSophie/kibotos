@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useBinder } from '../binderQueries.js';
+import { useBinder, usePreloadedPages } from '../binderQueries.js';
 
 /**
  * La page affichée, et toutes les façons d'en changer : page exacte, page d'une
@@ -13,19 +13,15 @@ export function useBinderPages({ seriesId, layout, spread, level, goal }) {
      la même contenance, donc l'ancien numéro ne veut plus rien dire. */
   useEffect(() => { setRequest({ page: 1 }); }, [layout.rows, layout.cols, level, goal]);
 
-  const params = useMemo(() => ({
+  const shape = useMemo(() => ({
     rows: layout.rows,
     cols: layout.cols,
     spread,
     transparent: layout.transparent ? 1 : undefined,
     level: level > 1 ? level : undefined,
     goal,
-    page: request.page,
-    find: request.find,
-    seek: request.seek,
-    dir: request.dir,
-    from: request.from,
-  }), [layout, level, request, spread, goal]);
+  }), [layout.rows, layout.cols, layout.transparent, level, spread, goal]);
+  const params = useMemo(() => ({ ...shape, ...request }), [shape, request]);
 
   const { data, isFetching } = useBinder(seriesId, params);
 
@@ -54,6 +50,7 @@ export function useBinderPages({ seriesId, layout, spread, level, goal }) {
   const find = (text) => { setTurn(null); setRequest({ find: text }); };
 
   const nav = data?.nav;
+  usePreloadedPages(seriesId, shape, [nav?.next, nav?.prev].filter(Boolean));
   const next = useCallback(() => go(nav?.next, 'next'), [go, nav]);
   const previous = useCallback(() => go(nav?.prev, 'prev'), [go, nav]);
 

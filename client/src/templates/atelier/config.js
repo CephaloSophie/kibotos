@@ -17,7 +17,8 @@ export default {
     /* Plein écran sur téléphone : les formulaires longs (ajout de cartes)
        gagnent toute la hauteur, couché comme debout. */
     phone: { nav: 'tabs', modal: 'fullscreen', binderMaxSpread: 1, density: 'compact' },
-    phoneLandscape: { nav: 'tabs', modal: 'fullscreen', binderMaxSpread: 1, density: 'compact' },
+    /* Téléphone couché : le classeur s'ouvre en grand, sur deux pages. */
+    phoneLandscape: { nav: 'tabs', modal: 'fullscreen', binderMaxSpread: 2, density: 'compact' },
     tablet: { nav: 'tabs', modal: 'sheet', binderMaxSpread: 1, density: 'regular' },
     tabletLandscape: { nav: 'sidebar', modal: 'dialog', binderMaxSpread: 2, density: 'regular' },
     desktop: { nav: 'sidebar', modal: 'dialog', binderMaxSpread: 2, density: 'comfortable' },

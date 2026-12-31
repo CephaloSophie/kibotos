@@ -48,6 +48,7 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
   const onPhone = device === 'phone' || device === 'phoneLandscape';
   const presentation = phone === 'full' && onPhone ? 'fullscreen' : profile.modal;
 
+  // En plein écran, le navigateur ne montre que l'élément agrandi : la fenêtre s'ouvre dedans.
   return createPortal(
     <div className="tpl-overlay" data-presentation={presentation} data-size={size} data-state={state}>
       <div className="tpl-scrim" onClick={onClose} aria-hidden />
@@ -76,6 +77,6 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
         )}
       </div>
     </div>,
-    document.body,
+    document.fullscreenElement ?? document.body,
   );
 }

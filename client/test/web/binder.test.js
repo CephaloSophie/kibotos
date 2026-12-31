@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { coverContent } from '../../src/features/binders/domain/coverContent.js';
 import { coverOf } from '../../src/features/binders/domain/covers.js';
 import { leafClass } from '../../src/features/binders/domain/leafClass.js';
+import { binderAtLevel, binderPatch, capacityText, pageLabel } from '../../src/features/binders/domain/physicalBinder.js';
 
 const serie = { _id: 's1', name: 'Règne Delta', setNumber: '103' };
 
@@ -37,5 +38,30 @@ describe('feuille qui tourne', () => {
     assert.deepEqual([0, 1].map((i) => leafClass('next', i, true)), ['tpl-leaf-fall-left', 'tpl-leaf-reveal']);
     assert.deepEqual([0, 1].map((i) => leafClass('prev', i, true)), ['tpl-leaf-reveal', 'tpl-leaf-fall-right']);
     assert.equal(leafClass(null, 0, true), null);
+  });
+});
+
+describe('le classeur comme le vrai', () => {
+  const serie3 = { ...serie, binder: { rows: 4, cols: 3, place: 'Salon', printings: 'beside' }, binders: { 3: { rows: 2, cols: 2 } } };
+
+  it('fait les classeurs suivants semblables au premier, sauf celui qu’on a réglé', () => {
+    assert.deepEqual(binderAtLevel(serie), { rows: 3, cols: 3, transparent: false });
+    // Il n'est pas rangé au même endroit, et n'a pas de pochette par tirage.
+    assert.deepEqual(binderAtLevel(serie3, 2), { rows: 4, cols: 3, transparent: false });
+    assert.equal(binderAtLevel(serie3, 3).rows, 2);
+    assert.deepEqual(binderPatch(1, { rows: 4 }), { binder: { rows: 4 } });
+    assert.deepEqual(binderPatch(2, { rows: 4 }), { binders: { 2: { rows: 4 } } });
+  });
+
+  it('dit la page comme on la lit sur le vrai, tome compris', () => {
+    assert.equal(pageLabel([1]), 'Page 1');
+    assert.equal(pageLabel([2, 3]), 'Pages 2 – 3');
+    assert.equal(pageLabel([42, 43], 2, 40), 'Tome 2 · pages 2 – 3');
+    assert.equal(pageLabel([], 1, 40), 'Page 1');
+  });
+
+  it('compte ses pochettes', () => {
+    assert.match(capacityText({ sheets: 20, rows: 3, cols: 3 }), /20 feuilles · 40 pages · 360 pochettes/);
+    assert.match(capacityText({ sheets: 20, rows: 3, cols: 3, sides: 1 }), /180 pochettes/);
   });
 });

@@ -16,7 +16,8 @@ export default {
 
   devices: {
     phone: { nav: 'tabs', modal: 'sheet', binderMaxSpread: 1, density: 'compact' },
-    phoneLandscape: { nav: 'tabs', modal: 'sheet', binderMaxSpread: 1, density: 'compact' },
+    /* Téléphone couché : le classeur s'ouvre en grand, sur deux pages. */
+    phoneLandscape: { nav: 'tabs', modal: 'sheet', binderMaxSpread: 2, density: 'compact' },
     /* Tablette debout : un rail plutôt que des onglets — la largeur le permet
        (≥ 640 px) et toutes les rubriques restent à un geste, sans feuille
        « Plus ». Les fenêtres restent centrées : à cette taille une feuille
