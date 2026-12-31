@@ -1260,7 +1260,7 @@
     $('#carnet').innerHTML = lot.length ? lot.map(function (l, k) {
       var c = parIndex.get(l.index);
       return '<li class="lot-ligne' + (k === 0 && neuve ? ' neuve' : '') + '"><img src="' + src(c) + '" alt="" width="444" height="620">' +
-        '<span class="l-txt"><b>' + esc(c.name) + '</b><small>' + c.number + ' · ' + (c.qty ? 'déjà ×' + c.qty : 'nouvelle') + '</small></span>' +
+        '<span class="l-txt"><b>' + esc(c.name) + '</b><small>' + c.number + ' · ' + (c.qty ? 'déjà ×' + c.qty : 'nouvelle') + '</small>' + KB.lot.puce(l) + '</span>' +
         '<span class="compteur"><button type="button" data-act="moins" data-i="' + c.index + '" aria-label="' + (l.n > 1 ? 'Un de moins' : 'Retirer') + ' : ' + esc(c.name) + '">' + ico(l.n > 1 ? 'i-moins' : 'i-fane') + '</button>' +
         '<output aria-live="polite">' + l.n + '</output>' +
         '<button type="button" data-act="plus" data-i="' + c.index + '" aria-label="Un de plus : ' + esc(c.name) + '">' + ico('i-plus') + '</button></span></li>';
@@ -1292,7 +1292,7 @@
   }
   function validerLot() {
     if (!etat.lot.length) return;
-    KB.ajouterLot(etat.lot.map(function (l) { return { index: l.index, qty: l.n }; }));
+    KB.ajouterLot(etat.lot.map(function (l) { return { index: l.index, qty: l.n, tirages: l.tirages }; }));
     var n = 0;
     etat.lot.slice().reverse().forEach(function (l) {
       var cv = parIndex.get(l.index);
@@ -1318,6 +1318,7 @@
     KB.lecteur.brancher({
       ajouter: function (c) { return ajouterAuLot(c.index) ? undefined : 'plein'; },
       retirer: function (c) { retirerDuLot(c.index); },
+      ligne: function (c) { return etat.lot.find(function (l) { return l.index === c.index; }); },
       valider: validerLot
     });
     var champ = $('#champ-ajout'), ul = $('#sugg'), actif = 0, liste = [];

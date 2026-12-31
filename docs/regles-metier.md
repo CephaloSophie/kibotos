@@ -77,6 +77,10 @@ liste de cartes et de tirages, modifiable dans le back-office.
 - **Tirage d'un exemplaire** : `items.copies[].version`. Un exemplaire dont
   on n'a rien dit vaut le premier tirage de sa carte : les saisies
   antérieures comptent sans migration.
+- **Dans un lot**, le tirage se choisit à la saisie (2.8.0) : une ligne par
+  tirage, mais une seule carte pour le booster. Retaper une carte ajoute un
+  exemplaire ordinaire, jamais une reverse de plus ; ajouter un exemplaire
+  à une ligne « Reverse » de l'historique, lui, en ajoute une.
 - **Niveaux** : les tirages ne se comptent qu'au classeur 1. Au classeur
   n ≥ 2, un objectif compte ses cartes, une fois chacune.
 - Un objectif **ne change aucun compteur** des sections précédentes : il

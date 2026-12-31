@@ -856,6 +856,7 @@
         l[j].n--; if (!l[j].n) l.splice(j, 1);
         majLot();
       },
+      ligne: function (c) { return etat.lot.find(function (x) { return x.index === c.index; }); },
       valider: validerLot
     });
   }
@@ -901,7 +902,7 @@
   function validerLot() {
     if (!etat.lot.length) return;
     var tot = 0, auj = aujourdhui();
-    KB.ajouterLot(etat.lot.map(function (x) { return { index: x.index, qty: x.n }; }));
+    KB.ajouterLot(etat.lot.map(function (x) { return { index: x.index, qty: x.n, tirages: x.tirages }; }));
     etat.lot.forEach(function (x) { var c2 = parIndex.get(x.index); c2.qty += x.n; c2.lastAt = auj; if (!c2.firstAt) c2.firstAt = auj; tot += x.n; });
     etat.lot = []; etat.lotValide = tot; majLot();
     var rv = $('.valide svg'); if (rv) { rv.classList.add('sceau', 'frappe'); var rr = rv.getBoundingClientRect(); setTimeout(function () { poussiere(rr.left + rr.width / 2, rr.top + rr.height / 2, 50); }, 250); }
@@ -929,7 +930,7 @@
     box.innerHTML = l.map(function (x, k) {
       var c = parIndex.get(x.index);
       return '<div class="ligne' + (k === 0 && neuve ? ' neuve' : '') + '"><img src="' + src(c) + '" alt="" width="63" height="88">' +
-        '<div class="ligne-txt"><b>' + esc(c.name) + '</b><span>' + c.number + '</span>' + (k === 0 ? '<em class="tete-lot">dernière saisie</em>' : '') + '</div>' +
+        '<div class="ligne-txt"><b>' + esc(c.name) + '</b><span>' + c.number + '</span>' + (k === 0 ? '<em class="tete-lot">dernière saisie</em>' : '') + KB.lot.puce(x) + '</div>' +
         '<div class="compteur"><button type="button" data-action="lot-moins" data-i="' + c.index + '" aria-label="Un de moins : ' + esc(c.name) + '">' + ic('moins') + '</button>' +
         '<output aria-label="Quantité">' + x.n + '</output>' +
         '<button type="button" data-action="lot-plus" data-i="' + c.index + '" aria-label="Un de plus : ' + esc(c.name) + '">' + ic('plus') + '</button></div></div>';

@@ -1111,7 +1111,7 @@
       html += '<li class="slot fill' + (i === 0 && flash ? ' flash' : '') + '">' +
         '<span class="sl-rk">' + pad(i + 1, 2) + '</span>' +
         '<img class="sl-img" src="' + src(c) + '" alt="" width="63" height="88">' +
-        '<span class="sl-info"><b>' + esc(c.name) + '</b><span>' + c.number + ' · ' + (c.qty ? 'déjà ×' + c.qty : 'nouvelle') + '</span></span>' +
+        '<span class="sl-info"><b>' + esc(c.name) + '</b><span>' + c.number + ' · ' + (c.qty ? 'déjà ×' + c.qty : 'nouvelle') + '</span>' + KB.lot.puce(l) + '</span>' +
         '<span class="sl-q">' +
           '<button type="button" class="q-b" data-act="lot-minus" data-i="' + c.index + '" aria-label="' + (l.n > 1 ? 'Un de moins' : 'Retirer du lot') + ' : ' + esc(c.name) + '">' + ic(l.n > 1 ? 'moins' : 'croix') + '</button>' +
           '<b class="q-n" aria-label="' + l.n + ' exemplaires">' + l.n + '</b>' +
@@ -1214,6 +1214,7 @@
     KB.lecteur.brancher({
       ajouter: function (c) { return addToLot(c.index) ? undefined : 'plein'; },
       retirer: function (c) { retirerDuLot(c.index); },
+      ligne: function (c) { return state.lot.find(function (l) { return l.index === c.index; }); },
       valider: validerLot
     });
     var input = $('#addq');
@@ -1554,7 +1555,7 @@
   }
   function validerLot() {
     if (!state.lot.length) { toast('Le lot est vide'); return; }
-    KB.ajouterLot(state.lot.map(function (l) { return { index: l.index, qty: l.n }; }));
+    KB.ajouterLot(state.lot.map(function (l) { return { index: l.index, qty: l.n, tirages: l.tirages }; }));
     var n = 0, k = state.lot.length;
     state.lot.forEach(function (l) {
       var c = BY.get(l.index);

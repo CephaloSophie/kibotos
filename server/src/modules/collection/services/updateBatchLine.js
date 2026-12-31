@@ -31,14 +31,19 @@ export async function updateBatchLine({ user, params, body }) {
     batch.lines.map(asPlanned),
   );
 
-  // On défait la contribution d'origine, puis on réapplique la version corrigée.
+  // Une autre carte n'a pas forcément ce tirage.
+  const { version: printing, ...unprinted } = line;
+  const kept = replacing ? unprinted : line;
+
+  // On défait la contribution d'origine, puis on réapplique la version corrigée :
+  // un exemplaire de plus sur la ligne est du même tirage qu'elle.
   const undone = await removeCopiesOfLine(userId, line.cardId, batchId, lineId);
   const { previousQuantity } = await addCopies(userId, card, quantity, {
-    acquiredAt, note, batchId, lineId, versions: replacing ? [] : undone.map((c) => c.version),
+    acquiredAt, note, batchId, lineId, versions: replacing ? [] : Array.from({ length: quantity }, (_, k) => (undone[k] ? undone[k].version : printing)),
   });
 
   const nextLine = {
-    ...line,
+    ...kept,
     cardId: card._id,
     seriesId: card.seriesId,
     quantity,

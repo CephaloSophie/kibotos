@@ -62,6 +62,7 @@ export async function createBatch({ user, body }) {
       cardId: card._id,
       seriesId: card.seriesId,
       quantity,
+      ...(version ? { version } : {}),
       acquiredAt,
       note: raw.note ?? null,
       previousQuantity,

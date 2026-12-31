@@ -1831,7 +1831,7 @@ button:disabled { cursor: default; }
 .pick-plus { width: 18px; height: 18px; color: var(--braise); }
 .aj-foot { display: flex; align-items: center; gap: 10px; }
 .aj-sum { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; padding: 7px 10px 7px 12px; background: linear-gradient(90deg, rgba(42, 31, 26, .96), rgba(18, 12, 10, .9)); box-shadow: inset 3px 0 0 var(--braise); }
-.aj-sum b { font: 800 18px/1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: var(--texte); white-space: nowrap; }
+.aj-sum b { font: 800 clamp(14px, 4.6vw, 18px)/1 var(--f-display); letter-spacing: .02em; text-transform: uppercase; color: var(--texte); white-space: nowrap; }
 .aj-sum span { font-size: 12.5px; color: var(--texte-3); }
 .aj-foot .btn-molten { flex: none; padding: 0 16px; font-size: 18px; }
 

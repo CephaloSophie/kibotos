@@ -64,6 +64,7 @@ export function ReviewLine({ line, seriesId, onChanged }) {
             {line.currentQuantity !== undefined && (
               <Badge tone="neutral">en collection ×{line.currentQuantity}</Badge>
             )}
+            {line.version && <Badge tone="volt">{line.version}</Badge>}
             {line.wasNew ? <Badge tone="mint">nouvelle</Badge> : <Badge tone="neutral">doublon</Badge>}
           </div>
 

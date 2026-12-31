@@ -217,8 +217,10 @@ balayage du doigt. Les pochettes vides d'un classeur portent
 
 **Brancher le lecteur dans un thème** : l'enveloppe du champ porte
 `data-kb-champ`, le bouton `data-kb="camera"`, et l'écran d'ajout appelle
-`KB.lecteur.brancher({ ajouter, retirer, valider })` — `ajouter(carte)` rend
-`'plein'` si le lot ne peut plus prendre de ligne. Le viseur s'habille par les
+`KB.lecteur.brancher({ ajouter, retirer, valider, ligne })` — `ajouter(carte)` rend
+`'plein'` si le lot ne peut plus prendre de ligne, `ligne(carte)` rend celle
+du lot qui la porte. Chaque ligne affiche `KB.lot.puce(ligne)`, le bouton de
+son tirage, et le lot validé passe `tirages: ligne.tirages`. Le viseur s'habille par les
 variables `--lecteur-accent`, `--lecteur-fond`, `--lecteur-encre`,
 `--lecteur-rayon`, `--lecteur-police`, `--lecteur-graisse` (facultative : une
 police qui s'élargit à 800 déborde des boutons), `--lecteur-bouton`,

@@ -1213,7 +1213,7 @@
         return '<div class="ligne" data-index="' + l.index + '">' +
           '<img src="' + src(c) + '" alt="" decoding="async">' +
           '<div class="ligne__t"><b>' + esc(c.name) + '</b><small>' + c.number + ' · ' + (c.qty ? 'déjà ×' + c.qty : 'nouvelle') + '</small>' +
-            (i === 0 && effet ? '<span class="tete-tag">dernière prise</span>' : '') + '</div>' +
+            (i === 0 && effet ? '<span class="tete-tag">dernière prise</span>' : '') + KB.lot.puce(l) + '</div>' +
           '<div class="pas" role="group" aria-label="Quantité pour ' + esc(c.name) + '">' +
             '<button type="button" data-moins="' + l.index + '" aria-label="Un de moins">' + ico('i-moins') + '</button>' +
             '<output class="num" aria-live="polite">' + l.qty + '</output>' +
@@ -1334,6 +1334,7 @@
         if (l.qty <= 0) etat.lot = etat.lot.filter(function (x) { return x !== l; });
         rendreLot(null);
       },
+      ligne: function (c) { return etat.lot.find(function (l) { return l.index === c.index; }); },
       valider: validerLot
     };
     KB.lecteur.brancher(rappels);

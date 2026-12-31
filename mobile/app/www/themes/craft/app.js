@@ -937,6 +937,7 @@
       KB.lecteur.brancher({
         ajouter: function (c) { return Ajout.ajouter(c.index) ? undefined : 'plein'; },
         retirer: function (c) { Ajout.regler(c.index, -1); },
+        ligne: function (c) { return state.lot.find(function (x) { return x.index === c.index; }); },
         valider: function () { Ajout.valider(); }
       });
     },
@@ -1031,7 +1032,7 @@
         var c = byIndex.get(x.index);
         return '<li class="ligne' + (k === 0 ? ' en-tete' : '') + (state.anime === x.index && k === 0 ? ' neuve' : '') + '">' +
           '<span class="ligne-img"><img src="' + src(c) + '" alt=""><i class="coins"></i></span>' +
-          '<span class="ligne-txt"><b>' + esc(c.name) + '</b><span class="typo">' + c.number + '</span><span class="main">' + (c.qty ? 'déjà ×' + c.qty + ' → ×' + (c.qty + x.n) : 'nouvelle au classeur !') + '</span></span>' +
+          '<span class="ligne-txt"><b>' + esc(c.name) + '</b><span class="typo">' + c.number + '</span><span class="main">' + (c.qty ? 'déjà ×' + c.qty + ' → ×' + (c.qty + x.n) : 'nouvelle au classeur !') + '</span>' + KB.lot.puce(x) + '</span>' +
           '<span class="compteur"><button class="bouton-couture" type="button" data-moins="' + c.index + '" aria-label="' + (x.n === 1 ? 'Retirer ' : 'Un de moins : ') + esc(c.name) + '">' + ico('moins') + '</button>' +
           '<output aria-label="Quantité">' + x.n + '</output>' +
           '<button class="bouton-couture" type="button" data-plus="' + c.index + '" aria-label="Un de plus : ' + esc(c.name) + '">' + ico('plus') + '</button></span></li>';
@@ -1045,7 +1046,7 @@
     },
     valider: function () {
       var l = state.lot; if (!l.length) return;
-      KB.ajouterLot(l.map(function (x) { return { index: x.index, qty: x.n }; }));
+      KB.ajouterLot(l.map(function (x) { return { index: x.index, qty: x.n, tirages: x.tirages }; }));
       var total = 0, nouvelles = 0;
       l.slice().reverse().forEach(function (x) {
         var c = byIndex.get(x.index);

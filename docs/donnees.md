@@ -240,7 +240,7 @@ Index : `uniq_user_name`, `user_order`.
 | Champ | Sens |
 |---|---|
 | `userId`, `createdAt`, `note` | |
-| `lines[]` | `{ _id, cardId, seriesId, quantity, acquiredAt, note, previousQuantity, wasNew, card }` |
+| `lines[]` | `{ _id, cardId, seriesId, quantity, version?, acquiredAt, note, previousQuantity, wasNew, card }` ; `version` : le tirage, absent si c'est celui par défaut |
 | `totals` | `{ lines, copies, newCards, valueEur }` |
 
 Les exemplaires d'un lot portent `batchId` et `lineId` : annuler une ligne

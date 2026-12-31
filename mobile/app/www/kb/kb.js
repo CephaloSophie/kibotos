@@ -814,6 +814,76 @@
     return K.cards.find(function (c) { return c.index === n; }) || null;
   }
 
+  /* ───────── Le tirage, dans le lot ─────────
+     Une ligne du lot d'un thème porte `tirages`, un nom par exemplaire (null : le premier
+     tirage de la carte). Ils vivent sur la ligne : retirée, elle les emporte. Le thème pose
+     KB.lot.puce(ligne) dans sa ligne et passe `tirages` à KB.ajouterLot. */
+  var STYLE_PUCE = '.kb-tirage{position:relative;display:inline-flex;align-self:flex-start;align-items:center;gap:5px;max-width:100%;margin-top:5px;padding:4px 10px;border:1.5px solid currentColor;' +
+    'border-radius:999px;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;line-height:1.25;letter-spacing:0;text-transform:none;text-align:left;cursor:pointer}' +
+    '.kb-tirage::after{content:"";position:absolute;inset:-8px -4px}' +
+    '.kb-tirage .kb-tirage__nom{display:block;margin:0;color:inherit;font:inherit;letter-spacing:inherit;white-space:normal}' +
+    '.kb-tirage svg{flex:none;width:12px;height:12px}' +
+    '.kb-tirage--autre{box-shadow:inset 0 0 0 1.5px currentColor}';
+  var ICONE_TOUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>';
+  var lotTirages = {
+    /** Le tirage de chaque exemplaire de la ligne, dans l'ordre où ils y sont entrés. */
+    lire: function (ligne) {
+      var n = ligne.qty || ligne.n || 0, t = (ligne.tirages || []).slice(0, n);
+      while (t.length < n) t.push(null);
+      return t;
+    },
+    /** Le bouton à poser dans la ligne ; '' si la carte n'a qu'un tirage. */
+    puce: function (ligne) {
+      var c = carte(ligne.index || ligne.i);
+      if (!c || (c.versions || []).length < 2) return '';
+      if (!document.getElementById('kb-style-tirage')) {
+        var st = document.createElement('style');
+        st.id = 'kb-style-tirage';
+        st.textContent = STYLE_PUCE;
+        document.head.appendChild(st);
+      }
+      ligne.tirages = lotTirages.lire(ligne);
+      var parNom = c.versions.map(function (v, i) {
+        return { nom: v, n: ligne.tirages.filter(function (t) { return t ? t === v : i === 0; }).length };
+      }).filter(function (x) { return x.n; });
+      var dire = function (nom) { return parNom.length === 1 ? nom(parNom[0].nom) : parNom.map(function (x) { return x.n + '\u00a0' + nom(x.nom); }).join('\u00a0· '); };
+      // « Tampon (Professor Program) » : la place manque pour l'occasion, le lecteur d'écran la dit.
+      var dit = dire(String), court = dire(function (n) { return n.replace(/ \(.*\)$/, ''); });
+      return '<button type="button" class="kb-tirage' + (ligne.tirages.some(Boolean) ? ' kb-tirage--autre' : '') + '" data-kb="tirage-lot:' + c.index + '" ' +
+        'aria-label="' + esc(c.name) + ', tirage : ' + esc(dit) + '. Toucher pour changer"><span class="kb-tirage__nom">' + esc(court) + '</span>' + ICONE_TOUR + '</button>';
+    },
+    /** La combinaison suivante : 2 Standard, puis 1 et 1, puis 2 Reverse, et on recommence. */
+    suivant: function (ligne) {
+      var c = carte(ligne.index || ligne.i), k = c.versions.length;
+      var d = lotTirages.lire(ligne).map(function (t) { return Math.max(0, c.versions.indexOf(t)); }).sort(function (a, b) { return b - a; });
+      var i = d.length - 1;
+      while (i >= 0 && d[i] >= (i ? d[i - 1] : k - 1)) i--;
+      if (i >= 0) d[i]++;
+      for (var j = i + 1; j < d.length; j++) d[j] = 0;
+      ligne.tirages = d.map(function (v) { return v ? c.versions[v] : null; });
+      lotTirages.redire(ligne);
+    },
+    /** Le tirage du dernier exemplaire entré : celui que la caméra vient de lire. */
+    dernier: function (ligne, nom) {
+      var c = carte(ligne.index || ligne.i), t = lotTirages.lire(ligne);
+      if (nom !== undefined) {
+        t[t.length - 1] = nom === c.versions[0] ? null : nom;
+        ligne.tirages = t;
+        lotTirages.redire(ligne);
+      }
+      return t[t.length - 1] || c.versions[0];
+    },
+    /** La ligne du thème qui porte cette carte, ou null hors de l'écran d'ajout. */
+    ligne: function (c) { return (lecteurRappels && lecteurRappels.ligne && c && lecteurRappels.ligne(c)) || null; },
+    redire: function (ligne) {
+      var ancienne = document.querySelector('[data-kb="tirage-lot:' + (ligne.index || ligne.i) + '"]');
+      if (!ancienne) return;
+      var active = document.activeElement === ancienne, neuve = el(lotTirages.puce(ligne));
+      ancienne.replaceWith(neuve);
+      if (active) neuve.focus({ preventScroll: true });
+    }
+  };
+
   /* Les thèmes confirment eux-mêmes une action, tout de suite : le noyau ne parle
      qu'en cas d'échec. L'écran a alors déjà changé : on recharge, pour qu'il
      redise ce que le serveur a vraiment. */
@@ -826,27 +896,33 @@
 
   /* Dans le classeur n, une carte vaut max(0, quantité − (n − 1)) : après une
      écriture, on recale ce que le thème a déjà compté sur la quantité réelle. */
-  function recaler(c, delta) {
+  function recaler(c, delta, tirages) {
     var K = window.KIBOTOS;
+    c.tirages = c.tirages || {};
+    (tirages || []).forEach(function (v) { if (v) c.tirages[v] = (c.tirages[v] || 0) + 1; });
     c.qtyTotale = Math.max(0, (c.qtyTotale || 0) + delta);
     c.tirages = tiragesTenus(c, c.qtyTotale);
     if (K && K.niveau > 1) c.qty = Math.max(0, c.qtyTotale - (K.niveau - 1));
   }
 
   var KB_ACTIONS = {
-    /** Un lot : [{ index | card, qty }], dans la limite du booster (KIBOTOS.lot), que le serveur vérifie. */
+    /** Un lot : [{ index | card, qty, tirages }], dans la limite du booster (KIBOTOS.lot), que le serveur vérifie. */
     ajouterLot: function (lignes) {
-      var touchees = [];
-      var lines = lignes.map(function (l) {
+      var touchees = [], lines = [];
+      lignes.forEach(function (l) {
         var c = carte(l.card || l.index);
-        if (!c) return null;
-        var q = Math.max(1, l.qty || 1);
-        touchees.push([c, q]);
-        return { cardId: c.id, quantity: q };
-      }).filter(Boolean);
+        if (!c) return;
+        var q = Math.max(1, l.qty || 1), tirages = lotTirages.lire({ qty: q, tirages: l.tirages });
+        touchees.push([c, q, tirages]);
+        // Une ligne du serveur par tirage : l'historique les montre, et les corrige, séparément.
+        [null].concat(c.versions || []).forEach(function (v) {
+          var n = tirages.filter(function (t) { return t === v; }).length;
+          if (n) lines.push(v ? { cardId: c.id, quantity: n, version: v } : { cardId: c.id, quantity: n });
+        });
+      });
       if (!lines.length) return Promise.resolve(null);
       return requete('/collection/batches', { methode: 'POST', corps: { lines: lines } }).then(function (r) {
-        touchees.forEach(function (x) { recaler(x[0], x[1]); });
+        touchees.forEach(function (x) { recaler(x[0], x[1], x[2]); });
         sons.jouer('lot');
         return r;
       }).catch(echec);
@@ -2040,6 +2116,7 @@
                 · "ceder:<index>" (échanger, donner, vendre, perdue) · "historique" (lots et mouvements)
                 · "boutique" (diamants, VIP, scans, classeurs)
                 · "objectifs" (set principal, master set… et ce qui manque) · "tirages:<index>" (reverse, tampon…)
+                · "tirage-lot:<index>" (le tirage d'une ligne du lot en cours)
                 · "favori:<cle>" (le cœur d'un classeur de la bibliothèque).
      Intercepté avant les gestionnaires du thème, qui n'ont rien à en savoir. */
   document.addEventListener('click', function (e) {
@@ -2071,13 +2148,15 @@
     else if (v === 'objectifs') feuilleObjectifs();
     else if (v.indexOf('favori:') === 0) bibliotheque.favori(v.slice(7));
     else if (v.indexOf('tirages:') === 0) feuilleTirages(v.slice(8));
+    else if (v.indexOf('tirage-lot:') === 0) { var l = lotTirages.ligne(carte(v.slice(11))); if (l) lotTirages.suivant(l); }
     else if (v === 'retour') revenir();
   }
 
   /* — Lecteur de cartes par la caméra (mobile/LECTEUR.md) —
      Son code (kb/lecteur.js) et son moteur ne se chargent qu'au premier usage.
      Un thème branche son lot sur l'écran d'ajout :
-       KB.lecteur.brancher({ ajouter(carte) → 'plein' si le lot est plein, retirer(carte), valider() })
+       KB.lecteur.brancher({ ajouter(carte) → 'plein' si le lot est plein, retirer(carte), valider(),
+                             ligne(carte) → sa ligne du lot, pour le tirage })
      et pose data-kb-champ sur son champ de saisie, data-kb="camera" sur son bouton. */
   var lecteurRappels = null, lecteurModule = null;
   function chargerLecteur() {
@@ -2636,6 +2715,7 @@
     favori: KB_ACTIONS.favori,
     aller: function (v) { aller(v); },
     lecteur: lecteur,
+    lot: { puce: lotTirages.puce, ligne: lotTirages.ligne, dernier: lotTirages.dernier },
     peutFavori: KB_ACTIONS.peutFavori,
     fermerFeuille: fermerFeuille,
     ouvrirFeuille: ouvrirFeuille,

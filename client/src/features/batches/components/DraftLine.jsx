@@ -3,8 +3,9 @@ import { money } from '../../../shared/format/numbers.js';
 import { cx } from '../../../shared/ui/cx.js';
 import { CardVisual } from '../../cards/components/CardVisual.jsx';
 
-export function DraftLine({ line, onQuantity, onRemove, highlight, latest }) {
+export function DraftLine({ line, onQuantity, onPrinting, onRemove, highlight, latest }) {
   const alreadyOwned = line.card.quantity ?? 0;
+  const versions = line.card.versions ?? [];
   return (
     <li
       className={cx(
@@ -36,6 +37,19 @@ export function DraftLine({ line, onQuantity, onRemove, highlight, latest }) {
             <span className="text-mint">Nouvelle carte</span>
           )}
         </div>
+        {versions.length > 1 && (
+          <select
+            aria-label={`Tirage : ${line.card.name}`}
+            value={line.version ?? versions[0]}
+            onChange={(e) => onPrinting(e.target.value)}
+            className={cx(
+              'mt-1 h-9 max-w-full rounded-lg border bg-[var(--surface-2)] px-1.5 text-[0.74rem] sm:h-7',
+              line.version ? 'border-volt-400/60 font-semibold text-accent' : 'border-[var(--line)] text-[var(--text-2)]',
+            )}
+          >
+            {versions.map((version) => <option key={version} value={version}>{version}</option>)}
+          </select>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-0.5">

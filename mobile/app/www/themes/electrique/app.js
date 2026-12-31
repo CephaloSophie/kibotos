@@ -885,7 +885,7 @@
         const c = byIdx.get(l.i);
         return `<li class="lot-row${state.flash === l.i ? ' flash' : ''}">
           <span class="lot-th"><img src="${src(c)}" alt="" width="444" height="620"><span class="lot-pos" aria-hidden="true">${pad(k + 1, 2)}</span></span>
-          <span class="lot-t"><b>${esc(c.name)}</b><span>${c.number} · ${c.qty ? 'déjà ×' + c.qty : 'nouvelle'}</span></span>
+          <span class="lot-t"><b>${esc(c.name)}</b><span>${c.number} · ${c.qty ? 'déjà ×' + c.qty : 'nouvelle'}</span>${KB.lot.puce(l)}</span>
           <span class="stepper">
             <button type="button" data-act="lot-dec" data-i="${c.index}" aria-label="${l.n === 1 ? 'Retirer du lot' : 'Un exemplaire de moins'} : ${esc(c.name)}">${icon('i-minus')}</button>
             <output aria-label="${l.n} ${plural(l.n, 'exemplaire', 'exemplaires')}">${l.n}</output>
@@ -942,7 +942,7 @@
   }
   function validateLot() {
     if (!state.lot.length) return;
-    KB.ajouterLot(state.lot.map((l) => ({ index: l.i, qty: l.n })));
+    KB.ajouterLot(state.lot.map((l) => ({ index: l.i, qty: l.n, tirages: l.tirages })));
     let copies = 0, fresh = 0;
     const lines = state.lot.length;
     state.lot.slice().reverse().forEach((l) => {
@@ -991,6 +991,7 @@
         if (at >= 0) { state.lot[at].n--; if (!state.lot[at].n) state.lot.splice(at, 1); }
         renderLot();
       },
+      ligne: (c) => state.lot.find((l) => l.i === c.index),
       valider: validateLot,
     });
     input.addEventListener('input', () => { state.sel = 0; renderSugg(); });

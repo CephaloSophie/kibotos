@@ -969,7 +969,7 @@
       const c = byIndex.get(l.i);
       return `<li class="aj-line${S.hot === l.i ? ' is-hot' : ''}">
         <span class="aj-thumb">${pic(c)}</span>
-        <span class="aj-info"><b>${esc(c.number)}</b><span class="aj-name">${esc(c.name)}</span><small>${c.qty ? `déjà ×${c.qty}` : 'nouvelle'} · ${esc(c.rarity)}</small></span>
+        <span class="aj-info"><b>${esc(c.number)}</b><span class="aj-name">${esc(c.name)}</span><small>${c.qty ? `déjà ×${c.qty}` : 'nouvelle'} · ${esc(c.rarity)}</small>${KB.lot.puce(l)}</span>
         <span class="aj-step">
           <button type="button" class="step ch" data-act="aj-minus" data-i="${c.index}" aria-label="${l.n === 1 ? `Retirer ${esc(c.name)} du lot` : `Un exemplaire de moins pour ${esc(c.name)}`}">${icon(l.n === 1 ? 'i-fermer' : 'i-moins')}</button>
           <output class="aj-n" aria-live="polite">${l.n}</output>
@@ -1019,7 +1019,7 @@
 
   function ajValider() {
     if (!S.lot.length) return;
-    KB.ajouterLot(S.lot.map((l) => ({ index: l.i, qty: l.n })));
+    KB.ajouterLot(S.lot.map((l) => ({ index: l.i, qty: l.n, tirages: l.tirages })));
     let ex = 0;
     S.lot.slice().reverse().forEach((l) => {
       const c = byIndex.get(l.i);
@@ -1038,6 +1038,7 @@
     KB.lecteur.brancher({
       ajouter: (c) => (ajAdd(c.index) ? undefined : 'plein'),
       retirer: (c) => ajRetirer(c.index),
+      ligne: (c) => S.lot.find((l) => l.i === c.index),
       valider: ajValider,
     });
     input.addEventListener('input', renderSugg);

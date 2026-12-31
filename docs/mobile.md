@@ -115,7 +115,7 @@ savoir.
 
 | Groupe | Fonctions |
 |---|---|
-| Écrire | `ajouterLot([{ index \| card, qty }])` → `POST /collection/batches` ; `ajouterExemplaire(ref, ±1)` → `…/increment` ; `favori(ref, listeId, mettre)` ; `peutFavori(ref)` |
+| Écrire | `ajouterLot([{ index \| card, qty, tirages? }])` → `POST /collection/batches` ; `ajouterExemplaire(ref, ±1)` → `…/increment` ; `favori(ref, listeId, mettre)` ; `peutFavori(ref)` |
 | Booster | `KB.booster.max()`, `repetitions()`, `charge(lignes, cle)`, `plein(lignes, cle)`, `accepte(lignes, cle, nouvelle)`, `unite()`, `refus()` ; `cle` nomme le champ de quantité des lignes du thème |
 | Naviguer | `aller(code)` (les codes `data-kb`), `ouvrirSerie(id)`, `ouvrirClasseur(id, n)`, `retourFiche()` (libellé du retour), `reglages(onglet?)`, `historique()`, `ceder(index)` |
 | Objectifs | `KB.objectifs` (ci-dessous) |
@@ -123,7 +123,8 @@ savoir.
 | Classeurs | `habiller(id, n)` (couverture), `reglagesClasseur()`, `choisirClasseur()`, `couverture(...)`, `libelleClasseur(...)`, `texteClasseurs()`, `formatsClasseur`, `fantome(index)`, `htmlFantome(index)` |
 | Affichage | `toast(texte, ton)`, `effet('page' \| 'ajout' \| 'lot' \| 'prise' \| 'refus')` (son et vibration du thème), `vibrer(motif)` (seulement si le collectionneur le veut), `repartition(cartes)` (groupes d'exemplaires au-delà de 8), `eur()`, `nb()`, `esc()`, `el(html)` |
 | Feuilles du noyau | `ouvrirFeuille`, `fermerFeuille`, `couche`, `blocThemes`, `indisponible` |
-| Lecteur | `KB.lecteur.brancher({ ajouter, retirer, valider })`, `KB.lecteur.ouvrir()`, `fermer()`, `actif()` |
+| Tirage, dans le lot | `KB.lot.puce(ligne)` : le bouton « Standard », « Reverse », « 1 Reverse · 1 Standard » à poser dans la ligne (`''` si la carte n'a qu'un tirage) ; un toucher passe à la combinaison suivante. `ligne.tirages` (un nom par exemplaire, `null` = ordinaire) vit sur la ligne du thème et part avec elle |
+| Lecteur | `KB.lecteur.brancher({ ajouter, retirer, valider, ligne })`, `KB.lecteur.ouvrir()`, `fermer()`, `actif()` |
 | Session et serveur | `version`, `natif`, `serveur()`, `definirServeur()`, `requete(chemin, options)`, `connecter`, `inscrire`, `moi`, `deconnecter`, `mettreAJourCompte`, `themes`, `themeCourant`, `changerTheme`, `urlTheme(id, ancre)` |
 
 ### Les objectifs — `KB.objectifs`
@@ -197,6 +198,7 @@ Un élément du thème portant `data-kb="<code>"` est intercepté par le noyau
 | `tirages:<index>` | les tirages d'une carte : en ajouter un, ou dire que l'un des siens est une reverse |
 | `favori:<cle>` | le cœur d'un classeur (`cle` = `<série>:<niveau>`) |
 | `ceder:<index>` | échanger, donner, vendre, déclarer perdue |
+| `tirage-lot:<index>` | le tirage d'une ligne du lot en cours (posé par `KB.lot.puce`) |
 | `historique` | lots et mouvements, annulables |
 | `retour` | revenir d'une fiche à la page d'où on l'a ouverte |
 | `camera` | ouvrir le lecteur de cartes |

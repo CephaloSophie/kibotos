@@ -47,6 +47,7 @@ export function DraftPanel({ draft }) {
               latest={i === 0 && lines.length > 1}
               highlight={highlight === line.card._id}
               onQuantity={(quantity) => draft.setQuantity(line, quantity)}
+              onPrinting={(version) => draft.setPrinting(line, version)}
               onRemove={() => draft.remove(line)}
             />
           ))

@@ -973,6 +973,14 @@ tu peux relâcher ».
 - Le déclic se coupe dans les Réglages (« Carte prise à la caméra »), et le
   lecteur respecte désormais le réglage des vibrations, qu'il ignorait.
 
+### Standard ou Reverse (2.8.0)
+
+Quand la carte existe en plusieurs tirages, la fiche en grand les montre sous
+son nom : un toucher choisit, rien d'autre à faire. **Standard est choisi
+d'avance** : la caméra ne sait pas reconnaître une reverse, et le dire à tort
+fausserait un master set. Revoir une carte prise (plateau du bas) montre le
+tirage de la dernière. Une carte qui n'a qu'un tirage ne change rien à l'écran.
+
 ### Dans un navigateur
 
 Tesseract lisait la vidéo en continu : rien n'était jamais « pris ». Dès

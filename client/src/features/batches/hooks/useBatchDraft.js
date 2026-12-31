@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useToast } from '../../../shared/ui/ToastProvider.jsx';
 import { useBoosters } from '../../series/seriesQueries.js';
-import { addToDraft, boosterUnit, DEFAULT_BOOSTER, draftLoad, setDraftQuantity } from '../domain/draft.js';
+import { addToDraft, boosterUnit, DEFAULT_BOOSTER, draftLoad, setDraftPrinting, setDraftQuantity } from '../domain/draft.js';
 
 /**
  * Le lot en cours de saisie.
@@ -47,6 +47,7 @@ export function useBatchDraft(seriesId) {
     else toast.error(`${booster.size} exemplaires au plus par lot`);
   };
 
+  const setPrinting = (line, version) => commit(setDraftPrinting(latest.current.lines, line.key, version));
   const remove = (line) => commit(latest.current.lines.filter((l) => l.key !== line.key));
   const clear = useCallback(() => commit([]), [commit]);
 
@@ -60,6 +61,6 @@ export function useBatchDraft(seriesId) {
   const load = focused ? draftLoad(lines, focused, booster.countRepeats) : lines.length;
 
   return {
-    lines, highlight, totals, booster, load, full: !!focused && load >= booster.size, push, setQuantity, remove, clear,
+    lines, highlight, totals, booster, load, full: !!focused && load >= booster.size, push, setQuantity, setPrinting, remove, clear,
   };
 }

@@ -767,6 +767,11 @@
     '.legende strong{display:block;font-size:20px;font-weight:var(--lecteur-graisse,800);line-height:1.2}',
     '.legende span{display:block;margin-top:3px;font-size:14px;font-weight:600;opacity:.85}',
     '.legende em{display:block;margin-top:6px;font-style:normal;font-size:14px;font-weight:700;color:var(--att)}',
+    /* Standard ou Reverse : seulement si la carte existe en plusieurs tirages. */
+    '.tirages{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:460px}',
+    '.tirages[hidden]{display:none}',
+    '.tirages button{min-height:44px;max-width:100%;padding:6px 18px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:var(--lecteur-graisse,700);line-height:1.2;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34)}',
+    '.tirages button[aria-checked="true"]{background:#fff;color:#0b0f17;box-shadow:0 0 0 3px var(--a)}',
     '.actions{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1.35fr;gap:10px;animation:monte .4s .1s cubic-bezier(.2,.9,.3,1.2) backwards}',
     '@keyframes monte{from{opacity:0;transform:translateY(24px)}}',
     '.actions button{min-height:58px;border-radius:calc(var(--r) * .7 + 6px);font-size:17px;font-weight:var(--lecteur-graisse,800);display:inline-flex;align-items:center;justify-content:center;gap:8px}',
@@ -810,6 +815,7 @@
         '<div class="confirmation" hidden>' +
           '<div class="grande"><img alt=""><b></b></div>' +
           '<p class="legende"><strong></strong><span></span><em hidden></em></p>' +
+          '<div class="tirages" role="radiogroup" aria-label="Tirage" hidden></div>' +
           '<div class="actions">' +
             '<button type="button" class="non">' + ICONES.annuler + '<span>Annuler</span></button>' +
             '<button type="button" class="oui">' + ICONES.valider + '<span>Confirmer</span></button>' +
@@ -827,7 +833,7 @@
       hote: hote, ombre: ombre, viseur: $('.viseur'), scene: $('.scene'), video: $('video'), cadre: $('.cadre'), pastille: $('.pastille'),
       serie: $('.serie'), scans: $('.scans'), lampe: $('.lampe'), vignettes: $('.vignettes'), compte: $('.compte'), validerLot: $('.valider-lot'),
       rideau: $('.rideau'), decor: $('.decor'), dit: $('.dit'),
-      confirmation: $('.confirmation'), grande: $('.grande'), legende: $('.legende'),
+      confirmation: $('.confirmation'), grande: $('.grande'), legende: $('.legende'), tirages: $('.tirages'),
       prepa: $('.prepa'), refus: $('.refus'), refusTxt: $('.refus-txt'), pause: $('.pause'), $: $
     };
   }
@@ -1066,6 +1072,7 @@
     var em = ui.legende.querySelector('em');
     em.hidden = !plein;
     em.textContent = plein ? 'Lot plein : validez-le pour ajouter cette carte.' : '';
+    montrerTirages(plein ? null : carte);
     var oui = ui.$('.oui'), non = ui.$('.non');
     oui.classList.toggle('lot-plein', plein);
     oui.lastChild.textContent = plein ? 'Valider le lot' : revue ? 'Garder' : 'Confirmer';
@@ -1081,6 +1088,28 @@
     ui.grande.querySelector('img').style.animation = '';
     pauseLecture(e);
     setTimeout(function () { if (etat === e && !ui.confirmation.hidden) oui.focus({ preventScroll: true }); }, 60);
+  }
+  /** Les tirages de la carte, le sien choisi : un toucher le change, sans rien confirmer. */
+  function montrerTirages(carte) {
+    var boite = etat.ui.tirages, versions = (carte && carte.versions) || [];
+    var ligne = versions.length > 1 ? KB.lot.ligne(carte) : null;
+    boite.hidden = !ligne;
+    boite.textContent = '';
+    if (!ligne) return;
+    versions.forEach(function (v) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(KB.lot.dernier(ligne) === v));
+      b.textContent = v;
+      b.addEventListener('click', function () {
+        KB.lot.dernier(ligne, v);
+        [].forEach.call(boite.children, function (x) { x.setAttribute('aria-checked', String(x === b)); });
+        vibrer(12);
+        signaler('tirage', { carte: carte.id, tirage: v });
+      });
+      boite.appendChild(b);
+    });
   }
   function fermerConfirmation() {
     var e = etat;

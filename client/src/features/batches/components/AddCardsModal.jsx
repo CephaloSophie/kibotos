@@ -78,7 +78,7 @@ export function AddCardsModal({ open, onClose, seriesId: initialSeriesId, onAdde
     if (!draft.lines.length) return;
     try {
       const created = await createBatch.mutateAsync({
-        lines: draft.lines.map((line) => ({ cardId: line.card._id, quantity: line.quantity, acquiredAt })),
+        lines: draft.lines.map(({ card, quantity, version }) => ({ cardId: card._id, quantity, version, acquiredAt })),
         note: null,
       });
       setBatch(withBatchId(created));

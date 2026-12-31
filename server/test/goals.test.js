@@ -125,6 +125,27 @@ describe('objectifs d\'une série', () => {
     assert.equal(await col.items().countDocuments({ userId: alice.user._id, cardId: new ObjectId(cartes[2]) }), 0);
   });
 
+  it('un lot retient le tirage de chaque ligne, une correction le garde', async () => {
+    const carte = `/api/collection/cards/${cartes[1]}`;
+    const reverses = async () => (await alice.client.get(carte)).data.copies.filter((c) => c.version === 'Reverse').length;
+    const avant = await reverses();
+    const lot = await alice.client.post('/api/collection/batches', {
+      lines: [{ cardId: cartes[1], quantity: 1 }, { cardId: cartes[1], quantity: 1, version: 'Reverse' }],
+    });
+    assert.equal(lot.status, 201, JSON.stringify(lot.data));
+    assert.deepEqual(lot.data.lines.map((l) => l.version ?? null), [null, 'Reverse']);
+    assert.equal(await reverses(), avant + 1);
+
+    const id = lot.data._id ?? lot.data.batch?._id;
+    const ligne = lot.data.lines[1]._id;
+    const deux = await alice.client.patch(`/api/collection/batches/${id}/lines/${ligne}`, { quantity: 2 });
+    assert.equal(deux.status, 200, JSON.stringify(deux.data));
+    assert.equal(await reverses(), avant + 2, 'un exemplaire de plus sur la ligne est une reverse aussi');
+
+    assert.equal((await alice.client.del(`/api/collection/batches/${id}`)).status, 200);
+    assert.equal(await reverses(), avant, 'annuler le lot retire ses reverses, et elles seules');
+  });
+
   it('céder un exemplaire garde la reverse tant qu\'il reste un double', async () => {
     await ajoute(alice, 2); // Standard ×2, Reverse ×1
     await ajoute(alice, 2, null, -1);

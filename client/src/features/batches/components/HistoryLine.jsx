@@ -55,6 +55,7 @@ export function HistoryLine({ batchId, line, onChanged }) {
           </span>
           <span className="tabular mt-0.5 block text-[0.7rem] text-faint">
             {dateShort(line.acquiredAt)} · {money(line.card.priceEur)}
+            {line.version && ` · ${line.version}`}
             {line.currentQuantity !== undefined && ` · en collection ×${line.currentQuantity}`}
           </span>
         </span>
