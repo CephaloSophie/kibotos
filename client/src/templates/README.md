@@ -162,7 +162,7 @@ export default {
 |---|---|---|
 | `nav` | `sidebar` · `rail` · `tabs` | barre latérale complète · colonne d'icônes à libellé court · onglets en bas + feuille « Plus » |
 | `modal` | `dialog` · `sheet` · `fullscreen` | fenêtre centrée · feuille qui monte du bas · plein écran |
-| `binderMaxSpread` | `1` · `2` | nombre maximal de pages de classeur côte à côte |
+| `binderMaxSpread` | `1` · `2` | nombre maximal de pages de classeur côte à côte ; un téléphone couché (`phoneLandscape`) en montre deux |
 | `density` | `compact` · `regular` · `comfortable` | marges de page (`--tpl-page-pad-*`) |
 | `motion.page` | `rise` · `fade` · `none` | entrée d'une page |
 | `motion.modal` | `pop` · `sheet` | entrée d'une fenêtre centrée (la feuille monte toujours) |
@@ -171,6 +171,12 @@ export default {
 Une valeur inconnue ou un profil oublié ne casse rien : `index.js` emprunte le
 profil voisin le plus proche (téléphone couché → téléphone, tablette →
 tablette couchée…), puis une valeur sûre.
+
+### Imprimer
+
+Un écran qui s'imprime pose un `.tpl-print-only` : à l'impression, lui seul
+sort, en noir sur blanc (`base.css`). À l'écran, il ne se voit pas. Le carnet
+d'échange s'en sert.
 
 ### Règles à tenir
 

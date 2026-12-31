@@ -43,7 +43,7 @@ La **documentation technique** est dans **`docs/`** : `docs/README.md` dit
 par où commencer (architecture, environnements, données, API, règles métier,
 sécurité, web, back-office dans `docs/backoffice/`, mobile, vitrine, tests,
 exploitation, recettes pour faire évoluer le code). Elle est relevée dans le
-code de la 2.8.0 : quand elle diverge du code, le code fait foi, et le document
+code de la 2.9.0 : quand elle diverge du code, le code fait foi, et le document
 se corrige dans la même modification. `npm run docs:check` échoue si un
 document cite un fichier qui n'existe pas.
 
@@ -184,8 +184,8 @@ server/src/           le serveur de Kibôtos (docs/serveur.md)
   modules/<module>/   <module>.routes.js → services/ (un cas d'usage par fichier)
                       → domain/ (règles pures)
                       auth, users, categories, series, cards, collection, binders, board,
-                      favorites, inventory, movements, economy, media, backup, review,
-                      audit, backoffice
+                      favorites, inventory, movements, tradebook, economy, media, backup,
+                      review, audit, backoffice
 server/test/          ses tests, sur des bases jetables
 client/               l'application web et la vitrine (docs/web.md, docs/vitrine.md)
   src/app/            démarrage, routes, navigation
@@ -197,7 +197,8 @@ client/               l'application web et la vitrine (docs/web.md, docs/vitrine
 backoffice/           le back-office (section 22) : server/ (TypeScript), front/ (Angular)
 mobile/               Kibôtos sur téléphone (mobile/README.md, docs/mobile.md)
   app/                l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor,
-                      et KbCameraPlugin.java : la caméra native et ML Kit du lecteur de cartes)
+                      KbCameraPlugin.java : la caméra native et ML Kit du lecteur de cartes,
+                      KbPosePlugin.java : coucher ou redresser l'écran)
   LECTEUR.md          le lecteur de cartes par caméra (section 19)
   designs/            les sept maquettes d'origine : electrique, plante, mer, sable, feu, craft, arcade
 e2e/                  les parcours dans un vrai navigateur
@@ -224,7 +225,7 @@ celui qui la fait, quel que soit le nombre de comptes.
 | `sessions` | empreinte SHA-256 du jeton (jamais le jeton), expiration TTL, client (`web` ou `mobile`), navigateur |
 | `categories` | Pokémon, One Piece… : nom, `slug`, `publisher` (éditeur), icône, couleur, ordre, statut |
 | `series` | une série : `categoryId`, `ownerId` (`null` = catalogue partagé, sinon série **privée** de ce compte), `status` (`draft`, `pending`, `published`, `rejected`), `booster` (section 18), `goals` (objectifs, section 6), `review`, `rejection`, signatures `createdBy`, `updatedBy`, `publishedBy` |
-| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder`, `theme`, `covers` (couverture de chaque classeur, section 7), `accueil` (classeur de l'accueil du mobile), `goal` (objectif poursuivi), `starred` (classeurs favoris), `stats` |
+| `userSeries` | ce qu'un compte fait d'une série : `tracked`, `alias` (surnom), `runs`, `runLabels`, `binder` et `binders` (le vrai classeur, un par fois : section 9), `theme`, `covers` (couverture de chaque classeur, section 7), `accueil` (classeur de l'accueil du mobile), `goal` (objectif poursuivi), `starred` (classeurs favoris), `stats` |
 | `cards` | le catalogue, une ligne par carte, avec `categoryId`, `ownerId`, `published` |
 | `items` | **ce qu'un compte possède** : `quantity`, `copies[]` (une entrée datée par exemplaire), `tags`, `favoriteIds`, et un instantané `card` pour que les tris globaux soient servis par un index |
 | `batches` | lots d'ajout, annulables |
@@ -325,7 +326,7 @@ Chaque classeur a sa **couverture**, choisie par le collectionneur :
 
 | Réglage | Où il vit | Valeurs |
 |---|---|---|
-| couleur ou matière | classeur 1 : `userSeries.theme` ; les autres : `userSeries.covers[n].theme` | les 24 clés de `client/src/features/binders/domain/binderThemes.js` |
+| couleur ou matière | classeur 1 : `userSeries.theme` ; les autres : `userSeries.covers[n].theme` | les 24 clés de `client/src/features/binders/domain/binderThemes.js`, ou la **couleur exacte** du vrai classeur (`#c0392b`, 2.9.0 : `freeCover.js` en tire un texte lisible) |
 | titre | `covers[n].title` | libre, 40 caractères ; par défaut le nom du niveau (`runLabels[n]`), sinon celui de la série |
 | informations affichées | `covers[n].show` | `serie`, `code`, `pourcentage`, `cartes`, `fois`, `valeur` |
 | mise en page | `covers[n].layout` | `classique`, `bandeau`, `tranche`, `centre` |
@@ -351,6 +352,10 @@ Chaque classeur a sa **couverture**, choisie par le collectionneur :
 - **Étagère de « Mes séries »** : repliée, un classeur par série, marqué ×N ;
   dépliée (« Un classeur par fois »), un classeur par niveau, chacun à sa
   couverture, qui ouvre le classeur à ce niveau (`?vue=classeur&level=n`).
+- **Tous les classeurs d'un coup** (2.9.0) : la vue « Ensemble », groupée par
+  l'endroit où ils sont rangés (`binder.place`) ; `PATCH /api/series/binders`
+  donne à plusieurs le même emplacement ou le même format, jamais l'ordre des
+  pochettes. Mesuré avec 501 classeurs et 20 000 cartes : 0,4 s.
 - **Classeurs favoris** (2.7.0) : un cœur par classeur
   (`userSeries.starred` = les niveaux), sur le web et le mobile ; à ne pas
   confondre avec l'étoile du classeur de l'accueil (section 18).
@@ -403,6 +408,28 @@ Pas de librairie : du SVG écrit à la main dans `client/src/shared/charts/`.
 
 `GET /api/series/:id/binder` rend une série comme un classeur réel.
 
+### Le classeur, identique au vrai
+
+Demandé par l'architecte le 31 décembre 2026 (2.9.0). Un collectionneur règle
+le classeur de Kibôtos comme celui de son étagère (`userSeries.binder`,
+`physicalBinder.js`) : pochettes jusqu'à 6 × 6, feuilles, couleur des pages,
+anneaux ou couture, sens du rangement, une ou deux faces, tirages à part,
+emplacement, et ce qu'il a rangé à la main.
+
+- **`planPockets()` (`binders/domain/pocketPlan.js`) est le seul endroit qui dit
+  quelle carte est dans quelle pochette** ; web, téléphone et carnet en partent.
+  Pochettes laissées vides, page neuve, cartes déplacées ; second **tome**
+  quand les feuilles sont pleines.
+- **Un réglage par classeur** : le n ≥ 2 suit le premier tant qu'on n'y touche
+  pas (`binders[n]`), sauf l'emplacement. **Un rangement par objectif**.
+- **Ranger ne touche à aucune carte ni à aucun compteur** (section 5).
+- `POST /api/series/:id/binder/arrange` ; la sauvegarde de la collection le porte.
+- Limite connue : avec les reverses à part, le classeur 2 compte encore une
+  carte détenue deux fois, même si ses deux exemplaires sont deux tirages
+  rangés dans le classeur 1.
+
+### Le feuilleter
+
 - `rows` × `cols` : format des pochettes (3×3, 4×4, 3×5…), borné à 6×6.
 - `spread` : 1 ou 2 pages affichées.
 - **En double page** : la page 1 est **seule à droite**, le carton de
@@ -411,7 +438,8 @@ Pas de librairie : du SVG écrit à la main dans `client/src/shared/charts/`.
 - `page` : page exacte. `find` : aller à la page contenant une carte (numéro ou
   nom). `seek=missing|owned` + `from` + `dir` : sauter à la prochaine page qui
   contient une carte manquante (ou possédée).
-- L'ordre est **toujours** celui des numéros : un classeur ne se trie pas.
+- L'ordre est celui des numéros, sauf ce qu'on a rangé à la main : un classeur
+  ne se trie pas.
 - Navigation : flèches au milieu de la reliure, flèches flottantes sur les
   côtés, flèches ← → du clavier, et plein écran (API du navigateur, repli
   maison si elle est refusée).
@@ -429,6 +457,7 @@ Pas de librairie : du SVG écrit à la main dans `client/src/shared/charts/`.
   disparaissent ; la planche se cale sur la fenêtre grâce au rapport exact
   `colonnes × 63 / rangées × 88`, donc **rien à faire défiler**. Un bandeau
   rappelle la série et la page, et garde le saut à la prochaine manquante.
+- **Téléphone couché** (2.9.0) : deux pages, comme sur ordinateur.
 - **Téléphone et tablette en portrait** (< 1024 px) : **une seule page,
   toujours** — la double page n'y est même pas proposée ; la préférence
   enregistrée revient dès que l'écran s'élargit (`spread` effectif dans
@@ -583,7 +612,8 @@ Un fichier de cartes possédées **doit** se déclarer :
 
 Sans cette clé, il est **refusé en entier, avant toute écriture**, avec le
 détail des erreurs. C'est ce qui empêche un export de série d'écraser la
-collection. Règles : `quantity` entier 1–999, `acquiredAt` dates valides,
+collection. Depuis la 2.9.0, chaque série y porte aussi son classeur (`settings`),
+qu'une fusion ne pose que sur une série pas encore suivie. Règles : `quantity` entier 1–999, `acquiredAt` dates valides,
 `tags` / `favorites` tableaux de chaînes, `ref` obligatoire (ou `number` +
 `setNumber`).
 
@@ -605,6 +635,7 @@ destination n'est pas une entrée de menu.
   carte** (« Céder cette carte »).
 - **Historique** (lots d'ajout, échanges et sorties) : depuis « Mes cartes »
   et « Mon compte ».
+- Le **carnet d'échange** (`/carnet`) s'ouvre aussi depuis « Mes cartes ».
 - Les pages `/doublons`, `/favoris`, `/echanges`, `/historique` restent,
   rattachées à « Mes cartes » (`also` dans `NAV_GROUPS`, `RubriqueLink`) : elle
   reste allumée quand on y est. « Mes cartes » y mène par une rangée de liens.
@@ -913,7 +944,7 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   et écrivent par `window.KB` (`ajouterLot`, `ajouterExemplaire`, `favori`).
   L'écran répond tout de suite ; si le serveur refuse, un message le dit et la
   page se recharge pour redire l'état réel.
-- Les menus délèguent au noyau par `data-kb="reglages|catalogue|serie:<id>|classeur:<id>:<n>|couvertures|couverture:<id>:<n>|reglages-classeur|choisir-classeur|ceder:<index>|historique|retour|camera"`,
+- Les menus délèguent au noyau par `data-kb="reglages|catalogue|serie:<id>|classeur:<id>:<n>|couvertures|couverture:<id>:<n>|reglages-classeur|livre|tous-les-classeurs|choisir-classeur|ceder:<index>|carnet|verifier|historique|retour|camera"`,
   ou par `KB.aller(…)` quand le menu doit d'abord se refermer.
 - **Menus allégés (2.2.0)** : chaque thème n'offre plus que ses écrans
   (accueil, Mes séries, Mes classeurs, Mes cartes, ajout), le catalogue et
@@ -973,6 +1004,25 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   `npm run mobile:serveur`), aujourd'hui `https://kibotos.cephalosophie.com` ;
   un serveur choisi dans l'application (`kb.serveur`) l'emporte.
 
+### Le grand classeur, le mur, le carnet (2.9.0)
+
+Demandés par l'architecte le 31 décembre 2026 ; détail dans `docs/mobile.md`.
+
+- **Téléphone couché : deux pages. Debout : une.** Le classeur suit le
+  téléphone. Une **icône** passe à l'autre affichage, comme sur une vidéo, même
+  rotation verrouillée (`KbPosePlugin`) ; elle tient jusqu'à ce que le
+  téléphone soit vraiment tourné dans ce sens. Les Réglages fixent l'un des deux.
+- **Un moteur, sept habits** : `kb/livre/`, `kb/mur/`, `kb/carnet/` sont au
+  noyau, `themes/<id>/livre.css` les habille. Ces écrans ne s'écrivent pas sept
+  fois.
+- **Les règles du serveur ne se récrivent pas sur le téléphone** :
+  `node mobile/app/tools/regles.mjs` les recopie dans `kb/regles.js`, et un
+  test échoue si la copie a vieilli.
+- **Vérifier** (`KB.lecteur.verifier()`) : un second scan, à part de l'ajout. Il
+  dit si on a la carte, combien et où. **Il n'écrit rien et ne compte aucun
+  scan.** `mobile/LECTEUR.md`, section 19.
+- Le **rayon** s'arrête à 60 livres ; au-delà, « Tous mes classeurs ».
+
 ### Classeurs et booster
 
 - **Deux étagères, deux écrans** (depuis la 2.0.6), construites par le noyau
@@ -1004,15 +1054,14 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   pas seulement l'affichée ; `data-kb="couvertures"` ouvre la liste de tous
   les classeurs dans les Réglages (`#kb-classeurs`). La **mise en page** n'y
   est pas proposée : chaque thème garde sa forme de classeur.
-- **« Ce classeur »** (2.2.0) : l'icône **palette** de l'en-tête du classeur,
-  dans les sept thèmes (`data-kb="reglages-classeur"`), ouvre la couverture,
-  le **format** des pochettes et les **pochettes vides**, enregistrés sur le
-  serveur (`userSeries.binder`). Formats proposés (`KB.formatsClasseur`) :
-  3 × 3, 4 × 3, 3 × 4, 4 × 4, 2 × 3, 2 × 2 ; le noyau borne rangées et
-  colonnes à 4 (`formatClasseur`) : au-delà, une carte ne se lit plus sur un
-  téléphone. Le web garde son propre format, choisi dans le navigateur.
+- **« Mon classeur »** (2.9.0, « Ce classeur » avant elle) : l'icône **palette**
+  de l'en-tête du classeur, dans les sept thèmes
+  (`data-kb="reglages-classeur"`), ouvre tous les réglages de la section 9,
+  enregistrés sur le serveur et partagés avec le web. Jusqu'à 6 × 6 : une carte
+  trop petite se lit dans le grand classeur, qui s'agrandit à deux doigts.
 - **Pochettes transparentes** : chaque thème marque ses pochettes vides
-  `data-kb-poche="<index>"` ; un `MutationObserver` du noyau y pose
+  `data-kb-poche="<numéro de pochette>"`
+  (`KB.classeur.poche`) ; un `MutationObserver` du noyau y pose
   `.kb-fantome` — le dos ou le recto vu au travers, la règle de
   `seeThroughPosition` (section 9), effacé et flou selon la profondeur. Le
   dos vient du deck (`series.dos`) ou d'un SVG du noyau.
@@ -1152,7 +1201,11 @@ le lecteur web, le mesurer sur son téléphone, puis trancher Q10. Mesures dans
 
 - **Seulement l'espace collectionneur** : aucun écran d'administration, et
   **aucun lien** vers la version web — elle mène à l'administration.
-- Les écrans portent sur **la série affichée** ; le classeur va de 2 × 2 à 4 × 4.
+- Les écrans portent sur **la série affichée**, sauf le mur, le carnet et
+  « Vérifier », qui portent sur toutes.
+- **Rien de la 2.9.0 n'a été essayé sur un vrai téléphone** : ni la rotation,
+  ni `KbPosePlugin` (écrit, jamais compilé), ni « Vérifier » avec de
+  vraies cartes.
 - Au classeur n ≥ 2, les quantités affichées sont celles du niveau : une
   carte détenue 4 fois s'y lit ×3.
 - Le contraste des couvertures est mesuré sur le web, pas sous les effets
@@ -1166,7 +1219,8 @@ le lecteur web, le mesurer sur son téléphone, puis trancher Q10. Mesures dans
   section 16). Le viseur 2.3.0 (rafale, ML Kit) l'a été une fois, dans le
   seul thème Arcade : 26 cartes au moins, toutes justes (section 17).
 - Pas d'iOS (Xcode ne tourne pas sous Linux).
-- Chaque nouvel écran s'écrit **sept fois** (`OBJECTIF.md`, Q8).
+- Chaque nouvel écran **de thème** s'écrit **sept fois** (`OBJECTIF.md`, Q8) ;
+  un écran du noyau, une.
 
 ## 20. En ligne et version
 
@@ -1198,7 +1252,7 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.8.0 au
+**Une seule source : `version` du `package.json` racine** (2.9.0 au
 31 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
@@ -1369,6 +1423,21 @@ Demandé par l'architecte le 22 décembre 2026 (2.5.0). Tout est dans
 annonces dans l'application mobile ; tests de clés avec de vrais comptes Google
 et Apple ; mise en ligne ; double authentification. À trancher :
 `docs/juridique.md`, sujet 13.
+
+## 23. Carnet d'échange
+
+Demandé par l'architecte le 31 décembre 2026 (2.9.0), pour les salons et les
+bourses : `/api/tradebook`, `/carnet` sur le web, `KB.carnet` sur le mobile.
+
+- **Je cherche** : un exemplaire par classeur, et chaque tirage que l'objectif
+  demande. **J'échange** : ce qui reste une fois les classeurs garnis.
+  `tradeNeeds()` (`tradebook/domain/tradeNeeds.js`) en décide, seul.
+- « En trop » y veut donc dire autre chose que `extraCopies` (section 8) : une
+  série faite deux fois garde deux cartes, une reverse qui complète un master
+  set n'est jamais proposée.
+- Chaque carte dit sa page et sa pochette.
+- **Sans réseau** sur le téléphone, avec ce qu'il a gardé (IndexedDB) ; tout
+  s'efface à la déconnexion. Noter un échange demande le réseau.
 
 ## 16. Historique des besoins exprimés
 
@@ -1618,3 +1687,13 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     à l'échange ; suppression de son compte, accord avant la caméra, licences ;
     copie quotidienne, plafond d'espace, dépendances à jour ; sept thèmes
     mobiles testés. Ce qui dépend de lui est dans `docs/juridique.md`.
+53. **Le classeur comme le vrai, de 2 à 500** (2.9.0, 31 décembre 2026, branche
+    `mainV2`) : une application mobile très facile à manipuler dans tous les
+    thèmes, et le web aussi ; un affichage parfait des classeurs pour les
+    amateurs et les professionnels, de 2 à 500 ; un classeur virtuel identique
+    au classeur physique — pages, cartes par page, couleur ; téléphone couché :
+    2 pages, debout : une, de lui-même ou par une icône comme sur YouTube quand
+    la rotation est verrouillée ; dans les grands événements, échanger,
+    trouver vite les cartes manquantes et le nombre de doublons ; un scan à part
+    de l'ajout, pour savoir si l'on a une carte et en combien d'exemplaires. La
+    demande de mise en ligne a été **retirée** par l'architecte.

@@ -65,7 +65,7 @@ restructurer. À lire avec `CLAUDE.md` (règles, vocabulaire, décisions).
 7. Vérifier sur téléphone, tablette et ordinateur, dans les deux modèles
    (Studio, Atelier) et les deux thèmes (clair, sombre).
 8. Mettre à jour la page **Fonctionnalités**
-   (`features/guide/domain/sections.js`).
+   (`features/guide/domain/sections.js` ; le mobile : `mobileSection.js`).
 
 ## Le back-office
 

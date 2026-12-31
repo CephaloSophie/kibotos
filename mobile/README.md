@@ -35,11 +35,30 @@ Les écrans portent sur **la série affichée** ; on en change depuis l'étagèr
 ou les Réglages. L'accueil dit le classeur affiché et en change d'un toucher ;
 une étoile en fait celui sur lequel l'application s'ouvre.
 
-**Ce classeur** : l'icône palette de l'en-tête du classeur, dans chaque
-thème, en règle la couverture, le format des pochettes (3 × 3, 4 × 3, 3 × 4,
-4 × 4, 2 × 3, 2 × 2) et les pochettes vides, opaques ou **transparentes** —
-on voit alors au travers le dos ou la carte des pages suivantes, comme sur le
-web.
+**Mon classeur** : l'icône palette de l'en-tête du classeur, dans chaque
+thème, le règle comme celui qui est posé à côté de vous : couverture (couleur
+exacte comprise), pochettes par page (jusqu'à 6 × 6), feuilles, couleur des
+pages, anneaux ou couture, sens du rangement, une ou deux faces, reverses à
+côté de leur carte ou à la fin, pochettes laissées vides, cartes déplacées à la
+main, et l'endroit où il est rangé. Pochettes vides opaques ou
+**transparentes** : on voit alors au travers le dos ou la carte des pages
+suivantes, comme sur le web.
+
+**Le grand classeur** : couchez le téléphone, le classeur s'ouvre sur **deux
+pages** ; redressez-le, une seule. L'icône en haut à droite passe à l'autre
+affichage, même quand la rotation du téléphone est verrouillée ; les Réglages
+fixent l'un des deux pour de bon. La feuille suit le doigt, deux doigts
+agrandissent, une carte touchée se prend en main et dit combien il y en a.
+
+**Tous les classeurs** : au-delà de six, un bouton des bibliothèques les montre
+tous en petit, groupés par emplacement ; un appui long en choisit plusieurs, à
+ranger ou à mettre au même format d'un coup.
+
+**Le carnet d'échange**, dans le menu de chaque thème : ce que vous cherchez, ce
+que vous pouvez échanger, tous classeurs réunis, avec la page et la pochette de
+chaque carte. **Vérifier une carte** : un second scan qui dit si vous l'avez, en
+combien d'exemplaires et où, **sans rien ajouter**. Les deux marchent sans
+réseau, avec ce que le téléphone a gardé ; tout s'efface à la déconnexion.
 
 **Mes séries et Mes classeurs.** Une série faite deux fois, ce sont deux
 classeurs : deux écrans, dans chaque thème. **Mes séries** (`#/series`)
@@ -205,6 +224,7 @@ pour redire l'état réel.
 `app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
 `data-kb` (`reglages`, `catalogue`, `serie:<id>`, `classeur:<id>:<n>`,
 `couverture:<id>:<n>`, `couvertures`, `reglages-classeur`, `choisir-classeur`,
+`livre`, `tous-les-classeurs`, `carnet`, `verifier`,
 `ceder:<index>`, `historique`, `retour`, `camera`)
 ou par `KB.aller(…)` quand le menu doit d'abord se refermer. Le lien de
 retour d'une fiche de carte porte `data-kb="retour"` et le libellé de
@@ -213,7 +233,8 @@ retour d'une fiche de carte porte `data-kb="retour"` et le libellé de
 d'entrée. Les boutons carte précédente et suivante de la fiche portent
 `data-kb-carte="precedente|suivante"` : le noyau les active aussi d'un
 balayage du doigt. Les pochettes vides d'un classeur portent
-`data-kb-poche="<index>"` : le noyau y pose ce qu'on voit au travers.
+`data-kb-poche="<numéro de pochette>"` (`KB.classeur.poche(p, i)`) : le noyau
+y pose ce qu'on voit au travers.
 
 **Brancher le lecteur dans un thème** : l'enveloppe du champ porte
 `data-kb-champ`, le bouton `data-kb="camera"`, et l'écran d'ajout appelle
@@ -228,6 +249,9 @@ police qui s'élargit à 800 déborde des boutons), `--lecteur-bouton`,
 
 **Après une modification de `www/`** : rien à faire pour le navigateur ;
 pour Android, `npm run mobile:android` (qui fait `cap sync`).
+
+**Après une modification d'une règle partagée** (les fichiers de `SOURCES`,
+`mobile/app/tools/regles.mjs`) : `node mobile/app/tools/regles.mjs`.
 
 **Après une modification des couvertures** (`client/src/features/binders/domain/binderThemes.js`) :
 `node mobile/app/tools/couvertures.mjs`, sinon `binder-themes.test.js` échoue.

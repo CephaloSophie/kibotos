@@ -48,7 +48,7 @@ client/src/
 |---|---|
 | `account` | session (`AuthProvider`), « Mon compte », premier choix des collections |
 | `batches` | fenêtre d'ajout, lots, historique |
-| `binders` | le classeur, ses couvertures, l'étagère, recharger un fichier |
+| `binders` | le classeur, ses couvertures, le régler et le ranger comme le vrai, recharger un fichier |
 | `board` | tableaux de bord : un seul composant `<Board>` pour la collection, une série, une liste |
 | `cards` | vignette, grille, visuel en grand, dos d'une carte |
 | `categories` | sélecteur et choix des collections |
@@ -57,6 +57,7 @@ client/src/
 | `favorites` · `inventory` · `movements` | listes de favoris ; pointages ; échanges et sorties |
 | `imports` · `guide` | importer et sauvegarder ; la page Fonctionnalités |
 | `series` | « Mes séries », catalogue, fiche et réglages d'une série |
+| `tradebook` | le carnet d'échange : ce qu'on cherche, ce qu'on peut échanger |
 
 ## Démarrage et routes
 
@@ -78,10 +79,11 @@ qu'aucun écran n'a traité.
 | Route | Page | Rôle |
 |---|---|---|
 | `/` | `Dashboard` | tableau de bord de la collection (`<Board>`) |
-| `/mes-series` | `MySeries` | étagère de classeurs ou liste des séries suivies |
+| `/mes-series` | `MySeries` | étagère de classeurs, tous les classeurs d'un coup (« Ensemble »), ou liste des séries suivies |
 | `/series` | `SeriesList` | catalogue des séries |
 | `/series/:id` | `SeriesDetail` | une série : cartes, classeur (`?vue=classeur&level=n`), tableau de bord, réglages |
 | `/collection` | `Collection` | « Mes cartes » : toutes les cartes possédées, filtrables |
+| `/carnet` | `Tradebook` | carnet d'échange, à copier ou à imprimer |
 | `/doublons` | `Duplicates` | filtre de « Mes cartes » |
 | `/favoris` | `Favorites` | listes de favoris |
 | `/historique` | `Batches` | lots d'ajout, annulables |
@@ -111,7 +113,7 @@ Google Play (`docs/juridique.md`, sujet 6) ; la seconde est écrite par
 
 | Groupe | Entrées |
 |---|---|
-| Ma collection | Tableau de bord, Mes séries, Mes cartes (`also` : `/doublons`, `/favoris`, `/historique`, `/echanges`), Inventaire |
+| Ma collection | Tableau de bord, Mes séries, Mes cartes (`also` : `/doublons`, `/favoris`, `/historique`, `/echanges`, `/carnet`), Inventaire |
 | Catalogue et outils | Catalogue des séries, Importer / sauvegarder, Fonctionnalités |
 
 Sa forme dépend du profil d'appareil (`useTemplate().profile.nav`) :
@@ -179,6 +181,8 @@ Dans `client/src/features/`, sauf mention contraire.
 | `shared/ui/` | la boîte à outils, un composant par fichier : `Button`, `Field`, `Input`, `Select`, `Modal`, `ToastProvider`, `Pagination`, `ProgressBar`, `EmptyState`… |
 | `binders/components/Binder.jsx` | le classeur : il assemble ce que tiennent `useBinderLayout` (format), `useBinderPages` (où l'on est), `useBinderGestures` (balayage) et `useImmersive` (plein écran) |
 | `binders/components/BinderStage.jsx` · `Pocket.jsx` · `GhostPocket.jsx` | la planche, une pochette, ce qu'on voit au travers |
+| `binders/components/PhysicalBinder.jsx` · `physical/` | la fenêtre « Mon classeur » : pochettes, feuilles, couleur des pages, reliure, rangement, emplacement |
+| `binders/components/arrange/` · `hooks/useArrange.js` | déplacer une carte, laisser une pochette vide, commencer une page |
 | `binders/components/BinderBook.jsx` · `cover/` | un classeur fermé, et ses quatre mises en page |
 | `batches/components/AddCardsModal.jsx` | la fenêtre d'ajout ; son lot vit dans `useBatchDraft` et `domain/draft.js` |
 | `cards/components/CardTile.jsx` · `CardGrid.jsx` · `CardZoom.jsx` · `CardBack.jsx` | une carte : vignette, grille, visuel en grand, dos en SVG |
@@ -188,6 +192,8 @@ Dans `client/src/features/`, sauf mention contraire.
 | `series/components/SeriesSettings.jsx` · `settings/` | réglages d'une série, une rubrique par fichier |
 | `series/components/GoalPicker.jsx` · `collection/components/detail/CardPrintings.jsx` | choisir l'objectif d'une série, avec l'avancement de chacun ; les tirages d'une carte |
 | `series/components/SeriesShelf.jsx` · `StarBinder.jsx` | l'étagère de « Mes séries », et le cœur d'un classeur |
+| `series/components/BinderWall.jsx` · `WallSettings.jsx` | tous les classeurs, groupés par emplacement ; en ranger plusieurs d'un coup |
+| `tradebook/components/TradeRow.jsx` · `TradePrint.jsx` | une carte du carnet ; la liste telle qu'elle s'imprime (`.tpl-print-only`) |
 | `movements/components/MovementModal.jsx` | céder une carte, avec confirmation |
 | `inventory/components/InventorySession.jsx` | un pointage |
 
@@ -195,6 +201,12 @@ Dans `client/src/features/`, sauf mention contraire.
 endroit qui dit où en est un classeur pour l'objectif poursuivi ;
 `features/cards/domain/missingPrintings.js`, les tirages qui manquent à une carte
 détenue ; `features/series/domain/shelf.js`, les classeurs à ranger.
+
+**Règles partagées avec le téléphone** : `binders/domain/binderWall.js` et
+`freeCover.js`, `tradebook/domain/tradeTabs.js`, `shared/format/search.js`, et
+celles du serveur sur les pochettes, sont recopiées dans
+`mobile/app/www/kb/regles.js`. Après une modification :
+`node mobile/app/tools/regles.mjs`. Elles n'importent rien.
 
 `features/binders/domain/binderThemes.js` : les 24 couvertures (seize couleurs
 et huit matières) et `autoThemeKey()`. **Source** de la copie du mobile : après

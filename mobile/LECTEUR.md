@@ -1031,3 +1031,45 @@ carte : `KBLecteur.rideau('analyse', 0.5)`, `'trouvee'`, `'rien'`, `null`.
   faut un `npm run mobile:android` pour embarquer les nouvelles pages.
 - Le tirage (Standard ou Reverse) d'une carte scannée n'est pas reconnu : la
   carte entre comme Standard, et se corrige sur sa fiche.
+
+## 19. Vérifier une carte (2.9.0)
+
+Demandé par l'architecte : à une table d'échange, savoir si l'on a la carte
+qu'on tient, et combien, **par un scan différent de celui qui ajoute**.
+
+### Ce qui change, et ce qui ne change pas
+
+Le même viseur, la même rafale, le même rideau, le même moteur. Après la
+lecture, tout diffère :
+
+| | Ajouter | Vérifier |
+|---|---|---|
+| La carte lue | entre au lot (« +1 »), à confirmer | rien n'est écrit, rien à confirmer |
+| Où l'on cherche | la série affichée | toutes les séries du compte, puis le catalogue |
+| Scans du jour | un par carte | **aucun** |
+| Réponse | la carte en grand | un panneau : ×n, où elle est, ce qui manque, ce qui est en trop |
+
+Vert : je l'ai. Rose : elle me manque. Blanc : ni l'un ni l'autre. La vibration
+le dit sans regarder : une fois, je l'ai ; deux fois, je la cherche. Les cartes
+vérifiées restent en bas ; « Échanger » ouvre l'échange sur celle qui est
+montrée.
+
+### Trouver la carte parmi toutes les séries — `kb/verifier/reconnaitre.js`
+
+1. Le code imprimé, le numéro sur son total et le nom désignent au plus douze
+   séries du carnet ; `KBLecteur.identifier` décide dans chacune.
+2. Plusieurs candidates d'égale force : elles sont montrées, et c'est l'œil qui
+   choisit.
+3. Aucune : `GET /cards/identify` (identifiant, ou numéro et lignes du haut).
+   Une carte que le téléphone ne connaît pas n'est pas une carte qu'on n'a pas :
+   sans réseau, l'écran le dit au lieu de répondre « non ».
+4. Un numéro lu sans son nom : la réponse s'affiche avec « Numéro seul lu :
+   comparez l'image ».
+
+### Vérifié, et pas vérifié
+
+- Sur l'ordinateur, dans les sept thèmes, avec un faux plugin caméra
+  (`e2e/mobile-trade.test.mjs`) : une carte possédée cinq fois, une carte
+  manquante, rien d'ajouté.
+- **Rien sur un vrai téléphone** : ni une vraie carte, ni le temps de réponse,
+  ni la lecture dans la lumière d'un salon.

@@ -220,12 +220,37 @@ priceEur (valeur retenue) = basePriceEur (prix source) × 1,6, arrondi au centim
 - **Double page** (`sheetFor()`) : la page 1 seule à droite, le carton de
   couverture à sa gauche ; puis 2-3, 4-5… ; si la dernière page tombe à
   gauche, le dos du classeur ferme la double page.
-- L'ordre est **toujours** celui des numéros (`index`) : un classeur ne se
-  trie pas.
+- L'ordre est celui des numéros (`index`) : un classeur ne se trie pas. Il se
+  **range**, à la main, comme le vrai (ci-dessous).
 - `goal` : le classeur d'un objectif ne contient que ses cartes ; une page est
   complète quand il ne reste rien à y trouver, tirages compris.
 - `pageMap` et `pageStats` (`complete`, `partial`, `empty`) sont calculés à
   chaque réponse.
+
+### Le classeur comme le vrai
+
+`planPockets()` (`binders/domain/pocketPlan.js`) dit quelle carte est dans
+quelle pochette ; tout le reste — pages, recherche, prochaine manquante,
+carnet, téléphone — en part. Une **pochette** est un nombre qui part de 0 et
+court d'une page à l'autre.
+
+- Les cartes placées à la main (`placed`) gardent leur pochette ; les autres se
+  suivent dans ce qui reste, sautent les pochettes laissées vides (`blanks`) et
+  commencent une page neuve quand on l'a demandé (`breaks`).
+- **Feuilles** : une feuille, deux pages. Quand la série déborde, elle continue
+  dans un **second tome**, dont les pages recommencent à 1 (`volumeOf`).
+- **Une seule face garnie** : les cartes ne vont que sur les pages de droite.
+- **Tirages** : une pochette par carte ; ou la reverse à côté (`beside`), ou
+  toutes les reverses à la fin (`end`). Au classeur 1 seulement : au-delà, un
+  tirage n'est rangé nulle part.
+- **Un rangement par objectif** : celui du master set ne dérange pas celui du
+  set principal.
+- **Un réglage par classeur** : le deuxième suit le premier tant qu'on n'y a pas
+  touché, sauf l'endroit où il est rangé.
+- Ranger ne touche **à aucune carte possédée** ni à aucun compteur.
+- La même règle court sur le téléphone, recopiée par
+  `mobile/app/tools/regles.mjs`.
+- **Vérifié par** `pocket-plan.test.js` et `physical-binder.test.js`.
 
 ### Pochettes transparentes
 
@@ -242,9 +267,24 @@ la même feuille, colonnes inversées. `seeThroughPosition()`
 
 La réponse porte `slots[].ghosts[]` (`{ card, depth, face }`). Le web
 efface et floute selon la profondeur (`GhostPocket.jsx`) ; le mobile applique la même règle dans le noyau
-(`KB.fantome`). Exemples chiffrés : `CLAUDE.md` § 9, tous
-**vérifiés par** `domain.test.js` pour le serveur ; la copie du mobile n'a pas
-de test.
+(`KB.classeur`). Exemples chiffrés : `CLAUDE.md` § 9, tous
+**vérifiés par** `domain.test.js` ; le mobile en a la copie générée.
+
+## Ce qu'on cherche, ce qu'on échange
+
+`tradeNeeds()` (`tradebook/domain/tradeNeeds.js`), pour une série faite `runs`
+fois :
+
+- **Je cherche** : un exemplaire par classeur, et chacun des tirages que
+  l'objectif demande. Une carte détenue quatre fois peut encore manquer en
+  Reverse ; une carte hors de l'objectif ne se cherche pas.
+- **J'échange** : ce qui reste une fois les classeurs garnis. Le premier garde
+  un exemplaire de chaque tirage demandé, les suivants une carte chacun : une
+  reverse qui complète un master set n'est jamais « en trop ».
+- « En trop » n'est donc **ni** `duplicatedCopies` **ni** `extraCopies`
+  (§ 5 et § 8 de `CLAUDE.md`), qui ne savent rien des classeurs faits plusieurs
+  fois ; c'est `quantité − classeurs` quand l'objectif ne demande aucun tirage.
+- **Vérifié par** `tradebook.test.js`.
 
 ## Mouvements (§ 12)
 

@@ -368,6 +368,12 @@ seulement la langue choisie dans le navigateur (`localStorage`,
 `kb.vitrine.langue`). Un réglage demandé par le visiteur lui-même relève à
 notre avis des traceurs exemptés de consentement ; c'est à confirmer.
 
+**Sur le téléphone** (2.9.0) : pour marcher dans un salon sans réseau, le
+carnet d'échange garde sur l'appareil la liste des cartes du compte (IndexedDB
+`kibotos-carnet`), et le temps d'une session la personne et le lieu du dernier
+échange noté. Rien ne part ailleurs que vers Kibôtos ; tout s'efface à la
+déconnexion. À dire dans la politique de confidentialité.
+
 **Ce qui manque.**
 
 - une **politique de confidentialité** : qui traite quoi, pourquoi, sur

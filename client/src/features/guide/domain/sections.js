@@ -1,8 +1,9 @@
 import {
   ArrowLeftRight, BookOpen, Boxes, Calculator, ClipboardCheck, Copy, Download, Gem, Image,
   Layers, LayoutDashboard, Palette, Plus, Scan, Settings2, Shield, SlidersHorizontal,
-  Smartphone, Sparkles, Star, Target, UserRound,
+  Sparkles, Star, Target, UserRound,
 } from 'lucide-react';
+import { MOBILE_SECTION } from './mobileSection.js';
 
 /**
  * Tout ce que l'application sait faire, au même endroit.
@@ -78,7 +79,7 @@ export const SECTIONS = [
       ['Voir la série avec ses cartes', 'Le catalogue affiche un aperçu des visuels de chaque série, pas seulement des chiffres.'],
       ['Exporter une série', 'Au format d\'import, visuels inclus si besoin — réutilisable comme modèle.'],
       ['Séries personnelles', 'Créez une série à vous pour les cartes qu\'aucun import ne déclare ; son nom vous appartient, et elle reste privée.'],
-      ['Couvertures de classeur', 'Vingt-quatre couvertures : seize couleurs et huit matières (or, argent, cuir, kraft, carbone, holographique, denim, marbre), toutes mesurées pour rester lisibles. Sans choix, une couleur stable est attribuée.'],
+      ['Couvertures de classeur', 'Vingt-quatre couvertures : seize couleurs et huit matières (or, argent, cuir, kraft, carbone, holographique, denim, marbre), toutes mesurées pour rester lisibles ; ou la couleur exacte de votre vrai classeur. Sans choix, une couleur stable est attribuée.'],
       ['Une couverture à votre goût', 'Pour chaque classeur : sa couleur ou sa matière, un titre libre, les informations affichées (série, code, pourcentage, cartes, nombre de fois, valeur) et la mise en page — classique, bandeau, tranche ou centrée.'],
     ],
   },
@@ -93,6 +94,7 @@ export const SECTIONS = [
       ['Mes séries en classeurs', 'Par défaut, vos séries sont rangées comme des classeurs sur une étagère : la couverture choisie, le titre, la progression. Un clic ouvre le classeur.'],
       ['Combien de classeurs', 'En tête de « Mes séries » : les classeurs occupés et la limite du compte. Une série de plus au-delà est refusée avec la raison ; importée, elle entre quand même, sans être suivie.'],
       ['Un classeur par fois', 'Une série faite deux fois, c\'est deux classeurs, chacun à sa couverture. Déplié, l\'étagère les montre tous ; replié, un seul classeur marqué ×2. Une carte ne garnit jamais deux classeurs à la fois : le 1ᵉʳ exemplaire va au premier, le 2ᵉ au second.'],
+      ['Tous vos classeurs d\'un coup d\'œil', '« Ensemble », dans « Mes séries » : deux ou cinq cents classeurs en petit, groupés là où ils sont rangés chez vous, avec recherche et ordre. « Ranger » donne à plusieurs d\'entre eux le même emplacement ou le même format.'],
       ['Mes séries en liste, replié ou déplié', 'Replié : une ligne par série avec le nombre de fois. Déplié : une entrée par fois.'],
       ['Classeurs favoris', 'Un cœur sur chaque classeur, partagé avec le téléphone, et un filtre « Favoris » pour ne voir qu\'eux.'],
       ['Un nom par série et par fois', 'Surnom libre pour la série, et un nom pour chaque classeur. Le nom officiel reste affiché et non modifiable.'],
@@ -116,7 +118,9 @@ export const SECTIONS = [
     icon: BookOpen,
     to: '/mes-series',
     items: [
-      ['Format des pochettes', '3 × 3, 4 × 4, 3 × 5, 4 × 3, 4 × 5, 2 × 2, 2 × 3.'],
+      ['Le vôtre, à l\'identique', '« Mon classeur » le règle comme celui posé à côté de vous : pochettes par page jusqu\'à 6 × 6, nombre de feuilles, couleur des pages, anneaux ou couture, sens du rangement, une ou deux faces, et l\'endroit où il est rangé.'],
+      ['Rangé comme le vrai', 'Laissez des pochettes vides, commencez une page neuve, déplacez une carte à la main, mettez les reverses à côté de leur carte ou à la fin. Quand les feuilles sont pleines, un second tome commence. Vos cartes et vos compteurs ne bougent pas.'],
+      ['Chaque classeur a ses réglages', 'Le deuxième classeur d\'une série suit le premier tant que vous n\'y touchez pas.'],
       ['Une page ou double page', 'En double page, l\'écran reproduit un classeur ouvert, anneaux au milieu.'],
       ['Couvertures respectées', 'La page 1 est seule à droite ; si la dernière page tombe à gauche, le dos ferme la double page.'],
       ['Navigation page à page', 'Précédent / suivant, et saut direct à un numéro de page.'],
@@ -125,7 +129,7 @@ export const SECTIONS = [
       ['Feuilleter depuis la reliure', 'Les flèches de page sont au milieu du classeur, là où on met les doigts. La feuille part de chant, pivote sur la reliure et retombe à plat, avec son ombre ; la page d\'en face se découvre.'],
       ['Flèches du clavier et flèches flottantes', '← → feuillettent ; deux flèches restent aussi sur les côtés.'],
       ['Plein écran', 'Il ne reste que le classeur : ni réglages ni légende, la planche tient dans la fenêtre, rien à faire défiler. Échap pour sortir.'],
-      ['Sur téléphone et tablette', 'Toujours une seule page : la double page est réservée aux grands écrans, votre préférence revient dès que l\'écran le permet. Une barre « ‹ Page N sur M › » aux boutons larges, et le balayage du doigt pour tourner.'],
+      ['Sur téléphone et tablette', 'Debout, une seule page ; un téléphone couché en montre deux. Votre préférence revient dès que l\'écran le permet. Une barre « ‹ Page N sur M › » aux boutons larges, et le balayage du doigt pour tourner.'],
       ['Réglages derrière une icône', 'Sur petit écran, le classeur ouvert ne garde qu\'une ligne : le numéro de page, « Réglages » et le plein écran. Les réglages s\'ouvrent dans une feuille, sans cacher la page.'],
       ['Pages complètes', 'Une option à cocher marque chaque page dont toutes les pochettes sont garnies, d\'une icône et d\'un liseré.'],
       ['Toutes les pages d\'un coup d\'œil', 'Le nombre de pages complètes, incomplètes et vides, et une case par page avec sa jauge de remplissage : un clic y mène.'],
@@ -192,6 +196,8 @@ export const SECTIONS = [
     icon: ArrowLeftRight,
     to: '/echanges',
     items: [
+      ['Carnet d\'échange', 'Depuis « Mes cartes » : ce que vous cherchez et ce que vous pouvez échanger, tous classeurs réunis, avec la page et la pochette de chaque carte. Un numéro ou un nom suffit à la retrouver ; la liste se copie ou s\'imprime.'],
+      ['En trop, vraiment', 'Une carte s\'échange une fois vos classeurs garnis : une série faite deux fois en garde deux, et une reverse qui complète votre master set n\'est jamais proposée.'],
       ['Échanger', 'Une carte part, une autre arrive : les deux mouvements sont enregistrés d\'un coup.'],
       ['Donner', 'La carte quitte la collection sans contrepartie.'],
       ['Vendre', 'Avec un prix facultatif — 10 centimes par défaut.'],
@@ -231,7 +237,7 @@ export const SECTIONS = [
     icon: Download,
     to: '/import',
     items: [
-      ['Exporter ma collection', 'Un fichier lisible : références, quantités, dates par exemplaire, étiquettes, favoris.'],
+      ['Exporter ma collection', 'Un fichier lisible : références, quantités, dates par exemplaire, étiquettes, favoris, et vos classeurs — format, couvertures, noms, cartes rangées à la main.'],
       ['Format d\'import exigé', '« format »: « pokedex-collection/1 » obligatoire ; un fichier non conforme est refusé en entier, sans rien écrire.'],
       ['Modèle téléchargeable', 'À remplir pour déclarer d\'un coup des cartes déjà possédées.'],
       ['Saisie en masse', 'Collez « 1 x5, 005 x8, 7 » : tout est ajouté, avec un rapport ligne par ligne.'],
@@ -253,35 +259,7 @@ export const SECTIONS = [
       ['Cibles tactiles', 'Sur écran tactile, chaque bouton offre au moins 44 px sous le doigt.'],
     ],
   },
-  {
-    title: 'Application mobile',
-    icon: Smartphone,
-    items: [
-      ['En ligne', 'Kibôtos est servi sur https://kibotos.cephalosophie.com : l\'application et l\'application mobile (/mobile/), en HTTPS.'],
-      ['Dans un navigateur', 'Ouvrez /mobile/ sur votre téléphone : même compte, même collection, sans rien installer. En ligne, la caméra y marche aussi : la page est sécurisée.'],
-      ['Sur Android', 'La même application, construite par Capacitor : elle joint d\'elle-même kibotos.cephalosophie.com ; « Changer de serveur » en choisit un autre.'],
-      ['Sept thèmes', 'Haute tension, L\'herbier, Le grand large, Les dunes, La forge, L\'atelier papier, La borne : chacun avec son menu, son classeur et ses gestes. On en change à tout moment dans les Réglages, sans toucher aux cartes.'],
-      ['L\'espace collectionneur, et lui seul', 'Tableau de bord, étagère des séries, classeur, cartes et filtres (doublons, favoris…), fiche d\'une carte, ajout par lots, historique. Ni inventaire ni import : ils restent sur ordinateur. Aucune administration.'],
-      ['Réglages', 'Thème, sons et vibrations, série affichée, séries suivies, classeurs, collection, historique, déconnexion, et la version de l\'application et du serveur.'],
-      ['Ce classeur, depuis le classeur', 'Une icône palette sur chaque classeur, dans les sept thèmes : sa couverture et son titre, le format des pochettes (3 × 3, 4 × 3, 3 × 4, 4 × 4, 2 × 3, 2 × 2) et les pochettes vides, opaques ou transparentes — on y voit alors le dos de la carte d\'en face, ou celles des pages suivantes, de plus en plus floues.'],
-      ['Le classeur de l\'accueil', 'L\'accueil dit quel classeur il montre et en change d\'un toucher ; une étoile en fait celui sur lequel l\'application s\'ouvre. Un seul par collection, réglable aussi sur le web.'],
-      ['Céder une carte sur le téléphone', 'Depuis sa fiche : échanger, donner, vendre ou déclarer perdue, avec la carte reçue, le prix, avec qui, où ; un récapitulatif à confirmer. L\'historique des ajouts et des sorties s\'ouvre depuis « Mes cartes » et les Réglages, chaque ligne annulable.'],
-      ['Lisible par tous', 'Dans les sept thèmes, aucun texte sous 11 px, des mots simples sur les chiffres et les actions — le thème habille, il ne cache rien —, et les boutons disent ce qu\'ils ouvrent.'],
-      ['Balayer d\'une carte à l\'autre', 'Sur la fiche d\'une carte, un geste du doigt vers la gauche ou la droite passe à la suivante ou à la précédente.'],
-      ['Sons et vibrations', 'Chaque thème a sa voix — décharge électrique, papier, bulle, sable, enclume, tampon, bips 8 bits — pour une page tournée, une carte ajoutée, une carte prise à la caméra, un lot validé. Volume, moments et vibration se règlent dans les Réglages ; 0 % fait le silence. Aucun fichier de son : le téléphone les synthétise.'],
-      ['Mes séries et Mes classeurs sur le téléphone', 'Deux écrans dans les sept thèmes : « Mes séries », un classeur par série marqué ×N ; « Mes classeurs », un par fois, chacun à sa couverture et marqué « Classeur 2 sur 3 », avec la limite du compte. Ils se rangent comme des livres sur un rayon qui défile à l\'horizontale : celui du milieu sort et montre sa couverture. Ouvrir le classeur 2 montre la série au niveau 2, sous un bandeau qui le rappelle.'],
-      ['Retrouver un classeur', 'Recherche par nom, filtres (favoris, en cours, complets, à commencer) et tri (récents, avancement, nom, valeur). Un cœur garde vos classeurs préférés en tête.'],
-      ['Revenir d\'une carte agrandie', 'Le bouton de la fiche ramène à la page d\'où vous l\'avez ouverte — la page du classeur, « Mes cartes »… — et dit laquelle, même après avoir fait défiler les cartes suivantes, et même après de longues séances.'],
-      ['Beaucoup de cartes', 'L\'accueil groupe les cartes détenues de nombreuses fois par tranches (5–9, 10–19… 200+) ; les grandes valeurs et les marques d\'exemplaires tiennent dans l\'écran.'],
-      ['La couverture de chaque classeur', 'Couleur ou matière, titre et informations se choisissent pour n\'importe quel classeur, depuis « Mes classeurs » ou les Réglages, quelle que soit la série affichée.'],
-      ['Lot et booster', 'L\'écran Ajouter s\'arrête au booster de la série, au clavier comme à la caméra.'],
-      ['Version', 'Une seule version pour tout Kibôtos, affichée dans le web, le back-office et le mobile, et écrite partout par une seule commande.'],
-      ['Lecteur de cartes', 'Sur l\'écran Ajouter, le bouton caméra ouvre un viseur plein écran. Posez une carte dans le cadre, même de travers : six images sont prises en une seconde, puis un rideau aux couleurs du thème cache la caméra, avec un déclic et une petite vibration : c\'est bon, vous pouvez relâcher. La carte reconnue entre dans le lot (« +1 » en vert, « +2 » si elle y est déjà) et s\'affiche en grand : Confirmer, ou Annuler. Couleurs et gestes guident, sans texte à lire : vert reconnue, orange à refaire, bleu autre série. Dans l\'application Android, ML Kit lit la carte sur le téléphone, nom compris ; aucune image ne quitte le téléphone.'],
-      ['Votre accord pour la caméra', 'Dans l\'application Android, le lecteur de Google envoie des mesures techniques, jamais vos photos. On vous le dit avant ; refuser garde la saisie au clavier, et le choix se change dans les Réglages.'],
-      ['Identifiant de carte', 'Chaque carte porte sa référence complète, comme imprimée : DLR-fr-007/103 pour Apireine — code de la série, langue, numéro.'],
-      ['Bouton retour', 'Sur Android, il referme d\'abord la caméra ou une feuille ouverte, puis revient à l\'écran précédent.'],
-    ],
-  },
+  MOBILE_SECTION,
   {
     title: 'Comment les cartes sont comptées',
     icon: Calculator,

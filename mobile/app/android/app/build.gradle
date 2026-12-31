@@ -15,8 +15,8 @@ android {
     defaultConfig {
         applicationId "com.cephalosophie.kibotos"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 20800
-        versionName "2.8.0"
+        versionCode 20900
+        versionName "2.9.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // ML Kit embarque son moteur de lecture par architecture (≈ 11 Mo chacune) : les
         // téléphones (ARM) et l'émulateur 64 bits suffisent ; x86 32 bits n'existe plus guère.

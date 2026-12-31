@@ -1,6 +1,6 @@
 {
   "name": "pokedex-collection",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "private": true,
   "type": "module",
   "description": "Kibôtos : gestionnaire de collections de cartes, multi-utilisateur, avec son back-office (Node + MongoDB + React + Angular)",

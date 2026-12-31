@@ -128,7 +128,8 @@ export const KINDS = { trade: { label: 'Échange', needsIn: true }, … };
 | `series` | `/api/series` | liste, fiche, deck, réglages, séries privées, import et export ; **qui voit quoi** (`domain/visibility.js`), niveaux, compteurs, booster |
 | `cards` | `/api/cards` | identification par la caméra ; référence, identifiant, prix, instantané d'une carte |
 | `collection` | `/api/collection` | cartes possédées, lots, saisie en texte, import et export ; **les seules primitives qui changent un nombre d'exemplaires** (`services/copies.js`) |
-| `binders` | `/api/binders` | classeur page à page, couvertures, limite de classeurs, fichier d'export |
+| `binders` | `/api/binders`, `/api/series/:id/binder` | classeur page à page, **quelle carte dans quelle pochette** (`domain/pocketPlan.js`), couvertures, limite de classeurs, fichier d'export |
+| `tradebook` | `/api/tradebook` | le carnet d'échange : ce qu'on cherche, ce qu'on peut échanger, et où c'est rangé, pour toutes les séries à la fois |
 | `board` | `/api/board`, `/api/stats` | les tableaux de bord |
 | `favorites` · `inventory` · `movements` | `/api/<module>` | listes de favoris ; pointages et anomalies ; échanges, dons, ventes, pertes |
 | `economy` | `/api/economy` | portefeuille, diamants du jour, scans, boutique, publication reçue |
