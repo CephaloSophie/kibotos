@@ -95,6 +95,8 @@ Seules les catégories **publiées** sont proposées aux collectionneurs.
 | `printedTotal`, `releaseDate`, `source`, `priceSource`, `pricesUpdatedAt`, `notes` | fiche |
 | `logo`, `imageBaseDir` | chemin du logo ; dossier des visuels |
 | `booster` | `{ size: 1–50, countRepeats }` ou `null` (= 50, répétitions non comptées) |
+| `goals` | objectifs réglés par l'administration : `[{ key: principal\|master\|ultra, cards: '*' ou '1-103, 141' (positions), versions: null, liste ou '*', note }]` ([règles](regles-metier.md#objectifs-dune-série)) |
+| `goalCounts` | `{ principal: { cards, total } … }`, recalculé par `syncSeriesGoals` |
 | `status` | `draft` · `pending` · `published` · `rejected` (une série privée est toujours `published`) |
 | `totalCards`, `catalogValueEur` | ce que la série dit d'elle-même, recalculé par `refreshSeriesCatalog` |
 | `review` | `{ _id, assignedTo, submittedBy, submittedAt }` pendant une validation |
@@ -116,7 +118,9 @@ catégorie et langue), `visible_cat_name`, `visible_name`,
 | `number` | numéro imprimé (« 007/103 ») |
 | `identifier` | `DLR-fr-007/103` (`identifiers.js`), recalculé avec la série |
 | `name`, `searchName` | nom, et nom sans accents en minuscules (`normalize()`) |
-| `rarity`, `illustrator`, `versions[]` | |
+| `rarity`, `illustrator` | |
+| `versions[]` | les tirages qui existent (« Standard », « Reverse »…) ; le **premier** est celui d'un exemplaire dont on n'a rien dit |
+| `goals[]` | **recopié de la série** : `[{ k: 'principal' }, { k: 'master', v: ['Standard', 'Reverse'] }]` ; `v` seulement si l'objectif demande au moins deux tirages de la carte |
 | `basePriceEur` | **prix source** |
 | `priceEur` | **valeur retenue** = prix source + 60 % (`marketPrice()`) |
 | `currency` | « EUR » |
@@ -181,6 +185,8 @@ carte.
 | `covers` | `{ "2": { theme, layout, title, show[] } }` : couverture des classeurs suivants |
 | `binder` | réglages du classeur : `{ rows, cols (1–6), spread (1 ou 2), transparent }` (`normalizeBinder`, `routes/series.js`) |
 | `accueil` | niveau du classeur d'accueil du mobile, ou `null` ; un seul par compte et catégorie |
+| `goal` | l'objectif poursuivi (`principal`, `master`, `ultra`), `null` = toute la série |
+| `starred` | classeurs favoris : les niveaux marqués d'un cœur (`[1, 3]`) |
 | `notes` | |
 | `stats` | compteurs (ci-dessous), recalculés après chaque écriture |
 
@@ -188,7 +194,9 @@ carte.
 `singles`, `duplicatedCards`, `duplicatedCopies`, `extraCopies`, `missing`,
 `completion` (en %), `valueEur`, `duplicatedValueEur`, `catalogValueEur`,
 `maxCopies` et `levels[]` = `{ level, owned, missing, completion }` pour
-chaque niveau.
+chaque niveau. `stats.goals[<clé>]` = `{ cards, total, owned, missing,
+completion, levels[] }` : l'avancement de chaque objectif, à côté de ces
+compteurs, qu'il ne change jamais.
 
 Index : `uniq_user_series`, `user_tracked`, `user_cat_tracked`, `series`.
 
@@ -198,8 +206,9 @@ Index : `uniq_user_series`, `user_tracked`, `user_cat_tracked`, `series`.
 |---|---|
 | `userId`, `cardId` | unique ensemble |
 | `seriesId`, `categoryId`, `setNumber` | pour filtrer sans jointure |
-| `card` | **instantané** de la carte (`cardSnapshot()`) : nom, `searchName`, numéro, index, rareté, illustrateur, `priceEur`, `basePriceEur`, image, versions, code et nom de la série |
+| `card` | **instantané** de la carte (`cardSnapshot()`) : nom, `searchName`, numéro, index, rareté, illustrateur, `priceEur`, `basePriceEur`, image, versions, objectifs, code et nom de la série |
 | `copies[]` | un exemplaire daté : `{ _id, acquiredAt, note, batchId, lineId, movementId, condition?, version? }` |
+| `copies[].version` | le tirage de l'exemplaire ; absent = le premier de `card.versions` |
 | `quantity` | **toujours** `copies.length` |
 | `firstAcquiredAt`, `lastAcquiredAt` | du plus ancien et du plus récent exemplaire |
 | `tags[]`, `favoriteIds[]`, `note` | |
@@ -290,6 +299,7 @@ défaut, même si l'écran a l'air juste.
 | `priceEur = round2(basePriceEur × 1,6)` | `marketPrice()` ; l'export rend `basePriceEur` |
 | `cards.ownerId`, `cards.published` = ceux de la série | `importSeries`, `publishTarget` |
 | `items.card` reflète la carte du catalogue | `syncItemSnapshots()` après chaque retouche |
+| `cards.goals` et `items.card.goals` = ce que `series.goals` demande | `syncSeriesGoals()`, à chaque `refreshSeriesCatalog` |
 | un seul `userSeries.accueil` non nul par compte et catégorie | `PATCH /series/:id` |
 | `Σ runs des séries suivies ≤ limite de classeurs`, sauf baisse de limite | `assertBinderRoom()` |
 
@@ -306,6 +316,7 @@ change rien.
 | identifiants de carte | `identifiers.js` → `migrateIdentifiers` | la présence de `identifier` |
 | booster de 10 pour les séries d'avant la 2.0.5 | `migrate-boosters.js` | la marque `boosters-2.0.5` |
 | éditeurs, Yu-Gi-Oh!, Panini, Topps | `migrate-categories.js` | la marque `categories-2.2.0` |
+| objectifs de Règne Delta et du 30ᵉ Anniversaire | `migrate-goals.js` | une marque par série : `objectifs-2.5.0-DLR`, `objectifs-2.5.0-30C` ; ne touche pas une série déjà réglée |
 | rapport des données sans propriétaire | `migrate-multiuser.js` → `legacyDataReport` | n'écrit rien ; `npm run setup:admin` les rattache |
 
 Pour en écrire une nouvelle : [contribuer.md](contribuer.md#une-migration-de-données).

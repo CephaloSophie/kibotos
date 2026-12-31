@@ -55,7 +55,7 @@ et 2 fichiers pour l'envoi multipart de l'administration.
 
 | Méthode | Chemin | Paramètres | Effet |
 |---|---|---|---|
-| GET | `/series` | `q`, `language`, `tracked=true`, `status=started\|complete\|empty`, `sort=name\|set\|tracked\|completion\|value\|owned\|recent`, `page`, `limit` (24) | séries visibles, avec l'état du compte |
+| GET | `/series` | `q`, `language`, `tracked=true`, `starred=true` (au moins un classeur favori), `status=started\|complete\|empty`, `sort=name\|set\|tracked\|completion\|value\|owned\|recent`, `page`, `limit` (24) | séries visibles, avec l'état du compte |
 | GET | `/series/cards/search` | `q` (2 lettres au moins), `limit`, `seriesId` | recherche de cartes pour la fenêtre d'ajout |
 | GET | `/series/binders` | | limite de classeurs : `{ used, max, remaining, custom }` |
 | GET | `/series/tracked` | | séries suivies (500 au plus), avec l'état du compte |
@@ -63,13 +63,13 @@ et 2 fichiers pour l'envoi multipart de l'administration.
 | POST | `/series/custom` | `{ name, categoryId, language?, setNumber?, notes?, theme? }` | crée une série privée vide |
 | GET | `/series/:id` | | fiche : série, état du compte, compteurs, raretés |
 | GET | `/series/:id/deck` | | **mobile** : la série et toutes ses cartes d'un tenant (3 000 au plus, `truncated`) |
-| PATCH | `/series/:id` | `tracked`, `notes`, `alias`, `runs`, `runLabels`, `binder`, `accueil`, `theme`, `covers` ; `name` et `booster` sur une série privée seulement | réglages du compte sur la série ; 409 si la limite de classeurs est atteinte |
+| PATCH | `/series/:id` | `tracked`, `notes`, `alias`, `runs`, `runLabels`, `binder`, `accueil`, `goal` (`principal`, `master`, `ultra` ou `null`), `starred` (la liste entière des niveaux favoris), `theme`, `covers` ; `name`, `booster` et `goals` sur une série privée seulement | réglages du compte sur la série ; 409 si la limite de classeurs est atteinte |
 | POST | `/series/:id/cards` | `{ name, index?, number?, priceEur?, rarity?, illustrator?, versions?, imageBase64? }` | ajoute une carte à une **série privée** |
 | DELETE | `/series/:id` | | supprime une **série privée**, ses cartes et ce que le compte en possède (`items`, `userSeries`) : définitif |
-| GET | `/series/:id/cards` | `level`, `filter`, `sort`, `dir`, filtres de possession, `page`, `limit` | cartes de la série, possédées ou non |
-| GET | `/series/:id/counts` | `level` | compteurs par filtre (toutes, possédées, manquantes…) |
+| GET | `/series/:id/cards` | `level`, `goal`, `filter`, `sort`, `dir`, filtres de possession, `page`, `limit` | cartes de la série, possédées ou non |
+| GET | `/series/:id/counts` | `level`, `goal` | compteurs par filtre (toutes, possédées, manquantes…) |
 | POST | `/series/:id/refresh-stats` | | recalcule les compteurs du compte sur la série |
-| GET | `/series/:id/binder` | `rows`, `cols`, `spread`, `transparent`, `level`, `page`, `find`, `seek=missing\|owned`, `from`, `dir` | une page (ou double page) de classeur, voir ci-dessous |
+| GET | `/series/:id/binder` | `rows`, `cols`, `spread`, `transparent`, `level`, `goal`, `page`, `find`, `seek=missing\|owned`, `from`, `dir` | une page (ou double page) de classeur, voir ci-dessous |
 | GET | `/series/:id/export` | `images=1` | la série au format d'import (prix **source**) |
 
 **Filtres de possession** (`ownershipFilters`, `query.js`), communs aux
@@ -77,6 +77,15 @@ listes de cartes : `filter=all|owned|missing|duplicates|favorites|tagged`,
 `favorite`, `tag`, `rarity`, `version`, `priceMin`, `priceMax`, `q`,
 `acquiredFrom`, `acquiredTo`, `minCopies`. Tris : `sort=index|price|name|acquired|quantity|rarity|series`,
 `dir=asc|desc`.
+
+**Objectifs** : une série porte `goals[]` (`{ key, name, short, note, range,
+versions, cards, total, owned, missing, completion, levels[] }`) et `goal`,
+celui que le compte poursuit. Avec `?goal=<clé>`, `/cards`, `/counts` et
+`/binder` ne gardent que ses cartes ; chacune porte `goalNeed` (tirages
+demandés), `goalHave` (tenus) et `goalMissing` (à trouver), et
+`filter=missing` rend aussi les cartes possédées dont un tirage manque.
+Dans le deck, une carte porte `versions`, `held` (`{ Standard: 2, Reverse: 1 }`)
+et `goals` (`[{ k, v? }]`).
 
 **Réponse du classeur** : `series`, `layout` (`rows`, `cols`, `spread`,
 `transparent`), `level`, `pageSize`, `pages`, `total`, `page`,
@@ -96,12 +105,12 @@ ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 | GET | `/collection/duplicates/facets` | | séries et nombres d'exemplaires des doublons |
 | GET | `/collection/resolve` | `ref`, `seriesId?` | « 51/103 », « DLR 51 », « 51 » ou un nom → la carte ; 400 `needSeries` si ambigu |
 | GET | `/collection/cards/:cardId` | | une carte, ses exemplaires, ses listes |
-| PATCH | `/collection/cards/:cardId` | `{ quantity?, acquiredAt?, tags?, favoriteIds?, note? }` | |
-| POST | `/collection/cards/:cardId/increment` | `{ delta, acquiredAt?, note? }` | +1 ou −1 (−n retire les plus récents) |
+| PATCH | `/collection/cards/:cardId` | `{ quantity?, acquiredAt?, tags?, favoriteIds?, note?, versions? }` | `versions: { Reverse: 1 }` : une de mes cartes est une reverse, sans changer la quantité |
+| POST | `/collection/cards/:cardId/increment` | `{ delta, acquiredAt?, note?, version? }` | +1 ou −1 (−n retire les plus récents) |
 | DELETE | `/collection/cards/:cardId` | | retire **tous** les exemplaires de la carte |
 | PATCH | `/collection/cards/:cardId/copies/:copyId` | `{ acquiredAt?, note?, condition?, version? }` | un exemplaire |
 | DELETE | `/collection/cards/:cardId/copies/:copyId` | | un exemplaire |
-| POST | `/collection/batches` | `{ lines: [{ cardId, quantity, acquiredAt?, note? }], note? }` | **un lot** : 200 lignes au plus, refusé en entier si une série dépasse son booster |
+| POST | `/collection/batches` | `{ lines: [{ cardId, quantity, acquiredAt?, note?, version? }], note? }` | **un lot** : 200 lignes au plus, refusé en entier si une série dépasse son booster |
 | GET | `/collection/batches` | `page`, `limit` | lots récents |
 | GET | `/collection/batches/:id` | | un lot |
 | PATCH | `/collection/batches/:id/lines/:lineId` | `{ quantity?, acquiredAt?, note?, cardId? }` | corrige une ligne (refusé seulement si elle alourdit un lot déjà trop lourd) |
@@ -187,10 +196,11 @@ Permissions : [securite.md](securite.md#rôles-et-permissions--authrolesjs).
 | Méthode | Chemin | Effet |
 |---|---|---|
 | GET | `/admin/series` | `category`, `q`, `mine`, `assigned`, `status`, `sort`, `page` ; chaque série porte ses droits (`rights`) |
-| POST | `/admin/series` | crée un brouillon : `categoryId`, `name`, `setNumber`, `language`, `code`, `printedTotal`, `booster`, `releaseDate`, `priceSource`, `source`, `notes` |
+| POST | `/admin/series` | crée un brouillon : `categoryId`, `name`, `setNumber`, `language`, `code`, `printedTotal`, `booster`, `goals`, `releaseDate`, `priceSource`, `source`, `notes` |
 | POST | `/admin/series/import` | JSON ou multipart (champs `json` et `images`) ; `categoryId`, `mode`, `publish` (super administrateur) |
 | GET | `/admin/series/:id` | la série, ses droits, sa validation |
-| PATCH | `/admin/series/:id` | fiche et booster ; 409 si le code est pris |
+| PATCH | `/admin/series/:id` | fiche, booster et objectifs (`goals`) ; 409 si le code est pris |
+| GET | `/admin/series/:id/goals` | `{ goals, counts, cards: [{ index, number, name, rarity, versions }] }` : de quoi régler les objectifs carte par carte |
 | DELETE | `/admin/series/:id` | brouillon, ou publiée par le super administrateur |
 | POST | `/admin/series/:id/submit` | `{ assignedTo, message? }` : envoi en validation |
 | POST | `/admin/series/:id/withdraw` | retire l'envoi |

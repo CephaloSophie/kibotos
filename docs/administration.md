@@ -39,7 +39,8 @@ client/src/admin/
     Overview.jsx      tableau de bord de l'administration
     Reviews.jsx       « À valider » : envois reçus et envoyés, décider, réassigner
     SeriesAdmin.jsx   liste des séries ; créer un brouillon ; importer (JSON + ZIP)
-    SeriesEditor.jsx  une série : onglets Cartes, Fiche, Historique
+    SeriesEditor.jsx  une série : onglets Cartes, Fiche, Objectifs, Historique
+    GoalsPanel.jsx    l'onglet Objectifs
     Categories.jsx    catégories : créer, proposer, publier
     Users.jsx         comptes : rôle, statut, mot de passe, limite de classeurs
     Audit.jsx         journal, filtrable
@@ -56,7 +57,7 @@ L'administration **réutilise** les briques du web : `auth.jsx` (session,
 | `/admin` | `Overview` | `admin.access` |
 | `/admin/validations` | `Reviews` | |
 | `/admin/series` | `SeriesAdmin` | |
-| `/admin/series/:id` | `SeriesEditor` (`?tab=cards\|details\|history`) | |
+| `/admin/series/:id` | `SeriesEditor` (`?tab=cards\|details\|goals\|history`) | |
 | `/admin/categories` | `Categories` | |
 | `/admin/comptes` | `Users` | `user.manage` (super administrateur) |
 | `/admin/journal` | `Audit` | |
@@ -100,6 +101,23 @@ vérifie de toute façon chaque écriture.
 
 Chaque étape est **signée** (`createdBy`, `updatedBy`, `publishedBy`,
 `review.history`) et écrite au journal avec le détail avant → après.
+
+## Objectifs d'une série
+
+Onglet **Objectifs** de `SeriesEditor` (`GoalsPanel.jsx`) : ce que demandent
+le set principal, le master set et le master ultra set
+([la règle](regles-metier.md#objectifs-dune-série)). Pour chacun :
+
+- **allumé ou non** : une série peut n'en avoir aucun, un seul ou les trois ;
+- **quelles cartes** : en intervalles (`1-103, 141`), par raccourci (total
+  imprimé, toutes, une rareté) ou carte par carte ; les deux restent d'accord ;
+- **quels tirages** : aucun en particulier, certains (Standard et Reverse),
+  ou tous ;
+- **une note**, que le collectionneur lit sous le nom de l'objectif ;
+- **le compte**, à mesure : tant de cartes, tant avec les tirages.
+
+Mêmes droits que la fiche (`rights.edit`) ; journalisé avant → après.
+Enregistrer recalcule l'avancement de tous les comptes qui suivent la série.
 
 ## Catégories
 

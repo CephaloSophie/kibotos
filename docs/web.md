@@ -140,11 +140,16 @@ Aussi : `useDebounced`, `useMediaQuery`, `useTheme` (clair ou sombre),
 | `CardTile`, `CardGrid`, `CardDetail`, `CardZoom` | cartes : vignette, grille, fiche, visuel en grand |
 | `Board.jsx`, `charts.jsx` | le tableau de bord unique (collection, série, liste) et ses graphiques SVG |
 | `FilterBar.jsx` | filtres et tris, liés à l'URL |
+| `GoalPicker.jsx` | choisir l'objectif d'une série, avec l'avancement de chacun ; `missingPrintings()` dit les tirages manquants d'une carte |
 | `SeriesSettings.jsx` | réglages d'une série : surnom, fois, noms de niveaux, couvertures, classeur d'accueil, booster (série privée) |
 | `MovementModal.jsx` | céder une carte (échange, don, vente, perte), avec confirmation |
 | `InventorySession.jsx` | un pointage |
 | `CheckCardModal`, `NewCardModal`, `BulkCollection`, `BinderImport` | vérifier une carte, en créer une, saisir en texte, recharger un classeur |
 | `CategorySwitcher.jsx` | choix de la collection active |
+
+`goals.js` : `progressOf(series, level, key)`, **le** seul endroit qui dit où en
+est un classeur pour l'objectif poursuivi ; et la lecture des intervalles de
+l'administration (`readRanges`, `writeRanges`).
 
 `binderThemes.js` : les 24 couvertures (`BINDER_THEMES`, seize couleurs et
 huit matières) et `autoThemeKey()`. **Source** de la copie du mobile :

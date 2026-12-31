@@ -49,6 +49,66 @@ extraCopies   = ownedQty − ownedDistinct
 - **Invariant** : `Σ levels[].owned = ownedQty`, vérifié par `mobile.test.js`
   (« rend une série d'un seul tenant »).
 
+## Objectifs d'une série
+
+« Finir » une série veut dire trois choses. L'administration dit, série par
+série, lesquelles existent et **quelles cartes** chacune demande ; chaque
+collectionneur choisit celle qu'il poursuit, ou aucune.
+
+| Clé | Nom | L'idée courante |
+|---|---|---|
+| `principal` | Set principal | les cartes du total imprimé (n° 1 à 103 sur 103) |
+| `master` | Master set | toutes les cartes numérotées, secrètes comprises, **et** la reverse de chaque carte qui en a une |
+| `ultra` | Master ultra set | le master set et tous les tirages spéciaux |
+
+**Aucun éditeur ne définit ces mots** ; les collectionneurs non plus ne sont
+pas d'accord entre eux. Kibôtos n'impose donc rien : un objectif est une
+liste de cartes et de tirages, modifiable dans l'administration.
+
+- `cards` : `*` ou des **positions** (`1-103, 141`), pas des numéros : deux
+  cartes d'une série peuvent porter le même numéro.
+- `versions` : `null` — la carte compte une fois, quel que soit le tirage ;
+  une liste, ou `*` — **chaque** tirage demandé que la carte a compte un
+  point. Une carte sans reverse n'en réclame pas.
+- **Tirage d'un exemplaire** : `items.copies[].version`. Un exemplaire dont
+  on n'a rien dit vaut le premier tirage de sa carte : les saisies
+  antérieures comptent sans migration.
+- **Niveaux** : les tirages ne se comptent qu'au classeur 1. Au classeur
+  n ≥ 2, un objectif compte ses cartes, une fois chacune.
+- Un objectif **ne change aucun compteur** des sections précédentes : il
+  s'ajoute à côté (`stats.goals`). Une série sans objectif, ou un
+  collectionneur qui n'en poursuit aucun, voit tout comme avant.
+- Le classeur d'un objectif ne contient que ses cartes : les pages se
+  resserrent, dans l'ordre des positions. **Une pochette = une carte**,
+  toujours : une reverse manquante se marque sur la pochette, elle n'en
+  occupe pas une seconde.
+
+Réglages posés par la 2.5.0 (`migrate-goals.js`), sources du 30 décembre
+2026 :
+
+| Série | Set principal | Master set | Master ultra set |
+|---|---|---|---|
+| Règne Delta (DLR) | 103 | 141 cartes + 87 reverses = **228** | + 6 tirages spéciaux = **234** |
+| 30ᵉ Anniversaire (30C) | 128 | 158 numérotées ; pas de reverse | + 3 Mew RGB + 30 Collection Classique = **191** |
+
+- Cartes, raretés et reverses de Règne Delta concordent avec TCGdex
+  (`tcgdex/cards-database`, licence MIT, relevé `9558b1b`). Le total 228 est
+  **calculé** (141 + 87) : aucun site ne l'écrit.
+- 30C : certains guides comptent 199, avec huit énergies au tampon du 30ᵉ
+  anniversaire, rangées dans une autre série (MEE 009 à 016) et absentes de
+  Kibôtos ; d'autres mettent la Collection Classique dans le master set.
+
+**Code** : `goals.js`. **Vérifié par** `goals.test.js`.
+
+## Classeurs favoris
+
+`userSeries.starred` : les niveaux marqués d'un cœur. Un favori par
+**classeur**, autant qu'on veut, sur le web comme sur le mobile ; il range le
+classeur en tête de la bibliothèque et sous le filtre « Favoris ». À ne pas
+confondre avec les listes de cartes favorites, ni avec le classeur de
+l'accueil (l'étoile, un seul par collection). **Vérifié par**
+`classeurs-favoris.test.js`.
+
 ## Valeur d'une carte (§ 10)
 
 ```
@@ -149,6 +209,8 @@ priceEur (valeur retenue) = basePriceEur (prix source) × 1,6, arrondi au centim
   gauche, le dos du classeur ferme la double page.
 - L'ordre est **toujours** celui des numéros (`index`) : un classeur ne se
   trie pas.
+- `goal` : le classeur d'un objectif ne contient que ses cartes ; une page est
+  complète quand il ne reste rien à y trouver, tirages compris.
 - `pageMap` et `pageStats` (`complete`, `partial`, `empty`) sont calculés à
   chaque réponse.
 

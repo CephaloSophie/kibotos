@@ -244,6 +244,9 @@ automatiquement** :
 - Règne Delta : depuis PokéCardex (`scripts/scrape.mjs`), prix compris
   (`priceSource: 'Cardmarket (via PokéCardex)'`) ;
 - 30ᵉ Anniversaire : depuis TCGdex, avec les prix de Cardmarket ;
+- 30 décembre 2026 : les listes de tirages (reverses), les dates de sortie et
+  trois illustrateurs ont été recoupés avec le dépôt ouvert de TCGdex
+  (licence MIT) ; aucun visuel nouveau n'a été copié ;
 - les dix séries de test du 21 décembre 2026 : listes officielles de Bandai
   (One Piece, Dragon Ball, sans prix), Scryfall (Magic, prix Cardmarket),
   YGOPRODeck (Yu-Gi-Oh!, prix Cardmarket) et Lorcast (Lorcana, prix
