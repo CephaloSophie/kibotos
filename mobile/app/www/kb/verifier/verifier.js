@@ -62,7 +62,7 @@
     return {
       ton: c.qty ? 'la' : c.wanted ? 'manque' : 'hors',
       chiffre: c.qty ? '×' + c.qty : null,
-      mot: c.qty ? 'Vous l’avez' : c.wanted ? 'Il vous la manque' : 'Vous ne l’avez pas',
+      mot: c.qty ? 'Vous l’avez' : c.wanted ? 'Elle vous manque' : 'Vous ne l’avez pas',
       jetons: jetons, ou: c.pocket ? window.KBMonde.texteLieu(c) : 'Hors de votre objectif' + (c.serie.place ? ' · ' + c.serie.place : '')
     };
   }

@@ -642,7 +642,7 @@
     pause: { icone: 'carte', mot: 'En pause' },
     refus: { icone: 'annuler', mot: 'Caméra indisponible' },
     la: { icone: 'valider', mot: 'Vous l’avez' },
-    manque: { icone: 'cible', mot: 'Il vous la manque' },
+    manque: { icone: 'cible', mot: 'Elle vous manque' },
     hors: { icone: 'carte', mot: 'Vous ne l’avez pas' }
   };
 
