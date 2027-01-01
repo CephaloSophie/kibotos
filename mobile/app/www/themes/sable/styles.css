@@ -669,6 +669,21 @@ html.strates-ouvertes .cadran { transform: translateY(140%); }
 .lecture-k #lecture-num { font-family: var(--f-serif); font-size: 18px; color: var(--terre); letter-spacing: .04em; }
 .lecture-nom { font-family: var(--f-serif); font-size: clamp(42px, 13vw, 54px); line-height: .95; letter-spacing: -.01em; margin-top: 8px; }
 .lecture-desc { font-size: 15px; color: var(--encre-2); margin-top: 8px; max-width: 30ch; line-height: 1.35; }
+.bornes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.borne { min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1.5px solid var(--trait-fort); border-radius: 23px; background: var(--sable-clair); color: var(--encre); font-size: 14px; font-weight: 700; line-height: 1.15; text-align: left; }
+.borne svg { flex: none; width: 20px; height: 20px; }
+.borne[aria-current='true'] { background: #1e2759; border-color: #1e2759; color: #fff9ef; }
+@media (max-height: 700px) {
+  .lecture-desc { display: none; }
+  .lecture-nom { font-size: 34px; }
+  .bornes { margin-top: 12px; gap: 6px; }
+  .borne { min-height: 42px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .lecture-nom { display: none; }
+  .bornes { grid-template-columns: repeat(4, 1fr); }
+  .borne { font-size: 13px; padding: 4px 10px; }
+}
 .lecture-fermer { position: absolute; right: -4px; top: -14px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--trait-fort); background: var(--sable-clair); }
 
 /* ————— Grains, annonce ————— */

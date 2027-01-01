@@ -966,6 +966,15 @@
     elHeures.innerHTML = HEURES.map(function (h, i) {
       return '<span class="heure" data-h="' + i + '" aria-hidden="true">' + ic(h.ic) + '<span class="heure-nom">' + esc(h.court) + '</span></span>';
     }).join('');
+    // Le cadran ne montre que la moitié de ses heures : les bornes les nomment toutes.
+    var bornes = $('#bornes');
+    bornes.innerHTML = HEURES.map(function (h, i) {
+      return '<button type="button" class="borne" data-h="' + i + '">' + ic(h.ic) + '<span>' + esc(h.nom) + '</span></button>';
+    }).join('');
+    bornes.addEventListener('click', function (e) {
+      var b = e.target.closest('.borne');
+      if (b) choisirHeure(+b.dataset.h);
+    });
   }
   function geo() {
     var e = easeOut(cad.p), vw = window.innerWidth, vh = window.innerHeight;
@@ -1001,6 +1010,7 @@
   function majLecture() {
     var h = HEURES[heureMidi()];
     $('#lecture-num').textContent = ROMAINS[heureMidi()];
+    $$('.borne', elLecture).forEach(function (b, i) { b.setAttribute('aria-current', String(i === heureMidi())); });
     $('#lecture-nom').textContent = h.nom;
     $('#lecture-desc').textContent = h.desc;
   }

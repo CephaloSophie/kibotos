@@ -33,5 +33,22 @@ export async function openCollector({ kibotos, browser, theme, room = false }) {
     await page.evaluate((hash) => { window.location.hash = hash; }, `#/${ecran}`);
     await page.waitForTimeout(250);
   };
-  return { client, seriesId, page, context, errors, carte, aller };
+  const pret = async () => {
+    await themeReady(page);
+    await page.waitForTimeout(250);
+  };
+  /** Repart du serveur : ce qu'un autre appareil vient d'écrire se voit. */
+  const recharger = async () => {
+    await page.reload();
+    await pret();
+  };
+  /** Attend que le serveur dise vrai : les écrans, eux, répondent avant lui. */
+  const jusqua = async (vrai) => {
+    for (let essai = 0; essai < 40; essai += 1) {
+      if (await vrai()) return;
+      await page.waitForTimeout(100);
+    }
+    assert.fail(`le serveur n'en est pas là : ${vrai}`);
+  };
+  return { client, seriesId, page, context, errors, carte, aller, pret, recharger, jusqua };
 }
