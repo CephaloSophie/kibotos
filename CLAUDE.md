@@ -1204,7 +1204,7 @@ le lecteur web, le mesurer sur son téléphone, puis trancher Q10. Mesures dans
 - Les écrans portent sur **la série affichée**, sauf le mur, le carnet et
   « Vérifier », qui portent sur toutes.
 - **Rien de la 2.9.0 n'a été essayé sur un vrai téléphone** : ni la rotation,
-  ni `KbPosePlugin` (écrit, jamais compilé), ni « Vérifier » avec de
+  ni `KbPosePlugin` (vérifié par le compilateur, jamais dans une APK), ni « Vérifier » avec de
   vraies cartes.
 - Au classeur n ≥ 2, les quantités affichées sont celles du niveau : une
   carte détenue 4 fois s'y lit ×3.
