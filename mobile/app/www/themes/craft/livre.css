@@ -1,0 +1,31 @@
+/* Kibôtos · L'atelier — le grand classeur posé sur le tapis de coupe : bristol, fil cousu main, étiquettes. */
+.livre {
+  --fond: #ece2cb; --encre: #221a14; --encre-2: #574b3f; --accent: #8f2a20; --sur-accent: #fffaf0; --surface: #fffaf0; --filet: #827767;
+  --la: #2f5d3a; --manque: #a33327; --page: #fffaf0; --page-encre: #221a14; --rayon: 3px; --reliure: 26px; --marge: 12px; --duree: 620;
+  --texte: 'Bricolage', 'Trebuchet MS', sans-serif; --titre: 'Bricolage', 'Trebuchet MS', sans-serif; --chiffre: 'Special Elite', 'Courier New', monospace;
+}
+.decor { background: #55786a; }
+/* Le tapis : un carreau tous les 24 px, un trait plus fort tous les cinq. */
+.decor::before { content: ''; position: absolute; inset: 8px 74px; background:
+  repeating-linear-gradient(0deg, rgba(255, 250, 240, .34) 0 1.5px, transparent 1.5px 120px), repeating-linear-gradient(90deg, rgba(255, 250, 240, .34) 0 1.5px, transparent 1.5px 120px),
+  repeating-linear-gradient(0deg, rgba(255, 250, 240, .15) 0 1px, transparent 1px 24px), repeating-linear-gradient(90deg, rgba(255, 250, 240, .15) 0 1px, transparent 1px 24px); }
+/* Les commandes sont sur deux bandes de kraft, collées de part et d'autre. */
+.decor::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #ece2cb 0 70px, transparent 70px calc(100% - 70px), #ece2cb calc(100% - 70px)); }
+.livre[data-pose="debout"] .decor::before { inset: 60px 6px 64px; }
+.livre[data-pose="debout"] .decor::after { background: linear-gradient(180deg, #ece2cb 0 calc(env(safe-area-inset-top) + 56px), transparent 0 calc(100% - 62px - env(safe-area-inset-bottom)), #ece2cb 0); }
+.livre[data-nu] .decor::after { opacity: 0; }
+.bt, .geste, .barre-ranger button { border-radius: 8px 10px 7px 11px; }
+.bt--actif { transform: rotate(-1.5deg); }
+.album { border-radius: 5px; background: linear-gradient(0deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .06)), var(--couverture); box-shadow: 0 1px 0 #fffaf0, 0 10px 22px rgba(34, 26, 20, .5); }
+.page { background-image: radial-gradient(rgba(143, 106, 64, .12) .7px, transparent 1px); background-size: 6px 6px; }
+.po { border-radius: 2px; box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--page-encre) 36%, transparent); outline-offset: 1px; }
+.po--manque, .po--rien { box-shadow: none; background: color-mix(in srgb, var(--page-encre) 9%, var(--page)); }
+.po__nom { font: 600 15px/1 'Caveat', cursive; } .po__n { border-radius: 2px; background: #b0362b; color: #fffaf0; transform: rotate(-4deg); }
+.po__tirage, .po__reste { border-radius: 2px; }
+/* Du fil ciré, à trois points. */
+.reliure { background: linear-gradient(90deg, rgba(0, 0, 0, .34), transparent 50%, rgba(0, 0, 0, .34)), #c9a878; }
+.reliure i { width: 26px; height: 16px; border-radius: 0; background: none; box-shadow: none; border: solid #8f2a20; border-width: 3px 0; transform: skewY(-14deg); }
+.page--carton h2 { font: 700 34px/1 'Caveat', cursive; }
+.main__face { border-radius: 4.4% / 3.2%; box-shadow: 0 0 0 7px #fffaf0, 0 16px 26px rgba(34, 26, 20, .4); }
+.main__infos h2 { font: 700 32px/1 'Caveat', cursive; }
+.livre[data-pose="debout"] .volet { border-radius: 4px 4px 0 0; border-top: 6px dashed #b48a5a; }

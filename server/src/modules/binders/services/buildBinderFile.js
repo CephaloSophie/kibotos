@@ -5,6 +5,7 @@ import { readImageAsBase64 } from '../../media/services/imageStorage.js';
 import { loadVisibleSeries } from '../../series/services/loadSeries.js';
 import { userStateOf } from '../../series/services/userState.js';
 import { BINDER_FORMAT } from '../domain/binderFile.js';
+import { exportedSettings } from '../domain/binderSettings.js';
 
 /** Construit le classeur d'une série pour ce collectionneur. */
 export async function buildBinder(user, seriesId, { images = false } = {}) {
@@ -32,17 +33,7 @@ export async function buildBinder(user, seriesId, { images = false } = {}) {
       totalCards: series.totalCards ?? 0,
       private: !!series.ownerId,
     },
-    settings: {
-      tracked: !!state?.tracked,
-      alias: state?.alias ?? null,
-      runs: state?.runs ?? 1,
-      runLabels: state?.runLabels ?? {},
-      binder: state?.binder ?? null,
-      theme: state?.theme ?? null,
-      goal: state?.goal ?? null,
-      starred: state?.starred ?? [],
-      notes: state?.notes ?? null,
-    },
+    settings: exportedSettings(state),
     cards: items.map((it) => ({
       ref: it.card?.number ?? null,
       index: it.card?.index ?? null,

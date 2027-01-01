@@ -15,6 +15,9 @@ export function Pocket({
   /* En plein écran c'est la grille qui fixe la hauteur : la pochette la
      remplit au lieu d'imposer son propre rapport. */
   const fill = immersive ? 'h-full' : 'card-ratio';
+  if (!card && ghost) {
+    return <GhostPocket ghost={ghost} backImage={backImage} showEmpty={showEmpty} immersive={immersive} slot={slot} />;
+  }
   if (!card) {
     return (
       <div className={cx(fill, 'relative rounded-lg border border-dashed border-[var(--line)] bg-[var(--surface-2)]/40')}>
@@ -23,7 +26,8 @@ export function Pocket({
     );
   }
 
-  const quantity = card.quantity ?? 0;
+  // Une reverse qui a sa pochette n'y compte que ses exemplaires à elle.
+  const quantity = card.printing ? card.levelQty : card.quantity ?? 0;
   const available = card.levelQty ?? atLevel(quantity, level);
   const owned = available > 0;
   const printings = missingPrintings(card);
@@ -46,7 +50,7 @@ export function Pocket({
   return (
     <div
       className={cx(
-        'group relative overflow-hidden rounded-lg border transition-all duration-200',
+        'group @container relative overflow-hidden rounded-lg border transition-all duration-200',
         owned
           ? 'pocket-glass border-[var(--line)] bg-[var(--surface-3)] hover:-translate-y-0.5 hover:shadow-lift'
           : 'border-dashed border-[var(--line-strong)] bg-[var(--surface-2)]/60',
@@ -57,7 +61,7 @@ export function Pocket({
         type="button"
         onClick={() => onOpenCard?.(card)}
         className="block w-full text-left"
-        title={`${card.number} — ${card.name}${owned ? ` · ${quantity} ex.` : ' · manquante'}${printings ? ` · à trouver : ${printings}` : ''}`}
+        title={`${card.number} — ${card.name}${card.printing ? ` · ${card.printing}` : ''}${owned ? ` · ${quantity} ex.` : ' · manquante'}${printings ? ` · à trouver : ${printings}` : ''}`}
       >
         <CardVisual card={card} owned={owned} fit="contain" ratio={!immersive} />
 
@@ -68,21 +72,23 @@ export function Pocket({
           </>
         ) : null}
 
-        <span className="absolute left-1 top-1">
+        {/* Dans une petite pochette (6 × 6, téléphone couché), la carte passe avant ses étiquettes. */}
+        <span className={cx('absolute left-1 top-1 origin-top-left @max-[5.5rem]:scale-[0.72]', quantity > 1 && '@max-[5.5rem]:hidden')}>
           <OwnedBadge quantity={available} size="sm" />
         </span>
 
         {quantity > 1 && (
-          <span className="tabular absolute right-1 top-1 rounded-full border border-volt-300/70 bg-volt-400 px-1.5 text-[0.66rem] font-bold text-ink-950">
+          <span className="tabular absolute right-1 top-1 rounded-full border border-volt-300/70 bg-volt-400 px-1.5 text-[0.7rem] font-bold text-ink-950 @max-[5.5rem]:right-0.5 @max-[5.5rem]:top-0.5 @max-[5.5rem]:px-1">
             ×{quantity}
           </span>
         )}
 
-        <span className="tabular absolute inset-x-0 bottom-0 truncate bg-ink-950/75 px-1.5 py-0.5 text-center text-[0.62rem] font-semibold text-white/85 backdrop-blur-sm">
+        <span className="tabular absolute inset-x-0 bottom-0 truncate bg-ink-950/75 px-1.5 py-0.5 text-center text-[0.62rem] font-semibold text-white/85 backdrop-blur-sm @max-[5.5rem]:hidden">
           {card.number}
+          {card.printing && <span className="ml-1 text-aqua-300">{card.printing}</span>}
           {printings
             ? <span className="ml-1 text-volt-300">+ {printings}</span>
-            : card.priceEur != null && <span className="ml-1 text-white/45">{money(card.priceEur)}</span>}
+            : !card.printing && card.priceEur != null && <span className="ml-1 text-white/45">{money(card.priceEur)}</span>}
         </span>
       </button>
 

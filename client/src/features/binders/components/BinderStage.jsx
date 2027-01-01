@@ -6,9 +6,12 @@ import { BinderPage } from './BinderPage.jsx';
 import { PageArrow } from './PageArrow.jsx';
 import { Spine } from './Spine.jsx';
 
-/** Le classeur ouvert : une ou deux planches, la reliure entre elles, les flèches sur les côtés. */
+/**
+ * Le classeur ouvert : une ou deux planches, la reliure entre elles, les flèches
+ * sur les côtés. `dense` (téléphone couché) laisse toute la hauteur aux cartes.
+ */
 export function BinderStage({
-  series, level, layout, spread, pages, immersive, swipe, onOpenCard, onZoom,
+  series, level, layout, spread, pages, immersive, dense, swipe, arrange, onOpenCard, onZoom,
 }) {
   const { data, nav, turn } = pages;
   const double = data.slots.length > 1;
@@ -22,6 +25,7 @@ export function BinderStage({
           '[background:var(--tpl-binder-shell)]',
           pages.isFetching && 'opacity-70 transition-opacity',
           immersive && 'flex min-h-0 w-full flex-1 flex-col',
+          dense && '!rounded-xl !p-1',
         )}
       >
         <div
@@ -41,6 +45,8 @@ export function BinderStage({
               {i > 0 && double && (
                 <Spine
                   rows={layout.rows}
+                  rings={layout.binding !== 'sewn'}
+                  slim={dense}
                   onPrev={nav?.prev ? pages.previous : null}
                   onNext={nav?.next ? pages.next : null}
                 />
@@ -56,12 +62,16 @@ export function BinderStage({
                 ) : (
                   <BinderPage
                     page={slot.page}
+                    label={data.volumes > 1 ? ((slot.page - 1) % data.volumePages) + 1 : null}
                     cards={slot.cards}
                     ghosts={slot.ghosts}
                     cols={layout.cols}
                     rows={layout.rows}
                     level={level}
+                    pageColor={layout.pageColor}
+                    arrange={arrange}
                     immersive={immersive}
+                    dense={dense}
                     status={data.pageMap?.[slot.page - 1]?.status}
                     markComplete={!!layout.markComplete}
                     transparent={layout.transparent}

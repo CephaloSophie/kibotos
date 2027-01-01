@@ -5,13 +5,14 @@ import { cx } from '../../../shared/ui/cx.js';
  * Reliure centrale : les anneaux, et les deux boutons de page au milieu.
  *
  * C'est là qu'on met les doigts sur un vrai classeur : les flèches sont donc
- * au centre, entre les deux planches, anneaux au-dessus et au-dessous.
+ * au centre, entre les deux planches, anneaux au-dessus et au-dessous (sauf
+ * quand le vrai classeur a ses pages cousues).
  */
-export function Spine({ rows, onPrev, onNext }) {
+export function Spine({ rows, rings = true, slim, onPrev, onNext }) {
   const half = Math.max(1, Math.round(Math.max(2, rows) / 2));
 
   return (
-    <div className="relative flex w-12 shrink-0 flex-col items-center justify-center gap-3 lg:w-16">
+    <div className={cx('relative flex shrink-0 flex-col items-center justify-center gap-3', slim ? 'w-6' : 'w-12 lg:w-16')}>
       {/* Pli du classeur : une ombre qui creuse, et l'axe des anneaux. */}
       <span
         className="pointer-events-none absolute inset-y-0 left-1/2 w-10 -translate-x-1/2"
@@ -21,14 +22,14 @@ export function Spine({ rows, onPrev, onNext }) {
       />
       <span className="pointer-events-none absolute inset-y-3 left-1/2 w-px -translate-x-1/2 bg-white/10" />
 
-      <Rings n={half} />
+      {rings && <Rings n={half} />}
 
-      <div className="relative flex flex-col items-center gap-1.5">
+      <div className={cx('relative flex flex-col items-center gap-1.5', slim && 'hidden')}>
         <SpineButton onClick={onPrev} label="Page précédente"><ChevronLeft className="size-4" /></SpineButton>
         <SpineButton onClick={onNext} label="Page suivante"><ChevronRight className="size-4" /></SpineButton>
       </div>
 
-      <Rings n={half} />
+      {rings && <Rings n={half} />}
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { seriesApi } from './seriesApi.js';
 
-export const useSeriesList = (params) =>
-  useQuery({ queryKey: ['series', 'list', params], queryFn: () => seriesApi.list(params) });
+export const useSeriesList = (params, { enabled = true } = {}) =>
+  useQuery({ queryKey: ['series', 'list', params], queryFn: () => seriesApi.list(params), enabled });
 
 export const useTrackedSeries = () =>
   useQuery({ queryKey: ['series', 'tracked'], queryFn: () => seriesApi.tracked(), staleTime: 30_000 });

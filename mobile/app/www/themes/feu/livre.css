@@ -1,0 +1,30 @@
+/* Kibôtos · La forge — le grand classeur : plaques de fer rivetées, anneaux portés au blanc, braises sous la table. */
+.livre {
+  --fond: #120c0a; --encre: #fbeee2; --encre-2: #cdb6a5; --accent: #ffc24a; --sur-accent: #1a0d05; --surface: #2a1f1a; --filet: #8a6c5b;
+  --la: #ffc24a; --manque: #ffa58c; --page: #1d1512; --page-encre: #fbeee2; --rayon: 0px; --reliure: 26px; --duree: 460;
+  --texte: 'Red Hat Display', system-ui, sans-serif; --titre: 'Big Shoulders Display', 'Arial Narrow', sans-serif; --chiffre: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+}
+.decor { background: radial-gradient(ellipse 70% 46% at 50% 108%, #ff7a1f, #a3260f 34%, transparent 72%), linear-gradient(#0c0706, #1d1512); }
+/* Quelques étincelles, qui montent sans fin. */
+.decor::before, .decor::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 200%; background:
+  radial-gradient(circle at 12% 20%, #ffc24a 1.4px, transparent 2px), radial-gradient(circle at 31% 64%, #ff8a2a 1.8px, transparent 2.4px), radial-gradient(circle at 54% 38%, #ffd98a 1.2px, transparent 1.8px),
+  radial-gradient(circle at 76% 80%, #ff7a1f 1.8px, transparent 2.4px), radial-gradient(circle at 91% 12%, #ffc24a 1.4px, transparent 2px); background-size: 100% 50%; animation: braises 11s linear infinite; opacity: .75; }
+.decor::after { left: 7%; animation-duration: 17s; opacity: .45; }
+@keyframes braises { to { transform: translateY(-50%); } }
+.livre .bt, .livre .geste, .barre-ranger, .barre-ranger button, .vues button, .gestes-volet button, .choix button, .plan__page, .cherche { border-radius: 0; }
+.bt--actif, .geste--plus, .barre-ranger .plein { background: linear-gradient(180deg, #fff0c2, #ffc24a 38%, #ff9a2e); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.rep b { font-size: 25px; } .livre[data-pose="couche"] .rep b { font-size: 22px; }
+.album { border-radius: 0; box-shadow: 0 0 0 2px #0c0706, 0 14px 50px rgba(255, 90, 20, .4), 0 20px 40px #000; }
+.page { background-image: linear-gradient(135deg, rgba(255, 255, 255, .05), transparent 40%), radial-gradient(circle at 6px 6px, #8a6c5b 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #8a6c5b 2px, transparent 2.6px); }
+.po { border-radius: 0; } .po--la { box-shadow: 0 0 0 1px #8a6c5b, 0 0 12px rgba(255, 138, 42, .34); }
+.po--manque, .po--rien { background: #17100d; }
+.po__num { color: #d8a690; font-size: calc(var(--cw) * .34); } .po__nom { color: #cdb6a5; }
+.po__n { border-radius: 0; background: linear-gradient(180deg, #fff0c2, #ffc24a 38%, #ff9a2e); color: #1a0d05; font-size: 16px; line-height: 1; } .po__tirage, .po__reste { border-radius: 0; }
+.livre[data-teinte="claire"] .po__num, .livre[data-teinte="claire"] .po__nom { color: var(--page-encre); } .livre[data-teinte] .po--manque, .livre[data-teinte] .po--rien { background: color-mix(in srgb, var(--page-encre) 9%, var(--page)); }
+.reliure { background: linear-gradient(90deg, #0c0706, #3d2e26 50%, #0c0706); }
+.reliure i { width: calc(100% + 16px); height: 11px; border-radius: 3px; background: linear-gradient(180deg, #fff4dc, #ffc24a 34%, #ff7a1f 70%, #b3261e); box-shadow: 0 0 14px 3px rgba(255, 122, 31, .7); }
+.page--carton h2 { font-size: 34px; line-height: .95; text-transform: uppercase; } .main__infos h2 { font-size: 30px; line-height: 1; } .volet__tete h2 { font-size: 25px; } .volet h3 { font-size: 19px; }
+.main__n b { font-size: 62px; background: linear-gradient(180deg, #fff0c2, #ffc24a 38%, #ff9a2e); -webkit-background-clip: text; background-clip: text; color: transparent; } .main__infos[data-etat="manque"] .main__n b { background: none; color: var(--manque); }
+.trouve__n { font-size: 22px; } .trouve__n--manque { font-size: 17px; } .plan__page b { font-size: 21px; } .geste b { font-size: 24px; line-height: 1; }
+.livre[data-pose="debout"] .volet { border-radius: 0; border-top: 3px solid #ff7a1f; }
+.main__face { box-shadow: 0 0 60px rgba(255, 122, 31, .45), 0 16px 34px #000; }

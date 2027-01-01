@@ -1,7 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { seeThroughPosition, sheetFor } from '../src/modules/binders/domain/binderLayout.js';
-import { BinderPages, binderNav, countByStatus, findTarget } from '../src/modules/binders/domain/binderPages.js';
+import { binderNav, sheetFor } from '../src/modules/binders/domain/binderLayout.js';
+import { BinderPages, countByStatus, findTarget } from '../src/modules/binders/domain/binderPages.js';
+import { pocketEntries, planPockets } from '../src/modules/binders/domain/pocketPlan.js';
+import { seeThroughPosition } from '../src/modules/binders/domain/seeThrough.js';
 import { marketPrice } from '../src/modules/cards/domain/pricing.js';
 import { validateCollectionPayload, collectionTemplate } from '../src/modules/collection/domain/collectionFormat.js';
 import { binderOf } from '../src/modules/inventory/domain/binderShare.js';
@@ -55,7 +57,7 @@ describe('pochettes transparentes, en 3 × 3', () => {
   const seen = (cardNumber, owned, total = 45) => {
     const position = cardNumber - 1;
     const through = seeThroughPosition(
-      Math.floor(position / 9) + 1, position % 9, format, (pos) => owned.includes(pos + 1), total, Math.ceil(total / 9),
+      Math.floor(position / 9) + 1, position % 9, format, (pos) => pos < total && owned.includes(pos + 1), 1, Math.ceil(total / 9),
     );
     return through && { card: through.pos + 1, page: through.page, depth: through.depth };
   };
@@ -96,7 +98,10 @@ describe('classeur', () => {
   });
 
   const owned = new Set([1, 2, 3, 4, 10]);
-  const pages = new BinderPages(cards(10), 4, (position) => owned.has(position + 1));
+  const entries = pocketEntries(cards(10));
+  const pages = new BinderPages({
+    cards: cards(10), entries, plan: planPockets(entries, { rows: 2, cols: 2 }), pageSize: 4, ownedAt: (entry) => owned.has(entry.index),
+  });
 
   it('dit l\'état de chaque page, dernière page incomplète comprise', () => {
     assert.deepEqual(pages.map(), [

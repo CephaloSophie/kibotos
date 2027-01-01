@@ -1,0 +1,27 @@
+/* Kibôtos · Le circuit — le grand classeur : une carte mère, des connecteurs de cuivre, et l'arc qui claque
+   dans la reliure quand la page se tourne. */
+.livre {
+  --fond: #0a0c0f; --encre: #eef1f5; --encre-2: #b3bcc8; --accent: #ffd60a; --sur-accent: #0a0c0f; --surface: #151a20; --filet: #66727f;
+  --la: #a6e1ff; --manque: #ff9a8a; --page: #11161b; --page-encre: #eef1f5; --rayon: 4px; --reliure: 28px; --duree: 360;
+  --texte: 'Unbounded', system-ui, sans-serif; --titre: 'Unbounded', system-ui, sans-serif; --chiffre: 'JetBrains Mono', ui-monospace, monospace;
+}
+.bt { font-size: 11px; font-weight: 500; letter-spacing: -.02em; }
+.decor { background: #0a0c0f; }
+.decor::before { content: ''; position: absolute; inset: 0; opacity: .8; background:
+  linear-gradient(#1d232b, #1d232b) 0 22% / 100% 2px no-repeat, linear-gradient(#1d232b, #1d232b) 0 78% / 100% 2px no-repeat, radial-gradient(circle at 50% 50%, rgba(110, 196, 255, .16), transparent 62%),
+  radial-gradient(circle, #262d37 1.4px, transparent 1.8px) 0 0 / 26px 26px; }
+.album { border-radius: 6px; box-shadow: 0 0 0 1px #66727f, 0 20px 44px #000; }
+.page { background-image: linear-gradient(rgba(201, 128, 63, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(201, 128, 63, .16) 1px, transparent 1px); background-size: 34px 34px; background-position: 9px 9px; }
+.po--la { box-shadow: 0 0 0 1px #66727f; }
+.po__n { border-radius: 3px; background: #ffd60a; color: #0a0c0f; } .po__tirage, .po__reste { border-radius: 3px; font-weight: 600; letter-spacing: -.02em; }
+.po__nom { font-size: 11px; font-weight: 500; letter-spacing: -.04em; }
+.reliure { background: linear-gradient(90deg, #050608, #1d232b 50%, #050608); }
+.reliure i { width: calc(100% + 16px); height: 14px; border-radius: 2px; background: repeating-linear-gradient(90deg, #7a4a26 0 2px, #f0a869 2px 6px, #c9803f 6px 8px); box-shadow: 0 0 0 1px #050608; }
+/* L'arc, le temps d'une page. */
+.reliure::after { content: ''; position: absolute; z-index: 4; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: #f1faff; box-shadow: 0 0 10px 3px #6ec4ff, 0 0 34px 10px rgba(110, 196, 255, .6); opacity: 0; clip-path: polygon(0 0, 100% 9%, 0 21%, 100% 34%, 0 47%, 100% 60%, 0 74%, 100% 87%, 0 100%, 60% 100%, 100% 0); }
+.album--tourne .reliure::after { animation: arc .36s steps(6) infinite; }
+@keyframes arc { 0%, 40% { opacity: 1; } 20%, 60% { opacity: .15; transform: translateX(3px); } 80% { opacity: .8; transform: translateX(-3px); } 100% { opacity: 0; } }
+.main__infos h2 { font-size: 18px; } .volet__tete h2 { font-size: 16px; } .volet button span b { font-size: 13px; } .main__meta, .main__place, .volet button span small, .trouve__texte small { font-size: 12px; letter-spacing: -.02em; }
+.geste { font-size: 11px; font-weight: 500; letter-spacing: -.03em; } .vues button { font-size: 11px; letter-spacing: -.03em; } .barre-ranger button { font-size: 12px; letter-spacing: -.03em; }
+.main__face { box-shadow: 0 0 0 1px #66727f, 0 0 46px rgba(110, 196, 255, .35); }
+@media (prefers-reduced-motion: reduce) { .album--tourne .reliure::after { animation: none; } }

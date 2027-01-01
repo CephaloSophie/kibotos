@@ -7,7 +7,7 @@ export function useRefreshCollection() {
   return useCallback(() => {
     for (const key of [
       'cards', 'counts', 'collection', 'stats', 'favorites', 'tags', 'series',
-      'batches', 'binder', 'inventory', 'movements', 'board',
+      'batches', 'binder', 'inventory', 'movements', 'board', 'tradebook',
     ]) {
       qc.invalidateQueries({ queryKey: [key] });
     }

@@ -77,6 +77,10 @@ foi** : corrigez alors le document dans la même modification.
 | suivre une série | `userSeries.tracked = true` : elle apparaît dans « Mes séries » |
 | fois, niveau, run | une série peut être faite plusieurs fois : `userSeries.runs` ; le niveau N = les cartes détenues au moins N fois |
 | classeur | une série suivie faite une fois ; une série faite trois fois = trois classeurs |
+| pochette | une case d'un classeur, comptée à partir de 0 d'une page à l'autre ; ce qui y est rangé : `planPockets()` |
+| tome | la suite d'un classeur quand toutes ses feuilles sont pleines |
+| emplacement d'un classeur | où il est posé chez soi (« Salon, étagère 2 ») : `binder.place` ; rien à voir avec l'emplacement de l'économie |
+| carnet | ce qu'on cherche et ce qu'on peut échanger : `tradebook` |
 | couverture | l'apparence d'un classeur : `userSeries.theme` (classeur 1), `userSeries.covers[n]` |
 | lot | un ajout de cartes, annulable : `batches` |
 | booster | le nombre maximum de cartes d'un lot pour une série : `series.booster` |
@@ -95,5 +99,6 @@ foi** : corrigez alors le document dans la même modification.
 | domaine | les règles métier, en fonctions pures : `domain/` |
 | modèle d'affichage | l'habillage du web : Studio, Atelier (`client/src/templates/`) |
 | thème mobile | l'une des sept applications mobiles : électrique, plante, mer, sable, feu, craft, arcade |
-| noyau mobile | `mobile/app/www/kb/kb.js`, partagé par les sept thèmes |
+| noyau mobile | `mobile/app/www/kb/`, partagé par les sept thèmes |
+| grand classeur, mur | sur le téléphone : le classeur plein écran, une ou deux pages ; tous les classeurs en petit |
 | vitrine | la page publique en forme de classeur, à `/` sans session |

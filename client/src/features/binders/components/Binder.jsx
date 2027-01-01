@@ -1,35 +1,42 @@
 import { useState } from 'react';
-import { Maximize2, SlidersHorizontal } from 'lucide-react';
-import { count } from '../../../shared/format/numbers.js';
 import { useMediaQuery } from '../../../shared/hooks/useMediaQuery.js';
-import { Button } from '../../../shared/ui/Button.jsx';
 import { Spinner } from '../../../shared/ui/Spinner.jsx';
+import { useToast } from '../../../shared/ui/ToastProvider.jsx';
 import { cx } from '../../../shared/ui/cx.js';
 import { useTemplate } from '../../../templates/TemplateProvider.jsx';
 import { CardZoom } from '../../cards/components/CardZoom.jsx';
 import { goalOf } from '../../series/domain/goals.js';
+import { pageLabel as labelOf } from '../domain/physicalBinder.js';
+import { useArrange } from '../hooks/useArrange.js';
 import { useBinderKeys, useSwipe } from '../hooks/useBinderGestures.js';
 import { useBinderLayout } from '../hooks/useBinderLayout.js';
 import { useBinderPages } from '../hooks/useBinderPages.js';
 import { useImmersive } from '../hooks/useImmersive.js';
+import { ArrangeBar } from './arrange/ArrangeBar.jsx';
 import { BinderLandmarks } from './BinderLandmarks.jsx';
 import { BinderLegend } from './BinderLegend.jsx';
-import { BinderSettings } from './BinderSettings.jsx';
+import { BinderNotices } from './BinderNotices.jsx';
 import { BinderSettingsSheet } from './BinderSettingsSheet.jsx';
 import { BinderStage } from './BinderStage.jsx';
+import { BinderToolbar } from './BinderToolbar.jsx';
 import { ImmersiveHeader } from './ImmersiveHeader.jsx';
 import { PageMap } from './PageMap.jsx';
 import { PagerBar } from './PagerBar.jsx';
-import { SettingsField } from './SettingsField.jsx';
+import { PhysicalBinder } from './PhysicalBinder.jsx';
+
+const spreadFor = ({ canDouble, lying, wished }) => {
+  if (!canDouble) return 1;
+  return lying ? 2 : wished;
+};
 
 /**
  * Une série présentée comme un classeur.
  *
  * Le but est de pouvoir comparer, page par page, avec le classeur réel posé à
- * côté : même format de pochettes, même sens de lecture, et en double page la
- * même règle que sur papier — la page 1 est seule à droite, le carton de
- * couverture à sa gauche, et si la dernière page tombe à gauche c'est le dos du
- * classeur qui ferme la double page.
+ * côté : mêmes pochettes, mêmes feuilles, même sens de lecture, et en double
+ * page la même règle que sur papier — la page 1 est seule à droite, le carton
+ * de couverture à sa gauche, et si la dernière page tombe à gauche c'est le dos
+ * du classeur qui ferme la double page.
  *
  * Deux façons de lire une pochette vide :
  *
@@ -40,43 +47,51 @@ import { SettingsField } from './SettingsField.jsx';
  *   l'autre, puisqu'on regarde l'autre face de la même feuille.
  */
 export function Binder({ series, level = 1, onOpenCard }) {
-  const [layout, changeLayout] = useBinderLayout(series);
+  const toast = useToast();
+  const { layout, changeView, changeBinder } = useBinderLayout(series, level);
   const [search, setSearch] = useState('');
   const [zoomCard, setZoomCard] = useState(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  /** La fenêtre ouverte : 'settings' (petit écran) ou 'binder' (« Mon classeur »). */
+  const [dialog, setDialog] = useState(null);
 
   /*
-   * Deux pages côte à côte ne tiennent que sur un grand écran. En dessous, le
-   * classeur s'affiche une page à la fois — la préférence « double page » reste
-   * mémorisée et revient dès que le modèle d'affichage le permet.
+   * Deux pages côte à côte ne tiennent que sur un écran large ou couché. En
+   * dessous, une page à la fois — la préférence « double page » reste mémorisée
+   * et revient dès que le modèle d'affichage le permet. Un téléphone couché
+   * n'attend pas la préférence : c'est pour les deux pages qu'on l'a tourné.
    */
-  const { profile } = useTemplate();
+  const { profile, device, pointer } = useTemplate();
+  const lying = device === 'phoneLandscape';
   const canDouble = profile.binderMaxSpread >= 2;
-  const spread = canDouble ? layout.spread : 1;
+  const spread = spreadFor({ canDouble, lying, wished: layout.spread });
   // Réglages en ligne sur grand écran, dans une feuille en dessous.
   const wide = useMediaQuery('(min-width: 1024px)');
 
   // Le classeur n'a que les pochettes de l'objectif poursuivi.
   const goal = goalOf(series);
-  const pages = useBinderPages({
-    seriesId: series?._id, layout, spread, level, goal: series?.goals?.length ? goal?.key ?? 'all' : undefined,
-  });
-  const { shellRef, immersive, toggleImmersive, leaveFallback } = useImmersive();
+  const hasGoals = !!series?.goals?.length;
+  const goalKey = hasGoals ? goal?.key ?? 'all' : undefined;
+  const pages = useBinderPages({ seriesId: series?._id, layout, spread, level, goal: goalKey });
+  const arranger = useArrange({ seriesId: series?._id, level, goal: goalKey });
+  const { shellRef, immersive, toggleImmersive, leaveFallback, rotate } = useImmersive({ lying });
   const { data, goTo, seek, next, previous } = pages;
   const swipe = useSwipe({ next, previous });
-  useBinderKeys({ next, previous, onEscape: leaveFallback, paused: !!zoomCard });
+  useBinderKeys({ next, previous, onEscape: leaveFallback, paused: !!zoomCard || !!dialog });
 
   if (!data && pages.isFetching) return <div className="grid place-items-center py-20"><Spinner /></div>;
   if (!data) return null;
 
   const visible = data.slots.filter((slot) => slot.page).map((slot) => slot.page);
-  const pageLabel = visible.length > 1 ? `Pages ${visible[0]} – ${visible.at(-1)}` : `Page ${visible[0] ?? 1}`;
+  const pageLabel = labelOf(visible, data.volumes, data.volumePages);
   const settings = {
-    layout, onChange: changeLayout, canDouble, page: data.page, pages: data.pages,
+    layout, onChange: changeView, onBinder: changeBinder, canDouble: canDouble && !lying, page: data.page, pages: data.pages,
     search, onSearch: setSearch, onGo: goTo, onFind: pages.find,
   };
   const pageMap = {
     map: data.pageMap, stats: data.pageStats, current: visible, markComplete: !!layout.markComplete, onGo: goTo,
+  };
+  const turnScreen = async () => {
+    if (!await rotate()) toast.info(lying ? 'Redressez le téléphone' : 'Couchez le téléphone');
   };
 
   return (
@@ -88,51 +103,37 @@ export function Binder({ series, level = 1, onOpenCard }) {
           // défiler, et seulement le classeur.
           ? 'fixed inset-0 z-50 flex flex-col gap-2 overflow-hidden bg-[var(--surface-0)] p-2 sm:p-4'
           : 'space-y-3',
+        immersive && lying && 'gap-1 !p-1.5',
       )}
     >
       <CardZoom card={zoomCard} open={!!zoomCard} onClose={() => setZoomCard(null)} />
 
       {immersive && (
-        <ImmersiveHeader name={series?.name} pageLabel={pageLabel} goal={goal} level={level} onSeek={seek} onLeave={toggleImmersive} />
+        <ImmersiveHeader
+          name={series?.name} pageLabel={pageLabel} goal={goal} level={level} onSeek={seek} onLeave={toggleImmersive}
+          onRotate={pointer === 'coarse' && !wide ? turnScreen : null} lying={lying}
+        />
       )}
 
-      {wide ? (
-        <div className={cx('surface flex flex-wrap items-end gap-3 rounded-2xl p-3.5', immersive && 'hidden')}>
-          <BinderSettings {...settings} />
-          <SettingsField label="Écran" className="ml-auto">
-            <Button variant="secondary" onClick={toggleImmersive} title="Afficher le classeur en plein écran">
-              <Maximize2 className="size-4" />
-              Plein écran
-            </Button>
-          </SettingsField>
-        </div>
-      ) : (
-        <div className={cx('flex items-center gap-2', immersive && 'hidden')}>
-          <p className="tabular min-w-0 flex-1 truncate text-[0.84rem]">
-            <span className="font-semibold">{pageLabel}</span>
-            <span className="text-muted"> sur {count(data.pages)}</span>
-          </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setSettingsOpen(true)}
-            aria-haspopup="dialog"
-            title="Réglages du classeur"
-          >
-            <SlidersHorizontal className="size-4" /> Réglages
-          </Button>
-          <Button variant="secondary" size="icon" onClick={toggleImmersive} title="Afficher le classeur en plein écran" aria-label="Plein écran">
-            <Maximize2 className="size-4" />
-          </Button>
-        </div>
-      )}
+      <BinderToolbar
+        wide={wide} hidden={immersive} settings={settings} name={series?.name} pageLabel={pageLabel}
+        onSettings={() => setDialog('settings')} onBinder={() => setDialog('binder')}
+        onArrange={arranger.toggle} arranging={arranger.active}
+        onFullscreen={toggleImmersive} onRotate={device === 'phone' ? turnScreen : null}
+      />
 
       {!wide && (
         <BinderSettingsSheet
-          open={settingsOpen} onClose={() => setSettingsOpen(false)}
+          open={dialog === 'settings'} onClose={() => setDialog(null)}
           settings={settings} pageMap={pageMap} onSeek={seek}
+          onPhysical={() => setDialog('binder')} onArrange={arranger.toggle}
         />
       )}
+      <PhysicalBinder
+        open={dialog === 'binder'} onClose={() => setDialog(null)} layout={layout} level={level}
+        hasPrintings={hasGoals} volumes={data.volumes} arrangement={data.arrangement}
+        onChange={changeBinder} onArrange={arranger.apply}
+      />
 
       <BinderLandmarks
         pageLabel={pageLabel} pages={data.pages} pageSize={data.pageSize} goal={goal} level={level}
@@ -143,22 +144,16 @@ export function Binder({ series, level = 1, onOpenCard }) {
           écran, elle vit dans la feuille des réglages. */}
       {wide && !immersive && <PageMap {...pageMap} compact />}
 
-      {data.notice && (
-        <p className="rounded-xl border border-volt-400/35 bg-volt-400/10 px-3 py-2 text-[0.82rem] text-accent">
-          {data.notice}
-        </p>
-      )}
-      {data.found && (
-        <p className="rounded-xl border border-mint-500/35 bg-mint-500/10 px-3 py-2 text-[0.82rem] text-mint">
-          {data.found.number} se trouve page {data.found.page}, pochette {data.found.slot}.
-        </p>
-      )}
+      <BinderNotices notice={data.notice} found={data.found} />
+      {arranger.active && <ArrangeBar arrange={arranger} arrangement={data.arrangement} onDone={arranger.toggle} />}
 
       <BinderStage
         series={series} level={level} layout={layout} spread={spread} pages={pages}
-        immersive={immersive} swipe={swipe} onOpenCard={onOpenCard} onZoom={setZoomCard}
+        immersive={immersive} dense={immersive && lying} swipe={swipe}
+        arrange={arranger.active ? { ...arranger, blanks: data.arrangement.blanks } : null}
+        onOpenCard={onOpenCard} onZoom={setZoomCard}
       />
-      <PagerBar pageLabel={pageLabel} pages={data.pages} nav={data.nav} onPrevious={previous} onNext={next} />
+      {!(immersive && lying) && <PagerBar pageLabel={pageLabel} pages={data.pages} nav={data.nav} onPrevious={previous} onNext={next} />}
       <BinderLegend transparent={layout.transparent} hidden={immersive} />
     </div>
   );

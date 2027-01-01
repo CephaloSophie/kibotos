@@ -51,7 +51,7 @@ et 2 fichiers pour l'envoi multipart du back-office.
 | Méthode | Chemin | Effet |
 |---|---|---|
 | GET | `/categories` | catégories publiées, avec pour chacune `series`, `tracked`, `copies`, `followed` |
-| GET | `/cards/identify?id=DLR-fr-007/103` | la carte de ce code, sa série et la quantité possédée : la série privée du compte d'abord, puis le catalogue publié ; sinon 404 |
+| GET | `/cards/identify?id=DLR-fr-007/103` | la carte de ce code, sa série, la quantité possédée et les tirages tenus : la série privée du compte d'abord, puis le catalogue publié ; sinon 404. Aussi par `number=007/103&names=<lignes du haut, une par ligne>`, ou `series=<id>&index=<n>` |
 
 ## Séries — `series/series.routes.js`
 
@@ -60,18 +60,20 @@ et 2 fichiers pour l'envoi multipart du back-office.
 | GET | `/series` | `q`, `language`, `tracked=true`, `starred=true` (au moins un classeur favori), `status=started\|complete\|empty`, `sort=name\|set\|tracked\|completion\|value\|owned\|recent`, `page`, `limit` (24) | séries visibles, avec l'état du compte |
 | GET | `/series/cards/search` | `q` (2 lettres au moins), `limit`, `seriesId` | recherche de cartes pour la fenêtre d'ajout |
 | GET | `/series/binders` | | limite de classeurs : `{ used, max, remaining, custom }` |
-| GET | `/series/tracked` | | séries suivies (500 au plus), avec l'état du compte |
+| GET | `/series/tracked` | | séries suivies (1 000 au plus), avec l'état du compte |
+| PATCH | `/series/binders` | `{ binders: [{ id, level? }], binder: { place?, rows?, cols?, … } }` (1 à 1 000) | le même réglage pour plusieurs classeurs, jamais l'ordre de leurs pochettes (`arrangements` refusé, 400) ; rend `{ data: [{ id, level, binder }] }` ; 404 si aucun n'est au compte |
 | POST | `/series/import` | JSON `{ payload, mode, categoryId }` ou multipart (champs `json` et `images`, un ZIP) | importe une **série privée** (`mode` : `merge` ou `replace`) |
 | POST | `/series/custom` | `{ name, categoryId, language?, setNumber?, notes?, theme? }` | crée une série privée vide |
 | GET | `/series/:id` | | fiche : série, état du compte, compteurs, raretés |
 | GET | `/series/:id/deck` | | **mobile** : la série et toutes ses cartes d'un tenant (3 000 au plus, `truncated`) |
-| PATCH | `/series/:id` | `tracked`, `notes`, `alias`, `runs`, `runLabels`, `binder`, `accueil`, `goal` (`principal`, `master`, `ultra` ou `null`), `starred` (la liste entière des niveaux favoris), `theme`, `covers` ; `name`, `booster` et `goals` sur une série privée seulement | réglages du compte sur la série ; 409 si la limite de classeurs est atteinte |
+| PATCH | `/series/:id` | `tracked`, `notes`, `alias`, `runs`, `runLabels`, `binder` et `binders: { "2": {…} }` (ce que la demande tait reste ; `null` revient à l'ordinaire), `accueil`, `goal` (`principal`, `master`, `ultra` ou `null`), `starred` (la liste entière des niveaux favoris), `theme`, `covers` ; `name`, `booster` et `goals` sur une série privée seulement | réglages du compte sur la série ; 409 si la limite de classeurs est atteinte |
 | POST | `/series/:id/cards` | `{ name, index?, number?, priceEur?, rarity?, illustrator?, versions?, imageBase64? }` | ajoute une carte à une **série privée** |
 | DELETE | `/series/:id` | | supprime une **série privée**, ses cartes et ce que le compte en possède (`items`, `userSeries`) : définitif |
 | GET | `/series/:id/cards` | `level`, `goal`, `filter`, `sort`, `dir`, filtres de possession, `page`, `limit` | cartes de la série, possédées ou non |
 | GET | `/series/:id/counts` | `level`, `goal` | compteurs par filtre (toutes, possédées, manquantes…) |
 | POST | `/series/:id/refresh-stats` | | recalcule les compteurs du compte sur la série |
 | GET | `/series/:id/binder` | `rows`, `cols`, `spread`, `transparent`, `level`, `goal`, `page`, `find`, `seek=missing\|owned`, `from`, `dir` | une page (ou double page) de classeur, voir ci-dessous |
+| POST | `/series/:id/binder/arrange` | `{ action, level?, goal? }` et, selon `action` : `move` `{ from, to }`, `blank` et `page` `{ pocket, on }`, `lead` `{ count }`, `reset` | range le classeur à la main ; une pochette est un nombre qui part de 0. Rend `{ level, binder }` |
 | GET | `/series/:id/export` | `images=1` | la série au format d'import (prix **source**) |
 
 **Filtres de possession** (`ownershipFilters`, `collection/domain/ownershipQuery.js`), communs aux
@@ -89,13 +91,21 @@ demandés), `goalHave` (tenus) et `goalMissing` (à trouver), et
 Dans le deck, une carte porte `versions`, `held` (`{ Standard: 2, Reverse: 1 }`)
 et `goals` (`[{ k, v? }]`).
 
-**Réponse du classeur** : `series`, `layout` (`rows`, `cols`, `spread`,
-`transparent`), `level`, `pageSize`, `pages`, `total`, `page`,
+**Réponse du classeur** : `series`, `layout` (le classeur entier : `rows`,
+`cols`, `spread`, `transparent`, `sheets`, `pageColor`, `binding`, `order`,
+`sides`, `printings`, `place`), `arrangement` (ce qui s'écarte des numéros), `level`, `pageSize`, `pages`, `total`, `page`,
 `firstVisible`, `lastVisible`, `slots[]` (`{ page, cards[], ghosts[] }`
 ou `{ cover: 'left' | 'right' }`), `nav` (`sheets`, `sheetIndex`, `prev`,
 `next`), `found`, `notice`, `pageMap[]` (`{ page, owned, slots, status, incomplete? }`),
 `pageStats` (`complete`, `partial`, `empty`). Un fantôme porte `depth` et
 `face: 'back' | 'front'` ([regles-metier.md](regles-metier.md#pochettes-transparentes)).
+
+## Carnet d'échange — `tradebook/tradebook.routes.js`
+
+| Méthode | Chemin | Paramètres | Effet |
+|---|---|---|---|
+| GET | `/tradebook` | | une ligne par série suivie ou possédée, sans ses cartes ; `stamp` change dès que la collection, les réglages ou le catalogue de la série changent |
+| GET | `/tradebook/cards` | `series=<id>,<id>…` (1 à 40) | toutes leurs cartes, chacune en **liste** dans l'ordre de `columns` (`index`, `number`, `name`, `image`, `priceEur`, `pocket`, `quantity`, `held`, `wanted`, `printings`, `spare`, `spares`), les zéros de la fin en moins ; `pockets`, `volumes`, `volumePages` pour situer la pochette |
 
 ## Collection — `collection/collection.routes.js`
 

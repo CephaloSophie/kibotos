@@ -32,7 +32,7 @@ export function InventoryBySeries({ query, setQuery }) {
           <Input
             className="pl-9"
             placeholder="Nom, code ou numéro de série…"
-            value={query.q ?? ''}
+            defaultValue={query.q ?? ''}
             onChange={(e) => setQuery({ q: e.target.value || undefined, page: undefined })}
           />
         </div>

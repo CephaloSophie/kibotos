@@ -7,8 +7,12 @@ import { BINDER_FORMATS } from '../domain/binderLayout.js';
 import { SettingsField } from './SettingsField.jsx';
 import { Toggle } from './Toggle.jsx';
 
-/** Les réglages du classeur, les mêmes en ligne sur grand écran et dans une feuille en dessous. */
-export function BinderSettings({ layout, onChange, canDouble, page, pages, search, onSearch, onGo, onFind }) {
+/**
+ * Les réglages du classeur, les mêmes en ligne sur grand écran et dans une feuille
+ * en dessous. `onBinder` change l'objet (gardé sur le compte), `onChange` la façon
+ * de le regarder ici.
+ */
+export function BinderSettings({ layout, onChange, onBinder, canDouble, page, pages, search, onSearch, onGo, onFind }) {
   const [pageDraft, setPageDraft] = useState('');
 
   const submitFind = (e) => {
@@ -35,9 +39,12 @@ export function BinderSettings({ layout, onChange, canDouble, page, pages, searc
           value={`${layout.rows}x${layout.cols}`}
           onChange={(e) => {
             const [rows, cols] = e.target.value.split('x').map(Number);
-            onChange({ rows, cols });
+            onBinder({ rows, cols });
           }}
         >
+          {!BINDER_FORMATS.some((f) => f.rows === layout.rows && f.cols === layout.cols) && (
+            <option value={`${layout.rows}x${layout.cols}`}>{layout.rows} × {layout.cols} — {layout.rows * layout.cols} cartes</option>
+          )}
           {BINDER_FORMATS.map((f) => (
             <option key={f.label} value={`${f.rows}x${f.cols}`}>{f.label} — {f.hint}</option>
           ))}
@@ -61,7 +68,7 @@ export function BinderSettings({ layout, onChange, canDouble, page, pages, searc
       <SettingsField label="Pochettes vides" toggles>
         <Toggle
           active={!layout.transparent}
-          onClick={() => onChange({ transparent: false })}
+          onClick={() => onBinder({ transparent: false })}
           icon={EyeOff}
           title="La carte manquante apparaît en noir, à sa place"
         >
@@ -69,7 +76,7 @@ export function BinderSettings({ layout, onChange, canDouble, page, pages, searc
         </Toggle>
         <Toggle
           active={layout.transparent}
-          onClick={() => onChange({ transparent: true })}
+          onClick={() => onBinder({ transparent: true })}
           icon={Eye}
           title="On voit au travers : la carte possédée qui occupe la même pochette, pages précédentes"
         >

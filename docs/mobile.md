@@ -11,7 +11,10 @@ pas : `mobile/README.md`. Pour le lecteur de cartes par caméra :
 
 ## Principe
 
-- **Pas d'étape de build.** `mobile/app/www/` est servi tel quel : des
+- **Des sources, et ce qu'elles donnent.** On écrit dans `mobile/app/src/`, en
+  modules ; `npm run mobile:assemble` en fait les fichiers de `mobile/app/www/`,
+  **versionnés** : servir le site ou construire l'APK ne demande pas de les
+  refaire, et `npm run check` échoue s'ils ont vieilli. `www/` est servi tel quel : des
   scripts classiques (pas de modules, pas de JSX), du CSS, des polices
   copiées. Ce qu'on modifie est ce qui tourne.
 - **Un noyau, sept thèmes.** Le noyau `www/kb/kb.js` fait tout ce que les
@@ -26,33 +29,47 @@ pas : `mobile/README.md`. Pour le lecteur de cartes par caméra :
 
 ```
 mobile/app/
+  src/                    LES SOURCES : un fichier, un sujet, sous les mêmes règles que le reste
+    noyau/                window.KB : requête, session, séries, étagères, feuilles, retour, sons
+    parties/              ce qui se charge à la demande : un fichier donne un fichier de kb/ ;
+                          un dossier qui a un index.js n'en donne qu'un (lecteur, livre/livre…)
+    themes/<id>/          le thème : adresse, routeur, menu, vues/ ; et analyse.js
   capacitor.config.json   appId com.cephalosophie.kibotos, webDir www, androidScheme http
   package.json            Capacitor (core, android, app), Tesseract.js ; scripts sync, android, open, run
   www/
     index.html            page d'entrée : charge kb/kb.js puis kb/entree.js
     kb/
-      kb.js               le noyau (≈ 2 560 lignes)
+      kb.js               le noyau, assemblé
+      regles.js           les règles pures du serveur et du web, importées telles quelles
+      classeur.js         quelle carte dans quelle pochette (`KB.classeur`), chargé avant le thème
+      mon-classeur.js     la feuille « Mon classeur » : pochettes, feuilles, couleur, reliure, rangement
+      livre/              le grand classeur : une ou deux pages selon la pose du téléphone
+      mur/                tous les classeurs en petit, là où ils sont rangés
+      carnet/             le carnet d'échange, et ce que le téléphone garde pour marcher sans réseau
+      verifier/           le second scan : l'ai-je, en combien d'exemplaires, où ?
       accord.js           l'accord demandé avant ML Kit (APK, à la demande)
       compte.js           supprimer son compte (chargé à la demande)
       licences.js, .json  les licences des logiciels et des polices ; la liste est écrite par `npm run licences`
       entree.js           serveur (APK), connexion, inscription, choix des collections et du thème
-      lecteur.js          le lecteur de cartes, chargé à la demande (≈ 1 840 lignes)
+      lecteur.js          le lecteur de cartes, chargé à la demande
       kb-systeme.css      styles des écrans du noyau (dans un Shadow DOM)
       icone.svg, sans-visuel.svg, fonts/
     themes/<id>/
       index.html          la coquille du thème ; charge ../../kb/kb.js avec data-theme="<id>"
-      app.js              le thème (1 210 à 1 700 lignes)
+      app.js              le thème, assemblé
       styles.css, favicon.svg, fonts/
       analyse.js          le rideau du lecteur, dans ce thème ; chargé à l'ouverture de la caméra
+      livre.css           l'habit du grand classeur, du mur et du carnet dans ce thème
     vendor/tesseract/     moteur de lecture du navigateur, copié par tools/vendor.mjs
   android/                projet Android généré par Capacitor, avec :
     app/src/main/java/com/cephalosophie/kibotos/
       MainActivity.java   enregistre le plugin, demande ACCESS_LOCAL_NETWORK
       KbCameraPlugin.java CameraX + ML Kit : ouvrir, fermer, regler, lampe, rafale, stop
+      KbPosePlugin.java   coucher ou redresser l'écran, même rotation verrouillée (`fixer`)
   tools/
-    couvertures.mjs       recopie les 24 couvertures de client/src/binderThemes.js dans kb.js
+    assembler.mjs         src/ → www/ (npm run mobile:assemble ; -- --suivre ; -- --verifier)
     icones.mjs            icône et écran de démarrage Android, tirés de www/kb/icone.svg
-    serveur.mjs           écrit SERVEUR_PAR_DEFAUT dans kb.js (npm run mobile:serveur)
+    serveur.mjs           écrit SERVEUR_PAR_DEFAUT dans src/noyau/config.js, et réassemble (npm run mobile:serveur)
     tiers.json            polices et bibliothèques Android embarquées, pour `npm run licences`
     vendor.mjs            copie Tesseract.js dans www/vendor/ (chemins locaux, pas de CDN)
 ```
@@ -98,7 +115,7 @@ Construit par `chargerDonnees()`. Le thème n'appelle jamais l'API pour lire.
 | Champ | Contenu |
 |---|---|
 | `cards[]` | les cartes de la série affichée : `id`, `index`, `number`, `identifier`, `name`, `rarity`, `illustrator`, `price`, `image` (adresse complète), `qty` (**au niveau affiché**), `qtyTotale`, `favorites[]`, `firstAt`, `lastAt`, `versions[]` (tirages qui existent), `tirages` (combien j'en ai de chacun), `buts[]` (objectifs qui la demandent) |
-| `series[]` | les séries suivies, **l'affichée en premier** : `id`, `code`, `setNumber`, `name`, `alias`, `theme`, `covers`, `runLabels`, `runs`, `booster`, `total`, `owned`, `ownedQty`, `valueEur`, `binder` (format borné à 4 × 4), `accueil`, `levels`, `buts[]` et `but` (objectifs, et celui qu'on poursuit), `favoris[]` (niveaux au cœur), `dos`, `language`, `printedTotal` |
+| `series[]` | les séries suivies, **l'affichée en premier** : `id`, `code`, `setNumber`, `name`, `alias`, `theme`, `covers`, `runLabels`, `runs`, `booster`, `total`, `owned`, `ownedQty`, `valueEur`, `binder` (le vrai classeur : format jusqu'à 6 × 6, feuilles, couleur des pages, rangement ; `binders[n]` pour les suivants), `accueil`, `levels`, `buts[]` et `but` (objectifs, et celui qu'on poursuit), `favoris[]` (niveaux au cœur), `dos`, `language`, `printedTotal` |
 | `currentSeriesId`, `niveau`, `niveauTitre` | la série et le classeur affichés |
 | `totals` | compteurs de la série au niveau affiché |
 | `mesSeries`, `mesClasseurs` | les deux étagères (`construireClasseurs`) : une entrée par série (×N) ou par fois, avec `couverture`, `matiere`, `titre`, `sous`, `serieNom`, `fois`, `voir`, `kb`, `owned` / `total` / `pct` (de l'objectif poursuivi), `objectif`, `favori`, `ouvert` |
@@ -122,11 +139,13 @@ savoir.
 | Naviguer | `aller(code)` (les codes `data-kb`), `ouvrirSerie(id)`, `ouvrirClasseur(id, n)`, `retourFiche()` (libellé du retour), `reglages(onglet?)`, `historique()`, `ceder(index)` |
 | Objectifs | `KB.objectifs` (ci-dessous) |
 | Bibliothèque | `KB.bibliotheque`, `KB.rayon` (ci-dessous) |
-| Classeurs | `habiller(id, n)` (couverture), `reglagesClasseur()`, `choisirClasseur()`, `couverture(...)`, `libelleClasseur(...)`, `texteClasseurs()`, `formatsClasseur`, `fantome(index)`, `htmlFantome(index)` |
+| Pochettes | `KB.classeur` (ci-dessous) |
+| Classeurs | `habiller(id, n)` (couverture), `reglagesClasseur()` (« Mon classeur »), `choisirClasseur()`, `couverture(...)`, `libelleClasseur(...)`, `texteClasseurs()`, `lieuClasseur(id, n)`, `classeursRegles(liste, format)` |
+| Grand classeur, mur, carnet | `KB.livre`, `KB.mur`, `KB.carnet` : `ouvrir(options)`, `retour()` (ci-dessous) |
 | Affichage | `toast(texte, ton)`, `effet('page' \| 'ajout' \| 'lot' \| 'prise' \| 'refus')` (son et vibration du thème), `vibrer(motif)` (seulement si le collectionneur le veut), `repartition(cartes)` (groupes d'exemplaires au-delà de 8), `eur()`, `nb()`, `esc()`, `el(html)` |
 | Feuilles du noyau | `ouvrirFeuille`, `fermerFeuille`, `couche`, `blocThemes`, `indisponible` |
 | Tirage, dans le lot | `KB.lot.puce(ligne)` : le bouton « Standard », « Reverse », « 1 Reverse · 1 Standard » à poser dans la ligne (`''` si la carte n'a qu'un tirage) ; un toucher passe à la combinaison suivante. `ligne.tirages` (un nom par exemplaire, `null` = ordinaire) vit sur la ligne du thème et part avec elle |
-| Lecteur | `KB.lecteur.brancher({ ajouter, retirer, valider, ligne })`, `KB.lecteur.ouvrir()`, `fermer()`, `actif()` |
+| Lecteur | `KB.lecteur.brancher({ ajouter, retirer, valider, ligne })`, `KB.lecteur.ouvrir()`, `verifier()` (le scan qui n'ajoute rien), `fermer()`, `actif()` |
 | Session et serveur | `version`, `natif`, `serveur()`, `definirServeur()`, `requete(chemin, options)`, `connecter`, `inscrire`, `moi`, `deconnecter`, `mettreAJourCompte`, `themes`, `themeCourant`, `changerTheme`, `urlTheme(id, ancre)` |
 
 ### Les objectifs — `KB.objectifs`
@@ -146,8 +165,78 @@ reste juste après un ajout. Les mêmes règles que `goals.js`.
 | `quandChange(fn)` | le thème s'y redessine : `fn({ raison: 'objectif' \| 'tirage', page })`, `page` gardant en vue la carte qu'on regardait |
 
 **Piège** : une page de classeur ne se déduit plus de `index`. Tout ce qui
-pagine part de `cartes()` et de `page()` ; `K.cards` reste la série entière,
-pour « Mes cartes », l'ajout et la caméra.
+pagine part de `KB.classeur` ; `K.cards` reste la série entière, pour « Mes
+cartes », l'ajout et la caméra.
+
+### Les pochettes — `KB.classeur`
+
+Le téléphone range les mêmes cartes aux mêmes places que le web, donc que le
+vrai classeur : pochettes laissées vides, page neuve, cartes déplacées,
+reverses à côté, tomes. Les règles sont celles du serveur, importées
+par `mobile/app/src/parties/regles.js` : il n'y en a pas de copie.
+
+| Appel | Rend |
+|---|---|
+| `pages()`, `tomes()`, `tome(p)` | combien de pages, de tomes ; le tome d'une page, et sa page dans ce tome |
+| `pochettes(p)` | autant d'entrées que la page a de pochettes : une carte, ou `null` |
+| `cartes(p)` | les seules cartes de la page, pour les compter |
+| `poche(p, i)` | l'attribut à poser sur une pochette sans carte (`data-kb-poche`) |
+| `marque(carte)` | « Reverse », quand ce tirage a sa pochette à lui |
+| `place(ref)`, `etat(p)`, `plage(p)`, `etiquette(p)`, `repere(p)` | où est une carte ; ce qu'il reste à trouver sur une page ; ses mots |
+| `colonnes()` | combien de colonnes au plus pour ce qui se règle en CSS |
+
+Une carte d'une pochette de tirage est une **vue** de la vraie : même
+`index`, mais `qty` ne compte que ce tirage.
+
+### Le grand classeur — `KB.livre`
+
+Plein écran, un seul moteur, sept habits (`themes/<id>/livre.css` : des
+variables, la matière, la reliure).
+
+- **Téléphone couché : deux pages. Debout : une.** `livre/pose.js` suit le
+  téléphone ; dans un classeur, le coucher suffit à ouvrir le grand classeur,
+  le redresser le referme (`seul`).
+- **L'icône** passe à l'autre pose, comme sur une vidéo. Elle tient jusqu'à ce
+  que le téléphone soit vraiment tourné dans ce sens. Dans l'APK, `KbPosePlugin`
+  couche l'écran même rotation verrouillée ; dans un navigateur, le verrou de
+  l'écran s'il existe, sinon le classeur se tourne lui-même d'un quart de tour.
+- **Réglages, « Quand je tourne le téléphone »** : le suivre, toujours deux
+  pages, toujours une (`kb.livre.pose`).
+- `tourner.js` : la feuille suit le doigt ; pincer ou toucher deux fois
+  agrandit jusqu'à ×4. `carte.js` : une carte en main (exemplaires, − et +,
+  la voisine). `volets.js` : trouver, plan des pages. `ranger.js` : prendre une
+  carte, la poser ailleurs (`POST /series/:id/binder/arrange`).
+- Le filtre (« Tout », « Manque », « En trop ») n'éclaire que ce qu'on
+  cherche ; la flèche d'à côté saute à la page suivante qui en a.
+
+### Le mur — `KB.mur`
+
+Tous les classeurs en petit, groupés par emplacement ; recherche, filtre,
+ordre (`WALL_ORDERS`, la règle du web). Un appui long en choisit plusieurs, et
+« Ranger » leur donne un emplacement ou un format d'un coup
+(`PATCH /series/binders`). `KB.mur.bouton(classe, icone)` : le bouton des
+bibliothèques, vide jusqu'à six classeurs.
+
+Le rayon s'arrête à **60 livres** (`RAYON_MAX`), puis « +441 Tout voir » mène
+au mur : 501 livres prenaient de 0,5 à 2 s sur un téléphone six fois plus lent
+que l'ordinateur de mesure, 0,25 à 0,5 s ensuite.
+
+### Le carnet d'échange — `KB.carnet`
+
+« Je cherche », « J'échange », « Tout » : les cartes de tous les classeurs,
+chacune avec sa page et sa pochette. `carnet/monde.js` garde tout sur le
+téléphone (IndexedDB `kibotos-carnet`) et ne redemande que les séries dont le
+repère (`stamp`) a changé. **Sans réseau, le carnet et « Vérifier » marchent
+encore** ; noter un échange, non. Un seul compte à la fois, et tout s'efface à
+la déconnexion.
+
+### Vérifier — `KB.lecteur.verifier()`
+
+Le même viseur que l'ajout, un autre panneau : ×n en vert si on l'a, une cible
+rose si elle manque, le reste en blanc, avec la pochette où elle est. **Rien
+n'est ajouté, aucun scan n'est compté.** `verifier/reconnaitre.js` cherche dans
+toutes les séries du carnet, puis au catalogue. Détail :
+[LECTEUR.md](../mobile/LECTEUR.md), section 19.
 
 ### La bibliothèque — `KB.bibliotheque` et `KB.rayon`
 
@@ -194,7 +283,10 @@ Un élément du thème portant `data-kb="<code>"` est intercepté par le noyau
 | `serie:<id>` | afficher une autre série |
 | `classeur:<id>:<n>` | ouvrir le classeur n d'une série |
 | `couvertures`, `couverture:<id>:<n>` | toutes les couvertures ; celle d'un classeur |
-| `reglages-classeur` | « Ce classeur » : couverture, format, pochettes vides |
+| `reglages-classeur` | « Mon classeur » : couverture, pochettes, feuilles, couleur, reliure, rangement, emplacement |
+| `livre` | le grand classeur, couché : deux pages |
+| `tous-les-classeurs` | le mur : tous les classeurs, là où ils sont rangés |
+| `carnet`, `verifier` | le carnet d'échange ; le scan qui n'ajoute rien |
 | `choisir-classeur` | changer le classeur de l'accueil |
 | `objectifs` | choisir l'objectif de la série, et la liste de ce qui reste à trouver |
 | `tirages:<index>` | les tirages d'une carte : en ajouter un, ou dire que l'un des siens est une reverse |
@@ -206,8 +298,9 @@ Un élément du thème portant `data-kb="<code>"` est intercepté par le noyau
 | `camera` | ouvrir le lecteur de cartes |
 | `indispo:<nom>` | message « pas sur le mobile » |
 
-Autres marques posées par un thème : `data-kb-poche="<index>"` (pochette
-vide : le noyau y pose la carte vue en transparence, `.kb-fantome`),
+Autres marques posées par un thème : `data-kb-poche="<numéro de pochette>"`
+(`KB.classeur.poche(p, i)` ; pochette sans carte : le noyau y pose la carte
+vue en transparence, `.kb-fantome`),
 `data-kb-carte="precedente|suivante"` (balayer d'une fiche à l'autre),
 `data-kb-champ` (champ de saisie que le lecteur remplace),
 `data-kb-livre="<cle>"` (un livre du rayon), `data-kb-manque="<index>"`
@@ -215,9 +308,10 @@ vide : le noyau y pose la carte vue en transparence, `.kb-fantome`),
 
 ## Écrans du noyau
 
-Entrée, Réglages, couvertures, « Ce classeur », céder, historique, messages
+Entrée, Réglages, couvertures, « Mon classeur », céder, historique, messages
 et le lecteur vivent dans un **Shadow DOM** (`#kb-systeme`, styles de
-`kb-systeme.css`) : aucun style de thème ne les atteint, et ils n'en
+`kb-systeme.css`) ; le grand classeur, le mur et le carnet ont chacun le leur
+(`#kb-livre`, `#kb-mur`, `#kb-carnet`) : aucun style de thème ne les atteint, et ils n'en
 altèrent aucun. Un thème s'en sert sans en connaître le contenu, et
 l'habille seulement par des variables (`--lecteur-*`).
 
@@ -244,6 +338,11 @@ l'habille seulement par des variables (`--lecteur-*`).
 | `kb.son.volume`, `kb.son.quand`, `kb.vibration` | sons et vibrations |
 | `kb.biblio` | filtre et tri de la bibliothèque |
 | `kb.vus.<compte>` | quand chaque classeur a été ouvert sur ce téléphone (tri « Récents ») |
+| `kb.livre.pose` | `auto`, `couche` ou `debout` : l'affichage du grand classeur |
+| `kb.mur.ordre` | l'ordre du mur |
+| `kb.carnet.choix` | l'onglet, l'ordre et la série choisis dans le carnet |
+| IndexedDB `kibotos-carnet` | les cartes de tous les classeurs, pour marcher sans réseau ; effacée à la déconnexion (`kb.carnet` dit qu'elle existe) |
+| `sessionStorage kb.salon.*` | la personne et le lieu du dernier échange noté |
 | `kb.lecteur.camera` | caméra retenue par le lecteur web |
 | `kb.lecteur.accord` | `oui` ou `non` aux mesures de ML Kit ; absent tant que rien n'est répondu |
 | `sessionStorage kb.lance.*` | classeur d'accueil déjà appliqué dans cette session |
@@ -260,7 +359,8 @@ l'habille seulement par des variables (`--lecteur-*`).
 | API | `/api/v1` | `/api/v1` |
 | Visuels privés | cookie | liens signés `?exp=&sig=` |
 | Lecteur | `getUserMedia` + Tesseract.js | `KbCameraPlugin` : CameraX + ML Kit |
-| Retour | historique du navigateur | bouton d'Android (`@capacitor/app`, `brancherRetour()`) : ferme le lecteur ou la feuille ouverte, quitte depuis l'accueil, sinon `history.back()` |
+| Coucher l'écran | verrou du navigateur, sinon le classeur se tourne lui-même | `KbPosePlugin` |
+| Retour | historique du navigateur | bouton d'Android (`@capacitor/app`, `brancherRetour()`) : ferme, dans l'ordre, le lecteur, la feuille, le carnet, le mur, le grand classeur ; quitte depuis l'accueil, sinon `history.back()` |
 
 ## Android
 

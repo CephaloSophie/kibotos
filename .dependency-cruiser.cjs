@@ -7,6 +7,7 @@ const KIBOTOS = '^server/src/';
 const WEB = '^client/src/';
 const OFFICE_SERVER = '^backoffice/server/src/';
 const OFFICE_FRONT = '^backoffice/front/src/';
+const MOBILE = '^mobile/app/src/';
 
 const forbid = (name, comment, from, to) => ({ name, comment, severity: 'error', from: { path: from }, to: { path: to } });
 
@@ -57,6 +58,21 @@ module.exports = {
     ),
     forbid('application-sans-vitrine', 'L\'application se charge sans la vitrine.', `${WEB}(features|app|shared|templates)/`, `${WEB}vitrine/`),
     forbid('modeles-sans-ecrans', 'Un modèle d\'affichage ne connaît aucun écran.', `${WEB}templates/`, `${WEB}(features|app)/`),
+
+    /* L'application mobile */
+    forbid(
+      'mobile-regles-seulement',
+      'Du serveur et du web, le téléphone ne prend que des règles pures : elles ne s\'écrivent qu\'une fois, le reste passe par l\'API.',
+      MOBILE,
+      [`${KIBOTOS}(?!modules/.+/domain/)`, `${WEB}(?!features/[^/]+/domain/|shared/format/)`, '^backoffice/', 'node_modules/'],
+    ),
+    forbid('mobile-noyau-sans-theme', 'Le noyau et ses parties servent les sept thèmes : ils n\'en connaissent aucun.', `${MOBILE}(noyau|parties)/`, `${MOBILE}themes/`),
+    forbid('mobile-theme-sans-noyau', 'Un thème parle au noyau par window.KB et window.KIBOTOS, chargés avant lui : l\'importer en embarquerait une seconde copie.', `${MOBILE}themes/`, `${MOBILE}(noyau|parties)/`),
+    {
+      ...forbid('mobile-un-theme-a-la-fois', 'Un thème ne prend rien à un autre.', `${MOBILE}themes/`, `${MOBILE}themes/`),
+      from: { path: `${MOBILE}themes/([^/]+)/` },
+      to: { path: `${MOBILE}themes/`, pathNot: `${MOBILE}themes/$1/` },
+    },
 
     /* Hygiène */
     { name: 'sans-cycle', comment: 'Deux fichiers qui s\'importent l\'un l\'autre n\'en font qu\'un, ou il en faut un troisième.', severity: 'error', from: {}, to: { circular: true } },

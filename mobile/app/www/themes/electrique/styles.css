@@ -569,7 +569,7 @@ img { -webkit-user-drag: none; user-select: none; max-width: 100%; height: auto;
 .bscreen {
   --pad: 10px; --gap: 10px;
   --cols: 3; --rows: 3;
-  --cw: max(64px, min(calc((min(100vw, var(--col)) - 16px - 2 * var(--pad) - (var(--cols) - 1) * var(--gap) - 2px) / var(--cols)),
+  --cw: max(44px, min(calc((min(100vw, var(--col)) - 16px - 2 * var(--pad) - (var(--cols) - 1) * var(--gap) - 2px) / var(--cols)),
                       calc((100dvh - 300px - var(--safe-b) - var(--safe-t)) / var(--rows) * 63 / 88), 150px));
   --ch: calc(var(--cw) * 88 / 63);
   padding-bottom: calc(112px + var(--safe-b));
@@ -1004,7 +1004,7 @@ button.bh-id .bh-t span { color: var(--tx2); }
 .entry-cam .ic { width: 24px; height: 24px; }
 .entry-cam:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 /* Le viseur de la caméra (kb/lecteur.js), sous tension. */
-.entry-f { --lecteur-accent: var(--volt); --lecteur-fond: var(--g1); --lecteur-encre: var(--tx); --lecteur-rayon: 10px; --lecteur-police: var(--mono); --lecteur-bouton: var(--volt); --lecteur-bouton-encre: var(--volt-ink); --lecteur-mot: " · branchée"; }
+body, .entry-f { --lecteur-accent: var(--volt); --lecteur-fond: var(--g1); --lecteur-encre: var(--tx); --lecteur-rayon: 10px; --lecteur-police: var(--mono); --lecteur-bouton: var(--volt); --lecteur-bouton-encre: var(--volt-ink); --lecteur-mot: " · branchée"; }
 .entry-f input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font: 600 18px/1 var(--mono); color: var(--lcd-tx); caret-color: var(--volt); }
 .entry-f input::placeholder { color: #6F8A99; font-weight: 500; font-size: 15px; }
 .entry-f input:disabled { opacity: .5; }
@@ -1118,3 +1118,8 @@ button.bh-id .bh-t span { color: var(--tx2); }
   border-radius: 8px; border: 1px dashed var(--edge); background: transparent; color: var(--tx2); font: 600 12px/1.2 var(--font); text-align: left;
 }
 .histo .ic { width: 18px; height: 18px; color: var(--cu-hi); }
+
+/* ---------- cinq ou six cartes de front (KB.classeur) ---------- */
+[data-kb-serre] .bscreen { --gap: 6px; --pad: 7px; }
+[data-kb-serre] .layer .nm, [data-kb-serre] .layer .led { display: none; }
+[data-kb-serre] .layer .num { font-size: 15px; }

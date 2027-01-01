@@ -571,7 +571,7 @@ html.cadran-ouvert .tourne { opacity: 0; pointer-events: none; }
 .saisie-camera:focus-visible { outline: 2.5px solid var(--terre); outline-offset: 3px; }
 /* Le viseur de la caméra (kb/lecteur.js) : grès clair, l'ocre pour viser. Syne s'élargit d'un coup à 800 :
    « Annuler » sortait de son bouton. */
-.saisie[data-kb-champ] { --lecteur-accent: var(--ocre-pale); --lecteur-fond: var(--sable-clair); --lecteur-encre: var(--encre); --lecteur-rayon: 18px; --lecteur-police: var(--f-ui); --lecteur-graisse: 700; --lecteur-bouton: var(--indigo); --lecteur-bouton-encre: var(--sur-indigo); --lecteur-mot: " · déposée"; }
+body, .saisie[data-kb-champ] { --lecteur-accent: var(--ocre-pale); --lecteur-fond: var(--sable-clair); --lecteur-encre: var(--encre); --lecteur-rayon: 18px; --lecteur-police: var(--f-ui); --lecteur-graisse: 700; --lecteur-bouton: var(--indigo); --lecteur-bouton-encre: var(--sur-indigo); --lecteur-mot: " · déposée"; }
 .aide { font-size: 13px; color: var(--encre-2); margin-top: 8px; font-weight: 500; }
 .suggestions { position: absolute; left: 0; right: 0; top: 66px; z-index: 20; background: var(--sable-clair); border: 1.5px solid var(--trait-fort); border-radius: 18px; overflow: hidden;
   box-shadow: 0 22px 40px -18px rgba(var(--ombre-rgb), .5); }
@@ -669,6 +669,21 @@ html.strates-ouvertes .cadran { transform: translateY(140%); }
 .lecture-k #lecture-num { font-family: var(--f-serif); font-size: 18px; color: var(--terre); letter-spacing: .04em; }
 .lecture-nom { font-family: var(--f-serif); font-size: clamp(42px, 13vw, 54px); line-height: .95; letter-spacing: -.01em; margin-top: 8px; }
 .lecture-desc { font-size: 15px; color: var(--encre-2); margin-top: 8px; max-width: 30ch; line-height: 1.35; }
+.bornes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.borne { min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1.5px solid var(--trait-fort); border-radius: 23px; background: var(--sable-clair); color: var(--encre); font-size: 14px; font-weight: 700; line-height: 1.15; text-align: left; }
+.borne svg { flex: none; width: 20px; height: 20px; }
+.borne[aria-current='true'] { background: #1e2759; border-color: #1e2759; color: #fff9ef; }
+@media (max-height: 700px) {
+  .lecture-desc { display: none; }
+  .lecture-nom { font-size: 34px; }
+  .bornes { margin-top: 12px; gap: 6px; }
+  .borne { min-height: 42px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .lecture-nom { display: none; }
+  .bornes { grid-template-columns: repeat(4, 1fr); }
+  .borne { font-size: 13px; padding: 4px 10px; }
+}
 .lecture-fermer { position: absolute; right: -4px; top: -14px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--trait-fort); background: var(--sable-clair); }
 
 /* ————— Grains, annonce ————— */
@@ -735,3 +750,8 @@ button.course-k { min-height: 44px; margin: -14px 0 -4px; }
 .btn-strates__t { font: 700 14px/1 var(--f-ui); }
 /* Le lien vers la page du classeur, sur la fiche : une cible au doigt, pas un mot de 19 px de haut. */
 .lien-page { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -12px -6px; }
+
+/* ---------- cinq ou six cartes de front (KB.classeur) ---------- */
+[data-kb-serre] .niches { gap: 6px; }
+[data-kb-serre] .niches .creux-nom { display: none; }
+[data-kb-serre] .niches .grave { font-size: 14px; letter-spacing: 0; }

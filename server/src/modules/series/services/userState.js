@@ -28,6 +28,8 @@ export function mergeUserState(series, state, userId) {
     runs: s.runs ?? 1,
     runLabels: s.runLabels ?? {},
     binder: s.binder ?? null,
+    // Les classeurs suivants, quand ils ne ressemblent pas au premier : { 2: { rows, cols… } }.
+    binders: s.binders ?? {},
     accueil: s.accueil ?? null,
     // Classeurs favoris : les niveaux marqués d'un cœur (un favori par classeur, pas par série).
     starred: s.starred ?? [],

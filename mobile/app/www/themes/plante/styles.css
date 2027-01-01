@@ -563,6 +563,8 @@ a { color: inherit; }
 .biblio-outils .etiquettes { flex: 1; min-width: 0; margin: 0 0 0 -16px; padding: 2px 18px 2px 16px; }
 .biblio-outils .recherche { flex: 1; margin: 0; display: none; }
 .biblio-outils .champ { min-height: 48px; }
+.biblio-outils .ico-mur { width: 22px; height: 22px; }
+.biblio-outils.cherche [data-kb] { display: none; }
 .biblio-outils .btn-rond .ico:last-child { display: none; }
 .biblio-outils.cherche .etiquettes, .biblio-outils.cherche .btn-rond .ico:first-child { display: none; }
 .biblio-outils.cherche .recherche, .biblio-outils.cherche .btn-rond .ico:last-child { display: block; }
@@ -908,7 +910,7 @@ a { color: inherit; }
   text-align: left;
 }
 .cp-num { font: 600 18px/1 var(--serif); font-variant-numeric: lining-nums; font-variation-settings: "SOFT" 100; }
-.cp-mat { grid-row: span 2; display: grid; grid-template-columns: repeat(3, 7px); gap: 2px; }
+.cp-mat { grid-row: span 2; display: grid; grid-template-columns: repeat(var(--c, 3), 7px); gap: 2px; }
 .cp-mat i { width: 7px; height: 9px; border-radius: 1px; border: 1px solid var(--pencil); }
 .cp-mat i.p { background: var(--fern); border-color: var(--fern); }
 .cp-mat i.x { border-color: transparent; }
@@ -950,7 +952,7 @@ input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-se
 .recherche .loupe-camera .ico { position: static; transform: none; color: var(--fern-deep); }
 .loupe-camera:focus-visible { outline: 2.5px solid var(--terra-ink); outline-offset: 2px; }
 /* Le viseur de la caméra (kb/lecteur.js) : la planche d'herbier ; l'accent, du pollen, se lit sur l'image. */
-.recherche[data-kb-champ] { --lecteur-accent: var(--pollen); --lecteur-fond: var(--sheet); --lecteur-encre: var(--ink); --lecteur-rayon: 22px; --lecteur-police: var(--sans); --lecteur-bouton: var(--fern); --lecteur-bouton-encre: var(--sheet); --lecteur-mot: " · récoltée"; }
+body, .recherche[data-kb-champ] { --lecteur-accent: var(--pollen); --lecteur-fond: var(--sheet); --lecteur-encre: var(--ink); --lecteur-rayon: 22px; --lecteur-police: var(--sans); --lecteur-bouton: var(--fern); --lecteur-bouton-encre: var(--sheet); --lecteur-mot: " · récoltée"; }
 
 .resume {
   margin: 12px 2px 12px; font: 600 13px/1.4 var(--sans); color: var(--ink-2);
@@ -1228,3 +1230,10 @@ input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-se
 
 /* « Mes cartes » : la bordure « Filtres et tri » flotte au-dessus du sol ; la dernière rangée doit pouvoir passer au-dessus d'elle. */
 #vue:has(.grille) { padding-bottom: calc(var(--sol-h) + var(--safe-b) + 100px); }
+
+/* ---------- cinq ou six cartes de front (KB.classeur) ---------- */
+[data-kb-serre] .poches { gap: 9px 6px; }
+[data-kb-serre] .poches .vide-etiq { display: none; }
+[data-kb-serre] .poches .vide-num { font-size: 16px; }
+.poche.vide:has(.kb-tirage-poche) .vide-etiq { margin-bottom: 24px; }
+.poche.vide:has(.kb-tirage-poche) .vide-etiq small { display: none; }

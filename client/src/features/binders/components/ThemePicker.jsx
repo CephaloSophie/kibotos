@@ -1,12 +1,14 @@
-import { Check, Sparkles } from 'lucide-react';
+import { Check, Pipette, Sparkles } from 'lucide-react';
 import { cx } from '../../../shared/ui/cx.js';
 import { autoThemeKey, BINDER_THEMES, themeByKey } from '../domain/binderThemes.js';
 import { coverStyle } from '../domain/coverStyle.js';
+import { freeCover, isFreeColor } from '../domain/freeCover.js';
 import { CoverRings } from './cover/CoverRings.jsx';
 
 /**
  * Choix d'une couverture : les couleurs, puis les matières. `value` = clé
- * choisie, ou null pour la couleur automatique (`autoKey`, propre à la série
+ * choisie, une couleur libre relevée sur le vrai classeur (`#c0392b`), ou null
+ * pour la couleur automatique (`autoKey`, propre à la série
  * ou au classeur).
  */
 export function ThemePicker({ value, onChange, series, autoKey, label = 'Couverture du classeur' }) {
@@ -56,6 +58,30 @@ export function ThemePicker({ value, onChange, series, autoKey, label = 'Couvert
           </div>
         </div>
       ))}
+      <OwnColor value={isFreeColor(value) ? value : null} onChange={onChange} />
     </div>
+  );
+}
+
+/** La couleur exacte de la vraie couverture, quand aucune de la liste ne lui ressemble. */
+function OwnColor({ value, onChange }) {
+  return (
+    <label className={cx(
+      'relative flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-[0.78rem] font-medium',
+      value ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-dashed border-[var(--line-strong)] text-[var(--text-2)] hover:bg-[var(--surface-2)]',
+    )}
+    >
+      <span className="relative grid h-9 w-7 place-items-center overflow-hidden rounded-md ring-1 ring-black/20" style={value ? coverStyle(freeCover(value)) : undefined}>
+        <Pipette className="size-3.5" />
+      </span>
+      {value ? `Ma couleur · ${value}` : 'La couleur exacte de mon classeur'}
+      <input
+        type="color"
+        value={value ?? '#7a4a2a'}
+        onChange={(e) => onChange(e.target.value)}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+        aria-label="La couleur exacte de mon classeur"
+      />
+    </label>
   );
 }

@@ -16,8 +16,8 @@ export const NAV_GROUPS = [
       { to: '/', label: 'Tableau de bord', short: 'Accueil', icon: LayoutDashboard, hint: 'Vos chiffres d\'un coup d\'œil' },
       { to: '/mes-series', label: 'Mes séries', short: 'Séries', icon: Layers, hint: 'Celles que vous faites' },
       {
-        to: '/collection', label: 'Mes cartes', short: 'Cartes', icon: Sparkles, hint: 'Doublons, favoris, historique',
-        also: ['/doublons', '/favoris', '/historique', '/echanges'],
+        to: '/collection', label: 'Mes cartes', short: 'Cartes', icon: Sparkles, hint: 'Doublons, favoris, échanges',
+        also: ['/doublons', '/favoris', '/historique', '/echanges', '/carnet'],
       },
       { to: '/inventaire', label: 'Inventaire', short: 'Inventaire', icon: ClipboardCheck, hint: 'Confronter aux vraies cartes' },
     ],

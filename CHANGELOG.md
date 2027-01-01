@@ -3,6 +3,66 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.9.0 — 31 décembre 2026
+
+Version mineure : le classeur de Kibôtos devient le vôtre, celui qui est posé
+à côté de vous, qu'on en ait deux ou cinq cents. Aucune donnée à migrer : un
+classeur auquel on ne touche pas reste comme il était.
+
+### Votre classeur, à l'identique
+
+- **« Mon classeur »**, sur le web et dans les sept thèmes : pochettes par page
+  jusqu'à 6 × 6, nombre de feuilles, couleur des pages, anneaux ou couture,
+  sens du rangement, une ou deux faces garnies, et l'endroit où il est rangé.
+- **La couleur exacte** de la couverture, en plus des 24 proposées.
+- **Rangé comme le vrai** : pochettes laissées vides, page de garde, page neuve,
+  cartes déplacées à la main, reverses à côté de leur carte ou toutes à la fin.
+  Quand les feuilles sont pleines, un second tome commence.
+- **Chaque classeur a ses réglages** : le deuxième suit le premier tant qu'on
+  n'y touche pas. Ranger ne change aucune carte ni aucun compteur.
+
+### Le téléphone tourne, le classeur aussi
+
+- **Couché, deux pages ; debout, une.** L'affichage suit le téléphone.
+- **Une icône passe à l'autre affichage**, comme sur une vidéo, même quand la
+  rotation est verrouillée. Les Réglages fixent l'un des deux pour de bon.
+- La feuille suit le doigt, deux doigts agrandissent, une carte touchée se
+  prend en main : combien d'exemplaires, combien en trop.
+- Un filtre n'éclaire que ce qui manque, ou que ce qui est en trop ; une
+  flèche mène à la page suivante qui en a.
+- Sur le web, un téléphone couché montre aussi deux pages.
+
+### Dans un salon, à une table d'échange
+
+- **Vérifier une carte** : un second scan, à part de l'ajout. Il dit si vous
+  l'avez, en combien d'exemplaires et dans quelle pochette. Rien n'est ajouté,
+  aucun scan du jour n'est compté.
+- **Le carnet d'échange** : ce que vous cherchez, ce que vous pouvez échanger,
+  tous classeurs réunis, avec la page et la pochette. Une reverse qui complète
+  un master set n'est jamais proposée à l'échange. Un échange se note en trois
+  touchers.
+- **Sans réseau**, les deux marchent avec ce que le téléphone a gardé ; tout
+  s'efface à la déconnexion.
+- Sur le web, la liste se copie ou s'imprime.
+
+### De deux à cinq cents classeurs
+
+- **Tous vos classeurs d'un coup d'œil**, groupés par emplacement, avec
+  recherche et ordre : « Tous mes classeurs » sur le téléphone, « Ensemble »
+  dans « Mes séries ».
+- **En ranger plusieurs d'un coup** : le même emplacement, le même format.
+- Avec 500 classeurs et 20 000 cartes, sur l'ordinateur de mesure : tous les
+  classeurs en 0,4 s sur le web, en 0,25 s sur un téléphone simulé six fois plus
+  lent. Le rayon du téléphone s'arrête à 60 livres, puis mène à l'ensemble.
+
+### Corrigé
+
+- **La sauvegarde de la collection** ne gardait que les cartes et le suivi :
+  elle garde maintenant les classeurs — format, couvertures, noms, objectif,
+  cartes rangées à la main. La recharger ne défait pas un classeur réglé depuis.
+- **Une recherche tapée très vite** dans une page dont l'adresse suit les
+  filtres pouvait s'effacer.
+
 ## 2.8.0 — 31 décembre 2026
 
 Version mineure : ce qui manquait pour confier Kibôtos à d'autres que son

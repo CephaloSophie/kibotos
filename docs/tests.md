@@ -3,7 +3,7 @@
 ## Avant de proposer du code
 
 ```sh
-npm run check       # tout ce qui doit être vrai : 14 étapes, moins d'une minute
+npm run check       # tout ce qui doit être vrai : 16 étapes, moins d'une minute
 npm run e2e         # si un écran a changé : les parcours, dans un vrai Chrome
 ```
 
@@ -87,8 +87,11 @@ de vrais serveurs sur des bases jetables et pilote le Chrome installé
 
 | Fichier | Parcours |
 |---|---|
-| `e2e/kibotos.test.mjs` | un visiteur feuillette la vitrine ; sur ordinateur et sur téléphone, un collectionneur crée son compte, ajoute une carte et sa reverse, les retrouve dans son classeur et choisit un objectif |
+| `e2e/kibotos.test.mjs` | un visiteur feuillette la vitrine ; sur ordinateur et sur téléphone, un collectionneur crée son compte, ajoute une carte et sa reverse, les retrouve dans son classeur et choisit un objectif ; 60 classeurs vus d'un coup et rangés ensemble ; le carnet d'échange |
 | `e2e/mobile.test.mjs` | **chacun des sept thèmes** : chaque écran sans erreur ni débordement, la bibliothèque, un lot au clavier avec une reverse, l'accord avant la caméra, une carte lue (faux greffon natif, `support/phone.mjs`), la reverse manquante trouvée et le retour au classeur |
+| `e2e/mobile-binder.test.mjs` | **sept thèmes** : le grand classeur, deux pages couché, une debout, l'icône qui passe de l'un à l'autre, la feuille au doigt, une carte en main, les filtres, ranger à la main |
+| `e2e/mobile-trade.test.mjs` | **sept thèmes** : vérifier une carte sans rien ajouter, le carnet, un échange noté puis annulable, le carnet sans réseau, tout effacé à la déconnexion |
+| `e2e/mobile-wall.test.mjs` | **sept thèmes**, 82 classeurs : le rayon court, le mur, la recherche, en ranger plusieurs d'un coup |
 | `e2e/backoffice.test.mjs` | un membre de l'équipe se connecte, ouvre chaque page du menu, trouve une page au clavier, et règle les objectifs d'une série |
 
 Un parcours échoue aussi si la page lève une erreur JavaScript.
@@ -153,6 +156,7 @@ Règles :
 | L'APK, la caméra, ML Kit | seulement sur un vrai téléphone (`mobile/LECTEUR.md`) |
 | Les écrans un par un, dans chaque modèle et chaque thème | les parcours n'en ouvrent qu'une partie, dans Chrome seulement |
 | `npm run deploy` | jamais essayé automatiquement contre un vrai serveur |
+| Tourner un vrai téléphone, rotation verrouillée | `KbPosePlugin` n'est pas testé : seulement sur un vrai téléphone |
 | La charge | mesurée une fois, à la main ([backoffice/architecture.md](backoffice/architecture.md#charge)) |
 | Google Play, App Store, AdMob | tests de clés simulés : aucun vrai compte |
 

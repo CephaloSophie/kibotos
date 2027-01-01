@@ -476,7 +476,8 @@ body.menu-open .btn-a { box-shadow: 0 4px 0 #6d1554, 0 5px 0 #000, 0 0 0 4px #0b
 .bi-q::-webkit-search-cancel-button { display: none; }
 .bi-q:focus { --fc: var(--cyan); }
 .cherche .bi-q { display: block; }
-.cherche .bi-filtres, .cherche .bi-tri { display: none; }
+.bi-barre:not(.cherche):has(.bi-mur) { grid-template-columns: 48px 48px minmax(0, 1fr) auto; }
+.cherche .bi-filtres, .cherche .bi-tri, .cherche .bi-mur { display: none; }
 
 /* La vitrine : un mur, la planche, et par-dessus le rayon qui défile. Sur un écran haut, l'étagère
    du dessus occupe la place : des tranches éteintes, sans titre, qu'on ne prend pas pour les siennes. */
@@ -975,7 +976,7 @@ button.b-title { flex: 1; min-height: 44px; padding: 0; border: 0; background: n
 .a-cam .ic { width: 24px; height: 24px; }
 .a-cam:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 /* Le viseur de la caméra (kb/lecteur.js) : l'écran cathodique, le jaune « insert coin ». */
-.a-field { --lecteur-accent: var(--yel); --lecteur-fond: var(--crt2); --lecteur-encre: var(--ink); --lecteur-rayon: 0px; --lecteur-police: var(--f-ui); --lecteur-bouton: var(--yel); --lecteur-bouton-encre: #1a1200; --lecteur-mot: " · dans le lot"; }
+body, .a-field { --lecteur-accent: var(--yel); --lecteur-fond: var(--crt2); --lecteur-encre: var(--ink); --lecteur-rayon: 0px; --lecteur-police: var(--f-ui); --lecteur-bouton: var(--yel); --lecteur-bouton-encre: #1a1200; --lecteur-mot: " · dans le lot"; }
 .sugg {
   --fc: var(--cyan);
   position: absolute; left: 2px; right: 2px; top: calc(100% + 6px);

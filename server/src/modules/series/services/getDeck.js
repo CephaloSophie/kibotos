@@ -67,6 +67,7 @@ export async function getDeck({ user, params }) {
       tracked: merged.tracked,
       custom: merged.custom,
       binder: merged.binder,
+      binders: merged.binders,
       accueil: merged.accueil,
       goals: merged.goals,
       goal: merged.goal,

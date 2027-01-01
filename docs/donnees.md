@@ -182,9 +182,11 @@ carte.
 | `alias` | surnom libre |
 | `runs` | nombre de fois que la série est faite, 1 à 20 |
 | `runLabels` | `{ "2": "Reverse" }` : nom de chaque niveau |
-| `theme` | couverture du classeur 1 (une des 24 clés), `null` = automatique |
+| `theme` | couverture du classeur 1 (une des 24 clés, ou une couleur exacte `#c0392b`), `null` = automatique |
 | `covers` | `{ "2": { theme, layout, title, show[] } }` : couverture des classeurs suivants |
-| `binder` | réglages du classeur : `{ rows, cols (1–6), spread (1 ou 2), transparent }` (`normalizeBinder`, `binders/domain/binderLayout.js`) |
+| `binder` | le classeur 1 tel qu'il est : `{ rows, cols (1–6), spread (1 ou 2), transparent }`, et ce qui s'écarte d'un classeur ordinaire : `sheets` (1–200), `pageColor`, `binding` (`rings`, `sewn`), `order` (`columns`), `sides` (1), `printings` (`beside`, `end`), `place`, `showEmpty`, `markComplete`, `arrangements` (`normalizeBinder`, `binders/domain/physicalBinder.js`) |
+| `binder.arrangements` | un rangement par objectif (`all` : toute la série) : `{ blanks: [pochettes laissées vides], breaks: [cartes qui commencent une page], placed: { "12": pochette, "12:Reverse": pochette } }` |
+| `binders` | `{ "2": {…} }` : les classeurs suivants, quand ils diffèrent du premier (`binderAtLevel`) |
 | `accueil` | niveau du classeur d'accueil du mobile, ou `null` ; un seul par compte et catégorie |
 | `goal` | l'objectif poursuivi (`principal`, `master`, `ultra`), `null` = toute la série |
 | `starred` | classeurs favoris : les niveaux marqués d'un cœur (`[1, 3]`) |

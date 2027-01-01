@@ -38,7 +38,7 @@ export default tseslint.config(
   },
   js.configs.recommended,
   { rules: shared },
-  { files: ['server/src/**/*.js', 'client/src/**/*.{js,jsx}', 'backoffice/*/src/**/*.ts', 'scripts/**/*.mjs'], rules: limits },
+  { files: ['server/src/**/*.js', 'client/src/**/*.{js,jsx}', 'backoffice/*/src/**/*.ts', 'scripts/**/*.mjs', 'mobile/app/src/**/*.js'], rules: limits },
   {
     files: ['server/**/*.js', 'scripts/**/*.{js,mjs}', 'mobile/tools/**/*.mjs', 'mobile/*.mjs', 'mobile/app/tools/**/*.mjs', 'e2e/**/*.mjs', '*.js', '**/*.config.js', 'client/src/templates/*.mjs', 'client/test/**/*.js', 'backoffice/front/*.mjs'],
     languageOptions: { globals: globals.node },
@@ -46,6 +46,8 @@ export default tseslint.config(
   // Ces outils exécutent du code dans la page qu'ils mesurent.
   // Un parcours fait exécuter des fonctions dans la page qu'il pilote.
   { files: ['mobile/tools/**/*.mjs', 'e2e/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  // Les sources du téléphone : des modules, assemblés dans mobile/app/www.
+  { files: ['mobile/app/src/**/*.js'], languageOptions: { globals: { ...globals.browser, KB: 'readonly', KIBOTOS: 'readonly' } } },
   { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs', globals: globals.node } },
   {
     files: ['client/src/**/*.{js,jsx}'],

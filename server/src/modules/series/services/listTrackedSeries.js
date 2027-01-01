@@ -1,13 +1,14 @@
 import { col } from '../../../core/database/collections.js';
+import { BINDER_QUOTA_MAX } from '../../binders/services/binderQuota.js';
 import { visibleSeriesFilter } from '../domain/visibility.js';
 import { mergeUserState } from './userState.js';
 
-/** Séries suivies, pour les sélecteurs — léger et non paginé (borné à 500). */
+/** Séries suivies, pour les sélecteurs — léger et non paginé : autant qu'un compte peut en tenir. */
 export async function listTrackedSeries({ scope }) {
   const { userId, categoryId } = scope;
   const filter = { userId, tracked: true };
   if (categoryId) filter.categoryId = categoryId;
-  const states = await col.userSeries().find(filter).sort({ name: 1 }).limit(500).toArray();
+  const states = await col.userSeries().find(filter).sort({ name: 1 }).limit(BINDER_QUOTA_MAX).toArray();
   const series = states.length
     ? await col.series().find(
       { ...visibleSeriesFilter(userId), _id: { $in: states.map((s) => s.seriesId) } },

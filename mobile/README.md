@@ -35,11 +35,30 @@ Les écrans portent sur **la série affichée** ; on en change depuis l'étagèr
 ou les Réglages. L'accueil dit le classeur affiché et en change d'un toucher ;
 une étoile en fait celui sur lequel l'application s'ouvre.
 
-**Ce classeur** : l'icône palette de l'en-tête du classeur, dans chaque
-thème, en règle la couverture, le format des pochettes (3 × 3, 4 × 3, 3 × 4,
-4 × 4, 2 × 3, 2 × 2) et les pochettes vides, opaques ou **transparentes** —
-on voit alors au travers le dos ou la carte des pages suivantes, comme sur le
-web.
+**Mon classeur** : l'icône palette de l'en-tête du classeur, dans chaque
+thème, le règle comme celui qui est posé à côté de vous : couverture (couleur
+exacte comprise), pochettes par page (jusqu'à 6 × 6), feuilles, couleur des
+pages, anneaux ou couture, sens du rangement, une ou deux faces, reverses à
+côté de leur carte ou à la fin, pochettes laissées vides, cartes déplacées à la
+main, et l'endroit où il est rangé. Pochettes vides opaques ou
+**transparentes** : on voit alors au travers le dos ou la carte des pages
+suivantes, comme sur le web.
+
+**Le grand classeur** : couchez le téléphone, le classeur s'ouvre sur **deux
+pages** ; redressez-le, une seule. L'icône en haut à droite passe à l'autre
+affichage, même quand la rotation du téléphone est verrouillée ; les Réglages
+fixent l'un des deux pour de bon. La feuille suit le doigt, deux doigts
+agrandissent, une carte touchée se prend en main et dit combien il y en a.
+
+**Tous les classeurs** : au-delà de six, un bouton des bibliothèques les montre
+tous en petit, groupés par emplacement ; un appui long en choisit plusieurs, à
+ranger ou à mettre au même format d'un coup.
+
+**Le carnet d'échange**, dans le menu de chaque thème : ce que vous cherchez, ce
+que vous pouvez échanger, tous classeurs réunis, avec la page et la pochette de
+chaque carte. **Vérifier une carte** : un second scan qui dit si vous l'avez, en
+combien d'exemplaires et où, **sans rien ajouter**. Les deux marchent sans
+réseau, avec ce que le téléphone a gardé ; tout s'efface à la déconnexion.
 
 **Mes séries et Mes classeurs.** Une série faite deux fois, ce sont deux
 classeurs : deux écrans, dans chaque thème. **Mes séries** (`#/series`)
@@ -172,7 +191,8 @@ sur un Mac suffirait à commencer.
 
 ```
 app/
-  www/                  ce qui est servi, tel quel : pas d'étape de build
+  src/                  les sources : noyau/, parties/, themes/<id>/
+  www/                  ce qui est servi ; ses scripts sont assemblés depuis src/
     index.html          entrée : serveur (natif), connexion, collections, thème
     kb/kb.js            le noyau partagé : API, session, données, écritures,
                         Réglages, retour Android, barres du système
@@ -186,7 +206,7 @@ app/
   android/              projet Android généré par Capacitor (build ignoré par git)
   tools/icones.mjs      icône du lanceur et écran de démarrage, tirés de kb/icone.svg
   tools/vendor.mjs      copie Tesseract.js et ses données depuis node_modules
-  tools/couvertures.mjs recopie dans kb.js les 24 couvertures de client/src/features/binders/domain/binderThemes.js
+  tools/assembler.mjs   src/ → www/ (npm run mobile:assemble)
   capacitor.config.json
 ```
 
@@ -201,10 +221,12 @@ L'écran répond tout
 de suite ; si le serveur refuse, un message le dit et la page se recharge
 pour redire l'état réel.
 
-**Modifier un thème** : son `app.js` et son `styles.css` dans
-`app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
+**Modifier un thème** : ses modules dans `app/src/themes/<id>/`, puis
+`npm run mobile:assemble` (`-- --suivre` recommence à chaque modification) ; son
+`styles.css` dans `app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
 `data-kb` (`reglages`, `catalogue`, `serie:<id>`, `classeur:<id>:<n>`,
 `couverture:<id>:<n>`, `couvertures`, `reglages-classeur`, `choisir-classeur`,
+`livre`, `tous-les-classeurs`, `carnet`, `verifier`,
 `ceder:<index>`, `historique`, `retour`, `camera`)
 ou par `KB.aller(…)` quand le menu doit d'abord se refermer. Le lien de
 retour d'une fiche de carte porte `data-kb="retour"` et le libellé de
@@ -213,7 +235,8 @@ retour d'une fiche de carte porte `data-kb="retour"` et le libellé de
 d'entrée. Les boutons carte précédente et suivante de la fiche portent
 `data-kb-carte="precedente|suivante"` : le noyau les active aussi d'un
 balayage du doigt. Les pochettes vides d'un classeur portent
-`data-kb-poche="<index>"` : le noyau y pose ce qu'on voit au travers.
+`data-kb-poche="<numéro de pochette>"` (`KB.classeur.poche(p, i)`) : le noyau
+y pose ce qu'on voit au travers.
 
 **Brancher le lecteur dans un thème** : l'enveloppe du champ porte
 `data-kb-champ`, le bouton `data-kb="camera"`, et l'écran d'ajout appelle
@@ -226,11 +249,11 @@ variables `--lecteur-accent`, `--lecteur-fond`, `--lecteur-encre`,
 police qui s'élargit à 800 déborde des boutons), `--lecteur-bouton`,
 `--lecteur-bouton-encre` et `--lecteur-mot`, posées sur l'enveloppe.
 
-**Après une modification de `www/`** : rien à faire pour le navigateur ;
-pour Android, `npm run mobile:android` (qui fait `cap sync`).
-
-**Après une modification des couvertures** (`client/src/features/binders/domain/binderThemes.js`) :
-`node mobile/app/tools/couvertures.mjs`, sinon `binder-themes.test.js` échoue.
+**Après une modification de `src/`, d'une règle partagée ou des couvertures**
+(les fichiers du serveur et du web qu'importent `app/src/parties/regles.js` et
+`app/src/noyau/couvertures.js`) : `npm run mobile:assemble`, sinon
+`npm run check` échoue. Pour Android, ensuite, `npm run mobile:android` (qui
+fait `cap sync`).
 
 ### Limites connues
 

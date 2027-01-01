@@ -44,9 +44,10 @@ export function GhostPocket({ card, ghost, highlighted, backImage, showEmpty, im
     >
       <button
         type="button"
+        disabled={!card}
         onClick={() => onOpenCard?.(card)}
         className="block w-full text-left"
-        title={`${card.number} — ${card.name} · manquante. Au travers, ${depth === 1 ? 'une page' : `${depth} pages`} plus loin : ${isBack ? 'le dos de la carte' : 'la carte'} ${ghost.card.number} (page ${ghost.page}, pochette ${ghost.slot}).`}
+        title={`${card ? `${card.number} — ${card.name} · manquante` : 'Pochette vide'}. Au travers, ${depth === 1 ? 'une page' : `${depth} pages`} plus loin : ${isBack ? 'le dos de la carte' : 'la carte'} ${ghost.card.number} (page ${ghost.page}, pochette ${ghost.slot}).`}
       >
         <span
           className="block saturate-[0.6]"
@@ -58,11 +59,11 @@ export function GhostPocket({ card, ghost, highlighted, backImage, showEmpty, im
         </span>
 
         {/* Le numéro de la pochette reste lisible : c'est elle qui manque. */}
-        <span className="absolute inset-0 grid place-items-center">
+        {card && <span className="absolute inset-0 grid place-items-center">
           <span className="tabular rounded-md border border-dashed border-[var(--line-strong)] bg-[var(--surface-1)]/70 px-1.5 py-0.5 text-[0.62rem] font-semibold text-[var(--text-2)] backdrop-blur-[1px]">
             {card.number}
           </span>
-        </span>
+        </span>}
 
         {/* Repère de place : la grille du classeur reste lisible même quand
             la pochette laisse voir une autre carte. */}

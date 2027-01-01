@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeftRight, Copy, History, Scan, Sparkles, SquareStack, Star, Tag as TagIcon, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Copy, History, NotebookTabs, Scan, Sparkles, SquareStack, Star, Tag as TagIcon, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { count, money, plural } from '../../../shared/format/numbers.js';
 import { useQueryState } from '../../../shared/hooks/useQueryState.js';
@@ -63,6 +63,7 @@ export function Collection() {
       {/* Ces pages ont quitté la navigation principale (2.2.0) : on y entre d'ici. */}
       <nav className="flex flex-wrap gap-2" aria-label="Aller plus loin">
         {[
+          { to: '/carnet', icon: NotebookTabs, label: 'Carnet d\'échange' },
           { to: '/doublons', icon: Copy, label: 'Doublons par série' },
           { to: '/favoris', icon: Star, label: 'Listes de favoris' },
           { to: '/echanges', icon: ArrowLeftRight, label: 'Échanges et sorties' },

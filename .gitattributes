@@ -1,0 +1,4 @@
+# Assemblés par npm run mobile:assemble depuis mobile/app/src/ : rien à y relire.
+mobile/app/www/kb/**/*.js linguist-generated=true
+mobile/app/www/kb/*.js linguist-generated=true
+mobile/app/www/themes/*/*.js linguist-generated=true

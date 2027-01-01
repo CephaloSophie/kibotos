@@ -128,7 +128,7 @@ Détail : [web.md](web.md), [backoffice/](backoffice/README.md),
 
 ## L'application mobile
 
-Sans étape de build : des scripts classiques servis tels quels.
+Des modules (`mobile/app/src/`) assemblés en scripts classiques, servis tels quels.
 
 - **Le noyau** `mobile/app/www/kb/kb.js` fait tout ce que les thèmes
   partagent : API, session, chargement des données, écritures, Réglages,
@@ -195,9 +195,10 @@ client/                l'application web et la vitrine (Vite)
 backoffice/            le back-office (backoffice/README.md)
   server/ · front/     son serveur (TypeScript) et son interface (Angular)
 mobile/
-  app/www/             l'application mobile servie telle quelle (mobile.md)
+  app/src/             les sources de l'application mobile (mobile.md)
+  app/www/             ce qu'elles donnent, versionné et servi tel quel
   app/android/         le projet Android de Capacitor, et le plugin caméra
-  app/tools/           générateurs : couvertures, icônes, serveur par défaut, bibliothèques
+  app/tools/           assembleur, icônes, serveur par défaut, bibliothèques
   designs/             les sept maquettes d'origine
 e2e/                   parcours dans un vrai navigateur
 scripts/               lanceurs, contrôles, sauvegarde, version, mise en ligne (exploitation.md)

@@ -1,0 +1,201 @@
+/* Assemblé depuis mobile/app/src/ par npm run mobile:assemble : ne pas modifier ici. */
+(() => {
+  // parties/verifier/reconnaitre.js
+  var KB = window.KB;
+  var SERIES_MAX = 12;
+  var CHOIX_MAX = 8;
+  var FORCE = { "numero+nom": 5, numero: 4, "nom+proche": 3, "numero-une-fois": 2, nom: 1 };
+  var PAS_UN_NOM = /^(NIVEAU|STAGE|BASE|BASIC|DEBASE|EVOLUTION|EVOLVES|DRESSEUR|TRAINER|SUPPORTER|OBJET|ITEM|STADE|STADIUM|ENERGIE|ENERGY|OUTIL|TOOL|PV|HP|EX$|VMAX$|VSTAR$|\d+$)/;
+  window.KBReconnaitre = function(monde) {
+    const O = window.KBLecteur.outils;
+    const parNumero = /* @__PURE__ */ new Map(), parNom = /* @__PURE__ */ new Map(), parCode = /* @__PURE__ */ new Map(), parCle = /* @__PURE__ */ new Map(), savoirs = /* @__PURE__ */ new Map();
+    function mettre(m, cle, x) {
+      const l = m.get(cle);
+      if (l) l.push(x);
+      else m.set(cle, [x]);
+    }
+    function compact(s) {
+      return String(s || "").replace(/\s+/g, "").toUpperCase();
+    }
+    monde.series.forEach(function(s) {
+      if (s.code) mettre(parCode, compact(s.code), s);
+      s.cartes.forEach(function(c) {
+        const n = compact(c.number), m = n.match(/^(\d+)\/(\d+)$/), nom = O.normal(c.name);
+        if (m) mettre(parNumero, Number(m[1]) + "/" + Number(m[2]), c);
+        else if (n.length >= 4) mettre(parCle, n, c);
+        if (nom.length >= 3) mettre(parNom, nom, c);
+      });
+    });
+    function savoirDe(s) {
+      if (savoirs.has(s.id)) return savoirs.get(s.id);
+      const numeros = /* @__PURE__ */ new Map(), generiques = [], totaux = /* @__PURE__ */ new Set();
+      s.cartes.forEach(function(c) {
+        const n = compact(c.number), m = n.match(/^(\d+)\/(\d+)$/);
+        if (m) {
+          numeros.set(Number(m[1]) + "/" + Number(m[2]), c);
+          totaux.add(Number(m[2]));
+        } else if (n.length >= 4) generiques.push({ cle: n, carte: c });
+      });
+      const savoir = {
+        serie: { id: s.id, code: s.code, language: s.language },
+        code: compact(s.code),
+        langue: compact(s.language),
+        parNumero: numeros,
+        generiques,
+        totaux,
+        codes: [],
+        cartes: s.cartes,
+        parId: new Map(s.cartes.map(function(c) {
+          return [c.id, c];
+        }))
+      };
+      savoirs.set(s.id, savoir);
+      return savoir;
+    }
+    function codesLus(texte) {
+      const trouves = /* @__PURE__ */ new Set();
+      texte.split(/[^A-Z0-9]+/).forEach(function(mot) {
+        [mot, O.langues.indexOf(mot.slice(-2)) >= 0 ? mot.slice(0, -2) : ""].forEach(function(m) {
+          if (m.length >= 2 && parCode.has(m)) parCode.get(m).forEach(function(s) {
+            trouves.add(s);
+          });
+        });
+      });
+      return trouves;
+    }
+    function numerosLus(texte) {
+      const out = [], re = /([0-9A-Z]{1,4})\s*\/\s*([0-9A-Z]{2,4})/g;
+      let m;
+      while (m = re.exec(texte)) {
+        const n = O.chiffres(m[1].slice(-3)), t = O.chiffres(m[2].slice(0, 3));
+        if (/^\d+$/.test(n) && /^\d+$/.test(t)) out.push({ cle: Number(n) + "/" + Number(t), imprime: /^\d+$/.test(m[1]) && /^\d+$/.test(m[2]) ? m[1] + "/" + m[2] : null, avant: texte.slice(Math.max(0, texte.lastIndexOf("\n", m.index) + 1, m.index - 14), m.index) });
+      }
+      return out;
+    }
+    function candidates(textes) {
+      const points = /* @__PURE__ */ new Map(), codes = /* @__PURE__ */ new Set();
+      function donner(s, n) {
+        points.set(s, (points.get(s) || 0) + n);
+      }
+      textes.forEach(function(brut) {
+        const t = String(brut || "").toUpperCase();
+        numerosLus(t).forEach(function(n) {
+          (parNumero.get(n.cle) || []).forEach(function(c) {
+            donner(c.serie, 2);
+          });
+          codesLus(n.avant).forEach(function(s) {
+            codes.add(s);
+            donner(s, 3);
+          });
+        });
+        (t.match(/[A-Z0-9]{2,6}-[A-Z]{0,3}\d{2,4}/g) || []).forEach(function(cle) {
+          (parCle.get(cle) || []).forEach(function(c) {
+            donner(c.serie, 4);
+          });
+        });
+        new Set((parNom.get(O.normal(t).replace(/(PV|HP)?\d+$/, "")) || []).map(function(c) {
+          return c.serie;
+        })).forEach(function(s) {
+          donner(s, 3);
+        });
+      });
+      const liste = Array.from(points.keys()).sort(function(a, b) {
+        return points.get(b) - points.get(a);
+      });
+      return (codes.size ? liste.filter(function(s) {
+        return codes.has(s);
+      }) : liste).slice(0, SERIES_MAX);
+    }
+    function titres(lectures) {
+      const out = [];
+      lectures.forEach(function(d) {
+        (d.lignes || []).forEach(function(l) {
+          const b = l.b, t = O.normal(l.t).replace(/(PV|HP)?\d+$/, "");
+          if (b && (b[1] > 250 || b[3] < 18) || t.length < 4 || PAS_UN_NOM.test(t)) return;
+          const texte = String(l.t).replace(/\s*(PV|HP)?\s*\d+\s*$/i, "").trim();
+          if (out.indexOf(texte) < 0) out.push(texte);
+        });
+      });
+      return out;
+    }
+    function identifier(lectures, final) {
+      const textes = [];
+      lectures.forEach(function(d) {
+        (d.lignes || []).forEach(function(l) {
+          textes.push(l.t);
+        });
+      });
+      let force = 0, trouvees = [], autre = null;
+      candidates(textes).forEach(function(s) {
+        const vues = lectures.map(function(d) {
+          d.parSerie = d.parSerie || {};
+          return d.parSerie[s.id] || (d.parSerie[s.id] = { lignes: d.lignes });
+        });
+        const id = O.identifier(vues, savoirDe(s), final);
+        if (!id) return;
+        if (id.autre) {
+          autre = autre || id.autre;
+          return;
+        }
+        const f = FORCE[id.mode] || 1;
+        if (f > force) {
+          force = f;
+          trouvees = [id.carte];
+        } else if (f === force) trouvees.push(id.carte);
+      });
+      if (!trouvees.length) return autre && final ? { autre } : null;
+      if (!final && force < FORCE["numero+nom"]) return null;
+      if (trouvees.length > 1) return final ? { plusieurs: trouvees.slice(0, CHOIX_MAX) } : null;
+      const sansNom = force === FORCE.numero || force === FORCE["numero-une-fois"];
+      return { carte: trouvees[0], sure: force === FORCE["numero+nom"], doute: sansNom && titres(lectures).length > 0 };
+    }
+    function lire(texte) {
+      const t = String(texte || "").toUpperCase(), cartes = [], sures = [];
+      candidates([t]).forEach(function(s) {
+        const lu = O.analyser(t, savoirDe(s));
+        lu.exactes.forEach(function(c) {
+          if (cartes.indexOf(c) < 0) {
+            cartes.push(c);
+            if (lu.sur) sures.push(c);
+          }
+        });
+      });
+      return { cartes: sures.length ? sures : cartes, identifiant: cartes.length ? null : identifiant([t]), brut: numerosLus(t).length > 0 };
+    }
+    function identifiant(textes) {
+      for (let i = 0; i < textes.length; i++) {
+        const lus = numerosLus(String(textes[i] || "").toUpperCase());
+        for (let k = 0; k < lus.length; k++) {
+          const m = lus[k].imprime && lus[k].avant.match(/([A-Z0-9]{2,6})[^A-Z0-9]*(FR|EN|DE|IT|ES|PT|JA|JP|KO|ZH)[^A-Z0-9]*$/);
+          if (m) return m[1] + "-" + m[2].toLowerCase() + "-" + lus[k].imprime;
+        }
+      }
+      return null;
+    }
+    function demander(lectures, connu) {
+      const textes = [];
+      lectures.forEach(function(d) {
+        (d.lignes || []).forEach(function(l) {
+          textes.push(l.t);
+        });
+      });
+      const id = connu || identifiant(textes), noms = titres(lectures), numeros = [];
+      textes.forEach(function(t) {
+        numerosLus(String(t).toUpperCase()).forEach(function(n) {
+          if (n.imprime && numeros.indexOf(n.imprime) < 0) numeros.push(n.imprime);
+        });
+      });
+      const essais = (id ? ["id=" + encodeURIComponent(id)] : []).concat(noms.length ? numeros.slice(0, 2).map(function(n) {
+        return "number=" + encodeURIComponent(n) + "&names=" + encodeURIComponent(noms.slice(0, 8).join("\n"));
+      }) : []);
+      function suivant() {
+        if (!essais.length) return Promise.resolve(null);
+        return KB.requete("/cards/identify?" + essais.shift(), { toutes: true }).then(null, function(e) {
+          return e.statut ? suivant() : null;
+        });
+      }
+      return suivant();
+    }
+    return { identifier, lire, demander };
+  };
+})();

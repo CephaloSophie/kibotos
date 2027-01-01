@@ -1,0 +1,38 @@
+import { Smartphone } from 'lucide-react';
+
+/** Ce que l'application mobile sait faire : la plus longue des sections de `sections.js`. */
+export const MOBILE_SECTION = {
+  title: 'Application mobile',
+  icon: Smartphone,
+  items: [
+    ['En ligne', 'Kibôtos est servi sur https://kibotos.cephalosophie.com : l\'application et l\'application mobile (/mobile/), en HTTPS.'],
+    ['Dans un navigateur', 'Ouvrez /mobile/ sur votre téléphone : même compte, même collection, sans rien installer. En ligne, la caméra y marche aussi : la page est sécurisée.'],
+    ['Sur Android', 'La même application, construite par Capacitor : elle joint d\'elle-même kibotos.cephalosophie.com ; « Changer de serveur » en choisit un autre.'],
+    ['Sept thèmes', 'Haute tension, L\'herbier, Le grand large, Les dunes, La forge, L\'atelier papier, La borne : chacun avec son menu, son classeur et ses gestes. On en change à tout moment dans les Réglages, sans toucher aux cartes.'],
+    ['L\'espace collectionneur, et lui seul', 'Tableau de bord, étagère des séries, classeur, cartes et filtres (doublons, favoris…), fiche d\'une carte, ajout par lots, historique. Ni inventaire ni import : ils restent sur ordinateur. Aucune administration.'],
+    ['Réglages', 'Thème, sons et vibrations, série affichée, séries suivies, classeurs, collection, historique, déconnexion, et la version de l\'application et du serveur.'],
+    ['Le grand classeur', 'Couchez le téléphone : le classeur s\'ouvre sur deux pages. Redressez-le : une seule. La feuille suit le doigt, deux doigts agrandissent, une carte touchée se prend en main et dit combien vous en avez.'],
+    ['Passer d\'un affichage à l\'autre', 'Une icône, comme sur une vidéo : elle couche ou redresse le classeur même quand la rotation du téléphone est verrouillée. Les Réglages peuvent fixer l\'un des deux.'],
+    ['Ne voir que ce qui manque', 'Dans le grand classeur, un filtre n\'éclaire que les cartes à trouver, ou que celles en trop ; une flèche mène à la page suivante qui en a.'],
+    ['Tous vos classeurs', 'Deux ou cinq cents, en petit, groupés là où ils sont rangés chez vous. Un appui long en choisit plusieurs, à ranger ou à mettre au même format d\'un coup.'],
+    ['Vérifier une carte', 'Un second scan, à part de l\'ajout : visez une carte, l\'écran dit si vous l\'avez, en combien d\'exemplaires et dans quelle pochette. Vert, vous l\'avez ; rose, elle vous manque. Rien n\'est ajouté, et aucun scan du jour n\'est compté.'],
+    ['Carnet d\'échange, même sans réseau', 'Ce que vous cherchez, ce que vous pouvez échanger, dans la poche d\'un salon : le téléphone garde votre collection et marche sans réseau. Un échange se note en trois touchers. Tout s\'efface à la déconnexion.'],
+    ['Mon classeur, depuis le classeur', 'Une icône palette sur chaque classeur, dans les sept thèmes : sa couverture et son titre, ses pochettes, ses feuilles, la couleur de ses pages, son rangement, et les pochettes vides, opaques ou transparentes — on y voit alors le dos de la carte d\'en face, ou celles des pages suivantes, de plus en plus floues.'],
+    ['Le classeur de l\'accueil', 'L\'accueil dit quel classeur il montre et en change d\'un toucher ; une étoile en fait celui sur lequel l\'application s\'ouvre. Un seul par collection, réglable aussi sur le web.'],
+    ['Céder une carte sur le téléphone', 'Depuis sa fiche : échanger, donner, vendre ou déclarer perdue, avec la carte reçue, le prix, avec qui, où ; un récapitulatif à confirmer. L\'historique des ajouts et des sorties s\'ouvre depuis « Mes cartes » et les Réglages, chaque ligne annulable.'],
+    ['Lisible par tous', 'Dans les sept thèmes, aucun texte sous 11 px, des mots simples sur les chiffres et les actions — le thème habille, il ne cache rien —, et les boutons disent ce qu\'ils ouvrent.'],
+    ['Balayer d\'une carte à l\'autre', 'Sur la fiche d\'une carte, un geste du doigt vers la gauche ou la droite passe à la suivante ou à la précédente.'],
+    ['Sons et vibrations', 'Chaque thème a sa voix — décharge électrique, papier, bulle, sable, enclume, tampon, bips 8 bits — pour une page tournée, une carte ajoutée, une carte prise à la caméra, un lot validé. Volume, moments et vibration se règlent dans les Réglages ; 0 % fait le silence. Aucun fichier de son : le téléphone les synthétise.'],
+    ['Mes séries et Mes classeurs sur le téléphone', 'Deux écrans dans les sept thèmes : « Mes séries », un classeur par série marqué ×N ; « Mes classeurs », un par fois, chacun à sa couverture et marqué « Classeur 2 sur 3 », avec la limite du compte. Ils se rangent comme des livres sur un rayon qui défile à l\'horizontale : celui du milieu sort et montre sa couverture. Ouvrir le classeur 2 montre la série au niveau 2, sous un bandeau qui le rappelle.'],
+    ['Retrouver un classeur', 'Recherche par nom, filtres (favoris, en cours, complets, à commencer) et tri (récents, avancement, nom, valeur). Un cœur garde vos classeurs préférés en tête.'],
+    ['Revenir d\'une carte agrandie', 'Le bouton de la fiche ramène à la page d\'où vous l\'avez ouverte — la page du classeur, « Mes cartes »… — et dit laquelle, même après avoir fait défiler les cartes suivantes, et même après de longues séances.'],
+    ['Beaucoup de cartes', 'L\'accueil groupe les cartes détenues de nombreuses fois par tranches (5–9, 10–19… 200+) ; les grandes valeurs et les marques d\'exemplaires tiennent dans l\'écran.'],
+    ['La couverture de chaque classeur', 'Couleur ou matière, titre et informations se choisissent pour n\'importe quel classeur, depuis « Mes classeurs » ou les Réglages, quelle que soit la série affichée.'],
+    ['Lot et booster', 'L\'écran Ajouter s\'arrête au booster de la série, au clavier comme à la caméra.'],
+    ['Version', 'Une seule version pour tout Kibôtos, affichée dans le web, le back-office et le mobile, et écrite partout par une seule commande.'],
+    ['Lecteur de cartes', 'Sur l\'écran Ajouter, le bouton caméra ouvre un viseur plein écran. Posez une carte dans le cadre, même de travers : six images sont prises en une seconde, puis un rideau aux couleurs du thème cache la caméra, avec un déclic et une petite vibration : c\'est bon, vous pouvez relâcher. La carte reconnue entre dans le lot (« +1 » en vert, « +2 » si elle y est déjà) et s\'affiche en grand : Confirmer, ou Annuler. Couleurs et gestes guident, sans texte à lire : vert reconnue, orange à refaire, bleu autre série. Dans l\'application Android, ML Kit lit la carte sur le téléphone, nom compris ; aucune image ne quitte le téléphone.'],
+    ['Votre accord pour la caméra', 'Dans l\'application Android, le lecteur de Google envoie des mesures techniques, jamais vos photos. On vous le dit avant ; refuser garde la saisie au clavier, et le choix se change dans les Réglages.'],
+    ['Identifiant de carte', 'Chaque carte porte sa référence complète, comme imprimée : DLR-fr-007/103 pour Apireine — code de la série, langue, numéro.'],
+    ['Bouton retour', 'Sur Android, il referme d\'abord la caméra ou une feuille ouverte, puis revient à l\'écran précédent.'],
+  ],
+};

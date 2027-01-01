@@ -1,76 +1,99 @@
 import { parseCardRef } from '../../cards/domain/cardReference.js';
 
 /**
- * Un classeur vu comme une suite de positions : les cartes d'une série dans
- * l'ordre de leurs numéros, `pageSize` par page. Rien ici ne lit la base.
+ * Un classeur vu comme une suite de pochettes, page après page : ce que
+ * `planPockets` a rangé, et ce que le collectionneur en possède. Rien ici ne
+ * lit la base.
  */
 export class BinderPages {
   /**
-   * @param cards     toutes les cartes de la série, triées par numéro
+   * @param cards     les cartes rangées, triées par numéro
+   * @param entries   ce qui occupe une pochette (`pocketEntries`)
+   * @param plan      où chacune se trouve (`planPockets`)
    * @param pageSize  pochettes par page
-   * @param ownedAt   (position) → la pochette est-elle garnie, au niveau affiché ?
-   * @param doneAt    (position) → n'y a-t-il plus rien à y trouver ? Un objectif peut
+   * @param ownedAt   (entrée) → l'a-t-on, au niveau affiché ?
+   * @param doneAt    (entrée) → n'y a-t-il plus rien à y trouver ? Un objectif peut
    *                  demander la reverse d'une carte déjà rangée.
    */
-  constructor(cards, pageSize, ownedAt, doneAt = ownedAt) {
+  constructor({ cards, entries, plan, pageSize, ownedAt, doneAt = ownedAt }) {
     this.cards = cards;
+    this.entries = entries;
+    this.pockets = plan.pockets;
+    this.count = plan.pages;
+    this.volumePages = plan.volumePages;
+    this.volumes = plan.volumes;
     this.pageSize = pageSize;
-    this.ownedAt = ownedAt;
-    this.doneAt = doneAt;
     this.total = cards.length;
-    this.count = Math.max(1, Math.ceil(this.total / pageSize));
+    this.ownedAt = (pocket) => { const entry = this.entryAt(pocket); return Boolean(entry) && ownedAt(entry); };
+    this.doneAt = (pocket) => { const entry = this.entryAt(pocket); return !entry || doneAt(entry); };
   }
 
-  /** Où se trouve une position : sa carte, sa page, sa pochette. */
-  locate(position) {
-    const { _id, index, number } = this.cards[position];
+  entryAt(pocket) { return this.entries[this.pockets[pocket] ?? -1] ?? null; }
+
+  /** Où se trouve une pochette : sa carte, sa page, sa place. */
+  locate(pocket) {
+    const { at, version } = this.entryAt(pocket);
+    const { _id, index, number } = this.cards[at];
     return {
-      cardId: _id, index, number, page: this.pageOf(position), slot: (position % this.pageSize) + 1,
+      cardId: _id, index, number, page: this.pageOf(pocket), slot: (pocket % this.pageSize) + 1, ...(version ? { version } : {}),
     };
   }
 
-  pageOf(position) { return Math.floor(position / this.pageSize) + 1; }
+  pageOf(pocket) { return Math.floor(pocket / this.pageSize) + 1; }
 
-  positionOfIndex(index) { return this.cards.findIndex((card) => card.index === index); }
+  /** La première pochette d'une carte ; -1 si le classeur ne la contient pas. */
+  pocketOfIndex(index) { return this.pockets.findIndex((i) => this.entries[i]?.index === index); }
 
-  /** Les cartes d'une page ; `null` au-delà de la dernière. */
+  /** Ce que contient chaque pochette d'une page : `{ card, key, version }`, ou `null`. */
   contentOf(page, cardById) {
-    const offset = (page - 1) * this.pageSize;
     return Array.from({ length: this.pageSize }, (_, slot) => {
-      const card = this.cards[offset + slot];
-      return card ? cardById.get(String(card._id)) ?? null : null;
+      const entry = this.entryAt((page - 1) * this.pageSize + slot);
+      const card = entry && cardById.get(String(this.cards[entry.at]._id));
+      return card ? { card, key: entry.key, version: entry.version } : null;
     });
+  }
+
+  /** Les cartes rangées sur ces pages, sans doublon. */
+  cardIdsOn(pages) {
+    const start = (Math.min(...pages) - 1) * this.pageSize;
+    const seen = new Set();
+    for (let pocket = start; pocket < Math.max(...pages) * this.pageSize; pocket += 1) {
+      const entry = this.entryAt(pocket);
+      if (entry) seen.add(this.cards[entry.at]._id);
+    }
+    return [...seen];
   }
 
   /**
    * L'état de chaque page, au niveau demandé : complète (il n'y reste rien à
-   * trouver), incomplète, ou vide. C'est ce qui permet de compter les pages et
-   * d'aller droit à l'une d'elles. `incomplete`, avec un objectif : combien de ses
-   * pochettes garnies attendent encore un tirage.
+   * trouver), incomplète, ou vide — `slots` à 0 pour une feuille où rien n'est
+   * rangé. C'est ce qui permet de compter les pages et d'aller droit à l'une
+   * d'elles. `incomplete`, avec un objectif : combien de ses pochettes garnies
+   * attendent encore un tirage.
    */
   map() {
     return Array.from({ length: this.count }, (_, i) => {
-      const start = i * this.pageSize;
-      const end = Math.min(this.total, start + this.pageSize);
+      let slots = 0;
       let owned = 0;
       let incomplete = 0;
-      for (let position = start; position < end; position += 1) {
-        if (!this.ownedAt(position)) continue;
+      for (let pocket = i * this.pageSize; pocket < (i + 1) * this.pageSize; pocket += 1) {
+        if (!this.entryAt(pocket)) continue;
+        slots += 1;
+        if (!this.ownedAt(pocket)) continue;
         owned += 1;
-        if (!this.doneAt(position)) incomplete += 1;
+        if (!this.doneAt(pocket)) incomplete += 1;
       }
-      const slots = end - start;
-      const status = owned === slots && !incomplete ? 'complete' : owned === 0 ? 'empty' : 'partial';
+      const status = owned === 0 ? 'empty' : owned === slots && !incomplete ? 'complete' : 'partial';
       return { page: i + 1, owned, slots, status, ...(incomplete ? { incomplete } : {}) };
     });
   }
 
-  /** La prochaine position possédée (ou à laquelle il manque quelque chose) hors de la page `from` ; -1 s'il n'y en a plus. */
+  /** La prochaine pochette garnie (ou à laquelle il manque quelque chose) hors de la page `from` ; -1 s'il n'y en a plus. */
   seek({ owned, from, forward }) {
     const step = forward ? 1 : -1;
     const first = forward ? from * this.pageSize : (from - 1) * this.pageSize - 1;
-    for (let position = first; position >= 0 && position < this.total; position += step) {
-      if (owned ? this.ownedAt(position) : !this.doneAt(position)) return position;
+    for (let pocket = first; pocket >= 0 && pocket < this.pockets.length; pocket += step) {
+      if (owned ? this.ownedAt(pocket) : !this.doneAt(pocket)) return pocket;
     }
     return -1;
   }
@@ -80,21 +103,6 @@ export const countByStatus = (pageMap) => {
   const count = (status) => pageMap.filter((page) => page.status === status).length;
   return { complete: count('complete'), partial: count('partial'), empty: count('empty') };
 };
-
-/** Feuilleter : combien de feuilles, laquelle est ouverte, où mènent les flèches. */
-export function binderNav(spread, page, anchor, pages) {
-  if (spread !== 2) {
-    return { sheets: pages, sheetIndex: page, prev: page > 1 ? page - 1 : null, next: page < pages ? page + 1 : null };
-  }
-  const onCover = anchor === 1;
-  const next = onCover ? 2 : anchor + 2;
-  return {
-    sheets: pages <= 1 ? 1 : 1 + Math.ceil((pages - 1) / 2),
-    sheetIndex: onCover ? 1 : Math.floor(anchor / 2) + 1,
-    prev: onCover ? null : Math.max(1, anchor - 2),
-    next: next <= pages ? next : null,
-  };
-}
 
 /** Ce que cherche « aller à une carte » : un numéro de série, ou un nom. */
 export function findTarget(raw) {

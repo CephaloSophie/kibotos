@@ -1,4 +1,4 @@
-// Le serveur que l'application installée joint d'elle-même (www/kb/kb.js) :
+// Le serveur que l'application installée joint d'elle-même (src/noyau/config.js) :
 //   npm run mobile:serveur -- http://217.160.186.25:4300
 //   npm run mobile:serveur                 affiche l'adresse actuelle
 //   npm run mobile:serveur -- --aucun      l'application demandera l'adresse
@@ -7,12 +7,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ecrire } from './assembler.mjs';
 
-const KB = path.join(path.dirname(fileURLToPath(import.meta.url)), '../www/kb/kb.js');
-const MOTIF = /var SERVEUR_PAR_DEFAUT = '([^']*)';/;
-const texte = readFileSync(KB, 'utf8');
+const CONFIG = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/noyau/config.js');
+const MOTIF = /const SERVEUR_PAR_DEFAUT = '([^']*)';/;
+const texte = readFileSync(CONFIG, 'utf8');
 const actuel = texte.match(MOTIF)?.[1];
-if (actuel === undefined) { console.error('SERVEUR_PAR_DEFAUT introuvable dans www/kb/kb.js'); process.exit(1); }
+if (actuel === undefined) { console.error('SERVEUR_PAR_DEFAUT introuvable dans src/noyau/config.js'); process.exit(1); }
 
 const [arg] = process.argv.slice(2);
 if (!arg) { console.log(actuel || '(aucun : l’application demande l’adresse)'); process.exit(0); }
@@ -27,5 +28,6 @@ if (arg !== '--aucun') {
   }
   adresse = url.origin;
 }
-writeFileSync(KB, texte.replace(MOTIF, `var SERVEUR_PAR_DEFAUT = '${adresse}';`));
+writeFileSync(CONFIG, texte.replace(MOTIF, `const SERVEUR_PAR_DEFAUT = '${adresse}';`));
+await ecrire();
 console.log(`Serveur de l’application : ${adresse || '(aucun)'}${actuel && actuel !== adresse ? ` (avant : ${actuel})` : ''}`);

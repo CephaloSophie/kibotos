@@ -1,3 +1,5 @@
+export const THEMES = ['arcade', 'craft', 'electrique', 'feu', 'mer', 'plante', 'sable'];
+
 /**
  * La caméra de l'APK (KbCameraPlugin), sans téléphone : elle lit toujours la
  * carte qu'on lui montre par `window.montrer(nom, numero)`. S'exécute dans la page.

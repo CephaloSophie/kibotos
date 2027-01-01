@@ -65,7 +65,7 @@ restructurer. À lire avec `CLAUDE.md` (règles, vocabulaire, décisions).
 7. Vérifier sur téléphone, tablette et ordinateur, dans les deux modèles
    (Studio, Atelier) et les deux thèmes (clair, sombre).
 8. Mettre à jour la page **Fonctionnalités**
-   (`features/guide/domain/sections.js`).
+   (`features/guide/domain/sections.js` ; le mobile : `mobileSection.js`).
 
 ## Le back-office
 
@@ -130,8 +130,8 @@ Quand une donnée existante doit changer de forme.
 1. La clé et ses couleurs dans
    `client/src/features/binders/domain/binderThemes.js`.
 2. La clé dans `BINDER_THEMES` (`server/src/modules/binders/domain/covers.js`).
-3. `node mobile/app/tools/couvertures.mjs` (copie du mobile).
-4. `npm test` : `binder-themes.test.js` vérifie que les trois listes
+3. `npm run mobile:assemble` : le mobile importe la liste du web.
+4. `npm test` : `binder-themes.test.js` vérifie que les deux listes
    concordent et que le contraste tient.
 
 ## Un modèle d'affichage

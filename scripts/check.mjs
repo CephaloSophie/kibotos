@@ -37,6 +37,7 @@ const STEPS = [
   { name: 'architecture', label: 'Frontières entre modules', ...npm('.', 'run', 'architecture') },
   { name: 'types-serveur', label: 'Types du serveur du back-office', ...npm('backoffice/server', 'run', 'typecheck') },
   { name: 'web', label: 'Tests du web et de la vitrine', ...npm('client', 'test') },
+  { name: 'mobile', label: 'Application mobile assemblée', ...node('mobile/app/tools/assembler.mjs', '--verifier') },
   { name: 'navigation', label: 'Tests de l’interface du back-office', ...npm('backoffice/front', 'test') },
   { name: 'contraste-studio', label: 'Contrastes du modèle Studio', ...node('client/src/templates/check-contrast.mjs', 'studio') },
   { name: 'contraste-atelier', label: 'Contrastes du modèle Atelier', ...node('client/src/templates/check-contrast.mjs', 'atelier') },

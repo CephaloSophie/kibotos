@@ -64,7 +64,7 @@ button, input, a { font: inherit; color: inherit; }
 
 /* ── Feuilles : montent du bas, à portée du pouce ── */
 .feuille-fond {
-  position: fixed; inset: 0; z-index: 2147483100;
+  position: fixed; inset: 0; z-index: 2147483100; pointer-events: auto;
   display: flex; align-items: flex-end; justify-content: center;
   background: rgba(5, 6, 10, 0); transition: background .26s ease;
 }
@@ -288,17 +288,29 @@ button, input, a { font: inherit; color: inherit; }
 .choix-ligne__rond { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bord); }
 .choix-ligne[aria-checked="true"] .choix-ligne__rond { border-color: var(--or); background: radial-gradient(circle, var(--or) 0 45%, transparent 50%); }
 
-.formats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.format {
-  display: grid; justify-items: center; gap: 4px; min-height: 108px; padding: 10px 6px; border-radius: 14px;
-  background: var(--fond-2); border: 1px solid var(--filet); color: var(--texte); font: inherit; cursor: pointer;
-}
-.format[aria-checked="true"] { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
-.format__grille { display: grid; gap: 2px; width: 40px; height: 48px; }
-.format__grille i { border-radius: 2px; background: var(--fond-3); border: 1px solid var(--bord); }
-.format[aria-checked="true"] .format__grille i { background: color-mix(in srgb, var(--or) 35%, var(--fond-3)); border-color: var(--or); }
-.format__nom { font-weight: 700; font-size: 15px; }
-.format__aide { font-size: 12px; color: var(--texte-2); text-align: center; }
+/* — Mon classeur : le régler comme le vrai (kb/mon-classeur.js) — */
+.mini-scene { display: grid; justify-items: center; padding: 4px 0 8px; }
+.mini-classeur { display: flex; align-items: stretch; padding: 7px; border-radius: 10px; box-shadow: 0 14px 26px -14px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.mini-page { display: grid; grid-template-columns: repeat(var(--c), 1fr); align-content: center; gap: 3px; width: min(128px, 34vw); height: 150px; padding: 8px; border-radius: 3px; }
+.mini-page i { aspect-ratio: 63 / 88; min-height: 0; border-radius: 2px; border: 1px solid currentColor; background: color-mix(in srgb, currentColor 14%, transparent); opacity: .75; }
+.mini-reliure { position: relative; display: grid; align-content: space-evenly; justify-items: center; width: 14px; }
+.mini-reliure b { position: relative; width: 26px; height: 9px; border: 2px solid #cfd5de; border-bottom-color: #8b93a0; border-radius: 9px; background: transparent; }
+.mini-classeur--sewn .mini-reliure { width: 6px; background: linear-gradient(90deg, rgba(0, 0, 0, .45), transparent, rgba(0, 0, 0, .45)); }
+.pas-paire { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; margin-top: 10px; }
+.pas-paire label { display: grid; gap: 4px; font-size: 13px; color: var(--texte-2); }
+.pas { display: inline-flex; align-items: center; border: 1px solid var(--bord); border-radius: 12px; background: var(--fond-2); color: var(--texte); }
+.pas button { width: 48px; height: 46px; border: 0; background: none; color: inherit; font: 600 22px/1 inherit; cursor: pointer; }
+.pas button:disabled { opacity: .3; }
+.pas output { min-width: 2.2em; text-align: center; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.teintes { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.teinte { position: relative; display: grid; justify-items: center; gap: 5px; width: 60px; min-height: 66px; padding: 4px 0; border: 0; border-radius: 10px; background: none; color: var(--texte-2); font: inherit; font-size: 12px; cursor: pointer; }
+.teinte span { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--bord); background: linear-gradient(135deg, var(--fond-3) 50%, var(--fond) 50%); }
+.teinte--libre span { background: conic-gradient(#e5484d, #f5b83d, #46a758, #3e8ed0, #8e4ec6, #e5484d); }
+.teinte[aria-pressed="true"], .teinte--choisie { color: var(--texte); font-weight: 700; }
+.teinte[aria-pressed="true"] span, .teinte--choisie span { box-shadow: 0 0 0 2px var(--fond), 0 0 0 4px var(--or); }
+.teinte input, .couleur-cachee { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.choix-ligne:has(.couleur-cachee) { position: relative; }
+.pied-colle { --bas: calc(env(safe-area-inset-bottom, 0px) + 24px); position: sticky; bottom: calc(-1 * var(--bas)); z-index: 1; margin-bottom: calc(-1 * var(--bas)); padding: 10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px); background: linear-gradient(transparent, var(--fond) 14px); }
 
 /* — Céder une carte, historique — */
 .mini-carte { flex: none; width: 44px; aspect-ratio: 63 / 88; border-radius: 4px; object-fit: cover; }
@@ -344,3 +356,23 @@ button, input, a { font: inherit; color: inherit; }
 .licence ul { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; color: var(--texte-2); overflow-wrap: anywhere; }
 .licence ul b { color: var(--texte); }
 .licence pre { margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; color: var(--texte-2); }
+
+/* ── Noter un échange (kb/carnet/echange.js) : deux cartes face à face ── */
+.echange__cotes { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; gap: 8px; padding: 14px 0 6px; }
+.echange__cotes > svg { width: 28px; height: 28px; fill: none; stroke: var(--or); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.echange__cote { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; text-align: center; }
+.echange__cote > small { font-size: 13px; font-weight: 650; color: var(--texte-2); }
+.echange__cote--vide { min-height: 196px; align-content: center; padding: 10px; border: 2px dashed var(--bord); border-radius: 14px; background: none; cursor: pointer; }
+.echange__cote--vide b { font-size: 40px; font-weight: 300; line-height: 1; color: var(--or); }
+.echange__cote--vide span { font-size: 14px; font-weight: 600; }
+.echange__carte { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 6px; border: 1px solid var(--filet); border-radius: 14px; background: var(--fond-2); cursor: pointer; }
+.echange__carte img { width: min(104px, 100%); aspect-ratio: 63 / 88; object-fit: contain; border-radius: 6px; }
+.echange__carte span { max-width: 100%; font-size: 14px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.echange__carte small { font-size: 12px; color: var(--texte-2); }
+.echange__cote .puces { justify-content: center; }
+.echange__choisir, .echange__fin { display: grid; gap: 12px; padding: 10px 0 4px; }
+.echange__valeur { margin: 0; text-align: center; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.echange__valeur:empty { display: none; }
+.echange__qui { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.echange__qui input { width: 100%; min-width: 0; }
+@media (orientation: landscape) and (max-height: 500px) { .echange__cote--vide { min-height: 120px; } .echange__carte img { width: 70px; } }
