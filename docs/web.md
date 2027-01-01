@@ -204,13 +204,13 @@ détenue ; `features/series/domain/shelf.js`, les classeurs à ranger.
 
 **Règles partagées avec le téléphone** : `binders/domain/binderWall.js` et
 `freeCover.js`, `tradebook/domain/tradeTabs.js`, `shared/format/search.js`, et
-celles du serveur sur les pochettes, sont recopiées dans
-`mobile/app/www/kb/regles.js`. Après une modification :
-`node mobile/app/tools/regles.mjs`. Elles n'importent rien.
+celles du serveur sur les pochettes, sont importées
+par `mobile/app/src/parties/regles.js`. Après une modification :
+`npm run mobile:assemble`. Elles n'importent rien.
 
 `features/binders/domain/binderThemes.js` : les 24 couvertures (seize couleurs
-et huit matières) et `autoThemeKey()`. **Source** de la copie du mobile : après
-une modification, lancer `node mobile/app/tools/couvertures.mjs`.
+et huit matières) et `autoThemeKey()`. Le mobile importe ce fichier : après
+une modification, lancer `npm run mobile:assemble`.
 
 ## Apparence : modèles d'affichage
 

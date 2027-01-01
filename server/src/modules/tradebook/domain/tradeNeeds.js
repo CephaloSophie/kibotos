@@ -8,8 +8,7 @@
  *   un exemplaire de chaque tirage demandé, les suivants une carte chacun : une
  *   reverse qui complète un master set n'est jamais « en trop ».
  *
- * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
- * l'application mobile, qui compte de même sans réseau.
+ * Ce fichier ne dépend de rien : l'application mobile l'embarque aussi (mobile/app/src/parties/regles.js).
  *
  * @param card `held` : `{ Standard: 4 }`, dans l'ordre des tirages de la carte ;
  *             `asked` : les tirages que l'objectif demande, vide s'il s'en moque ;

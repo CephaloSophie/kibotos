@@ -191,7 +191,8 @@ sur un Mac suffirait à commencer.
 
 ```
 app/
-  www/                  ce qui est servi, tel quel : pas d'étape de build
+  src/                  les sources : noyau/, parties/, themes/<id>/
+  www/                  ce qui est servi ; ses scripts sont assemblés depuis src/
     index.html          entrée : serveur (natif), connexion, collections, thème
     kb/kb.js            le noyau partagé : API, session, données, écritures,
                         Réglages, retour Android, barres du système
@@ -205,7 +206,7 @@ app/
   android/              projet Android généré par Capacitor (build ignoré par git)
   tools/icones.mjs      icône du lanceur et écran de démarrage, tirés de kb/icone.svg
   tools/vendor.mjs      copie Tesseract.js et ses données depuis node_modules
-  tools/couvertures.mjs recopie dans kb.js les 24 couvertures de client/src/features/binders/domain/binderThemes.js
+  tools/assembler.mjs   src/ → www/ (npm run mobile:assemble)
   capacitor.config.json
 ```
 
@@ -220,8 +221,9 @@ L'écran répond tout
 de suite ; si le serveur refuse, un message le dit et la page se recharge
 pour redire l'état réel.
 
-**Modifier un thème** : son `app.js` et son `styles.css` dans
-`app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
+**Modifier un thème** : ses modules dans `app/src/themes/<id>/`, puis
+`npm run mobile:assemble` (`-- --suivre` recommence à chaque modification) ; son
+`styles.css` dans `app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
 `data-kb` (`reglages`, `catalogue`, `serie:<id>`, `classeur:<id>:<n>`,
 `couverture:<id>:<n>`, `couvertures`, `reglages-classeur`, `choisir-classeur`,
 `livre`, `tous-les-classeurs`, `carnet`, `verifier`,
@@ -247,14 +249,11 @@ variables `--lecteur-accent`, `--lecteur-fond`, `--lecteur-encre`,
 police qui s'élargit à 800 déborde des boutons), `--lecteur-bouton`,
 `--lecteur-bouton-encre` et `--lecteur-mot`, posées sur l'enveloppe.
 
-**Après une modification de `www/`** : rien à faire pour le navigateur ;
-pour Android, `npm run mobile:android` (qui fait `cap sync`).
-
-**Après une modification d'une règle partagée** (les fichiers de `SOURCES`,
-`mobile/app/tools/regles.mjs`) : `node mobile/app/tools/regles.mjs`.
-
-**Après une modification des couvertures** (`client/src/features/binders/domain/binderThemes.js`) :
-`node mobile/app/tools/couvertures.mjs`, sinon `binder-themes.test.js` échoue.
+**Après une modification de `src/`, d'une règle partagée ou des couvertures**
+(les fichiers du serveur et du web qu'importent `app/src/parties/regles.js` et
+`app/src/noyau/couvertures.js`) : `npm run mobile:assemble`, sinon
+`npm run check` échoue. Pour Android, ensuite, `npm run mobile:android` (qui
+fait `cap sync`).
 
 ### Limites connues
 

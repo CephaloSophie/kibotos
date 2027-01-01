@@ -3,7 +3,7 @@
 ## Avant de proposer du code
 
 ```sh
-npm run check       # tout ce qui doit être vrai : 14 étapes, moins d'une minute
+npm run check       # tout ce qui doit être vrai : 16 étapes, moins d'une minute
 npm run e2e         # si un écran a changé : les parcours, dans un vrai Chrome
 ```
 

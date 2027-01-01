@@ -3,8 +3,7 @@
  * vingt-quatre ne lui ressemble. L'encre et l'accent se déduisent de la couleur,
  * pour que le nom se lise toujours (≥ 4,5:1, grain compris ; accent ≥ 3:1).
  *
- * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
- * l'application mobile.
+ * Ce fichier ne dépend de rien : l'application mobile l'embarque aussi (mobile/app/src/parties/regles.js).
  */
 const channels = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 const toHex = (rgb) => `#${rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;

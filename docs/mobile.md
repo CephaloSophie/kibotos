@@ -11,7 +11,10 @@ pas : `mobile/README.md`. Pour le lecteur de cartes par caméra :
 
 ## Principe
 
-- **Pas d'étape de build.** `mobile/app/www/` est servi tel quel : des
+- **Des sources, et ce qu'elles donnent.** On écrit dans `mobile/app/src/`, en
+  modules ; `npm run mobile:assemble` en fait les fichiers de `mobile/app/www/`,
+  **versionnés** : servir le site ou construire l'APK ne demande pas de les
+  refaire, et `npm run check` échoue s'ils ont vieilli. `www/` est servi tel quel : des
   scripts classiques (pas de modules, pas de JSX), du CSS, des polices
   copiées. Ce qu'on modifie est ce qui tourne.
 - **Un noyau, sept thèmes.** Le noyau `www/kb/kb.js` fait tout ce que les
@@ -26,13 +29,18 @@ pas : `mobile/README.md`. Pour le lecteur de cartes par caméra :
 
 ```
 mobile/app/
+  src/                    LES SOURCES : un fichier, un sujet, sous les mêmes règles que le reste
+    noyau/                window.KB : requête, session, séries, étagères, feuilles, retour, sons
+    parties/              ce qui se charge à la demande : un fichier donne un fichier de kb/ ;
+                          un dossier qui a un index.js n'en donne qu'un (lecteur, livre/livre…)
+    themes/<id>/          le thème : adresse, routeur, menu, vues/ ; et analyse.js
   capacitor.config.json   appId com.cephalosophie.kibotos, webDir www, androidScheme http
   package.json            Capacitor (core, android, app), Tesseract.js ; scripts sync, android, open, run
   www/
     index.html            page d'entrée : charge kb/kb.js puis kb/entree.js
     kb/
-      kb.js               le noyau (≈ 2 840 lignes)
-      regles.js           les règles pures du serveur et du web, recopiées par tools/regles.mjs
+      kb.js               le noyau, assemblé
+      regles.js           les règles pures du serveur et du web, importées telles quelles
       classeur.js         quelle carte dans quelle pochette (`KB.classeur`), chargé avant le thème
       mon-classeur.js     la feuille « Mon classeur » : pochettes, feuilles, couleur, reliure, rangement
       livre/              le grand classeur : une ou deux pages selon la pose du téléphone
@@ -43,12 +51,12 @@ mobile/app/
       compte.js           supprimer son compte (chargé à la demande)
       licences.js, .json  les licences des logiciels et des polices ; la liste est écrite par `npm run licences`
       entree.js           serveur (APK), connexion, inscription, choix des collections et du thème
-      lecteur.js          le lecteur de cartes, chargé à la demande (≈ 1 840 lignes)
+      lecteur.js          le lecteur de cartes, chargé à la demande
       kb-systeme.css      styles des écrans du noyau (dans un Shadow DOM)
       icone.svg, sans-visuel.svg, fonts/
     themes/<id>/
       index.html          la coquille du thème ; charge ../../kb/kb.js avec data-theme="<id>"
-      app.js              le thème (1 210 à 1 700 lignes)
+      app.js              le thème, assemblé
       styles.css, favicon.svg, fonts/
       analyse.js          le rideau du lecteur, dans ce thème ; chargé à l'ouverture de la caméra
       livre.css           l'habit du grand classeur, du mur et du carnet dans ce thème
@@ -59,10 +67,9 @@ mobile/app/
       KbCameraPlugin.java CameraX + ML Kit : ouvrir, fermer, regler, lampe, rafale, stop
       KbPosePlugin.java   coucher ou redresser l'écran, même rotation verrouillée (`fixer`)
   tools/
-    couvertures.mjs       recopie les 24 couvertures de client/src/binderThemes.js dans kb.js
+    assembler.mjs         src/ → www/ (npm run mobile:assemble ; -- --suivre ; -- --verifier)
     icones.mjs            icône et écran de démarrage Android, tirés de www/kb/icone.svg
-    regles.mjs            recopie les règles sans dépendance dans www/kb/regles.js
-    serveur.mjs           écrit SERVEUR_PAR_DEFAUT dans kb.js (npm run mobile:serveur)
+    serveur.mjs           écrit SERVEUR_PAR_DEFAUT dans src/noyau/config.js, et réassemble (npm run mobile:serveur)
     tiers.json            polices et bibliothèques Android embarquées, pour `npm run licences`
     vendor.mjs            copie Tesseract.js dans www/vendor/ (chemins locaux, pas de CDN)
 ```
@@ -165,9 +172,8 @@ cartes », l'ajout et la caméra.
 
 Le téléphone range les mêmes cartes aux mêmes places que le web, donc que le
 vrai classeur : pochettes laissées vides, page neuve, cartes déplacées,
-reverses à côté, tomes. Les règles sont celles du serveur (`regles.js`,
-**généré** : `node mobile/app/tools/regles.mjs` ; `binder-themes.test.js`
-échoue si la copie a vieilli).
+reverses à côté, tomes. Les règles sont celles du serveur, importées
+par `mobile/app/src/parties/regles.js` : il n'y en a pas de copie.
 
 | Appel | Rend |
 |---|---|

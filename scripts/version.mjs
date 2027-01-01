@@ -6,14 +6,15 @@
  *   npm run version:check          dit où la version diverge (code 1 si c'est le cas)
  *
  * La source est le package.json racine : le serveur (/api/health) et le web (au
- * build, par Vite) la prennent là. Les autres endroits en ont une copie :
- * l'application mobile n'a pas d'étape de build, Android exige la sienne dans
- * build.gradle, et chaque package.json porte la sienne.
+ * build, par Vite) la prennent là. Les autres endroits en ont une copie : Android
+ * exige la sienne dans build.gradle, chaque package.json porte la sienne, et
+ * l'application mobile, qui lit celle de son package.json, est réassemblée.
  * Ne pas nommer ce script « version » : npm l'appellerait pendant `npm version`.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ecrire } from '../mobile/app/tools/assembler.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORMAT = /^(\d{1,3})\.(\d{1,2})\.(\d{1,2})$/;
@@ -49,7 +50,6 @@ const ENDROITS = [
   ...['backoffice/server', 'backoffice/front'].flatMap((d) => [paquet(`${d}/package.json`), verrou(`${d}/package-lock.json`)]),
   paquet('mobile/app/package.json'),
   verrou('mobile/app/package-lock.json'),
-  ligne('mobile/app/www/kb/kb.js', /var VERSION = '([^']*)';/, (v) => `var VERSION = '${v}';`),
   ligne('mobile/app/android/app/build.gradle', /versionName "([^"]*)"/, (v) => `versionName "${v}"`),
   {
     fichier: 'mobile/app/android/app/build.gradle',
@@ -97,4 +97,5 @@ for (const e of lireTout()) {
   writeFileSync(chemin, e.ecrire(texte, arg));
   console.log(`  ✔  ${etiquette(e)} : ${e.valeur} → ${e.attendu ? e.attendu(arg) : arg}`);
 }
+console.log(`  ✔  mobile/app/www : ${await ecrire()} fichiers réassemblés`);
 console.log(`\nKibôtos ${arg}. Reste à reconstruire : le front (npm start le fait), l'APK (npm run mobile:android), et à redémarrer le serveur.`);

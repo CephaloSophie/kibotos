@@ -10,8 +10,7 @@
  * Une **pochette** est un nombre qui part de 0 et court d'une page à l'autre,
  * dans le sens où l'œil les lit : `(page − 1) × pochettes par page + place`.
  *
- * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
- * l'application mobile, qui range les mêmes cartes aux mêmes places.
+ * Ce fichier ne dépend de rien : l'application mobile l'embarque aussi (mobile/app/src/parties/regles.js).
  */
 
 /** Le classeur tel qu'on l'a rangé pour cet objectif : `blanks`, `breaks` et `placed` à plat. */

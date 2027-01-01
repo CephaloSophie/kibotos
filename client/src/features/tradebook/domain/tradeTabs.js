@@ -3,8 +3,7 @@
  * `card` : { qty, held, wanted, printings, spare, spares }, tel que
  * `/tradebook/cards` le donne.
  *
- * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
- * l'application mobile.
+ * Ce fichier ne dépend de rien : l'application mobile l'embarque aussi (mobile/app/src/parties/regles.js).
  */
 const shortPrinting = (version) => version.split(' (')[0];
 

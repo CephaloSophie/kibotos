@@ -22,8 +22,7 @@
  * On s'arrête à la première pochette garnie. Si on sort du classeur — ou du
  * tome — sans rien trouver, la pochette reste noire.
  *
- * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
- * l'application mobile.
+ * Ce fichier ne dépend de rien : l'application mobile l'embarque aussi (mobile/app/src/parties/regles.js).
  *
  * @param isOwnedAt  (pochette) → est-elle garnie ? Les numéros sont ceux de `pocketPlan.js`.
  * @param first,last les pages du tome où l'on se trouve

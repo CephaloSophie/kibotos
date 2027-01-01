@@ -125,6 +125,7 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
 | `npm run pm2:restart` · `pm2:status` · `pm2:logs` · `pm2:stop` · `pm2:save` | Relance, état, journaux (`logs/`), arrêt, mémorisation |
 | `npm run mobile:install` | Une fois : Capacitor, dans `mobile/app/` |
 | `JAVA_HOME=/opt/android-studio/jbr npm run mobile:android` | `cap sync` puis l'APK de débogage (Java 21 exigé ; le système n'a que Java 17) |
+| `npm run mobile:assemble` | Après une modification de `mobile/app/src/` : réécrit les scripts de `mobile/app/www/` (`-- --suivre` : en continu) |
 | `npm run mobile:serveur -- <adresse>` | le serveur que l'APK joint d'elle-même (sans argument : l'affiche) |
 | `npm run version:set -- 2.1.0` · `version:check` | écrit la version partout · dit où elle diverge (section 20) |
 | `npm run deploy -- --avec-backoffice` ou `--sans-backoffice` (`-- --essai`) | met en ligne `origin/main` sur kibotos.cephalosophie.com (`deploy/README.md`) |
@@ -196,7 +197,7 @@ client/               l'application web et la vitrine (docs/web.md, docs/vitrine
   test/               tests des règles du web et de la vitrine
 backoffice/           le back-office (section 22) : server/ (TypeScript), front/ (Angular)
 mobile/               Kibôtos sur téléphone (mobile/README.md, docs/mobile.md)
-  app/                l'application mobile (section 19) : www/ servi tel quel, android/ (Capacitor,
+  app/                l'application mobile (section 19) : src/ (les sources), www/ (ce qui est servi), android/ (Capacitor,
                       KbCameraPlugin.java : la caméra native et ML Kit du lecteur de cartes,
                       KbPosePlugin.java : coucher ou redresser l'écran)
   LECTEUR.md          le lecteur de cartes par caméra (section 19)
@@ -338,9 +339,9 @@ Chaque classeur a sa **couverture**, choisie par le collectionneur :
   plus, posé sur la couleur : aucune image.
 - Le serveur ne connaît que les **clés** (`BINDER_THEMES`, `COVER_LAYOUTS`,
   `COVER_FIELDS` dans `binders/domain/covers.js`) et refuse toute autre valeur (`parseCovers`).
-  Le mobile a sa copie, **générée** : `node mobile/app/tools/couvertures.mjs`
-  après toute modification de `binderThemes.js`. `binder-themes.test.js`
-  échoue si les trois listes divergent.
+  Le mobile importe la liste du web : `npm run mobile:assemble` après toute
+  modification de `binderThemes.js`. `binder-themes.test.js` échoue si les
+  listes du serveur et du web divergent.
 - `null` = couleur **automatique**, stable et propre à chaque série (déduite
   de son identifiant), rien n'est stocké. Elle est tirée des **douze couleurs
   d'origine** : aucune série d'avant les 24 couvertures n'a changé de couleur.
@@ -932,9 +933,11 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
 
 ### Comment elle est faite
 
-- **Pas d'étape de build** : `mobile/app/www/` est servi tel quel, en scripts
-  classiques, comme les maquettes.
-- **Le noyau** `www/kb/kb.js` fait tout ce que les thèmes partagent : API,
+- **Les sources sont dans `mobile/app/src/`**, en modules courts : `noyau/`,
+  `parties/` (à la demande), `themes/<id>/`. `npm run mobile:assemble` en fait
+  les scripts de `mobile/app/www/`, versionnés et servis tels quels ; ne jamais
+  les modifier à la main. `npm run check` échoue s'ils ont vieilli.
+- **Le noyau** (`src/noyau/`, servi en `www/kb/kb.js`) fait tout ce que les thèmes partagent : API,
   session, chargement des données, écritures, Réglages, bouton retour
   d'Android, couleur des barres du système. Ses écrans communs (entrée,
   Réglages, messages) vivent dans un **Shadow DOM** (`#kb-systeme`) : aucun
@@ -986,7 +989,7 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   que de repli. Vérifié après 60 écrans dans les sept thèmes.
 - **Sons et vibrations** (2.1.0) : `KB.effet('page' | 'ajout' | 'lot' |
   'prise' | 'refus')`. Chaque thème a sa voix, **synthétisée par WebAudio** dans
-  `kb.js` (`VOIX`) : aucun fichier de son (règle 4). Le noyau joue lui-même
+  `src/noyau/sons.js` (`VOIX`) : aucun fichier de son (règle 4). Le noyau joue lui-même
   le changement d'écran, le lot validé, le refus du booster et le +1 d'une
   fiche ; chaque thème appelle `KB.effet('page')` en tournant la page et
   `KB.effet('ajout')` en mettant une carte au lot. Réglages : `kb.son.volume`
@@ -1000,7 +1003,7 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   que l'écran élargit la page et la garde dézoomée aux écrans suivants.
 - Changer de **thème** recharge sur `themes/<id>/index.html` ; changer de
   **série** aussi. Le thème est gardé dans `localStorage` (`kb.theme`).
-- **Le serveur** : l'APK joint `SERVEUR_PAR_DEFAUT` (`kb.js`, écrit par
+- **Le serveur** : l'APK joint `SERVEUR_PAR_DEFAUT` (`src/noyau/config.js`, écrit par
   `npm run mobile:serveur`), aujourd'hui `https://kibotos.cephalosophie.com` ;
   un serveur choisi dans l'application (`kb.serveur`) l'emporte.
 
@@ -1016,8 +1019,7 @@ Demandés par l'architecte le 31 décembre 2026 ; détail dans `docs/mobile.md`.
   noyau, `themes/<id>/livre.css` les habille. Ces écrans ne s'écrivent pas sept
   fois.
 - **Les règles du serveur ne se récrivent pas sur le téléphone** :
-  `node mobile/app/tools/regles.mjs` les recopie dans `kb/regles.js`, et un
-  test échoue si la copie a vieilli.
+  `src/parties/regles.js` les importe du serveur et du web.
 - **Vérifier** (`KB.lecteur.verifier()`) : un second scan, à part de l'ajout. Il
   dit si on a la carte, combien et où. **Il n'écrit rien et ne compte aucun
   scan.** `mobile/LECTEUR.md`, section 19.
@@ -1257,8 +1259,8 @@ arrière : **`deploy/README.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
   `client/`, `backoffice/server/`, `backoffice/front/` et `mobile/app/`
-  (`package.json` et verrous), `VERSION` de
-  `mobile/app/www/kb/kb.js`, `versionName` et `versionCode` d'Android
+  (`package.json` et verrous ; l'application mobile, qui lit la sienne, est
+  réassemblée), `versionName` et `versionCode` d'Android
   (`majeure × 10000 + mineure × 100 + correctif` : Android refuse une mise à
   jour dont le code recule). `npm run version:check` dit où elle diverge ;
   `server/test/version.test.js` le vérifie.

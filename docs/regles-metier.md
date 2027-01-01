@@ -205,9 +205,8 @@ priceEur (valeur retenue) = basePriceEur (prix source) × 1,6, arrondi au centim
 - Le serveur ne connaît que les **clés** (`BINDER_THEMES`, `COVER_LAYOUTS`,
   `COVER_FIELDS` dans `binders/domain/covers.js`) et refuse toute autre valeur
   (`parseCovers()`). Les couleurs sont dans
-  `client/src/features/binders/domain/binderThemes.js` et,
-  pour le mobile, dans un bloc **généré** de `kb.js`
-  (`node mobile/app/tools/couvertures.mjs`).
+  `client/src/features/binders/domain/binderThemes.js`,
+  que le mobile importe (`npm run mobile:assemble` après une modification).
 - `null` = couleur automatique, déduite de l'identifiant de la série
   (`autoThemeKey()`), tirée des douze couleurs d'origine. Classeur n ≥ 2
   sans choix : la couleur de la série décalée de (n − 1) × 5 crans.
@@ -248,8 +247,8 @@ court d'une page à l'autre.
 - **Un réglage par classeur** : le deuxième suit le premier tant qu'on n'y a pas
   touché, sauf l'endroit où il est rangé.
 - Ranger ne touche **à aucune carte possédée** ni à aucun compteur.
-- La même règle court sur le téléphone, recopiée par
-  `mobile/app/tools/regles.mjs`.
+- La même règle court sur le téléphone, qui importe ce fichier
+  (`mobile/app/src/parties/regles.js`).
 - **Vérifié par** `pocket-plan.test.js` et `physical-binder.test.js`.
 
 ### Pochettes transparentes

@@ -4,8 +4,8 @@ import { freeCover, isFreeColor } from './freeCover.js';
  * Couvertures de classeur : une par niveau d'une série (section 7 de CLAUDE.md).
  *
  * La liste des clés doit rester identique à BINDER_THEMES dans
- * server/src/modules/binders/domain/covers.js, qui refuse toute autre valeur, et à celle de
- * mobile/app/www/kb/kb.js : server/test/binder-themes.test.js le vérifie.
+ * server/src/modules/binders/domain/covers.js, qui refuse toute autre valeur :
+ * server/test/binder-themes.test.js le vérifie. L'application mobile importe ce fichier.
  *
  * Chaque couverture est un dégradé `from` → `to`, sous un grain discret, et
  * pour une matière sous sa `texture`. `ink` écrit le texte : ≥ 4,5:1 sur tout

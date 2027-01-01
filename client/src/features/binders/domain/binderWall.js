@@ -3,8 +3,7 @@
  * ils sont posés, par lettre, ou par avancement. `entry` : { title, place,
  * owned, total, value, opened }.
  *
- * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
- * l'application mobile.
+ * Ce fichier ne dépend de rien : l'application mobile l'embarque aussi (mobile/app/src/parties/regles.js).
  */
 export const WALL_ORDERS = [
   { key: 'place', label: 'Par lieu' },

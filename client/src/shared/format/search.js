@@ -2,8 +2,7 @@
  * Retrouver une carte à une table d'échange : « 12 » est un numéro, « gira 7 »
  * un nom et un numéro, « 12/103 » les deux ensemble.
  *
- * Ce fichier ne dépend de rien : `mobile/app/tools/regles.mjs` le recopie dans
- * l'application mobile.
+ * Ce fichier ne dépend de rien : l'application mobile l'embarque aussi (mobile/app/src/parties/regles.js).
  */
 const withoutZeros = (text) => text.replace(/^0+(?=.)/, '');
 

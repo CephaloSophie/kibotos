@@ -1,15 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { autoThemeKey, BINDER_THEMES, COVER_GRAIN_OVERLAY, coverThemeKey, LABEL_OVERLAYS } from '../../client/src/features/binders/domain/binderThemes.js';
 import { freeCover, inkOn } from '../../client/src/features/binders/domain/freeCover.js';
 import { COVER_FIELDS, COVER_LAYOUTS, coverOf } from '../../client/src/features/binders/domain/covers.js';
 import { BINDER_THEMES as SERVER_KEYS, COVER_FIELDS as SERVER_FIELDS, COVER_LAYOUTS as SERVER_LAYOUTS } from '../src/modules/binders/domain/covers.js';
-import { blocCouvertures } from '../../mobile/app/tools/couvertures.mjs';
-import { copieDesRegles } from '../../mobile/app/tools/regles.mjs';
 
 /*
- * Les couvertures de classeur : trois listes (serveur, web, mobile) qui
+ * Les couvertures de classeur : deux listes (serveur et web) qui
  * doivent rester identiques, et des contrastes mesurés dans les pires cas —
  * grain du carton, texture d'une matière, étiquette du nom.
  */
@@ -42,12 +39,11 @@ function assertReadable(t) {
 }
 
 describe('couvertures de classeur', () => {
-  it('ont les mêmes clés côté serveur, web et mobile', () => {
+  // Le mobile importe la liste du web : il ne peut pas en avoir une autre (mobile/app/src/noyau/couvertures.js).
+  it('ont les mêmes clés côté serveur et web', () => {
     assert.deepEqual(BINDER_THEMES.map((t) => t.key), SERVER_KEYS);
     assert.deepEqual(COVER_LAYOUTS.map((l) => l.key), SERVER_LAYOUTS);
     assert.deepEqual(COVER_FIELDS.map((f) => f.key), SERVER_FIELDS);
-    const kb = readFileSync(new URL('../../mobile/app/www/kb/kb.js', import.meta.url), 'utf8');
-    assert.ok(kb.includes(blocCouvertures()), 'kb.js est à jour : node mobile/app/tools/couvertures.mjs');
   });
 
   for (const t of BINDER_THEMES) it(`« ${t.label} » se lit partout`, () => assertReadable(t));
@@ -57,11 +53,6 @@ describe('couvertures de classeur', () => {
     for (const r of steps) for (const g of steps) for (const b of steps) assertReadable(freeCover(`#${r}${g}${b}`));
     assert.equal(coverThemeKey({ theme: '#c0392b', covers: { 2: { theme: '#112233' } } }, 2), '#112233');
     assert.deepEqual([inkOn('#101010'), inkOn('#f4f4f1')], ['#ffffff', '#000000']);
-  });
-
-  it('et les règles de rangement sont recopiées telles quelles dans le mobile', () => {
-    const copie = readFileSync(new URL('../../mobile/app/www/kb/regles.js', import.meta.url), 'utf8');
-    assert.equal(copie, copieDesRegles(), 'à jour : node mobile/app/tools/regles.mjs');
   });
 
   it('donnent à chaque classeur d\'une série sa couleur, distincte de celle du voisin', () => {
