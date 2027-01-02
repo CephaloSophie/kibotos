@@ -5,7 +5,7 @@
  * l'arbre : elles sont ici, groupées par rubrique (`createEntries`), avec
  * l'icône de leur page en couleur de rubrique. `Alt+N` l'ouvre ; ↑ ↓ Entrée.
  * ========================================================================== */
-import { Component, ElementRef, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, untracked } from '@angular/core';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { NavigationService } from '../services/navigation.service';
 import { MenuPopover } from '../services/popover';
@@ -13,6 +13,7 @@ import type { NavEntry } from '../domain/nav-types';
 
 @Component({
   selector: 'k-create-menu',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [IconComponent],
   template: `
     <button type="button" class="nav-btn create-btn" [class.on]="nav.createOpen()" aria-haspopup="menu" [attr.aria-expanded]="nav.createOpen()"

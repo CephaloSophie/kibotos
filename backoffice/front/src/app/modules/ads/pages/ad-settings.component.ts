@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/api/api.service';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
@@ -12,6 +12,7 @@ import type { AdSettings } from '../models/ad-settings.model';
 
 @Component({
   selector: 'bo-ad-settings',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, PageHeaderComponent, SaveBarComponent, AdPlatformFormComponent],
   template: `
     <k-page-header title="Publicité AdMob" icon="megaphone" subtitle="Identifiants Android et iPhone, emplacements et fréquence." />

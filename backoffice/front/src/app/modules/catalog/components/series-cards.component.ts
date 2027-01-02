@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, input, output, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EMPTY_PAGE, type Page } from '../../../core/api/page.model';
 import { EmptyComponent } from '../../../shared/components/empty.component';
@@ -15,6 +15,7 @@ import { CardFormComponent } from './card-form.component';
 
 @Component({
   selector: 'bo-series-cards',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, CurrencyPipe, FormsModule, IconComponent, PaginatorComponent, CardFormComponent],
   template: `
     <datalist id="rarities">@for (r of series().rarities; track r) { <option [value]="r"></option> }</datalist>

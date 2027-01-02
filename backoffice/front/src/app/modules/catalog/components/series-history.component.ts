@@ -1,4 +1,4 @@
-import { Component, inject, input, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal, type OnInit } from '@angular/core';
 import { EMPTY_PAGE, type Page } from '../../../core/api/page.model';
 import { AuditListComponent } from '../../../shared/components/audit-list.component';
 import { PaginatorComponent } from '../../../shared/components/paginator.component';
@@ -8,6 +8,7 @@ import { SeriesService } from '../services/series.service';
 
 @Component({
   selector: 'bo-series-history',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [AuditListComponent, PaginatorComponent],
   template: `
     <div class="card table-card"><bo-audit-list [lines]="page().data" /></div>

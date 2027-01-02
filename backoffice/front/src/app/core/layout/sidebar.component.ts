@@ -15,7 +15,7 @@
  * Thème et profil ont quitté le pied (menu Compte de l'en-tête). La version
  * affichée est LUE dans `backoffice/front/package.json`.
  * ========================================================================== */
-import { Component, ElementRef, HostListener, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/components/icon.component';
 import { NavTreeComponent } from '../navigation/components/nav-tree.component';
@@ -31,6 +31,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabi
 
 @Component({
   selector: 'app-sidebar',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, IconComponent, NavTreeComponent, NavRailComponent],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',

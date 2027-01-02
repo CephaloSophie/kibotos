@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { ActionService } from '../../../shared/services/action.service';
 import { StoreAccountFormComponent } from '../components/store-account-form.component';
@@ -7,6 +7,7 @@ import { StoreAccountService } from '../services/store-account.service';
 
 @Component({
   selector: 'bo-store-accounts',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [PageHeaderComponent, StoreAccountFormComponent],
   template: `
     <k-page-header title="Paiements des stores" icon="wallet" subtitle="Les comptes Google Play et App Store qui serviront à vérifier un achat en euros." />

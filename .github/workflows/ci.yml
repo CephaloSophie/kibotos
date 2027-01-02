@@ -1,12 +1,12 @@
-# Les deux commandes de docs/tests.md, à chaque demande de fusion et à chaque
-# arrivée sur main. Lit le dépôt et rien d'autre : aucun secret, aucune mise en
-# ligne.
+# Les deux commandes de docs/tests.md, côte à côte, à chaque demande de fusion et à
+# chaque arrivée sur une branche de travail commune. Lit le dépôt et rien
+# d'autre : aucun secret, aucune mise en ligne.
 name: Contrôles
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, mainV2]
 
 permissions:
   contents: read
@@ -18,8 +18,14 @@ concurrency:
 
 jobs:
   controles:
+    name: npm run ${{ matrix.commande }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      # L'un en échec n'empêche pas de savoir ce que dit l'autre.
+      fail-fast: false
+      matrix:
+        commande: [check, e2e]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,8 +42,6 @@ jobs:
         run: npm run backoffice:install
       - name: MongoDB
         run: docker compose up -d --wait mongo
-      - name: Contrôles
-        run: npm run check
-      # Chrome est déjà installé sur la machine de GitHub.
-      - name: Parcours dans un vrai Chrome
-        run: npm run e2e
+      # Chrome, pour les parcours, est déjà installé sur la machine de GitHub.
+      - name: Contrôle
+        run: npm run ${{ matrix.commande }}

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/api/api.service';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
@@ -10,6 +10,7 @@ import type { AccountSettings } from '../models/account-settings.model';
 
 @Component({
   selector: 'bo-account-settings',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, PageHeaderComponent, SaveBarComponent],
   templateUrl: './account-settings.component.html',
 })

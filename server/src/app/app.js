@@ -15,6 +15,7 @@ import { authenticate } from '../modules/auth/middlewares/authenticate.js';
 import { csrfGuard } from '../modules/auth/middlewares/csrfGuard.js';
 import { requireAuth } from '../modules/auth/middlewares/requireAuth.js';
 import { scope } from '../modules/auth/middlewares/scope.js';
+import { dailyBackupState } from '../modules/backup/services/dailyBackup.js';
 import { bindersRoutes } from '../modules/binders/binders.routes.js';
 import { boardRoutes } from '../modules/board/board.routes.js';
 import { statsRoutes } from '../modules/board/stats.routes.js';
@@ -43,7 +44,9 @@ function apiRouter() {
   api.get('/health', async (_req, res) => {
     let db = true;
     try { await ping(); } catch { db = false; }
-    res.status(db ? 200 : 503).json({ ok: db, db, version: VERSION, uptime: Math.round(process.uptime()), now: new Date().toISOString() });
+    // Une copie manquée n'arrête pas le site : elle se voit ici, sans changer le code de réponse.
+    const backup = await dailyBackupState().catch(() => 'late');
+    res.status(db ? 200 : 503).json({ ok: db, db, backup, version: VERSION, uptime: Math.round(process.uptime()), now: new Date().toISOString() });
   });
 
   // Connexion, inscription : ouvertes ; le reste de /auth exige une session.

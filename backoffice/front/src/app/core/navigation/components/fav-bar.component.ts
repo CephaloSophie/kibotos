@@ -18,7 +18,7 @@
  *   • « Récents » : les 8 dernières pages ; ⚙ : « Gérer mes favoris » ;
  *   • sans favori : 4 SUGGESTIONS en pointillés — un clic les AJOUTE.
  * ========================================================================== */
-import { type AfterViewInit, ChangeDetectorRef, Component, ElementRef, NgZone, type OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, type AfterViewInit, ChangeDetectorRef, Component, ElementRef, NgZone, type OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { NavigationService } from '../services/navigation.service';
@@ -32,6 +32,7 @@ const GAP = 4;
 
 @Component({
   selector: 'k-fav-bar',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { '[style.--fav-gap.px]': 'gap' },
   imports: [RouterLink, IconComponent],
   templateUrl: './fav-bar.component.html',

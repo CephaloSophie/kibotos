@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActionService } from '../../../shared/services/action.service';
 import { type ReviewTarget } from '../enums/review-target.enum';
@@ -8,6 +8,7 @@ import { ReviewService } from '../services/review.service';
 /** À qui confier une validation : seules les personnes d'un rang suffisant sont proposées. */
 @Component({
   selector: 'bo-reviewer-picker',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule],
   template: `
     <form class="card stack" (ngSubmit)="picked.emit({ reviewerId, message })">

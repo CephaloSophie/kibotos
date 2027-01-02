@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { ActionService } from '../../../shared/services/action.service';
@@ -9,6 +9,7 @@ import { SeriesService } from '../services/series.service';
 
 @Component({
   selector: 'bo-series-create',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [PageHeaderComponent, SeriesFormComponent],
   template: `
     <k-page-header title="Nouvelle série" icon="library" subtitle="Elle naît en brouillon : ajoutez les cartes, puis envoyez-la en validation." />

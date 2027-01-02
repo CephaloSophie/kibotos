@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EmptyComponent } from '../../../shared/components/empty.component';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -14,6 +14,7 @@ const NEW: BinderModelDraft = { name: '', description: '', capacity: 200, priceD
 
 @Component({
   selector: 'bo-binder-models',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, DecimalPipe, FormsModule, IconComponent, PageHeaderComponent],
   templateUrl: './binder-models.component.html',
 })

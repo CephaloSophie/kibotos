@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, Output, inject, type OnDestroy, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, inject, type OnDestroy, type OnInit } from '@angular/core';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { menuStep } from '../domain/nav-keys';
 import type { NavEntry } from '../domain/nav-types';
@@ -16,6 +16,7 @@ export interface NavTreeContext {
 /** Le menu contextuel d'une ligne de l'arbre : favori, créer, nouvel onglet. */
 @Component({
   selector: 'k-nav-tree-context',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [IconComponent],
   templateUrl: './nav-tree-context.component.html',
   styleUrl: './nav-tree-context.component.scss',

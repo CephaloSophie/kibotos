@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { col, PNG, startServer } from './helpers.js';
 import { getDb, siblingDb } from '../src/core/database/connection.js';
 import { backupDir } from '../src/modules/backup/services/backupFiles.js';
-import { dailyBackup, dailyDir } from '../src/modules/backup/services/dailyBackup.js';
+import { dailyBackup, dailyBackupState, dailyDir } from '../src/modules/backup/services/dailyBackup.js';
+import { verifyBackup } from '../src/modules/backup/services/verifyBackup.js';
 import { restoreDatabase } from '../src/modules/backup/services/restoreDatabase.js';
 import { storageUsed } from '../src/modules/media/services/storageQuota.js';
 
@@ -22,7 +23,7 @@ const DAY = 86_400_000;
 before(async () => {
   app = await startServer();
   alice = await app.makeUser('alice');
-  neuve = siblingDb(`${getDb().databaseName}9`);
+  neuve = siblingDb(`${getDb().databaseName}_neuve`);
   await alice.client.post('/api/favorites', { name: 'Mes « belles » : {"a":[1]}\n]}' });
 });
 after(async () => {
@@ -51,10 +52,24 @@ describe('la sauvegarde du jour', () => {
     assert.equal(((await stat(file)).mode & 0o077), 0, 'lisible de son seul propriétaire');
   });
 
+  it('dit quand elle manque depuis deux jours', async () => {
+    assert.equal(await dailyBackupState({ keepDays: 30 }), 'ok');
+    assert.equal(await dailyBackupState({ keepDays: 30, now: Date.now() + 3 * DAY }), 'late');
+    assert.equal((await app.client().get('/api/health')).data.backup, 'off', 'cet environnement n\'en fait pas');
+  });
+
   it('se recharge à l\'identique dans une base neuve, index compris', async () => {
     const counts = await restoreDatabase(file, neuve);
     assert.equal(counts.users, 1);
     assert.deepEqual(await contenu(neuve), await contenu(getDb()));
+  });
+
+  it('se vérifie en la rechargeant à part, sans rien laisser derrière', async () => {
+    const before = await contenu(getDb());
+    const { counts, faults } = await verifyBackup(file);
+    assert.deepEqual([counts.users, faults], [1, []]);
+    assert.deepEqual(await contenu(getDb()), before);
+    assert.deepEqual(await siblingDb(`kibotos_essai_copie_${process.pid}`).listCollections().toArray(), []);
   });
 
   it('ne se recharge jamais par-dessus des données', async () => {
@@ -67,6 +82,7 @@ describe('la sauvegarde du jour', () => {
     await truncate(coupe, Math.floor((await stat(coupe)).size / 2));
     await neuve.dropDatabase();
     await assert.rejects(restoreDatabase(coupe, neuve));
+    await assert.rejects(verifyBackup(coupe));
     await rm(coupe);
   });
 

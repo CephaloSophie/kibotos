@@ -9,7 +9,7 @@
  *   dépliées », « Barre de favoris visible » (`menuitemcheckbox`) ·
  *   Raccourcis clavier · Se déconnecter.
  * ========================================================================== */
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IconComponent } from '../../shared/components/icon.component';
 import { AuthService } from '../auth/auth.service';
@@ -19,6 +19,7 @@ import { MenuPopover } from '../navigation/services/popover';
 
 @Component({
   selector: 'app-user-menu',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [IconComponent],
   templateUrl: './user-menu.component.html',
   styleUrl: './user-menu.component.scss',

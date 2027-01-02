@@ -6,6 +6,7 @@
  *   npm run backup:full                     → toute la base (EJSON), dans backups/raw/
  *   npm run backup:daily                    → la même, dans la rotation de celles du jour
  *   npm run restore:full -- <fichier> --vers <base neuve>
+ *   npm run backup:verify -- <fichier>      → la recharge dans une base d'essai, effacée après
  *   npm run backups                         → liste les sauvegardes
  *   npm run restore -- <fichier> --user <identifiant> [--replace]
  *
@@ -33,6 +34,7 @@ const { backupNow } = await import('../server/src/modules/backup/services/backup
 const { rotatingBackup } = await import('../server/src/modules/backup/services/dailyBackup.js');
 const { dumpDatabase } = await import('../server/src/modules/backup/services/dumpDatabase.js');
 const { restoreBackup } = await import('../server/src/modules/backup/services/restoreBackup.js');
+const { verifyBackup } = await import('../server/src/modules/backup/services/verifyBackup.js');
 const { restoreDatabase } = await import('../server/src/modules/backup/services/restoreDatabase.js');
 
 const { flag, option, positional } = readArgs();
@@ -68,6 +70,14 @@ async function restoreFull() {
   console.log(`✔ Copie rechargée dans « ${target} » : ${summary(counts)}`);
 }
 
+async function verify() {
+  const [file] = positional;
+  if (!file) throw new Error('Indiquez le fichier : npm run backup:verify -- backups/quotidiennes/….ejson.gz');
+  const { counts, faults } = await verifyBackup(path.resolve(ROOT, file));
+  console.log(`✔ ${path.basename(file)} se recharge : ${summary(counts)}`);
+  for (const { label, count } of faults) console.log(`! ${label} : ${count}`);
+}
+
 async function backup() {
   const res = await backupNow({ reason: 'manuelle' });
   if (!res) return console.log('Aucune collection à sauvegarder.');
@@ -77,10 +87,12 @@ async function backup() {
 }
 
 try {
-  await connect();
+  // Une vérification écrit dans une base à elle : la courante reste telle quelle.
+  await connect({ readOnly: flag('--verify') });
   if (flag('--list')) await list();
   else if (flag('--restore')) await restore();
   else if (flag('--restore-full')) await restoreFull();
+  else if (flag('--verify')) await verify();
   else if (flag('--daily')) await dump(rotatingBackup);
   else if (flag('--full')) await dump(dumpDatabase);
   else await backup();

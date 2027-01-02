@@ -1,10 +1,11 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
 import type { AdPlatform } from '../models/ad-settings.model';
 
 /** Les identifiants AdMob d'un système : l'application, puis un bloc par format. */
 @Component({
   selector: 'bo-ad-platform-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule],
   viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],
   template: `

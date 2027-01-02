@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { GoalCard, GoalDraft, PrintingMode } from '../models/goal.model';
 import { draftCount, planOf, printingsOf } from '../services/goal-draft';
@@ -7,6 +7,7 @@ import { GoalCardsComponent } from './goal-cards.component';
 /** Un objectif : l'activer, dire quelles cartes et quels tirages, et voir aussitôt combien cela fait. */
 @Component({
   selector: 'bo-goal-editor',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, GoalCardsComponent],
   template: `
     <section class="card stack">

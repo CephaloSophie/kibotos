@@ -8,7 +8,7 @@
  * Clavier : Échap = annuler / fermer, Entrée = valider (hors zone de texte).
  * Le focus est posé sur le bouton principal (ou le champ de saisie).
  * ========================================================================== */
-import { Component, type ElementRef, HostListener, ViewChild, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, type ElementRef, HostListener, ViewChild, effect, inject } from '@angular/core';
 import { DialogService, type DialogDetail, type DialogRequest, type DialogTone } from '../services/dialog.service';
 import { IconComponent } from './icon.component';
 
@@ -21,6 +21,7 @@ const TONE_LABEL: Record<DialogTone, string> = {
 
 @Component({
   selector: 'k-dialog-host',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [IconComponent],
   templateUrl: './dialog-host.component.html',

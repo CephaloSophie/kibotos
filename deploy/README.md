@@ -197,7 +197,10 @@ s'effacent pas seules : passés 30 jours, à l'architecte de les effacer, car
   (`#security:` dans `/etc/mongod.conf`) : le mot de passe de `kibotos` ne
   protège rien tant qu'elle ne l'est pas. MongoDB n'écoute qu'en local, ce qui
   limite le risque. L'activer concerne toutes les applications du serveur :
-  ce n'est pas à Kibôtos d'en décider.
+  ce n'est pas à Kibôtos d'en décider. Le jour où elle le sera, donner à
+  `kibotos` le droit de poser les règles de sa propre base (`docs/donnees.md`,
+  « Ce que MongoDB vérifie ») :
+  `db.getSiblingDB("kibotos").grantRolesToUser("kibotos", [{ role: "dbAdmin", db: "kibotos" }])`.
 - `admin.kantoaplo.com` répondait déjà 502 avant l'arrivée de Kibôtos (les
   applications « epoptes », ports 3000 à 3050, ne tournent pas).
 

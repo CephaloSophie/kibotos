@@ -21,7 +21,7 @@
  *   • `variant` : 'default' | 'success' | 'warning' | 'danger' — permet de
  *     colorer le fond actif selon la sémantique.
  * ========================================================================== */
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { IconComponent } from './icon.component';
 
 export interface ChipItem {
@@ -35,6 +35,7 @@ export interface ChipItem {
 
 @Component({
   selector: 'k-chip-group',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [IconComponent],
   templateUrl: './chip-group.component.html',

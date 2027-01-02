@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
@@ -13,6 +13,7 @@ const PASSWORD_MIN = 12;
 
 @Component({
   selector: 'bo-staff',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DatePipe, FormsModule, IconComponent, PageHeaderComponent],
   templateUrl: './staff.component.html',
 })

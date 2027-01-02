@@ -6,12 +6,13 @@
  * (`shortcut`) : en ajouter un au JSON l'ajoute ici. Échap ferme et rend le
  * focus à l'élément qui l'avait.
  * ========================================================================== */
-import { Component, ElementRef, HostListener, type OnDestroy, type OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, type OnDestroy, type OnInit, inject } from '@angular/core';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { NavigationService } from '../services/navigation.service';
 
 @Component({
   selector: 'k-shortcuts-help',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [IconComponent],
   templateUrl: './shortcuts-help.component.html',
   styleUrl: './shortcuts-help.component.scss',

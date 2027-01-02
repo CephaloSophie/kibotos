@@ -26,10 +26,9 @@ import path from 'node:path';
 import { ROOT } from '../server/src/core/config/environment.js';
 import { readArgs } from './lib/args.mjs';
 import { abort } from './lib/console.mjs';
+import { SERVER } from './lib/server.mjs';
 
-const HOST = process.env.KIBOTOS_DEPLOY_HOTE || 'root@217.160.186.250';
-const FOLDER = process.env.KIBOTOS_DEPLOY_DOSSIER || '/opt/kibotos';
-const DOMAIN = process.env.KIBOTOS_DEPLOY_DOMAINE || 'kibotos.cephalosophie.com';
+const { host: HOST, folder: FOLDER, domain: DOMAIN } = SERVER;
 const BRANCH = 'main';
 const NODE_BIN = '/root/.nvm/versions/node/v24.21.0/bin';
 const NPM_CI = ['ci', '--no-audit', '--no-fund', '--loglevel=error'];

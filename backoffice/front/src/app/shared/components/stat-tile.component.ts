@@ -4,11 +4,12 @@
  * Un chiffre clé + libellé + indice, habillé au thème. Réutilisable dans tous
  * les onglets d'analyse. Aucune dépendance.
  * ========================================================================== */
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { IconComponent } from './icon.component';
 
 @Component({
   selector: 'k-stat-tile',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [IconComponent],
   template: `

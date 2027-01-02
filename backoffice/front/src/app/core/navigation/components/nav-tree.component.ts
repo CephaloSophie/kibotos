@@ -20,7 +20,7 @@
  *
  * `[only]="sectionId"` : seulement les pages d'une rubrique (volet du rail).
  * ========================================================================== */
-import { ChangeDetectorRef, Component, ElementRef, Input, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, computed, effect, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -38,6 +38,7 @@ const hasModifier = (event: KeyboardEvent): boolean => event.ctrlKey || event.me
 
 @Component({
   selector: 'k-nav-tree',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, NgTemplateOutlet, IconComponent, NavTreeContextComponent],
   templateUrl: './nav-tree.component.html',
   styleUrl: './nav-tree.component.scss',

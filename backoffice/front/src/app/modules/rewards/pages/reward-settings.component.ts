@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/api/api.service';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -13,6 +13,7 @@ const DAYS_MAX = 31;
 
 @Component({
   selector: 'bo-reward-settings',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, IconComponent, PageHeaderComponent, SaveBarComponent],
   template: `
     <k-page-header title="Diamants de connexion" icon="diamond" subtitle="Un joueur gagne des diamants une fois par jour, en ouvrant Kibôtos. Un jour manqué ramène au premier." />

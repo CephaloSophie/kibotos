@@ -8,7 +8,7 @@ export async function openBrowser() {
   const browser = await chromium.launch({ channel: 'chrome' });
   return {
     async page(base, device = DESKTOP) {
-      const context = await browser.newContext({ ...device, baseURL: base, locale: 'fr-FR', reducedMotion: 'reduce' });
+      const context = await browser.newContext({ locale: 'fr-FR', reducedMotion: 'reduce', ...device, baseURL: base });
       const page = await context.newPage();
       page.setDefaultTimeout(8000);
       const errors = [];

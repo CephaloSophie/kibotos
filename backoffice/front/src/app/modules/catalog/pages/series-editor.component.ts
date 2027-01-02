@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, input, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal, type OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
@@ -24,6 +24,7 @@ type Tab = 'cards' | 'details' | 'goals' | 'history';
 
 @Component({
   selector: 'bo-series-editor',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, SignatureLineComponent, StatTileComponent, ReviewerPickerComponent, SeriesCardsComponent, SeriesFormComponent, SeriesGoalsComponent, SeriesHistoryComponent, StatusBadgeComponent],
   template: `
     @if (series(); as s) {

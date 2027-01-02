@@ -1,4 +1,4 @@
-import { Component, inject, input, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -21,6 +21,7 @@ const CONTENTS_MAX = 10;
 
 @Component({
   selector: 'bo-offer-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, RouterLink, IconComponent, PageHeaderComponent],
   templateUrl: './offer-form.component.html',
   styleUrl: './offer-form.component.scss',
