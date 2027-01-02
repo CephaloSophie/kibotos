@@ -4,6 +4,8 @@
 
 @font-face { font-family: 'Pixelify Sans'; src: url(fonts/pixelify-sans-latin-wght-normal.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: 'VT323'; src: url(fonts/vt323-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+/* Les chiffres de Pixelify se confondent (3 et 9, 5 et 8) : ceux de VT323 les remplacent, à la même hauteur. */
+@font-face { font-family: 'Pixelify Sans'; src: url(fonts/vt323-latin-400-normal.woff2) format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+30-39; size-adjust: 124%; }
 @font-face { font-family: 'Press Start 2P'; src: url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2'); font-display: swap; }
 
 :root {
@@ -280,7 +282,7 @@ body.menu-open .btn-a { box-shadow: 0 4px 0 #6d1554, 0 5px 0 #000, 0 0 0 4px #0b
 }
 .btn .ic { width: 16px; height: 16px; }
 .btn:active:not(:disabled) { transform: translateY(2px); }
-.btn:disabled { opacity: .4; }
+.btn:disabled { opacity: .62; }
 .btn-yel:disabled { opacity: 1; --bg: #221d0b; --fc: #4a3f12; --fg: #a89a62; }
 .btn-yel { --bg: var(--yel); --fg: #1a1200; }
 .btn-cyan { --bg: var(--cyan); --fg: #00242e; }
@@ -376,7 +378,7 @@ body.menu-open .btn-a { box-shadow: 0 4px 0 #6d1554, 0 5px 0 #000, 0 0 0 4px #0b
 .hud-s { color: var(--ink); }
 .hud-c { margin-left: auto; font: 20px/1 var(--f-num); color: var(--ink3); }
 .hi-lbl { font: 400 17px/1.2 var(--f-ui); color: var(--cyan); }
-.hi-but { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 44px; margin: -12px 0 -8px; padding: 0; border: 0; background: none; color: var(--cyan); text-align: left; }
+.hi-but { position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; width: 100%; min-height: 44px; margin: -12px 0 -8px; padding: 0; border: 0; background: none; color: var(--cyan); text-align: left; }
 .hi-but .ic { color: var(--ink2); --ic2: var(--mag); }
 .hi-but .hb-go { width: 16px; height: 16px; color: var(--cyan); }
 .hi-but span { padding-bottom: 3px; background: linear-gradient(90deg, var(--mag) 2px, transparent 2px) 0 100% / 4px 2px repeat-x; }
@@ -639,19 +641,23 @@ body.menu-open .btn-a { box-shadow: 0 4px 0 #6d1554, 0 5px 0 #000, 0 0 0 4px #0b
    Classeur
    ================================================================ */
 .screen.is-classeur { overflow: hidden; padding: 10px 10px 8px; }
+@media (max-height: 700px) { .screen.is-classeur { padding: 6px 8px 4px; } .b-stage { padding-top: 6px; } .pg-mid .legende.muette { display: none; } }
 .is-classeur .view { height: 100%; }
 .binder { height: 100%; display: flex; flex-direction: column; gap: 6px; }
 .b-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
 .b-title { min-width: 0; }
-.stage { font: 16px/1 var(--f-title); text-transform: uppercase; color: var(--yel); text-shadow: 2px 2px 0 #5a2a00, 0 0 12px rgba(255,210,63,.3); }
+.b-title > .stage { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 700 17px/1.05 var(--f-ui); letter-spacing: -.02em; color: var(--yel); text-shadow: 1px 1px 0 #5a2a00, 0 0 12px rgba(255,210,63,.3); }
 .b-title > span { display: block; }
 .b-serie { margin-top: 7px; font-size: 14px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button.b-title { flex: 1; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }
-.b-title > .b-but { display: flex; align-items: center; gap: 4px; margin-top: 7px; font: 400 15px/1 var(--f-ui); color: var(--ink); white-space: nowrap; }
+.b-title > .b-but { display: flex; align-items: center; gap: 4px; margin-top: 5px; font: 400 15px/1 var(--f-ui); color: var(--ink); white-space: nowrap; }
 .b-but .ic { width: 16px; height: 16px; color: var(--ink2); --ic2: var(--mag); }
 .b-but-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-bottom: 3px; background: linear-gradient(90deg, var(--mag) 2px, transparent 2px) 0 100% / 4px 2px repeat-x; }
 .b-but-n.long { display: none; }
 .b-but b { font: 400 21px/.7 var(--f-num); color: var(--cyan); }
+/* « Pages » garde son nom, sous son icône : la place va au titre et à l'objectif. */
+.b-actions .svc:not(.carre) { flex-direction: column; justify-content: center; gap: 3px; width: 50px; padding: 0; font-size: 13px; }
+@media (max-width: 379px) { .b-head { gap: 4px; } .b-actions .svc { margin: 1px; } .b-actions .svc:not(.carre) { width: 46px; } .b-actions .carre { width: 44px; } }
 @media (min-width: 400px) { .b-but-n.long { display: block; } .b-but-n.court { display: none; } }
 .svc {
   display: flex; align-items: center; gap: 7px; min-height: 44px; margin: 2px; padding: 0 12px 0 10px; border: 0; flex: none;
@@ -742,7 +748,8 @@ button.b-title { flex: 1; min-height: 44px; padding: 0; border: 0; background: n
 }
 .pg:active { transform: translateY(2px); background: var(--crt3); }
 .pg-mid { text-align: center; min-width: 0; }
-.pg-lbl { font: 400 16px/1.2 var(--f-ui); color: var(--ink); }
+.pg-lbl { font: 400 17px/1.2 var(--f-ui); color: var(--ink); }
+.pg-lbl b { font: 14px/1 var(--f-title); color: var(--yel); }
 .pg-st { margin-left: 8px; font: 400 20px/1 var(--f-num); color: var(--ink3); }
 .pg-dots { display: flex; justify-content: center; gap: 3px; margin-top: 7px; }
 .pg-dots i { width: 8px; height: 8px; background: #2a2f5c; }
@@ -1002,8 +1009,7 @@ body, .a-field { --lecteur-accent: var(--yel); --lecteur-fond: var(--crt2); --le
 .lot { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; counter-reset: none; }
 .slot { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; background: rgba(13,16,34,.7); }
 .sl-rk { font: 400 22px/1 var(--f-num); color: var(--ink3); }
-.sl-dash { font: 400 20px/1 var(--f-num); color: var(--ink3); }
-.slot.empty:nth-child(n+2) .sl-dash { opacity: .7; }
+.sl-dash { font: 400 20px/1 var(--f-num); color: #8f8bb5; }
 .slot.fill {
   grid-template-columns: 24px 32px minmax(0, 1fr) auto; gap: 8px; min-height: 62px; margin: 2px; padding: 4px 4px 4px 10px;
   background: var(--crt2);
@@ -1095,6 +1101,17 @@ body, .a-field { --lecteur-accent: var(--yel); --lecteur-fond: var(--crt2); --le
   .f-top { gap: 12px; }
   .tile.sm { font-size: 14px; }
 }
+/* Peu de hauteur : le fronton se retire devant le classeur, ses cartes y gagnent une rangée de pixels. */
+@media (max-height: 700px) { .cabinet:has(.is-classeur) .marquee { height: env(safe-area-inset-top); visibility: hidden; overflow: hidden; } }
+@media (min-width: 700px) { .cabinet { max-width: min(100vw, 760px); } }
+/* Téléphone couché : le pupitre passe à droite, comme sur une console qu'on tient à deux mains, et l'écran garde sa hauteur. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cabinet { max-width: none; grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .marquee { display: none; }
+  .bezel { margin: 6px 0 6px 6px; }
+  .panel { grid-template: auto auto / 92px 92px; align-content: center; justify-items: center; gap: 16px 10px; margin: 0 0 0 6px; }
+  .panel::before { right: auto; bottom: 0; width: 3px; height: auto; background: linear-gradient(#7d1f63, var(--mag) 25%, #ffc6ef 50%, var(--mag) 75%, #7d1f63); }
+}
 @media (max-height: 780px) {
   .m-help { display: none; }
   .sh-k, .dip-sub { display: none; }
@@ -1136,3 +1153,6 @@ body, .a-field { --lecteur-accent: var(--yel); --lecteur-fond: var(--crt2); --le
 .lot-head { flex-wrap: wrap; row-gap: 4px; }
 .lot-head .ttl { white-space: nowrap; flex: 1 0 100%; }
 .lot-c { white-space: normal; }
+
+/* Grand écran ou téléphone couché : plus de cartes, pas de plus grandes cartes. */
+@media (min-width: 600px) { .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } }

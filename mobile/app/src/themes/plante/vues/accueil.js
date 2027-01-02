@@ -17,7 +17,7 @@ export function boutonObjectif(avecPct) {
   if (!KB.objectifs.liste().length) return '';
   const o = KB.objectifs.actif(), pct = Math.floor(o.pct);
   return '<button class="but" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Mon objectif : ' + esc(o.nom) + ', ' + pct + ' %. Changer">' +
-    ico(!o.owned ? 'i-graine' : o.manque ? 'i-pousse' : 'i-fleur', 'petit') + '<span>' + esc(o.nom) + '</span>' + (avecPct ? '<b>' + pct + ' %</b>' : '') + ico('i-chevron', 'chevron') + '</button>';
+    ico(!o.owned ? 'i-graine' : o.manque ? 'i-pousse' : 'i-fleur', 'petit') + '<span><span class="but-long">' + esc(o.nom) + '</span><span class="but-court">' + esc(o.court) + '</span></span>' + (avecPct ? '<b>' + pct + ' %</b>' : '') + ico('i-chevron', 'chevron') + '</button>';
 }
 
 /** Le semis : une pousse par carte du classeur ; il lui manque une feuille tant qu'un tirage est à trouver. */

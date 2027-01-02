@@ -1,0 +1,14 @@
+/* Kibôtos · L'herbier — les écrans communs : une étiquette d'herbier, son double filet, l'encre verte. */
+:host {
+  --fond: #f4eddb; --fond-2: #fbf8ee; --fond-3: #e0d5b9; --texte: #2f2418; --texte-2: #5c4835; --bord: #857a6b; --filet: #d3c7ac;
+  --or: #2d4d29; --sur-or: #fbf8ee; --rouge: #94401d; --sur-rouge: #fbf8ee;
+  --lettre: 'Manrope', system-ui, sans-serif; --titre: 550 23px/1.2 'Fraunces', Georgia, serif; --rubrique: 700 12.5px/1.3 var(--lettre);
+  --r-feuille: 6px; --r-carte: 6px; --r-bouton: 99px; --r-puce: 99px;
+}
+.feuille { border-color: #857a6b; background: repeating-linear-gradient(0deg, rgba(133, 122, 107, .07) 0 1px, transparent 1px 4px), var(--fond); }
+.feuille__tete { border-bottom: 4px double #2f2418; }
+.section h3 { letter-spacing: .12em; }
+.serie__meta, .discret { font-feature-settings: 'lnum'; }
+.champ input { border-radius: 8px; }
+.message { border-color: #857a6b; background: #fbf8ee; }
+.entree__marque h1 { font-size: 34px; }

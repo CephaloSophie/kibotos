@@ -25,6 +25,7 @@ import { boutique, economie, nouvelleOperation, retenirEconomie } from './econom
 import { aller, indisponible } from './navigation.js';
 import { carnet, classeursRegles, livre, mur } from './espaces.js';
 import { barres, tournerSysteme } from './barres.js';
+import { caler } from './caler.js';
 import { repartition } from './repartition.js';
 import { sons } from './sons.js';
 import { retourFiche } from './parcours.js';
@@ -89,6 +90,8 @@ window.KB = {
   /** Le grand classeur, plein écran : une ou deux pages selon la pose du téléphone (data-kb="livre"). */
   livre: livre,
   barres: barres,
+  /** Le classeur du thème prend toute la place entre son en-tête et ses commandes (data-kb-cadre, -suite, -sol). */
+  caler: caler,
   tourner: tournerSysteme,
   /** Le thème se redessine à cette page (KB.objectifs.quandChange). */
   redessinerTheme: function (raison, page) {

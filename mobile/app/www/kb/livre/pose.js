@@ -169,7 +169,7 @@
       avant = JSON.parse(sessionStorage.getItem("kb.livre"));
     } catch (e) {
     }
-    if (avant && /^#\/classeur/.test(location.hash)) KB.livre.ouvrir(avant);
+    if (avant && /^#\/classeur(\/|$|\?)/.test(location.hash)) KB.livre.ouvrir(avant);
     else veiller();
   });
 })();

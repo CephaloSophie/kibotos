@@ -5,7 +5,7 @@
 const KB = window.KB, R = window.KBRegles, B = KB.bibliotheque, esc = KB.esc;
 /* Un multiple de 4, 6 et 12, les colonnes possibles : chaque bloc finit sur une rangée pleine, et ceux
    qu'on ne voit pas ne coûtent rien. */
-const PAR_BLOC = 48, APPUI = 420, CLE = 'kb.mur.ordre';
+const PAR_BLOC = 48, PEU = 24, APPUI = 420, CLE = 'kb.mur.ordre';
 const FORMATS = [[2, 2], [3, 3], [4, 3], [3, 4], [4, 4], [4, 5]];
 
 const ICONES = {
@@ -41,9 +41,14 @@ function dessiner() {
   const q = $('input').value.trim(), garde = B.garde(choix.filtre), mots = q;
   const vus = entrees.filter(function (e) { return garde(e.c) && B.repond(e.c, mots); });
   groupes = R.binderWall(vus, choix.ordre);
-  const zone = $('.mur-zone'), colonnes = racine.clientWidth >= 1000 ? 12 : racine.clientWidth >= 600 ? 6 : 4;
+  // Peu de classeurs : une lettre pour chacun ferait une colonne vide. Une seule grille, et de plus grands dos ;
+  // les emplacements, eux, gardent leur titre : ils disent où aller.
+  const peu = vus.length <= PEU, zone = $('.mur-zone');
+  if (peu && choix.ordre === 'name') groupes = [{ label: '', entries: groupes.reduce(function (l, g) { return l.concat(g.entries); }, []) }].filter(function (g) { return g.entries.length; });
+  const colonnes = peu ? Math.max(3, Math.floor(zone.clientWidth / 125)) : racine.clientWidth >= 1000 ? 12 : racine.clientWidth >= 600 ? 6 : 4;
   const pas = ((zone.clientWidth - 24) - (colonnes - 1) * 8) / colonnes * 4 / 3 + 8;
   zone.style.setProperty('--colonnes', colonnes);
+  zone.classList.toggle('mur-zone--peu', peu);
   zone.innerHTML = groupes.map(function (g, i) {
     let blocs = '';
     for (let k = 0; k < g.entries.length; k += PAR_BLOC) {

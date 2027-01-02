@@ -47,14 +47,9 @@ export function majFolio() {
 function majSocle() {
   const el = $('#socle'), s = statutPage(etat.page), cs = cartesDePage(etat.page);
   if (!el) return;
-  // Un tirage qui manque se lit déjà sur sa pochette : le socle ne nomme que les cartes qu'on n'a pas.
-  const manque = cs.filter(function (c) { return !c.qty; }), reste = cs.filter(BUT.aTrouver).length;
+  const reste = cs.filter(BUT.aTrouver).length;
   const bilanPage = !cs.length ? 'rien n’y est rangé' : !reste ? 'page complète' : BUT.actif().cle ? ent.format(reste) + ' à trouver' : pluriel(reste, 'manquante', 'manquantes');
-  el.innerHTML = '<p class="socle-compte"><b>' + s.owned + '<i>/</i>' + s.slots + '</b><span>pochettes garnies<br><em>' + bilanPage + '</em></span></p>' +
-    (manque.length ? '<div class="socle-manques">' + manque.slice(0, 6).map(function (c) {
-      return '<a class="grain-manque" href="#/carte/' + c.index + '" aria-label="Manquante : ' + n3(c) + ', ' + esc(c.name) + '">' + n3(c) + '</a>';
-    }).join('') + (manque.length > 6 ? '<span class="grain-plus">+' + (manque.length - 6) + '</span>' : '') + '</div>'
-      : '<p class="socle-plein">' + (reste ? 'restent des tirages' : !cs.length ? '' : etat.marquer ? 'le sceau est frappé' : 'tout est garni') + '</p>');
+  el.innerHTML = '<p class="socle-compte"><b>' + s.owned + '<i>/</i>' + s.slots + '</b><span>garnies</span><em>' + bilanPage + '</em></p>';
 }
 export function majSceau(anime) {
   const t = $('#tablette'), place = $('#sceau-place');

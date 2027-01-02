@@ -1,0 +1,13 @@
+/* Kibôtos · Le grand large — les écrans communs : une nappe d'eau qui monte, sa vague en tête. */
+:host {
+  --fond: #063252; --fond-2: #0b4568; --fond-3: #125f83; --texte: #f3fbf9; --texte-2: #b9dbe0; --bord: #6aa9c0; --filet: #1f6386;
+  --or: #7ef0e2; --sur-or: #042342; --rouge: #ffb3a4; --sur-rouge: #042342;
+  --lettre: 'Sora', system-ui, sans-serif; --titre: 400 25px/1.15 'DM Serif Display', Georgia, serif; --rubrique: 400 18px/1.25 'DM Serif Display', Georgia, serif;
+  --nuances: 4; --r-feuille: 0px; --r-carte: 18px; --r-bouton: 99px; --r-puce: 99px;
+}
+.feuille { border: 0; background: linear-gradient(#0a4a70, #063252 130px); }
+.feuille::before { content: ''; flex: none; height: 14px; margin-top: -13px; background: radial-gradient(ellipse 26px 13px at 26px 14px, #0a4a70 97%, transparent) 0 0 / 52px 14px repeat-x; }
+.section h3 { text-transform: none; letter-spacing: 0; color: var(--texte); }
+.champ input { border-radius: 18px; }
+.message { border-color: #6aa9c0; border-radius: 20px; }
+.entree__marque h1 { font-size: 36px; }

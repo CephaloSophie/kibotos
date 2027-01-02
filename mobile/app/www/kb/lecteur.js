@@ -834,7 +834,7 @@
     ".compte small{display:block;font-size:12px;font-weight:600;opacity:.8}",
     ".valider{min-height:48px;padding:0 16px;border-radius:calc(var(--r) * .7 + 4px);background:var(--b);color:var(--be);font-weight:var(--lecteur-graisse,800);font-size:15px;display:inline-flex;align-items:center;gap:6px}",
     ".valider svg{width:20px;height:20px}",
-    ".valider:disabled{opacity:.45}",
+    ".valider:disabled{opacity:.72;filter:saturate(.5)}",
     /* Le rideau : il couvre la caméra, son décor est celui du thème. */
     ".rideau{position:absolute;inset:0;z-index:4;overflow:hidden;background:var(--f);animation:tombe .34s cubic-bezier(.2,.8,.2,1)}",
     ".rideau.leve{animation:leve .26s ease-in forwards;pointer-events:none}",

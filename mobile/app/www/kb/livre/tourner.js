@@ -48,6 +48,7 @@
   // parties/livre/tourner/index.js
   var SEUIL = 9;
   var APPUI = 480;
+  var ARRET = 80;
   window.KBLivreTourner = function(scene, album, o) {
     let attente = 0;
     const doigts = /* @__PURE__ */ new Map();
@@ -198,7 +199,8 @@
       depart = null;
       if (!g) return;
       if (g.geste === "tourne" && tour) {
-        lacher(e.type !== "pointercancel" && (tour.t > 0.32 || g.vx * -tour.sens > 0.35));
+        const elan = e.timeStamp - g.dert < ARRET ? g.vx * -tour.sens : 0;
+        lacher(e.type !== "pointercancel" && (tour.t > 0.32 || elan > 0.35));
         return;
       }
       if (g.geste === "porte") {

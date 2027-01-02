@@ -1,0 +1,15 @@
+/* Kibôtos · La borne — les écrans communs : le menu de service, pixels et néon. */
+:host {
+  --fond: #0d1022; --fond-2: #161b38; --fond-3: #262d5a; --texte: #f4f0ff; --texte-2: #c3bde6; --bord: #6d72b4; --filet: #343a70;
+  --or: #ffd23f; --sur-or: #17102b; --rouge: #ff8a9b; --sur-rouge: #17102b;
+  --lettre: 'Pixelify Sans', ui-monospace, monospace; --titre: 400 15px/1.4 'Press Start 2P', ui-monospace, monospace; --rubrique: 400 15px/1.3 var(--lettre);
+  --nuances: 4; --r-feuille: 0px; --r-carte: 0px; --r-bouton: 0px; --r-puce: 0px;
+}
+.feuille { border-top: 3px solid #ff5ccf; box-shadow: 0 -10px 40px rgba(255, 92, 207, .28); }
+.feuille__corps { background: repeating-linear-gradient(180deg, rgba(150, 160, 255, .035) 0 1px, transparent 1px 3px); }
+.feuille__tete h2, .carte h2, .entree__marque h1 { color: #ffd23f; text-transform: uppercase; text-shadow: 2px 2px 0 #5a2a00; letter-spacing: 0; }
+.entree__marque h1 { font-size: 22px; }
+.section h3 { color: #52e5ff; }
+.puce[aria-checked="true"], .puce[aria-pressed="true"], .puce[aria-selected="true"] { background: #ff5ccf; border-color: #ff5ccf; color: #17102b; }
+.message { border: 2px solid #52e5ff; }
+.pas output, .but__tete b, .serie__meta b { font-family: 'VT323', monospace; font-size: 22px; font-weight: 400; }

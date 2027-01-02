@@ -27,4 +27,5 @@
 .main__face { border-radius: 0; box-shadow: 0 0 0 4px #050409, 0 0 0 7px #52e5ff; } .main__reflet { border-radius: 0; }
 .main__n b { font-size: 62px; } .trouve__n { font-size: 24px; } .trouve__n--manque { font-size: 19px; } .plan__page b { font-size: 24px; } .geste b { font-size: 25px; line-height: .9; }
 .livre[data-pose="debout"] .volet { border-radius: 0; border-top: 4px solid #ff5ccf; } .livre[data-pose="couche"] .volet { border-left: 4px solid #ff5ccf; }
-.page__pied i { font-size: 12px; } .livre[data-pose="debout"] .page__pied i { font-size: 14px; }
+.page__pied i { font-size: 15px; } .fil i { border-radius: 0; }
+.bande h2 { font-size: 21px; line-height: 1.2; }

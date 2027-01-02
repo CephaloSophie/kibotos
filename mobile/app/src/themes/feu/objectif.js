@@ -7,7 +7,7 @@ export function butHTML(avecPart) {
   if (!BUT.liste().length) return '';
   const a = BUT.actif(), part = `${Math.floor(a.pct)} %`;
   return `<button type="button" class="but" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ${esc(a.nom)}, ${part}. En changer" style="--p:${a.pct}%">
-    <span class="but-t">${esc(a.nom)}${avecPart ? ` · <b>${part}</b>` : ''}</span>${icon('i-suiv')}</button>`;
+    <span class="but-t">${esc(a.nom)}${avecPart ? `<span class="but-sep"> · </span><b>${part}</b>` : ''}</span>${icon('i-suiv')}</button>`;
 }
 /** « + Reverse » au coin d'une carte qu'on a déjà, tant qu'un tirage de l'objectif lui manque. */
 export function tirageFroid(c) {

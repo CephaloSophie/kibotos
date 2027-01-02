@@ -1,0 +1,14 @@
+/* Kibôtos · Les dunes — les écrans communs : le grès poli, ses ombres douces, la lettre gravée. */
+:host {
+  --fond: #f4ecdf; --fond-2: #fbf7f0; --fond-3: #e2cfb4; --texte: #2a1c12; --texte-2: #5e4838; --bord: #8a6c50; --filet: #dbc8ae;
+  --or: #8a3313; --sur-or: #fff5ea; --rouge: #a3261a; --sur-rouge: #fff5ea;
+  --lettre: 'Syne', 'Trebuchet MS', system-ui, sans-serif; --titre: 800 20px/1.2 var(--lettre); --rubrique: italic 400 19px/1.2 'Instrument Serif', Georgia, serif;
+  --r-feuille: 26px; --r-carte: 14px; --r-bouton: 13px; --r-puce: 13px;
+}
+.feuille { border: 0; background: radial-gradient(ellipse 70% 150px at 82% 0, rgba(240, 190, 120, .5), transparent), var(--fond); }
+.feuille__corps { font-variant-numeric: lining-nums; }
+.section h3 { text-transform: none; letter-spacing: 0; color: var(--or); }
+.puce[aria-checked="true"], .puce[aria-pressed="true"], .puce[aria-selected="true"] { background: #1e2759; border-color: #1e2759; color: #fff5ea; }
+.bouton--plein { box-shadow: inset 0 -2px 0 rgba(70, 20, 0, .3), 0 8px 18px -10px rgba(168, 68, 29, .8); }
+.message { border-color: #8a6c50; background: #fbf7f0; }
+.entree__marque h1 { font-size: 32px; }

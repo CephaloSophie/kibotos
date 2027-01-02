@@ -69,9 +69,10 @@
   <main id="view" class="view" tabindex="-1"></main>
 </div>
 
-<!-- Le mini-tableau : un rail, un bouton poussoir (ajout) et le disjoncteur (menu). -->
-<div class="cluster" id="cluster">
+<!-- Le tableau du bas : un rail sur toute la largeur, un afficheur (où l'on est), un bouton poussoir (ajout) et le disjoncteur (menu). -->
+<div class="cluster" id="cluster" data-kb-sol>
   <span class="cl-rail" aria-hidden="true"></span>
+  <p class="cl-lcd"><small>Sous tension</small><b id="cl-lieu"></b></p>
   <a class="cl-mod cl-push" id="push-add" href="#/ajout" aria-label="Ajouter des cartes">
     <span class="cl-screws" aria-hidden="true"></span>
     <span class="push-btn" aria-hidden="true"><svg class="ic"><use href="#i-plus"/></svg></span>

@@ -1,7 +1,7 @@
 /* Assemblé depuis mobile/app/src/ par npm run mobile:assemble : ne pas modifier ici. */
 (() => {
   // ../package.json
-  var version = "2.9.0";
+  var version = "2.10.0";
 
   // noyau/config.js
   var SERVEUR_PAR_DEFAUT = "https://kibotos.cephalosophie.com";
@@ -583,10 +583,13 @@
     hote.id = "kb-systeme";
     document.body.appendChild(hote);
     ombre = hote.attachShadow({ mode: "open" });
-    const lien = document.createElement("link");
-    lien.rel = "stylesheet";
-    lien.href = RACINE + "kb/kb-systeme.css";
-    ombre.appendChild(lien);
+    const theme = script && script.dataset.theme;
+    ["kb/kb-systeme.css"].concat(theme ? "themes/" + theme + "/systeme.css" : []).forEach(function(f) {
+      const lien = document.createElement("link");
+      lien.rel = "stylesheet";
+      lien.href = RACINE + f;
+      ombre.appendChild(lien);
+    });
     return ombre;
   }
   function el(html) {
@@ -2280,19 +2283,19 @@
       }
       const c = covers[n] = covers[n] || {};
       zone.innerHTML = "";
-      const haut = el('<div class="couv-haut">' + apercu() + "</div>");
+      const haut2 = el('<div class="couv-haut">' + apercu() + "</div>");
       const champ = el('<label class="champ"><span>Titre sur la couverture</span><input type="text" maxlength="40" autocomplete="off"></label>');
       const entree = champ.querySelector("input");
       entree.value = c.title || "";
       entree.placeholder = titreDe(s, n);
       entree.addEventListener("input", function() {
         c.title = entree.value;
-        haut.querySelector(".couv-apercu").outerHTML = apercu();
+        haut2.querySelector(".couv-apercu").outerHTML = apercu();
       });
       const droite = el('<div class="couv-champs"></div>');
       droite.appendChild(champ);
-      haut.appendChild(droite);
-      zone.appendChild(haut);
+      haut2.appendChild(droite);
+      zone.appendChild(haut2);
       const infos = el('<div class="puces" role="group" aria-label="Ce que la couverture affiche"></div>');
       let montres = c.show ? c.show.slice() : DEFAULT_SHOW.slice();
       COVER_FIELDS.forEach(function(f) {
@@ -2310,7 +2313,7 @@
             return montres.indexOf(k) >= 0;
           });
           p.setAttribute("aria-pressed", String(on));
-          haut.querySelector(".couv-apercu").outerHTML = apercu();
+          haut2.querySelector(".couv-apercu").outerHTML = apercu();
         });
         infos.appendChild(p);
       });
@@ -3242,6 +3245,46 @@
     ouvrirFeuille(nom, corps);
   }
 
+  // noyau/caler.js
+  var LARGEUR_MIN = 200;
+  var trouver = function(nom) {
+    return [].slice.call(document.querySelectorAll("[data-kb-" + nom + "]")).find(function(e) {
+      return e.offsetWidth;
+    });
+  };
+  function haut(e) {
+    let y = 0;
+    for (let x = e; x; x = x.offsetParent) y += x.offsetTop;
+    return y;
+  }
+  function caler() {
+    const cadre = trouver("cadre");
+    if (!cadre) return;
+    const racine = document.documentElement, suite = trouver("suite") || cadre, sol = trouver("sol");
+    const style = getComputedStyle(cadre.parentElement);
+    const large = cadre.parentElement.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    racine.style.setProperty("--kb-reste", "0px");
+    const plancher = (sol ? haut(sol) - Number(sol.dataset.kbSol || 0) : window.innerHeight) - 10;
+    const bas = function(l2) {
+      cadre.style.setProperty("--kb-l", l2.toFixed(1) + "px");
+      return haut(suite) + suite.offsetHeight;
+    };
+    let l = large, b = bas(l);
+    if (b > plancher) {
+      const petit = large * 0.7, b2 = bas(petit);
+      l = Math.max(Math.min(LARGEUR_MIN, large), petit + (plancher - b2) * (large - petit) / Math.max(1, b - b2));
+      b = bas(l);
+    }
+    racine.style.setProperty("--kb-reste", Math.max(0, plancher - b) + "px");
+  }
+  var prevu = 0;
+  function recaler2() {
+    cancelAnimationFrame(prevu);
+    prevu = requestAnimationFrame(caler);
+  }
+  window.addEventListener("resize", recaler2);
+  if (document.fonts) document.fonts.ready.then(recaler2);
+
   // noyau/repartition.js
   var TRANCHES = [1, 2, 3, 4, 5, 10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3];
   function repartition(cartes) {
@@ -3459,6 +3502,8 @@
     /** Le grand classeur, plein écran : une ou deux pages selon la pose du téléphone (data-kb="livre"). */
     livre,
     barres,
+    /** Le classeur du thème prend toute la place entre son en-tête et ses commandes (data-kb-cadre, -suite, -sol). */
+    caler,
     tourner: tournerSysteme,
     /** Le thème se redessine à cette page (KB.objectifs.quandChange). */
     redessinerTheme: function(raison, page) {

@@ -452,13 +452,13 @@
       </span>
     </header>
     <div class="pstrip${pages() > 40 ? " dense" : ""}" id="pstrip" aria-hidden="true">${stripHTML()}</div>
-    <div class="pcb" id="pcb" role="group" aria-label="Page du classeur">
+    <div class="pcb" id="pcb" data-kb-cadre role="group" aria-label="Page du classeur">
       <span class="lattice" aria-hidden="true" style="background:${pistes.join(",") || "none"}"></span>${vias}
       <span class="hole a"></span><span class="hole b"></span><span class="hole c"></span><span class="hole d"></span>
       <span class="ch-plate" aria-hidden="true"><i>${bars}</i>Page complète</span>
       <div class="layer">${layerHTML(page)}</div>
     </div>
-    <nav class="pager" aria-label="Pages du classeur">
+    <nav class="pager" data-kb-suite aria-label="Pages du classeur">
       <button class="pg" type="button" data-act="prev" aria-label="Page précédente">${icon("i-prev")}</button>
       <div class="pg-lcd" id="pg-lcd" aria-live="polite"></div>
       <button class="pg" type="button" data-act="next" aria-label="Page suivante">${icon("i-next")}</button>
@@ -548,6 +548,7 @@
   function bindPcb() {
     const pcb = $("#pcb");
     if (!pcb) return;
+    KB.caler();
     let sw = null, swallow = false;
     pcb.addEventListener("pointerdown", (e) => {
       sw = { x: e.clientX, y: e.clientY };
@@ -1325,6 +1326,7 @@
     else if (r.name === "ajout") bindAjout();
     const titles = { accueil: "Tableau de bord", series: "Mes séries", classeurs: "Mes classeurs", classeur: "Classeur · page " + r.arg, cartes: "Mes cartes", carte: "Fiche carte", ajout: "Ajouter des cartes" };
     document.title = `${titles[r.name]} · Kibôtos`;
+    $("#cl-lieu").textContent = { classeur: "Classeur", carte: "Carte", ajout: "Ajouter" }[r.name] || titles[r.name];
     if (surPlace) return;
     if (state.nav > 0 && r.name !== "ajout") v.focus({ preventScroll: true });
     state.nav++;

@@ -2,7 +2,7 @@
 import { esc, ico, pad3, pluriel, src } from '../outils.js';
 import { COLS, ROWS, etat, serieReelle } from '../donnees.js';
 import { direCarte, fiole, marqueTirage } from '../objectif.js';
-import { coquilleSVG, fmtProf, tete } from '../lieux.js';
+import { coquilleSVG, tete } from '../lieux.js';
 
 export function htmlPoches(page) {
   let h = '';
@@ -23,18 +23,17 @@ export function htmlPoches(page) {
 
 export function gabarit(page) {
   return tete('classeur', '<button class="bouton-rond" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">' + ico('i-couche') + '</button><button type="button" class="bouton-rond" data-kb="reglages-classeur" aria-label="Ce classeur : couverture, format, pochettes vides" aria-haspopup="dialog">' + ico('i-palette') + '</button>' +
-    '<button type="button" class="bouton-rond bouton-rond--texte" data-act="reglages" aria-label="Les pages du classeur" aria-haspopup="dialog">' + ico('i-gouvernail') + '<span>Pages</span></button>', true) +
-    '<div class="classeur-tete"><div class="titre">' + (fiole() || '<p class="kicker">Les abysses · ' + fmtProf(200) + '</p>') + '<h1>' + esc(serieReelle.name) + '</h1>' +
-    '<p class="sous">Classeur · ' + serieReelle.code + ' · ' + ROWS + ' × ' + COLS + ' pochettes</p></div></div>' +
+    '<button type="button" class="bouton-rond bouton-rond--texte" data-act="reglages" aria-label="Les pages du classeur" aria-haspopup="dialog">' + ico('i-gouvernail') + '<span>Pages</span></button>', true, fiole()) +
+    '<div class="classeur-tete"><div class="titre"><h1>' + esc(serieReelle.name) + '</h1></div></div>' +
     '<div class="hublot-zone">' +
-      '<div class="hublot" id="hublot" style="--cols:' + COLS + ';--rows:' + ROWS + '">' +
+      '<div class="hublot" id="hublot" data-kb-cadre style="--cols:' + COLS + ';--rows:' + ROWS + '">' +
         '<div class="vitre" id="vitre" aria-live="polite">' +
           '<div class="vitre__caustiques" aria-hidden="true"></div><div class="vitre__caustiques vitre__caustiques--2" aria-hidden="true"></div>' +
           '<div class="vitre__reflet" aria-hidden="true"></div>' + htmlPoches(page) +
         '</div>' +
         '<div class="perle-medaille" role="img" aria-label="Page complète : une perle près de sa coquille" hidden>' + coquilleSVG() + '</div>' +
       '</div>' +
-      '<div class="pilote">' +
+      '<div class="pilote" data-kb-suite>' +
         '<button type="button" class="pilote__btn" data-act="prec" aria-label="Page précédente">' + ico('i-prec') + '</button>' +
         '<div class="pilote__page"><div class="p" id="no-page">' + KB.classeur.repere(page) + '</div><div class="pilote__etat" id="etat-page"></div></div>' +
         '<button type="button" class="pilote__btn" data-act="suiv" aria-label="Page suivante">' + ico('i-suiv') + '</button>' +

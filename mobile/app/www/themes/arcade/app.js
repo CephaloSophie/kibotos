@@ -969,7 +969,6 @@
     if (clear) {
       pk.insertAdjacentHTML("beforeend", '<p class="plaque' + (celebrate2 ? " play" : "") + '">' + ic("etoile", "pl-st") + "<span>Page complète</span>" + ic("etoile", "pl-st") + "</p>");
     }
-    $("#stageNo").innerHTML = "Page " + pad(n, 2);
     $("#pgLbl").innerHTML = nums(KB.classeur.etiquette(n) + " sur " + KB.classeur.tome(total).page) + '<span class="pg-st">' + (info.owned + "/" + info.slots) + "</span>";
     let dots = "";
     for (let p = 1; p <= total; p++) {
@@ -1120,10 +1119,10 @@
     }, true);
   };
   function titreClasseur() {
-    const page = '<span class="stage" id="stageNo"></span>';
-    if (!OBJ.liste().length) return '<p class="b-title">' + page + '<span class="b-serie">' + esc(SERIE.code + " · " + SERIE.name) + "</span></p>";
+    const nom = '<span class="stage">' + esc(SERIE.name) + "</span>";
+    if (!OBJ.liste().length) return '<p class="b-title">' + nom + '<span class="b-serie">' + esc(SERIE.code) + "</span></p>";
     const a = OBJ.actif();
-    return '<button type="button" class="b-title" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(a.nom) + ", " + Math.floor(a.pct) + ' %. Changer d’objectif">' + page + '<span class="b-but">' + ic("drapeau") + '<span class="b-but-n long">' + esc(a.nom) + '</span><span class="b-but-n court">' + esc(a.court) + "</span><b>" + Math.floor(a.pct) + " %</b></span></button>";
+    return '<button type="button" class="b-title" data-kb="objectifs" aria-haspopup="dialog" aria-label="' + esc(SERIE.name) + ". Objectif : " + esc(a.nom) + ", " + Math.floor(a.pct) + ' %. Changer d’objectif">' + nom + '<span class="b-but">' + ic("drapeau") + '<span class="b-but-n long">' + esc(a.nom) + '</span><span class="b-but-n court">' + esc(a.court) + "</span><b>" + Math.floor(a.pct) + " %</b></span></button>";
   }
 
   // themes/arcade/vues/cartes.js

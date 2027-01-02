@@ -33,7 +33,7 @@
   --bord: #8a6c5b;
   --texte: #fbeee2;
   --texte-2: #cdb6a5;
-  --texte-3: #ad9584;
+  --texte-3: #b9a191;
   --braise: #ff7a1f;
   --or: #ffc24a;
   --blanc: #fff4dc;
@@ -161,12 +161,14 @@ button:disabled { cursor: default; }
 }
 /* L'objectif poursuivi : la place du surtitre, une cible de 40 px, et son avancement en filet de métal. */
 .but {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 7px;
   max-width: 100%;
-  min-height: 40px;
-  margin: -12px 0 -6px;
+  min-height: 44px;
+  margin: -14px 0 -8px;
   padding: 0;
   border: 0;
   background: none;
@@ -976,13 +978,21 @@ button:disabled { cursor: default; }
 
 /* ---------- classeur ---------- */
 .classeur { display: flex; flex-direction: column; min-height: 100dvh; }
-.cl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.cl-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+/* Le nom a sa ligne à lui ; dessous, ce qu'on vise et les trois réglages. */
+.cl-head { display: grid; grid-template: "titre titre" auto "but gestes" 48px / minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; margin: -6px 0 8px; }
+.cl-title { display: contents; }
+.cl-head .title--cl { grid-area: titre; }
+.cl-head .but, .cl-head .kicker { grid-area: but; margin: 0; }
+.cl-head .cl-actions { grid-area: gestes; }
+.cl-head .but-t { letter-spacing: .08em; }
+.cl-head .but-sep { display: none; }
+.cl-head .but-t b { display: block; }
+.cl-body { display: flex; flex-direction: column; align-items: center; margin-top: calc(var(--kb-reste, 0px) * .3); }
+.cl-body > :not(.frame) { align-self: stretch; }
 .cl-legend { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 7px 0; font-size: 13.5px; color: var(--texte-3); }
 .cl-legend #cl-range { font: 800 16px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--texte-2); }
 .cl-swipe { display: inline-flex; align-items: center; gap: 6px; }
 .cl-swipe .ic { width: 18px; height: 18px; color: var(--braise); }
-.cl-title { min-width: 0; }
 .title--cl { font-size: 40px; line-height: 1.04; padding-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .frame {
@@ -999,6 +1009,7 @@ button:disabled { cursor: default; }
     0 0 0 6.5px #3d2e26,
     0 22px 40px rgba(0, 0, 0, .65),
     inset 0 1px 0 rgba(255, 220, 180, .14);
+  width: calc(var(--kb-l, 100%) - 14px);
   margin: 6px 7px 0;
   touch-action: pan-y;
 }
@@ -1211,7 +1222,7 @@ button:disabled { cursor: default; }
     var(--poche);
 }
 
-.fil { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin: 22px 7px 0; align-items: end; }
+.fil { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin: 18px 7px 0; align-items: end; }
 .fil i { height: 6px; background: #3d2e26; }
 .fil .fil-complete { background: #c8862a; }
 .fil .fil-partielle { background: #7a3a20; }
@@ -1481,8 +1492,8 @@ button:disabled { cursor: default; }
   font: 800 13px/1 var(--f-display);
   letter-spacing: .14em;
   text-transform: uppercase;
-  color: var(--num-froid);
-  background: rgba(18, 12, 10, .88);
+  color: #ecc4b2;
+  background: rgba(18, 12, 10, .94);
   border: 1px solid var(--braise-froide);
   white-space: nowrap;
 }
@@ -1836,12 +1847,13 @@ body, .aj-field { --lecteur-accent: var(--or); --lecteur-fond: var(--plaque); --
 .aj-foot .btn-molten { flex: none; padding: 0 16px; font-size: 18px; }
 
 /* ---------- mouvement réduit ---------- */
+@media (min-width: 700px) { .screen { max-width: 740px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .001ms !important;
+    transition-duration: 0s !important;
     transition-delay: 0s !important;
   }
   .forge-sparks, .hot-edge { display: none; }
@@ -1866,4 +1878,17 @@ body, .aj-field { --lecteur-accent: var(--or); --lecteur-fond: var(--plaque); --
 [data-kb-serre] .pockets .pocket-num { font-size: 18px; letter-spacing: 0; }
 [data-kb-serre] .pockets .tirage-froid { left: 3px; right: auto; bottom: 3px; padding: 2px 6px 1px; font-size: 13px; transform: none; }
 [data-kb-serre] .pockets .qty { right: 2px; top: 2px; bottom: auto; }
+/* Peu de hauteur : les numéros sont déjà sur les pochettes, la place revient aux cartes. */
+@media (max-height: 760px) { .cl-legend { display: none; } .fil { margin-top: 14px; } }
 .turn-n--tome { font-size: 16px; letter-spacing: .01em; }
+
+/* ---------- téléphone couché : le râtelier tient entre le titre et la barre ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ratelier { --plat: 132px; --hotte: 0px; --livre-h: clamp(176px, calc(100dvh - 196px), 320px); padding-bottom: 78px; }
+  .ratelier .rt-head { margin-bottom: 0; }
+  .ratelier .rt-head .title { font-size: 30px; }
+  .rt-scene::before { display: none; }
+}
+
+/* Grand écran ou téléphone couché : plus de cartes, pas de plus grandes cartes. */
+@media (min-width: 600px) { .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } }

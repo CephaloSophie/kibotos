@@ -18,24 +18,24 @@ export const Classeur = {
         '<div><h1 class="titre">' + esc(SERIE.name) + '</h1>' +
         '<p class="sous"><span class="etiq">' + esc(SERIE.code) + ' · série ' + esc(SERIE.setNumber || SERIE.code) + '</span>' + (rubanObjectif(true) || '<span class="main">classeur ' + ROWS + ' × ' + COLS + '</span>') + '</p></div>' +
         '<span class="tete-actions"><button class="btn btn-reglages carre" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">' + ico('couche') + '</button><button class="btn btn-reglages carre" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ico('palette') + '</button>' +
-        '<button class="btn btn-reglages" type="button" data-action="reglages" aria-label="Les pages du classeur">' + ico('reglages') + '<span>Pages</span></button></span>' +
+        '<button class="btn btn-reglages carre" type="button" data-action="reglages" aria-label="Les pages du classeur">' + ico('reglages') + '</button></span>' +
       '</header>' +
-      '<div class="album-cadre" style="--ratio:' + (COLS * 63 / (ROWS * 88)).toFixed(3) + '"><div class="album" id="album">' +
+      '<div class="album-cadre" data-kb-cadre style="--ratio:' + (COLS * 63 / (ROWS * 88)).toFixed(3) + '"><div class="album" id="album">' +
         '<div class="feuille feuille--sous" id="fSous" aria-hidden="true"></div>' +
         '<div class="ombre-pli" id="ombrePli"></div>' +
         '<div class="feuille feuille--dessus" id="fDessus">' + this.page(state.page) + '</div>' +
         '<div class="rabat-ombre" id="rabatOmbre"><div class="rabat" id="rabat"></div></div>' +
       '</div></div>' +
-      '<nav class="pager" aria-label="Pages du classeur">' +
+      '<nav class="pager" data-kb-suite aria-label="Pages du classeur">' +
         '<button class="btn" type="button" data-action="prec" aria-label="Page précédente">' + ico('prec') + '</button>' +
-        '<p class="pager-txt" id="pagerTxt" aria-live="polite"></p>' +
+        '<button class="pager-txt" type="button" data-action="reglages" id="pagerTxt" aria-haspopup="dialog"></button>' +
         '<button class="btn" type="button" data-action="suiv" aria-label="Page suivante">' + ico('suiv') + '</button>' +
       '</nav>' +
       '<div class="points-pages" id="pointsPages" aria-hidden="true"></div>' +
       '<div class="classeur-pied"><p class="main">Tirez le coin du doigt : la page se courbe.</p>' +
         '<button class="btn" type="button" data-action="prochaine" id="btnProchaine">' + ico('manquante') + '<span>Prochaine manquante <small id="prochaineTxt"></small></span></button></div>';
   },
-  apres: function () { this.majPager(); this.brancher(); this.frapper(); },
+  apres: function () { this.majPager(); KB.caler(); this.brancher(); this.frapper(); },
   page: function (n) {
     const plage = KB.classeur.plage(n), cells = [];
     KB.classeur.pochettes(n).forEach(function (c, i) {

@@ -132,7 +132,7 @@
     if (!BUT.liste().length) return "";
     const a = BUT.actif(), part = `${Math.floor(a.pct)} %`;
     return `<button type="button" class="but" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ${esc(a.nom)}, ${part}. En changer" style="--p:${a.pct}%">
-    <span class="but-t">${esc(a.nom)}${avecPart ? ` · <b>${part}</b>` : ""}</span>${icon("i-suiv")}</button>`;
+    <span class="but-t">${esc(a.nom)}${avecPart ? `<span class="but-sep"> · </span><b>${part}</b>` : ""}</span>${icon("i-suiv")}</button>`;
   }
   function tirageFroid(c) {
     const m = BUT.manque(c);
@@ -347,16 +347,16 @@
     </header>
 
     <div class="cl-body">
-      <div class="frame" id="frame">
+      <div class="frame" id="frame" data-kb-cadre>
         ${sheetHTML(p)}
         <span class="rivet rv1" aria-hidden="true"></span><span class="rivet rv2" aria-hidden="true"></span>
         <span class="rivet rv3" aria-hidden="true"></span><span class="rivet rv4" aria-hidden="true"></span>
       </div>
-      <div class="fil" id="fil" aria-hidden="true">${filHTML()}</div>
-      <p class="cl-legend"><span id="cl-range">${rangeText(p)}</span><span class="cl-swipe">${icon("i-main")}balayez pour tourner</span></p>
+      <div class="fil" id="fil" data-kb-suite aria-hidden="true">${filHTML()}</div>
+      <p class="cl-legend" data-kb-suite><span id="cl-range">${rangeText(p)}</span><span class="cl-swipe">${icon("i-main")}balayez pour tourner</span></p>
     </div>
 
-    <nav class="turn sole" aria-label="Tourner les pages">
+    <nav class="turn sole" data-kb-sol aria-label="Tourner les pages">
       <button type="button" class="turn-btn ch" data-act="prev" aria-label="Page précédente"${p <= 1 ? " disabled" : ""}>${icon("i-prec")}</button>
       <button type="button" class="turn-page ch" data-act="reglages" aria-controls="reglages" aria-expanded="${S.reglages}">
         <span class="turn-n${KB.classeur.tomes() > 1 ? " turn-n--tome" : ""}" id="turn-p">${KB.classeur.repere(p)}</span><small>carte des pages</small>
@@ -477,6 +477,7 @@
     if (!fromRoute) setHash(`#/classeur/${S.page}${open ? "?reglages=1" : ""}`);
   }
   function mountClasseur() {
+    KB.caler();
     const frame = $("#frame");
     let sx = 0, sy = 0, pid = null;
     frame.addEventListener("pointerdown", (e) => {

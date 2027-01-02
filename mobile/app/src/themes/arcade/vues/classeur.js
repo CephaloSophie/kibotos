@@ -57,11 +57,11 @@ MOUNT.classeur = function (r) {
   stage.addEventListener('pointercancel', function () { x0 = null; });
   stage.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
 };
-/* Le nom de la série cède sa ligne à l'objectif quand il y en a un : l'en-tête ne grandit pas. */
+/* Le nom de la série, et dessous l'objectif quand il y en a un : la page se lit au pied, entre ses flèches. */
 function titreClasseur() {
-  const page = '<span class="stage" id="stageNo"></span>';
-  if (!OBJ.liste().length) return '<p class="b-title">' + page + '<span class="b-serie">' + esc(SERIE.code + ' · ' + SERIE.name) + '</span></p>';
+  const nom = '<span class="stage">' + esc(SERIE.name) + '</span>';
+  if (!OBJ.liste().length) return '<p class="b-title">' + nom + '<span class="b-serie">' + esc(SERIE.code) + '</span></p>';
   const a = OBJ.actif();
-  return '<button type="button" class="b-title" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(a.nom) + ', ' + Math.floor(a.pct) + ' %. Changer d’objectif">' + page +
+  return '<button type="button" class="b-title" data-kb="objectifs" aria-haspopup="dialog" aria-label="' + esc(SERIE.name) + '. Objectif : ' + esc(a.nom) + ', ' + Math.floor(a.pct) + ' %. Changer d’objectif">' + nom +
     '<span class="b-but">' + ic('drapeau') + '<span class="b-but-n long">' + esc(a.nom) + '</span><span class="b-but-n court">' + esc(a.court) + '</span><b>' + Math.floor(a.pct) + ' %</b></span></button>';
 }

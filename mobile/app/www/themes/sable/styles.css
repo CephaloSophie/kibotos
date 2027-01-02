@@ -40,7 +40,7 @@
   --sur-indigo: #F4ECDF;
   --gres-haut: #DDB38C;
   --gres-bas: #CB9871;
-  --grave: #4E2410;
+  --grave: #47200D;
   --ombre-rgb: 38, 26, 54;
   --pad: 20px;
   --f-ui: 'Syne', 'Trebuchet MS', system-ui, sans-serif;
@@ -290,9 +290,20 @@ ol, ul { padding: 0; list-style: none; }
 .carre-rides { stroke: #C4A67C; stroke-width: 1.2; }
 
 /* ————— Classeur : la tablette de grès ————— */
-.tete-classeur { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.tete-classeur .titre { font-size: clamp(24px, 7vw, 28px); margin-top: 6px; }
-.tete-classeur > div { flex: 1; min-width: 0; }
+/* Le nom a sa ligne à lui ; dessous, ce qu'on vise et les trois réglages. */
+.tete-classeur { display: grid; grid-template: "titre titre" auto "but gestes" 48px / minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+.tete-classeur > div { display: contents; }
+.tete-classeur .titre { grid-area: titre; font-size: clamp(24px, 7vw, 30px); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tete-classeur .objectif, .tete-classeur .heure-k { grid-area: but; margin: 0; min-width: 0; }
+.tete-classeur .tete-actions { grid-area: gestes; }
+.tete-classeur .objectif { flex-wrap: wrap; align-content: center; gap: 0; }
+.tete-classeur .objectif svg { margin-right: 7px; }
+.tete-classeur .objectif-nom { max-width: calc(100% - 33px); font-size: 17px; }
+.tete-classeur .objectif-pct { width: 100%; padding-left: 33px; font-size: 16px; line-height: 1.1; }
+.tete-classeur .objectif-sep { display: none; }
+/* Sur un écran étroit, l'objectif prend son nom court : « Série », « Master ». */
+.but-court { display: none; }
+@media (max-width: 380px) { .tete-classeur .but-long { display: none; } .tete-classeur .but-court { display: inline; } }
 .rond {
   display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%;
   border: 1.5px solid var(--trait-fort); background: rgba(251, 247, 240, .7); color: var(--encre);
@@ -301,18 +312,19 @@ ol, ul { padding: 0; list-style: none; }
 .folio { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 14px; }
 .folio-txt { font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--grave); white-space: nowrap; }
 .folio-txt b { font-family: var(--f-serif); font-weight: 400; font-size: 30px; letter-spacing: 0; color: var(--encre); vertical-align: -6px; margin: 0 4px; text-shadow: 0 1px 0 rgba(255, 236, 212, .6); }
-.objectif { display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; margin: -10px 0 -9px; font-family: var(--f-serif); font-style: italic; font-size: 17.5px; line-height: 1; color: var(--encre-2); text-align: left; }
+.objectif { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; margin: -10px 0 -9px; font-family: var(--f-serif); font-style: italic; font-size: 17.5px; line-height: 1; color: var(--encre-2); text-align: left; }
 .objectif svg { flex: none; width: 26px; height: 16px; fill: none; stroke: var(--encre-3); stroke-width: 1.4; stroke-linecap: round; overflow: visible; }
 .objectif circle { fill: var(--terre); stroke: none; }
 .objectif-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
 .objectif-pct { flex: none; color: var(--terre); }
-.folio-points { display: flex; gap: 4px; flex-wrap: nowrap; margin-top: 12px; }
+.folio-points { grid-column: 1 / -1; display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; padding: 4px; margin: 4px -4px 0; }
+@media (max-height: 760px) { .folio-points { display: none; } }
 .folio-points li { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--encre-3); }
 .folio-points li.c { background: var(--ocre); border-color: #8A5A14; }
 .folio-points li.p { background: linear-gradient(0deg, var(--encre-3) 50%, transparent 50%); }
 .folio-points li.ici { outline: 2px solid var(--indigo); outline-offset: 2px; }
 
-.scene-tablette { perspective: 1600px; position: relative; margin-top: 18px; }
+.scene-tablette { perspective: 1600px; position: relative; margin-top: 10px; }
 .tablette { position: relative; transform-style: preserve-3d; transition: transform .75s var(--ease-sortie); touch-action: pan-y; }
 .tablette.retournee { transform: rotateY(180deg); }
 .face {
@@ -369,7 +381,7 @@ ol, ul { padding: 0; list-style: none; }
 .niche.reperee { animation: repere 1.8s ease-out 2; }
 @keyframes repere { 0% { box-shadow: inset 4px 6px 9px rgba(78, 34, 12, .5), 0 0 0 0 rgba(30, 39, 89, .7); } 70% { box-shadow: inset 4px 6px 9px rgba(78, 34, 12, .5), 0 0 0 10px rgba(30, 39, 89, 0); } }
 
-.sceau-place { position: absolute; top: -26px; right: -8px; width: 82px; height: 82px; z-index: 6; pointer-events: none; }
+.sceau-place { position: absolute; top: -24px; right: -12px; width: 70px; height: 70px; z-index: 6; pointer-events: none; }
 .sceau { width: 100%; height: 100%; transform: rotate(-12deg); filter: drop-shadow(-3px 5px 4px rgba(70, 25, 5, .4)); }
 .sceau.frappe { animation: frappe .55s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes frappe { 0% { transform: rotate(-30deg) scale(2.1); opacity: 0; } 55% { opacity: 1; } 100% { transform: rotate(-12deg) scale(1); opacity: 1; } }
@@ -409,7 +421,8 @@ ol, ul { padding: 0; list-style: none; }
 }
 .pierre-ombre { background: var(--indigo); color: var(--sur-indigo); border-color: var(--indigo); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .3); }
 .pierre-soleil { background: var(--terre); color: var(--sur-terre); border-color: var(--terre-fonce); box-shadow: inset 0 -2px 0 rgba(70, 20, 0, .3), 0 8px 18px -10px rgba(168, 68, 29, .8); }
-.pierre[disabled] { opacity: .5; cursor: not-allowed; }
+.pierre[disabled] { background: none; border-color: #cbb498; color: #6b513d; box-shadow: none; cursor: not-allowed; }
+.pierre-soleil[disabled] { background: #e3cdb4; color: #5a4434; }
 .revers-actions .pierre { flex: 1; }
 
 /* Les deux flèches posées sur l'horizon, de part et d'autre du cadran */
@@ -424,7 +437,7 @@ ol, ul { padding: 0; list-style: none; }
 .tourne b { font-family: var(--f-serif); font-weight: 400; font-size: 28px; line-height: 1; }
 .tourne span { display: flex; flex-direction: column; line-height: 1; align-items: center; }
 .tourne small { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--encre-2); margin-top: 2px; }
-.tourne[disabled] { opacity: .38; }
+.tourne[disabled] { background: none; border-color: #cbb498; color: #6b513d; box-shadow: none; }
 html.cadran-ouvert .tourne { opacity: 0; pointer-events: none; }
 
 /* ————— Mes cartes ————— */
@@ -694,24 +707,18 @@ html.strates-ouvertes .cadran { transform: translateY(140%); }
 .annonce.vue-annonce { opacity: 1; transform: translate(-50%, 0); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
   .soleil-rayons { animation: none; }
 }
 .heure-k .k-soleil { width: 20px; height: 20px; color: var(--terre); }
 
 /* Le socle de la tablette : ce que montre la page, ce qui lui manque */
-.socle { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding: 14px 4px 0; border-top: 1px solid var(--trait); min-height: 64px; }
-.socle-compte { display: flex; align-items: center; gap: 12px; }
-.socle-compte b { font-family: var(--f-serif); font-weight: 400; font-size: 44px; line-height: .9; white-space: nowrap; }
+.socle { margin-top: 12px; }
+.socle-compte { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 9px; }
+.socle-compte b { font-family: var(--f-serif); font-weight: 400; font-size: 27px; line-height: 1; white-space: nowrap; }
 .socle-compte b i { font-style: normal; color: var(--encre-3); margin: 0 1px; }
 .socle-compte span { font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--encre-2); }
 .socle-compte em { font-family: var(--f-serif); font-size: 17px; font-weight: 400; color: var(--terre-fonce); }
-.socle-manques { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.grain-manque { display: inline-grid; place-items: center; min-width: 52px; height: 44px; padding: 0 10px; border-radius: 12px; text-decoration: none;
-  font-size: 15px; font-weight: 800; color: var(--grave); background: linear-gradient(180deg, #C9996F, #D6AB85);
-  box-shadow: inset 2px 3px 5px rgba(78, 34, 12, .45), inset -1px -1px 0 rgba(255, 234, 208, .5); text-shadow: 0 1px 0 rgba(255, 228, 196, .55); }
-.grain-plus { align-self: center; font-family: var(--f-serif); font-size: 18px; color: var(--encre-2); }
-.socle-plein { font-family: var(--f-serif); font-style: italic; font-size: 19px; color: var(--terre-fonce); text-align: right; }
 .indice { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-family: var(--f-serif); font-style: italic; font-size: 16.5px; line-height: 1.25; color: var(--encre-2); }
 .indice .ic { color: var(--encre-3); flex: none; }
 .course-k { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; text-align: center; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--encre-2); margin-bottom: 10px; }
@@ -725,7 +732,7 @@ button.course-k { min-height: 44px; margin: -14px 0 -4px; }
 
 /* ————— 2.2.0 : classeur affiché, céder, historique ————— */
 .tete-actions { flex: none; display: flex; gap: 8px; }
-.tablette { max-width: max(220px, calc((100dvh - 330px) * var(--ratio, .716) + 40px)); margin: 0 auto; }
+.tablette { width: var(--kb-l, 100%); margin: 0 auto; }
 .classeur-affiche {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 16px 0 4px; padding: 7px 14px 7px 7px;
   border-radius: 14px; border: 1.5px solid var(--encre-3); background: var(--sable-clair); color: var(--encre); text-align: left;
@@ -755,3 +762,14 @@ button.course-k { min-height: 44px; margin: -14px 0 -4px; }
 [data-kb-serre] .niches { gap: 6px; }
 [data-kb-serre] .niches .creux-nom { display: none; }
 [data-kb-serre] .niches .grave { font-size: 14px; letter-spacing: 0; }
+
+/* ————— Téléphone couché : le cadran se range dans l'angle, et rend la hauteur aux stèles ————— */
+@media (orientation: landscape) and (max-height: 500px) {
+  html:not(.cadran-ouvert) .cadran { left: auto; width: 196px; }
+  html:not(.cadran-ouvert) .cadran::before { left: auto; width: 260px; background: radial-gradient(ellipse 100% 100% at 60% 100%, rgba(244, 236, 223, .96) 45%, rgba(244, 236, 223, 0) 72%); }
+  .vue-fouille { min-height: 100svh; --sol: 62px; --haut: clamp(170px, calc(100svh - 196px), 300px); --socle: 30px; --cintre: 24px; }
+  .vue-fouille .heure-k { display: none; }
+}
+
+/* Grand écran ou téléphone couché : plus de cartes, pas de plus grandes cartes. */
+@media (min-width: 600px) { .grille { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } }

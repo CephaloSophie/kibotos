@@ -19,5 +19,5 @@ export function fiole() {
   if (!objectifs.liste().length) return '';
   const o = objectifs.actif(), pct = Math.floor(o.pct);
   return '<button type="button" class="fiole" data-kb="objectifs" aria-haspopup="dialog" aria-label="' + esc(o.nom) + ' · ' + pct + ' % : changer d’objectif">' +
-    '<span class="fiole__verre"><span class="fiole__eau" style="--n:' + o.pct / 100 + '"></span><b>' + esc(o.nom) + '</b><span class="num">' + pct + ' %</span>' + ico('i-suiv') + '</span></button>';
+    '<span class="fiole__verre"><span class="fiole__eau" style="--n:' + o.pct / 100 + '"></span><b><span class="but-long">' + esc(o.nom) + '</span><span class="but-court">' + esc(o.court) + '</span></b><span class="num">' + pct + ' %</span>' + ico('i-suiv') + '</span></button>';
 }
