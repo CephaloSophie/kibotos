@@ -23,6 +23,13 @@
 .mur-livre > svg { position: absolute; right: 5px; bottom: 7px; width: 14px; height: 14px; fill: currentColor; stroke: none; }
 .mur-livre.est-ouvert { outline: 3px solid var(--accent); outline-offset: 1px; }
 .mur-livre:active { transform: scale(.96); }
+/* Peu de classeurs : trois par rangée, leur titre en grand. */
+.mur-zone--peu { padding-top: 8px; }
+.mur-zone--peu .mur-livre { padding: 10px 9px 12px 16px; }
+.mur-zone--peu .mur-livre::before { width: 10px; }
+.mur-zone--peu .mur-livre > i { left: 10px; max-width: calc(100% - 10px); }
+.mur-zone--peu .mur-livre b, .carnet--electrique .mur-zone--peu .mur-livre b { font-size: 14px; }
+.mur-zone--peu .mur-livre span { font-size: 14px; }
 /* Dans la police de texte de la borne, un 2 ressemble à un 8. */
 .carnet--arcade.mur :is(.mur-livre b, .mur-livre span, .mur-zone h2 small, .mur-sauts button, .mur-choix b, select) { font-family: var(--chiffre); font-size: 17px; font-weight: 400; }
 .carnet--arcade.mur .mur-livre b { line-height: .95; }

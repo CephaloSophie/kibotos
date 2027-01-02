@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { GoalCard } from '../models/goal.model';
 import { cardsAt, positionsOf } from '../services/card-positions';
 import { printedCards } from '../services/goal-draft';
@@ -8,6 +8,7 @@ interface CardGroup { readonly name: string; readonly cards: readonly GoalCard[]
 /** Quelles cartes un objectif demande : en un geste, par rareté, ou une par une. */
 @Component({
   selector: 'bo-goal-cards',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="btn-row">
       @if (printedOnly().length) { <button type="button" class="btn btn-secondary btn-sm" (click)="choose(printedOnly())">Jusqu'au total imprimé ({{ printedOnly().length }})</button> }

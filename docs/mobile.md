@@ -60,6 +60,7 @@ mobile/app/
       styles.css, favicon.svg, fonts/
       analyse.js          le rideau du lecteur, dans ce thème ; chargé à l'ouverture de la caméra
       livre.css           l'habit du grand classeur, du mur et du carnet dans ce thème
+      systeme.css         l'habit des feuilles communes dans ce thème : palette, lettre, rayon, ornement
     vendor/tesseract/     moteur de lecture du navigateur, copié par tools/vendor.mjs
   android/                projet Android généré par Capacitor, avec :
     app/src/main/java/com/cephalosophie/kibotos/
@@ -142,6 +143,7 @@ savoir.
 | Pochettes | `KB.classeur` (ci-dessous) |
 | Classeurs | `habiller(id, n)` (couverture), `reglagesClasseur()` (« Mon classeur »), `choisirClasseur()`, `couverture(...)`, `libelleClasseur(...)`, `texteClasseurs()`, `lieuClasseur(id, n)`, `classeursRegles(liste, format)` |
 | Grand classeur, mur, carnet | `KB.livre`, `KB.mur`, `KB.carnet` : `ouvrir(options)`, `retour()` (ci-dessous) |
+| Place | `caler()` : donne au classeur toute la place libre (« Le classeur à la taille de l'écran ») |
 | Affichage | `toast(texte, ton)`, `effet('page' \| 'ajout' \| 'lot' \| 'prise' \| 'refus')` (son et vibration du thème), `vibrer(motif)` (seulement si le collectionneur le veut), `repartition(cartes)` (groupes d'exemplaires au-delà de 8), `eur()`, `nb()`, `esc()`, `el(html)` |
 | Feuilles du noyau | `ouvrirFeuille`, `fermerFeuille`, `couche`, `blocThemes`, `indisponible` |
 | Tirage, dans le lot | `KB.lot.puce(ligne)` : le bouton « Standard », « Reverse », « 1 Reverse · 1 Standard » à poser dans la ligne (`''` si la carte n'a qu'un tirage) ; un toucher passe à la combinaison suivante. `ligne.tirages` (un nom par exemplaire, `null` = ordinaire) vit sur la ligne du thème et part avec elle |
@@ -188,6 +190,23 @@ par `mobile/app/src/parties/regles.js` : il n'y en a pas de copie.
 Une carte d'une pochette de tirage est une **vue** de la vraie : même
 `index`, mais `qty` ne compte que ce tirage.
 
+### Le classeur à la taille de l'écran — `KB.caler()`
+
+La taille des cartes passe avant le décor : sur chaque écran, le classeur prend
+la plus grande largeur qui tienne entre son en-tête et les commandes. Le thème
+marque trois éléments, le noyau mesure (`noyau/caler.js`) et rend deux variables.
+
+| Attribut | Élément |
+|---|---|
+| `data-kb-cadre` | ce qui grandit ; reçoit sa largeur dans `--kb-l` |
+| `data-kb-suite` | ce qui, dessous, doit rester visible (les flèches) |
+| `data-kb-sol="<px>"` | la commande fixe sous laquelle rien ne passe ; le nombre retire ce qui en dépasse vers le haut |
+
+`--kb-reste` (sur la racine) est la hauteur inutilisée : un thème s'en sert pour
+espacer. Le noyau recale à chaque rotation et quand les polices arrivent ; un
+thème rappelle `KB.caler()` quand il change de page ou de format. Arcade n'en a
+pas besoin : son écran est un conteneur mesuré en CSS (`container-type: size`).
+
 ### Le grand classeur — `KB.livre`
 
 Plein écran, un seul moteur, sept habits (`themes/<id>/livre.css` : des
@@ -204,7 +223,8 @@ variables, la matière, la reliure).
   pages, toujours une (`kb.livre.pose`).
 - `tourner.js` : la feuille suit le doigt ; pincer ou toucher deux fois
   agrandit jusqu'à ×4. `carte.js` : une carte en main (exemplaires, − et +,
-  la voisine). `volets.js` : trouver, plan des pages. `ranger.js` : prendre une
+  la voisine). `bandes.js` : debout, le titre et l'avancement au-dessus, le fil
+  des pages au-dessous. `volets.js` : trouver, plan des pages. `ranger.js` : prendre une
   carte, la poser ailleurs (`POST /series/:id/binder/arrange`).
 - Le filtre (« Tout », « Manque », « En trop ») n'éclaire que ce qu'on
   cherche ; la flèche d'à côté saute à la page suivante qui en a.
@@ -214,7 +234,9 @@ variables, la matière, la reliure).
 Tous les classeurs en petit, groupés par emplacement ; recherche, filtre,
 ordre (`WALL_ORDERS`, la règle du web). Un appui long en choisit plusieurs, et
 « Ranger » leur donne un emplacement ou un format d'un coup
-(`PATCH /series/binders`). `KB.mur.bouton(classe, icone)` : le bouton des
+(`PATCH /series/binders`). Jusqu'à **24 classeurs** (`PEU`), de A à Z, une
+seule grille, sans lettres, aux couvertures plus grandes : une lettre par
+classeur ne range rien. `KB.mur.bouton(classe, icone)` : le bouton des
 bibliothèques, vide jusqu'à six classeurs.
 
 Le rayon s'arrête à **60 livres** (`RAYON_MAX`), puis « +441 Tout voir » mène
@@ -312,8 +334,31 @@ Entrée, Réglages, couvertures, « Mon classeur », céder, historique, message
 et le lecteur vivent dans un **Shadow DOM** (`#kb-systeme`, styles de
 `kb-systeme.css`) ; le grand classeur, le mur et le carnet ont chacun le leur
 (`#kb-livre`, `#kb-mur`, `#kb-carnet`) : aucun style de thème ne les atteint, et ils n'en
-altèrent aucun. Un thème s'en sert sans en connaître le contenu, et
-l'habille seulement par des variables (`--lecteur-*`).
+altèrent aucun. Un thème s'en sert sans en connaître le contenu.
+
+`kb-systeme.css` dit **comment ces écrans sont faits**, par variables ;
+`themes/<id>/systeme.css`, chargé après lui, dit **de quoi ils ont l'air** :
+
+| Variables | Rôle |
+|---|---|
+| `--fond`, `--fond-2`, `--fond-3`, `--filet`, `--texte`, `--texte-2`, `--or`, `--sur-or`, `--rouge`, `--sur-rouge`… | la palette ; `--or` est l'accent du thème |
+| `--lettre`, `--titre`, `--rubrique` | les polices du texte, d'un titre, d'un intertitre |
+| `--r-feuille`, `--r-carte`, `--r-bouton`, `--r-puce` | les rayons |
+| `--nuances` | couvertures par rangée dans l'éditeur (4 pour une lettre large) |
+
+Un ornement par thème, sur le bord de la feuille : pixels, couture, bande de
+danger, plaque chauffée, vague, double filet, grès. La page d'entrée, qui n'a pas
+de thème, garde l'ardoise et l'or de `kb-systeme.css`. Le lecteur se règle par
+`--lecteur-*`.
+
+## Téléphone couché et tablette
+
+- **Couché** (`orientation: landscape` et moins de 500 px de haut, en fin de
+  chaque `styles.css`) : la barre du bas passe à droite (Haute tension, La borne)
+  ou se réduit à une pastille (Le grand large, Les dunes) ; les étagères prennent
+  la hauteur de l'écran.
+- **À partir de 600 px de large**, « Mes cartes » range autant de colonnes de
+  118 px qu'il en tient : plus de cartes, pas de plus grandes cartes.
 
 ## Boutique et scans (2.5.0)
 
@@ -399,13 +444,26 @@ l'habille seulement par des variables (`--lecteur-*`).
 - La caméra exige une page sécurisée : APK, `127.0.0.1` ou HTTPS ; pas un
   téléphone en `http://192.168.x.x`.
 
+- Une animation d'opacité qui reste appliquée (`both`, `forwards`) enferme
+  l'écran dans son propre plan : un bouton fixe qu'il contient passe **sous** la
+  barre du bas, quel que soit son `z-index`. Écrire `backwards`.
+
 ## Règles de lisibilité (2.2.0)
 
 Aucun texte sous 11 px (12 px pour les libellés) ; le jargon d'un thème
 habille les titres, jamais un chiffre ni une action ; un bouton qui n'est
 qu'une icône porte aussi son nom s'il ouvre autre chose qu'un geste
 évident ; cibles de 40 px au moins ; contraste 4,5:1. Pendant une action
-rapide (le lecteur), des **couleurs et des gestes**, pas des phrases.
+rapide (le lecteur), des **couleurs et des gestes**, pas des phrases. Un titre
+se lit en entier, sur un téléphone de 360 px aussi ; l'objectif y prend son nom
+court (`o.court` : « Master »).
+
+`e2e/mobile-legibility.test.mjs` le mesure dans les sept thèmes : six écrans en
+quatre formats (360 × 640, 390 × 844, 844 × 390, 820 × 1180), le grand classeur
+et huit écrans du noyau. Le contraste se lit sur l'image de l'écran, matières et
+dégradés compris. Il ne juge pas un texte qui défile sous une commande, mais
+celui qui y reste au bout de la page. La mesure est dans
+`e2e/support/legibility.mjs`, sans rien de propre au mobile.
 
 ## Ajouter un écran ou une fonction
 

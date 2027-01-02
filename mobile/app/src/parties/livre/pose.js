@@ -131,6 +131,6 @@ window.addEventListener('hashchange', veiller);
 window.addEventListener('kb-theme-pret', function () {
   let avant = null;
   try { avant = JSON.parse(sessionStorage.getItem('kb.livre')); } catch (e) { /* rien à rouvrir */ }
-  if (avant && /^#\/classeur/.test(location.hash)) KB.livre.ouvrir(avant);
+  if (avant && /^#\/classeur(\/|$|\?)/.test(location.hash)) KB.livre.ouvrir(avant);
   else veiller();
 });

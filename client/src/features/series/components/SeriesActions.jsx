@@ -1,4 +1,4 @@
-import { BookOpen, Download, Pencil, Plus, Scan, Trash2 } from 'lucide-react';
+import { BookOpen, Download, FilePlus, Pencil, Plus, Scan, Trash2 } from 'lucide-react';
 import { Button } from '../../../shared/ui/Button.jsx';
 import { Switch } from '../../../shared/ui/Switch.jsx';
 import { useToast } from '../../../shared/ui/ToastProvider.jsx';
@@ -22,32 +22,32 @@ export function SeriesActions({ series, onCheck, onAdd, onNewCard, onSettings })
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-      <label className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5 lg:ml-auto">
+      <label className="flex items-center gap-2 rounded-xl border max-sm:order-1 border-[var(--line)] bg-[var(--surface-2)] px-3 py-2">
         <span className="text-[0.8rem] font-medium">Suivie</span>
         <Switch checked={!!series.tracked} onChange={track} label="Suivre cette série" />
       </label>
 
-      <Button variant="secondary" onClick={onCheck}>
+      <Button variant="secondary" onClick={onCheck} className="max-sm:flex-1">
         <Scan className="size-4" /> Vérifier
       </Button>
 
-      <Button variant="primary" onClick={onAdd}>
+      <Button variant="primary" onClick={onAdd} className="max-sm:-order-1 max-sm:flex-1">
         <Plus className="size-4" /> Ajouter
       </Button>
 
       {series.custom && (
-        <Button variant="secondary" onClick={onNewCard}>
-          <Plus className="size-4" /> Carte libre
+        <Button variant="secondary" onClick={onNewCard} title="Ajouter une carte que la série ne connaît pas" aria-label="Carte libre">
+          <FilePlus className="size-4" /><span className="max-sm:hidden">Carte libre</span>
         </Button>
       )}
 
-      <Button variant="ghost" size="icon" title="Réglages : surnom, nombre de fois, couvertures des classeurs" onClick={onSettings}>
+      <Button variant="ghost" size="icon" className="max-sm:order-2" title="Réglages : surnom, nombre de fois, couvertures des classeurs" onClick={onSettings}>
         <Pencil className="size-4" />
       </Button>
 
       <Button
-        variant="ghost" size="icon"
+        variant="ghost" size="icon" className="max-sm:order-2"
         title="Exporter mon classeur : réglages et cartes possédées, pour le recharger ailleurs"
         as="a" href={bindersApi.exportUrl(series._id, series.custom)} download
       >
@@ -55,7 +55,7 @@ export function SeriesActions({ series, onCheck, onAdd, onNewCard, onSettings })
       </Button>
 
       <Button
-        variant="ghost" size="icon" title="Exporter la série au format d'import"
+        variant="ghost" size="icon" className="max-sm:order-2" title="Exporter la série au format d'import"
         as="a" href={seriesApi.exportUrl(series._id)} download
       >
         <Download className="size-4" />
@@ -65,7 +65,7 @@ export function SeriesActions({ series, onCheck, onAdd, onNewCard, onSettings })
       {series.isOwner && (
         <Button
           variant="ghost" size="icon" title="Supprimer la série et ses cartes"
-          className="hover:text-rose" onClick={remove}
+          className="hover:text-rose max-sm:order-2" onClick={remove}
         >
           <Trash2 className="size-4" />
         </Button>

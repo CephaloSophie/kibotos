@@ -1,5 +1,6 @@
 /**
- * Les parcours de bout en bout, dans un vrai Chrome : `npm run e2e`.
+ * Les parcours de bout en bout, dans un vrai Chrome : `npm run e2e`, ou
+ * `npm run e2e -- backoffice vitrine` pour ceux de ces fichiers seulement.
  *
  * Les deux interfaces sont compilées dans un dossier temporaire, puis servies
  * par de vrais serveurs sur des bases jetables. Chrome doit être installé.
@@ -16,6 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = mkdtempSync(path.join(os.tmpdir(), 'kibotos-e2e-'));
 process.on('exit', () => rmSync(OUT, { recursive: true, force: true }));
 
+const wanted = process.argv.slice(2);
 const web = path.join(OUT, 'web');
 const backoffice = path.join(OUT, 'backoffice');
 
@@ -29,7 +31,9 @@ ok(`${builds.length} interfaces compilées`);
 // Le serveur du back-office est en TypeScript : tsx le lit sans le compiler.
 const tsx = createRequire(path.join(ROOT, 'backoffice/server/package.json')).resolve('tsx');
 const env = { ...process.env, KIBOTOS_CLIENT_DIST: web, BACKOFFICE_FRONT_DIST: path.join(backoffice, 'browser') };
-const files = readdirSync(path.join(ROOT, 'e2e')).filter((name) => name.endsWith('.test.mjs'));
+const files = readdirSync(path.join(ROOT, 'e2e')).filter((name) => name.endsWith('.test.mjs'))
+  .filter((name) => !wanted.length || wanted.includes(name.replace('.test.mjs', '')));
+if (!files.length) abort(`Aucun parcours de ce nom dans e2e/ : ${wanted.join(', ')}`);
 
 // Un lanceur par fichier : la base jetable porte son numéro. Partagée, le
 // premier parcours fini la viderait sous les pieds de l'autre.

@@ -9,12 +9,12 @@ const SERIE = {
   cards: NOMS.map((name, i) => ({ number: `${String(i + 1).padStart(3, '0')}/012`, name, priceEur: 1, versions: ['Standard', 'Reverse'] })),
 };
 
-/** Un collectionneur neuf, sa série de douze cartes faite deux fois, et le thème ouvert sur elle ; `room` : sans limite de classeurs. */
-export async function openCollector({ kibotos, browser, theme, room = false }) {
+/** Un collectionneur neuf, sa série de douze cartes faite deux fois, et le thème ouvert sur elle ; `room` : sans limite de classeurs ; `title` : un autre nom de série. */
+export async function openCollector({ kibotos, browser, theme, room = false, title = SERIE.series.name }) {
   const name = `joueur-${theme}`;
   const { client, password } = await kibotos.makeUser(name);
   if (room) await giveRoom(name);
-  const imported = await client.post('/api/series/import', SERIE);
+  const imported = await client.post('/api/series/import', { ...SERIE, series: { ...SERIE.series, name: title } });
   assert.equal(imported.status, 201, imported.text);
   const seriesId = imported.data.series._id;
   assert.equal((await client.patch(`/api/series/${seriesId}`, { tracked: true, runs: 2, goal: 'master' })).status, 200);

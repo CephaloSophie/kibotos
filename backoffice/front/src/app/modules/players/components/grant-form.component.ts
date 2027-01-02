@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActionService } from '../../../shared/services/action.service';
 import type { BinderModel } from '../../binders/models/binder-model.model';
@@ -12,6 +12,7 @@ const EMPTY: Grant = { diamonds: 0, vipDays: 0, scans: 0, modelId: '', reason: '
 /** Un don de l'équipe : le motif est exigé, il reste au journal. */
 @Component({
   selector: 'bo-grant-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule],
   template: `
     <form class="card stack" (ngSubmit)="give()">

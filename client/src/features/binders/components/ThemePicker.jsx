@@ -22,7 +22,7 @@ export function ThemePicker({ value, onChange, series, autoKey, label = 'Couvert
     <div role="radiogroup" aria-label={label} className="space-y-2.5">
       {groups.map((g) => (
         <div key={g.title}>
-          <p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-wide text-faint">{g.title}</p>
+          <p className="mb-1 text-[0.75rem] font-semibold uppercase tracking-wide text-faint">{g.title}</p>
           <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-9">
             {g.options.map((o) => {
               const active = (value ?? null) === o.key;
@@ -49,7 +49,7 @@ export function ThemePicker({ value, onChange, series, autoKey, label = 'Couvert
                     <CoverRings theme={o.theme} small />
                     {active ? <Check className="relative size-4" /> : !o.key && <Sparkles className="relative size-3.5 opacity-90" />}
                   </span>
-                  <span className={cx('w-full truncate text-center text-[0.66rem]', active ? 'font-semibold text-[var(--text-1)]' : 'text-[var(--text-2)]')}>
+                  <span className={cx('w-full truncate text-center text-[0.75rem]', active ? 'font-semibold text-[var(--text-1)]' : 'text-[var(--text-2)]')}>
                     {o.label}
                   </span>
                 </button>

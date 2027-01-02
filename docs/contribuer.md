@@ -120,7 +120,7 @@ Quand une donnée existante doit changer de forme.
   jusqu'à la prochaine retouche de la carte.
 - **Champ d'une série utile au tri de « Mes séries »** : l'ajouter au
   miroir `seriesMirror()` (`series/domain/userSeries.js`).
-- **Nouvelle collection** : dans `core/database/collections.js` et `indexes.js`, dans
+- **Nouvelle collection** : dans `core/database/collections.js`, `indexes.js` et `schemas.js`, dans
   [donnees.md](donnees.md), et dans la liste de la règle 1 de `CLAUDE.md`
   si elle contient des données d'un collectionneur. Penser à la
   **sauvegarde** : `backup:full` la prend, la sauvegarde par compte non.

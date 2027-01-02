@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, type OnInit } from '@angular/core';
 import { ActionService } from '../../../shared/services/action.service';
 import type { GoalCard, GoalDraft } from '../models/goal.model';
 import type { Series } from '../models/series.model';
@@ -13,6 +13,7 @@ import { GoalEditorComponent } from './goal-editor.component';
  */
 @Component({
   selector: 'bo-series-goals',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [GoalEditorComponent],
   template: `
     @if (cards(); as list) {

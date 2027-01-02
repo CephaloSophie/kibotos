@@ -6,7 +6,7 @@
  * ↑ ↓ choisir, Alt ↑ ↓ déplacer, Suppr retirer ; « Ajouter une page… » (même
  * recherche que l'en-tête) ; « Rétablir les suggestions » ; « Terminé ».
  * ========================================================================== */
-import { ChangeDetectorRef, Component, ElementRef, HostListener, type OnDestroy, type OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, type OnDestroy, type OnInit, inject, signal } from '@angular/core';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { DialogService } from '../../../shared/services/dialog.service';
 import { NavigationService } from '../services/navigation.service';
@@ -16,6 +16,7 @@ import type { NavEntry } from '../domain/nav-types';
 
 @Component({
   selector: 'k-favorites-manager',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [IconComponent, NavSearchComponent],
   templateUrl: './favorites-manager.component.html',
   styleUrl: './favorites-manager.component.scss',

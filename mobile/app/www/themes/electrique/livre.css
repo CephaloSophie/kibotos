@@ -5,7 +5,6 @@
   --la: #a6e1ff; --manque: #ff9a8a; --page: #11161b; --page-encre: #eef1f5; --rayon: 4px; --reliure: 28px; --duree: 360;
   --texte: 'Unbounded', system-ui, sans-serif; --titre: 'Unbounded', system-ui, sans-serif; --chiffre: 'JetBrains Mono', ui-monospace, monospace;
 }
-.bt { font-size: 11px; font-weight: 500; letter-spacing: -.02em; }
 .decor { background: #0a0c0f; }
 .decor::before { content: ''; position: absolute; inset: 0; opacity: .8; background:
   linear-gradient(#1d232b, #1d232b) 0 22% / 100% 2px no-repeat, linear-gradient(#1d232b, #1d232b) 0 78% / 100% 2px no-repeat, radial-gradient(circle at 50% 50%, rgba(110, 196, 255, .16), transparent 62%),
@@ -22,6 +21,8 @@
 .album--tourne .reliure::after { animation: arc .36s steps(6) infinite; }
 @keyframes arc { 0%, 40% { opacity: 1; } 20%, 60% { opacity: .15; transform: translateX(3px); } 80% { opacity: .8; transform: translateX(-3px); } 100% { opacity: 0; } }
 .main__infos h2 { font-size: 18px; } .volet__tete h2 { font-size: 16px; } .volet button span b { font-size: 13px; } .main__meta, .main__place, .volet button span small, .trouve__texte small { font-size: 12px; letter-spacing: -.02em; }
-.geste { font-size: 11px; font-weight: 500; letter-spacing: -.03em; } .vues button { font-size: 11px; letter-spacing: -.03em; } .barre-ranger button { font-size: 12px; letter-spacing: -.03em; }
+.geste { font-size: 12px; font-weight: 500; letter-spacing: -.03em; } .vues button { font-size: 12px; letter-spacing: -.03em; } .barre-ranger button { font-size: 12px; letter-spacing: -.03em; }
 .main__face { box-shadow: 0 0 0 1px #66727f, 0 0 46px rgba(110, 196, 255, .35); }
 @media (prefers-reduced-motion: reduce) { .album--tourne .reliure::after { animation: none; } }
+.livre .bt { font: 600 12px/1.15 var(--chiffre); letter-spacing: -.07em; }
+.livre[data-pose="couche"] .rep__reste { font-size: 12px; font-weight: 600; letter-spacing: -.04em; }

@@ -1,11 +1,13 @@
 import { MongoClient } from 'mongodb';
 import { config } from '../config/config.js';
 import { ensureIndexes } from './indexes.js';
+import { ensureSchemas } from './schemas.js';
 
 let client;
 let db;
 
-export async function connect() {
+/** `readOnly` : lire la base telle qu'elle est, sans y poser ni index ni règle. */
+export async function connect({ readOnly = false } = {}) {
   if (db) return db;
   client = new MongoClient(config.mongoUrl(), {
     serverSelectionTimeoutMS: 8000,
@@ -13,6 +15,10 @@ export async function connect() {
   });
   await client.connect();
   db = client.db(config.mongoDb());
+  if (readOnly) return db;
+  // Les règles d'abord : elles créent les collections, que les index se partagent ensuite.
+  const unprotected = await ensureSchemas(db);
+  if (unprotected.length) console.warn(`⚠ Règles non posées (droit collMod manquant) : ${unprotected.join(', ')}. Voir docs/donnees.md, « Ce que MongoDB vérifie ».`);
   await ensureIndexes(db);
   return db;
 }

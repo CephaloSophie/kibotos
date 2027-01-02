@@ -104,7 +104,7 @@ export function CheckedCard({ card, onAdd, onOpenDetail }) {
 function Cell({ label, value, tone, icon: Icon }) {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-1)] px-3 py-2">
-      <dt className="flex items-center gap-1 text-[0.66rem] uppercase tracking-wide text-faint">
+      <dt className="flex items-center gap-1 text-[0.75rem] uppercase tracking-wide text-faint">
         {Icon && <Icon className="size-3" />}{label}
       </dt>
       <dd className={cx('tabular mt-0.5 font-semibold', tone === 'accent' && 'text-accent')}>{value}</dd>

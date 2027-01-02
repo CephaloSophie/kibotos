@@ -1,0 +1,144 @@
+/* ─────────────── Une feuille à pochettes ─────────────── */
+
+/*
+ * Trois colonnes, trois rangées. Le contenu se glisse dans des pochettes d'une
+ * ou plusieurs cases ; la marge intérieure laisse passer les anneaux.
+ */
+.page {
+  --trou-bord: 6%;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 1.25%;
+  padding: 2.4% 2.6% 2.4% var(--trou-bord);
+  font-size: 2.72cqi;
+  color: var(--blanc);
+}
+.face--verso .page { padding: 2.4% var(--trou-bord) 2.4% 2.6%; }
+
+/* Une pochette : le fond noir, la soudure tout autour, l'ouverture en haut. */
+.poche {
+  position: relative;
+  grid-column: span var(--l, 1);
+  grid-row: span var(--h, 1);
+  min-width: 0;
+  min-height: 0;
+  border-radius: .55em;
+  background: var(--poche);
+  box-shadow: inset 0 0 0 1px var(--soudure), inset 0 .5em .8em -.3em rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .05);
+}
+
+/* La fiche de titre : un carton de couleur, glissé dans sa pochette. */
+.poche--fiche { padding: 1.5%; }
+.fiche {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 1.35em 1.5em;
+  border-radius: .4em;
+  background: var(--teinte);
+  color: var(--encre);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* La lettre de la section, tirée en grand dans l'encre de la fiche. */
+.fiche::before {
+  content: var(--lettre);
+  position: absolute;
+  right: -.02em;
+  top: 50%;
+  z-index: -1;
+  font: 850 19em/0 var(--police);
+  font-variation-settings: 'FLAR' 100;
+  color: var(--encre);
+  opacity: .13;
+}
+.fiche__titre {
+  margin: 0;
+  max-width: 11.5em;
+  font: 820 2.75em/.98 var(--police);
+  font-variation-settings: 'FLAR' 100;
+  letter-spacing: -.028em;
+  text-wrap: balance;
+}
+.fiche__texte { margin: .7em 0 0; max-width: 31em; font: 500 1.06em/1.4 var(--police); text-wrap: pretty; }
+.fiche__suite {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  min-height: 2.9em;
+  margin-top: .9em;
+  padding: 0 1.25em;
+  border: 0;
+  border-radius: 999px;
+  background: #131416;
+  color: #fff;
+  font: 650 1em/1 var(--police);
+  cursor: pointer;
+}
+.fiche__suite svg { width: 1.15em; height: 1.15em; }
+.fiche__suite:hover { background: #2c2e33; }
+
+/* L'étiquette collée au-dessus d'une page de cartes, en ruban gravé. */
+.etiquette {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: .9em;
+  min-height: 0;
+  font: 600 1em/1 var(--police);
+}
+.etiquette p { margin: 0; white-space: nowrap; }
+.etiquette__ruban {
+  display: inline-flex;
+  gap: .7em;
+  margin: 0;
+  padding: .55em .85em;
+  font: inherit;
+  white-space: nowrap;
+  border-radius: .22em;
+  background: var(--teinte);
+  color: var(--encre);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+.etiquette__ruban b { font-weight: 750; }
+.etiquette__etat { color: #ffcf5c; font-weight: 700; }
+.etiquette__etat.est-complete { color: #58e0ad; }
+.etiquette__consigne { margin-left: auto !important; color: var(--gris); font-weight: 500; }
+:is(.page--manquantes, .page--complete) { grid-template-rows: 2.5em repeat(3, minmax(0, 1fr)); }
+
+.page__mention { grid-column: 1 / -1; align-self: center; margin: 0; font: 450 max(11.5px, .82em)/1.35 var(--police); color: var(--gris); }
+
+/* Une capture glissée dans sa pochette, avec son nom. */
+.poche--objet { display: grid; place-items: center; padding: .7em; }
+.poche--etape { grid-template-rows: auto minmax(0, 1fr); gap: .6em; padding: .9em .45em .7em; }
+.etape { display: flex; align-items: center; gap: .55em; margin: 0; font: 650 1.1em/1.15 var(--police); text-align: center; }
+.etape b { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--teinte); color: var(--encre); font-weight: 750; }
+.photo { position: relative; width: 100%; height: 100%; margin: 0; }
+.photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: .4em; }
+.photo figcaption {
+  position: absolute;
+  left: .7em;
+  bottom: .7em;
+  padding: .5em .8em;
+  border-radius: 999px;
+  background: #131416;
+  font: 600 .95em/1 var(--police);
+}
+
+/* Chaque page a sa répartition de pochettes. */
+.page--plein-ecran { grid-template-rows: 1fr 1.02fr 1.02fr; }
+.page--ordinateur { grid-template-rows: 1.62fr 1fr .9fr; }
+.page--lecteur { grid-template-rows: .86fr 1fr; }
+.page--lecteur .fiche__titre { font-size: 3.9em; }
+.page--lecteur .fiche__texte { font-size: 1.25em; }
+.page--bourse, .page--bibliotheque { grid-template-columns: 1fr 1fr; grid-template-rows: .5fr 1fr; }
+.page--bibliotheque { grid-template-rows: 1fr .46fr; }
+.page--bourse .poche--fiche, .page--bibliotheque .poche--fiche { grid-column: 1 / -1; }
+.page--votre-classeur { grid-template-rows: .62fr 1fr 1fr; }
+.page--series { grid-template-rows: .8fr .74fr 1.5fr 2.4em; }

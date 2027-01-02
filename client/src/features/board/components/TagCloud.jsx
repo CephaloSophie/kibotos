@@ -11,7 +11,7 @@ export function TagCloud({ tags }) {
         {tags.map((t) => (
           <Link key={t.tag} to={`/collection?tag=${encodeURIComponent(t.tag)}`}>
             <Badge tone="neutral" title={`${t.copies} exemplaires`}>
-              {t.tag} <span className="tabular opacity-70">{t.cards}</span>
+              {t.tag} <span className="tabular text-muted">{t.cards}</span>
             </Badge>
           </Link>
         ))}

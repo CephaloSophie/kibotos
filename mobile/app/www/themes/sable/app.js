@@ -174,7 +174,7 @@
   function choixObjectif() {
     if (!BUT.liste().length) return "";
     const o = BUT.actif(), a = Math.PI * (1 - o.pct / 100), pct = Math.floor(o.pct);
-    return '<button class="objectif" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(o.nom) + ", " + pct + ' %. Changer"><svg viewBox="0 0 26 16" aria-hidden="true"><path d="M3 13a10 10 0 0 1 20 0"/><path d="M1 13.6h24"/><circle cx="' + (13 + 10 * Math.cos(a)).toFixed(1) + '" cy="' + (13 - 10 * Math.sin(a)).toFixed(1) + '" r="3"/></svg><span class="objectif-nom">' + esc(o.nom.length > 14 ? o.court : o.nom) + '</span><span class="objectif-pct">· ' + pct + " %</span></button>";
+    return '<button class="objectif" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(o.nom) + ", " + pct + ' %. Changer"><svg viewBox="0 0 26 16" aria-hidden="true"><path d="M3 13a10 10 0 0 1 20 0"/><path d="M1 13.6h24"/><circle cx="' + (13 + 10 * Math.cos(a)).toFixed(1) + '" cy="' + (13 - 10 * Math.sin(a)).toFixed(1) + '" r="3"/></svg><span class="objectif-nom">' + (o.nom.length > 14 ? esc(o.court) : '<span class="but-long">' + esc(o.nom) + '</span><span class="but-court">' + esc(o.court) + "</span>") + '</span><span class="objectif-pct"><i class="objectif-sep">· </i>' + pct + " %</span></button>";
   }
   function vueAccueil() {
     const b = bilan(), but = BUT.actif();
@@ -515,13 +515,9 @@
   function majSocle() {
     const el = $("#socle"), s = statutPage(etat.page), cs = cartesDePage(etat.page);
     if (!el) return;
-    const manque = cs.filter(function(c) {
-      return !c.qty;
-    }), reste = cs.filter(BUT.aTrouver).length;
+    const reste = cs.filter(BUT.aTrouver).length;
     const bilanPage = !cs.length ? "rien n’y est rangé" : !reste ? "page complète" : BUT.actif().cle ? ent.format(reste) + " à trouver" : pluriel(reste, "manquante", "manquantes");
-    el.innerHTML = '<p class="socle-compte"><b>' + s.owned + "<i>/</i>" + s.slots + "</b><span>pochettes garnies<br><em>" + bilanPage + "</em></span></p>" + (manque.length ? '<div class="socle-manques">' + manque.slice(0, 6).map(function(c) {
-      return '<a class="grain-manque" href="#/carte/' + c.index + '" aria-label="Manquante : ' + n3(c) + ", " + esc(c.name) + '">' + n3(c) + "</a>";
-    }).join("") + (manque.length > 6 ? '<span class="grain-plus">+' + (manque.length - 6) + "</span>" : "") + "</div>" : '<p class="socle-plein">' + (reste ? "restent des tirages" : !cs.length ? "" : etat.marquer ? "le sceau est frappé" : "tout est garni") + "</p>");
+    el.innerHTML = '<p class="socle-compte"><b>' + s.owned + "<i>/</i>" + s.slots + "</b><span>garnies</span><em>" + bilanPage + "</em></p>";
   }
   function majSceau(anime) {
     const t = $("#tablette"), place = $("#sceau-place");
@@ -727,11 +723,12 @@
   function vueClasseur(page, reglages) {
     etat.page = page;
     etat.revers = false;
-    const h = '<section class="vue vue-classeur"><header class="tete-classeur"><div>' + (choixObjectif() || '<p class="heure-k"><span class="num">III</span>Classeur</p>') + '<h1 class="titre">' + esc(SERIE.name) + '</h1><ol class="folio-points" id="points" aria-hidden="true"></ol></div><span class="tete-actions"><button class="rond" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">' + ic("couche") + '</button><button class="rond" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic("palette") + '</button><button class="rond rond--texte" type="button" data-action="revers" aria-expanded="false" aria-label="Les pages : retourner la tablette">' + ic("revers") + '<span aria-hidden="true">Pages</span></button></span></header><div class="scene-tablette"><div class="tablette" id="tablette" style="--ratio:' + (SERIE.binder.cols * 63 / (SERIE.binder.rows * 88)).toFixed(3) + '"><div class="face face-avant" id="avant"><div class="linteau"><p class="folio-txt" id="folio" aria-live="polite"></p><span id="plage"></span><span class="sceau-place" id="sceau-place"></span></div><div class="niches" id="niches" style="--cols:' + SERIE.binder.cols + '" data-cols="' + KB.classeur.colonnes() + '">' + htmlNiches(page) + '</div></div><div class="face face-revers" id="revers-face" aria-hidden="true"></div></div></div><div class="socle" id="socle" aria-live="polite"></div><p class="vh">Balayez la tablette pour tourner la page ; les flèches du clavier aussi.</p></section>';
+    const h = '<section class="vue vue-classeur"><header class="tete-classeur"><div>' + (choixObjectif() || '<p class="heure-k"><span class="num">III</span>Classeur</p>') + '<h1 class="titre">' + esc(SERIE.name) + '</h1><ol class="folio-points" id="points" aria-hidden="true"></ol></div><span class="tete-actions"><button class="rond" type="button" data-kb="livre" aria-label="Grand classeur : deux pages, téléphone couché">' + ic("couche") + '</button><button class="rond" type="button" data-kb="reglages-classeur" aria-haspopup="dialog" aria-label="Ce classeur : couverture, format, pochettes vides">' + ic("palette") + '</button><button class="rond rond--texte" type="button" data-action="revers" aria-expanded="false" aria-label="Les pages : retourner la tablette">' + ic("revers") + '<span aria-hidden="true">Pages</span></button></span></header><div class="scene-tablette"><div class="tablette" id="tablette" data-kb-cadre style="--ratio:' + (SERIE.binder.cols * 63 / (SERIE.binder.rows * 88)).toFixed(3) + '"><div class="face face-avant" id="avant"><div class="linteau"><p class="folio-txt" id="folio" aria-live="polite"></p><span id="plage"></span><span class="sceau-place" id="sceau-place"></span></div><div class="niches" id="niches" style="--cols:' + SERIE.binder.cols + '" data-cols="' + KB.classeur.colonnes() + '">' + htmlNiches(page) + '</div></div><div class="face face-revers" id="revers-face" aria-hidden="true"></div></div></div><div class="socle" id="socle" data-kb-suite aria-live="polite"></div><p class="vh">Balayez la tablette pour tourner la page ; les flèches du clavier aussi.</p></section>';
     scene.innerHTML = h;
     couche.innerHTML = '<button class="tourne tourne-prec" type="button" data-action="prec" id="btn-prec"></button><button class="tourne tourne-suiv" type="button" data-action="suiv" id="btn-suiv"></button>';
     majFolio();
     majSceau(false);
+    KB.caler();
     brancherBalayage($("#tablette"));
     if (reglages) retourner(true, true);
   }

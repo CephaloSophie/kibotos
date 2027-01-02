@@ -12,7 +12,7 @@
  * reste. Le segment rubrique ouvre le méga-menu sur sa colonne ; l'étoile
  * ajoute la page courante aux favoris (raccourci S).
  * ========================================================================== */
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/components/icon.component';
 import { NavigationService } from '../navigation/services/navigation.service';
@@ -25,6 +25,7 @@ import { UiService } from '../ui/ui.service';
 
 @Component({
   selector: 'app-header',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, IconComponent, NavSearchComponent, CreateMenuComponent, FavBarComponent, MegaMenuComponent, UserMenuComponent],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',

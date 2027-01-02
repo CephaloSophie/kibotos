@@ -5,10 +5,11 @@
  * bibliothèque de graphes, ni requête CDN. Les couleurs viennent du thème
  * (`--primary`, `--info`) : l'histogramme suit les cinq thèmes du back-office.
  * ========================================================================== */
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 @Component({
   selector: 'k-bar-chart',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   template: `
     <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" preserveAspectRatio="none" class="chart" [class.compact]="compact" [class.info]="tone === 'info'">

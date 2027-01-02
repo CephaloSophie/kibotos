@@ -13,7 +13,7 @@
  *     l'en-tête n'y est qu'une loupe) — `data-testid="nav-palette"` conservé ;
  *   • l'aide des raccourcis et la boîte « Gérer mes favoris ».
  * ========================================================================== */
-import { Component, HostListener, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { NavigationService } from '../services/navigation.service';
 import { NavSearchComponent } from './nav-search.component';
 import { ShortcutsHelpComponent } from './shortcuts-help.component';
@@ -24,6 +24,7 @@ import { UiService } from '../../ui/ui.service';
 
 @Component({
   selector: 'k-command-palette',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [NavSearchComponent, ShortcutsHelpComponent, FavoritesManagerComponent],
   template: `
     @if (nav.searchOpen() && ui.tiny()) {

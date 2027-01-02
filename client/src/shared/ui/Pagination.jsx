@@ -27,7 +27,7 @@ export function Pagination({ meta, onPage, className }) {
             onClick={() => onPage(n)}
             aria-current={n === page ? 'page' : undefined}
             className={cx(
-              'tabular h-9 min-w-9 rounded-xl px-2.5 text-sm font-medium transition-all duration-200',
+              'tabular h-9 min-w-9 pointer-coarse:h-10 pointer-coarse:min-w-10 rounded-xl px-2.5 text-sm font-medium transition-all duration-200',
               n === page
                 ? 'grad-volt text-[var(--tpl-primary-fg,#070a14)] font-semibold'
                 : 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]',

@@ -53,7 +53,7 @@ export function HistoryLine({ batchId, line, onChanged }) {
             <span className="tabular text-[0.72rem] font-semibold text-accent">{line.card.number}</span>
             <span className="truncate text-[0.84rem] font-medium">{line.card.name}</span>
           </span>
-          <span className="tabular mt-0.5 block text-[0.7rem] text-faint">
+          <span className="tabular mt-0.5 block text-[0.72rem] text-faint">
             {dateShort(line.acquiredAt)} · {money(line.card.priceEur)}
             {line.version && ` · ${line.version}`}
             {line.currentQuantity !== undefined && ` · en collection ×${line.currentQuantity}`}
@@ -63,7 +63,7 @@ export function HistoryLine({ batchId, line, onChanged }) {
         <span className="flex shrink-0 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--surface-1)] p-0.5">
           <button
             type="button" onClick={() => setQuantity(line.quantity - 1)} disabled={line.quantity <= 1}
-            className="grid size-6 place-items-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-3)] disabled:opacity-40"
+            className="grid size-7 pointer-coarse:size-10 place-items-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-3)] disabled:opacity-40"
             aria-label="Diminuer"
           >
             <Minus className="size-3" />
@@ -71,7 +71,7 @@ export function HistoryLine({ batchId, line, onChanged }) {
           <span className="tabular w-6 text-center text-[0.8rem] font-semibold">{line.quantity}</span>
           <button
             type="button" onClick={() => setQuantity(line.quantity + 1)}
-            className="grid size-6 place-items-center rounded-md text-accent hover:bg-volt-400/20"
+            className="grid size-7 pointer-coarse:size-10 place-items-center rounded-md text-accent hover:bg-volt-400/20"
             aria-label="Augmenter"
           >
             <Plus className="size-3" />

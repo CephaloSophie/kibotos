@@ -5,7 +5,7 @@
  * défaut), précédent / suivant, numéros de page avec ellipses. Ne charge rien :
  * il émet la page ou la taille choisie, la page parente recharge.
  * ========================================================================== */
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { IconComponent } from './icon.component';
 
 /** Numéros affichés : 1 … p-1 p p+1 … n (`0` = ellipse). Fonction pure. */
@@ -20,6 +20,7 @@ export function pageWindow(page: number, pages: number): number[] {
 
 @Component({
   selector: 'k-paginator',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [IconComponent],
   template: `

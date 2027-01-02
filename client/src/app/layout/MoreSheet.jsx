@@ -42,7 +42,7 @@ export function MoreSheet({ open, onClose, theme, toggleTheme, onAppearance }) {
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-5 pt-1">
           {MOBILE_REST.map((group) => (
             <section key={group.title}>
-              <p className="px-1 pb-1.5 text-[0.66rem] font-semibold uppercase tracking-wider text-faint">
+              <p className="px-1 pb-1.5 text-[0.75rem] font-semibold uppercase tracking-wider text-faint">
                 {group.title}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -63,14 +63,14 @@ export function MoreSheet({ open, onClose, theme, toggleTheme, onAppearance }) {
                       {/* Le nom ne se tronque pas : il passe à la ligne. */}
                       <span className="text-[0.86rem] font-semibold leading-tight">{label}</span>
                     </span>
-                    <span className="line-clamp-2 text-[0.7rem] leading-tight text-muted">{hint}</span>
+                    <span className="line-clamp-2 text-[0.72rem] leading-tight text-muted">{hint}</span>
                   </NavLink>
                 ))}
               </div>
             </section>
           ))}
           <SheetAccount onClose={onClose} />
-          <p className="px-1 text-center text-[0.7rem] tabular-nums text-faint">Kibôtos · version {VERSION}</p>
+          <p className="px-1 text-center text-[0.72rem] tabular-nums text-faint">Kibôtos · version {VERSION}</p>
         </div>
       </div>
     </div>

@@ -132,7 +132,7 @@ a { color: inherit; }
 
 /* L'objectif poursuivi : il tient la place d'un surtitre, sa cible déborde sans rien repousser. */
 .but {
-  display: flex; align-items: center; gap: 5px; max-width: 100%; min-height: 44px; margin: -14px 0 -11px; padding: 0;
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; max-width: 100%; min-height: 44px; margin: -14px 0 -11px; padding: 0;
   border: 0; background: none; color: var(--ink); text-align: left; white-space: nowrap;
   font: italic 560 15.5px/1.2 var(--serif); font-variation-settings: "SOFT" 100, "WONK" 1;
 }
@@ -730,10 +730,20 @@ a { color: inherit; }
 /* =========================================================
    LE CLASSEUR — planches d'herbier
    ========================================================= */
-.cl-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 4px 0 12px; }
-.cl-tete > div { flex: 1; min-width: 0; }
-.cl-tete .titre { font-size: 27px; }
-@media (max-width: 399px) { .cl-tete .but { gap: 4px; font-size: 14px; } .cl-tete .but .petit { display: none; } }
+/* Le nom a sa ligne à lui ; dessous, ce qu'on vise et les trois réglages. */
+.cl-tete { display: grid; grid-template: "titre titre" auto "but gestes" 48px / minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 0 0 10px; }
+.cl-tete > div { display: contents; }
+.cl-tete .titre { grid-area: titre; font-size: 29px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-tete .but, .cl-tete .surtitre { grid-area: but; margin: 0; min-width: 0; }
+.cl-tete .cl-actions { grid-area: gestes; }
+.cl-tete .but { display: grid; grid-template-columns: auto minmax(0, auto) auto; justify-content: start; gap: 0 6px; }
+.cl-tete .but > span { line-height: 1.35; text-decoration: none; }
+.cl-tete .but > .ico:first-child { grid-row: 1 / 3; }
+.cl-tete .but b { grid-area: 2 / 2; }
+/* Sur un écran étroit, l'objectif prend son nom court : « Série », « Master ». */
+.but-court { display: none; }
+@media (max-width: 380px) { .cl-tete .but-long { display: none; } .cl-tete .but-court { display: inline; } }
+.cl-tete .but .chevron { grid-area: 1 / 3 / 3; }
 .btn-reglages {
   min-height: 48px; padding: 0 14px 0 10px; gap: 6px;
   display: inline-flex; align-items: center;
@@ -741,7 +751,7 @@ a { color: inherit; }
   font: 700 13.5px var(--sans);
 }
 /* la planche se cale sur la hauteur : la barre des pages reste toujours au-dessus du sol */
-.pile { position: relative; margin: 0 auto; max-width: min(440px, calc((100dvh - 386px - var(--safe-t) - var(--safe-b)) * var(--ratio, .716) + 46px)); touch-action: pan-y; }
+.pile { position: relative; margin: 0 auto; width: var(--kb-l, 100%); touch-action: pan-y; }
 .pile::before, .pile::after {
   content: ""; position: absolute; inset: 0; z-index: 0;
   background: var(--sheet); border: 1px solid rgba(94, 72, 53, .28); border-radius: 3px;
@@ -811,6 +821,10 @@ a { color: inherit; }
 @media (max-height: 720px) {
   .cachet + .etiq-herbier b, .cachet + .etiq-herbier s { display: none; }
   .cachet + .etiq-herbier .ok { display: block; }
+  /* La barre des pages dit déjà tout : la place revient aux cartes. */
+  .planche-pied { min-height: 12px; padding: 0; }
+  .etiq-herbier { display: none; }
+  .cachet { left: auto; right: -12px; bottom: -14px; width: 66px; height: 66px; }
 }
 .etiq-herbier s { text-decoration: none; }
 .etiq-herbier .ok { color: var(--fern-deep); font-weight: 800; }
@@ -838,7 +852,7 @@ a { color: inherit; }
 
 .cl-nav {
   display: grid; grid-template-columns: 58px 1fr 58px; gap: 10px; align-items: center;
-  margin: 18px auto 0; max-width: 440px;
+  margin: 14px auto 0; max-width: 440px;
 }
 .cl-fleche {
   height: 58px; border-radius: 50%;
@@ -1201,8 +1215,9 @@ body, .recherche[data-kb-champ] { --lecteur-accent: var(--pollen); --lecteur-fon
 /* =========================================================
    Mouvement réduit : rien ne pousse, rien ne tourne
    ========================================================= */
+@media (min-width: 700px) { #vue { max-width: 740px; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0s !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
   .bourgeon svg { animation: none; }
 }
 
@@ -1237,3 +1252,28 @@ body, .recherche[data-kb-champ] { --lecteur-accent: var(--pollen); --lecteur-fon
 [data-kb-serre] .poches .vide-num { font-size: 16px; }
 .poche.vide:has(.kb-tirage-poche) .vide-etiq { margin-bottom: 24px; }
 .poche.vide:has(.kb-tirage-poche) .vide-etiq small { display: none; }
+
+/* ---------- téléphone couché : un sol mince, des étagères hautes ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --sol-h: 44px; }
+  .sol-lieu, .sol-compte { bottom: calc(var(--safe-b) + 7px); }
+  .sol-compte { flex-direction: row; align-items: baseline; gap: 6px; }
+  .bourgeon { bottom: calc(var(--safe-b) + 2px); transform: scale(.78); transform-origin: 50% 100%; }
+  .serre { --plat-h: clamp(150px, calc(100dvh - 226px), 260px); --bois-h: 26px; margin-top: 4px; }
+  .verriere { display: none; }
+  .plat-bas .plante { display: none; }
+  .plat-etiq { margin-top: 2px; padding: 7px 6px; }
+  .plat-etiq b { -webkit-line-clamp: 2; }
+  /* Le menu : les racines sur un rang, la tige à leur mesure, pour que la fleur reste à l'écran. */
+  .bourgeon .lbl { font-size: 15.5px; }
+  .fleur-txt small { font-size: 15px; }
+  .jardiniere { max-height: calc(100dvh - var(--sol-h) - 24px); }
+  .tige { --racines-h: 84px; }
+  .tige-plante { z-index: 1; transform: scale(.84); transform-origin: 50% 100%; }
+  .tige-aide, .racines-titre, .racines-svg path:not(.pivot) { display: none; }
+  .racines-liste { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 8px; }
+  .racines-liste > :nth-child(1) { order: 1; } .racines-liste > :nth-child(3) { order: 2; } .racines-liste > :nth-child(2) { order: 3; } .racines-liste > :nth-child(4) { order: 4; }
+}
+
+/* Grand écran ou téléphone couché : plus de cartes, pas de plus grandes cartes. */
+@media (min-width: 600px) { .grille { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } }

@@ -13,7 +13,6 @@ import { useBinderLayout } from '../hooks/useBinderLayout.js';
 import { useBinderPages } from '../hooks/useBinderPages.js';
 import { useImmersive } from '../hooks/useImmersive.js';
 import { ArrangeBar } from './arrange/ArrangeBar.jsx';
-import { BinderLandmarks } from './BinderLandmarks.jsx';
 import { BinderLegend } from './BinderLegend.jsx';
 import { BinderNotices } from './BinderNotices.jsx';
 import { BinderSettingsSheet } from './BinderSettingsSheet.jsx';
@@ -64,7 +63,7 @@ export function Binder({ series, level = 1, onOpenCard }) {
   const lying = device === 'phoneLandscape';
   const canDouble = profile.binderMaxSpread >= 2;
   const spread = spreadFor({ canDouble, lying, wished: layout.spread });
-  // Réglages en ligne sur grand écran, dans une feuille en dessous.
+  // Sur grand écran, la barre porte aussi la recherche et les sauts ; en dessous, ils sont dans la feuille.
   const wide = useMediaQuery('(min-width: 1024px)');
 
   // Le classeur n'a que les pochettes de l'objectif poursuivi.
@@ -117,43 +116,36 @@ export function Binder({ series, level = 1, onOpenCard }) {
 
       <BinderToolbar
         wide={wide} hidden={immersive} settings={settings} name={series?.name} pageLabel={pageLabel}
+        goal={goal} level={level} onSeek={seek}
         onSettings={() => setDialog('settings')} onBinder={() => setDialog('binder')}
         onArrange={arranger.toggle} arranging={arranger.active}
         onFullscreen={toggleImmersive} onRotate={device === 'phone' ? turnScreen : null}
       />
 
-      {!wide && (
-        <BinderSettingsSheet
-          open={dialog === 'settings'} onClose={() => setDialog(null)}
-          settings={settings} pageMap={pageMap} onSeek={seek}
-          onPhysical={() => setDialog('binder')} onArrange={arranger.toggle}
-        />
-      )}
+      <BinderSettingsSheet
+        open={dialog === 'settings'} onClose={() => setDialog(null)} wide={wide}
+        settings={settings} pageMap={pageMap} onSeek={seek}
+        onPhysical={() => setDialog('binder')} onArrange={arranger.toggle}
+      />
       <PhysicalBinder
         open={dialog === 'binder'} onClose={() => setDialog(null)} layout={layout} level={level}
         hasPrintings={hasGoals} volumes={data.volumes} arrangement={data.arrangement}
         onChange={changeBinder} onArrange={arranger.apply}
       />
 
-      <BinderLandmarks
-        pageLabel={pageLabel} pages={data.pages} pageSize={data.pageSize} goal={goal} level={level}
-        onSeek={seek} hidden={immersive || !wide}
-      />
-
-      {/* Toutes les pages d'un coup d'œil, et y aller d'un clic. Sur petit
-          écran, elle vit dans la feuille des réglages. */}
-      {wide && !immersive && <PageMap {...pageMap} compact />}
-
       <BinderNotices notice={data.notice} found={data.found} />
       {arranger.active && <ArrangeBar arrange={arranger} arrangement={data.arrangement} onDone={arranger.toggle} />}
 
       <BinderStage
-        series={series} level={level} layout={layout} spread={spread} pages={pages}
-        immersive={immersive} dense={immersive && lying} swipe={swipe}
+        series={series} level={level} layout={layout} pages={pages}
+        immersive={immersive} fitted={wide && !immersive} dense={immersive && lying} swipe={swipe}
         arrange={arranger.active ? { ...arranger, blanks: data.arrangement.blanks } : null}
         onOpenCard={onOpenCard} onZoom={setZoomCard}
       />
       {!(immersive && lying) && <PagerBar pageLabel={pageLabel} pages={data.pages} nav={data.nav} onPrevious={previous} onNext={next} />}
+      {/* Toutes les pages d'un coup d'œil, et y aller d'un clic. Sur petit
+          écran, elle vit dans la feuille des réglages. */}
+      {wide && !immersive && <PageMap {...pageMap} compact />}
       <BinderLegend transparent={layout.transparent} hidden={immersive} />
     </div>
   );

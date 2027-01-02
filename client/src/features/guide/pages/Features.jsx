@@ -42,7 +42,7 @@ export function Features() {
               <Link
                 to={to}
                 className={cx(
-                  'mt-3.5 inline-flex items-center gap-1.5 text-[0.82rem] font-medium text-aqua',
+                  'mt-3 inline-flex min-h-7 pointer-coarse:min-h-10 items-center gap-1.5 text-[0.82rem] font-medium text-aqua',
                   'hover:underline',
                 )}
               >
@@ -67,7 +67,7 @@ export function Features() {
       </section>
 
       <p className="text-center text-[0.8rem] text-muted">
-        <a href="/licences" className="underline underline-offset-4 hover:text-[var(--text-1)]">Licences des logiciels et des polices</a>
+        <a href="/licences" className="inline-flex min-h-7 items-center pointer-coarse:min-h-10 underline underline-offset-4 hover:text-[var(--text-1)]">Licences des logiciels et des polices</a>
       </p>
     </div>
   );

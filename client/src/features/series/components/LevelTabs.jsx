@@ -12,7 +12,7 @@ export function LevelTabs({ series, level, onLevel, onSettings }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] bg-[var(--surface-2)]/40 px-4 py-3 sm:px-6">
       <span className="text-[0.72rem] uppercase tracking-wide text-faint">Je fais cette série</span>
-      <div className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 hide-scrollbar">
+      <div className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 hide-scrollbar max-sm:order-last max-sm:basis-full">
         {Array.from({ length: levelsAvailable(series) }, (_, i) => i + 1).map((n) => {
           const { owned, total } = progressOf(series, n);
           const beyond = n > runs;
@@ -34,7 +34,7 @@ export function LevelTabs({ series, level, onLevel, onSettings }) {
               )}
             >
               <span className="block font-semibold">{nickname(series, n) ?? levelName(n)}</span>
-              <span className="block text-[0.7rem] opacity-70">{count(owned)} / {count(total)}</span>
+              <span className="block text-[0.75rem]">{count(owned)} / {count(total)}</span>
             </button>
           );
         })}

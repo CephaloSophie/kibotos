@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EMPTY_PAGE, type Page } from '../../../core/api/page.model';
 import { AuditListComponent } from '../../../shared/components/audit-list.component';
@@ -22,6 +22,7 @@ const TYPES: Record<Source, { value: string; label: string }[]> = {
 
 @Component({
   selector: 'bo-audit',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, AuditListComponent, PageHeaderComponent, PaginatorComponent],
   template: `
     <k-page-header title="Journal" icon="history" subtitle="Qui a fait quoi, et quand." />

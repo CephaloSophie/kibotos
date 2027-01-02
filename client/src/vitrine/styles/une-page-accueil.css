@@ -1,0 +1,22 @@
+/* ─────────────── Une page, fermée : la promesse en haut, le classeur et ses cartes qui montent du bas ─────────────── */
+
+.vitrine--simple { --fs: clamp(13px, min(4vw, 2.3vh), 26px); }
+.vitrine--simple .scene { overflow: hidden; }
+.vitrine--simple .livre, .vitrine--simple .eventail { transition: transform .6s cubic-bezier(.3, .9, .3, 1); }
+/* Le classeur s'arrête sous les boutons, et laisse aux cartes de quoi dépasser. */
+.vitrine--simple.vitrine--debut :is(.livre, .eventail) { transform: translateY(calc(max(var(--ph) * .5, var(--fs) * 20 + var(--pw) * .21) - var(--ph) * .08)) scale(.84); }
+.vitrine--simple .accueil { left: 0; width: 100%; top: 6px; bottom: auto; padding: 0 6px; font-size: var(--fs); }
+.vitrine--simple .accueil__grec { margin-bottom: .75em; }
+.vitrine--simple .accueil__titre { font-size: 3.1em; }
+.vitrine--simple .accueil__texte { margin: .8em 0 .95em; font-size: 1.1em; }
+.vitrine--simple .accueil__actions .bouton { min-height: max(46px, 2.9em); padding: 0 1.15em; }
+
+.vitrine--simple .eventail { left: 0; }
+.vitrine--simple .eventail span { left: 25%; top: 0; width: 50%; transform: rotate(calc((var(--k) - 2) * 14deg)) translate(calc((var(--k) - 2) * 7%), -38%); }
+.vitrine--simple .eventail--range span { transform: none; }
+
+/* Téléphone couché : la promesse à gauche, le classeur à droite. */
+@media (max-height: 480px) {
+  .vitrine--simple.vitrine--debut :is(.livre, .eventail) { transform: translate(calc(50vw - var(--pw) * .48), 26%) scale(.8); }
+  .vitrine--simple .accueil { left: calc(var(--pw) / 2 - 50vw + 16px); width: 46vw; font-size: 12.5px; }
+}

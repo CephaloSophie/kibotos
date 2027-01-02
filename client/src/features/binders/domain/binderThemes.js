@@ -10,8 +10,8 @@ import { freeCover, isFreeColor } from './freeCover.js';
  * Chaque couverture est un dégradé `from` → `to`, sous un grain discret, et
  * pour une matière sous sa `texture`. `ink` écrit le texte : ≥ 4,5:1 sur tout
  * le fond, grain et matière compris, et sous l'étiquette du nom (claire pour
- * une couverture `light`, sombre sinon). `accent` sert à la jauge et au code :
- * ≥ 3:1. `overlays` décrit ce que la texture pose sur le fond, pour que le test
+ * une couverture `light`, sombre sinon). `accent` ne sert qu'à la
+ * jauge : ≥ 3:1. `overlays` décrit ce que la texture pose sur le fond, pour que le test
  * mesure les pires cas. Une couverture ajoutée passe la même mesure.
  *
  * Une texture n'est qu'une liste d'images (dégradés), sans position ni taille :

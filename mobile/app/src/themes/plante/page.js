@@ -23,7 +23,7 @@ export const NOEUDS = { 1: 86, 2: 172, f: 264 };
 
 app.insertAdjacentHTML('beforeend',
   '<div id="flottants"></div>' +
-  '<nav class="sol" aria-label="Le sol : où vous êtes">' +
+  '<nav class="sol" data-kb-sol="6" aria-label="Le sol : où vous êtes">' +
   '  <p class="sol-lieu"><svg class="piquet" viewBox="0 0 7 22" aria-hidden="true"><path d="M1 1H6V15L3.5 21L1 15Z" fill="#FBF8EE" stroke="#5C4835" stroke-width="1.2"/></svg><span id="sol-lieu">Accueil</span></p>' +
   '  <button class="bourgeon" id="bourgeon" type="button" aria-label="Ouvrir la tige : le menu" aria-expanded="false" aria-controls="tige">' + POUSSE_SVG + '<span class="lbl">Menu</span></button>' +
   '  <p class="sol-compte"><b id="sol-compte">0 / 0</b><small id="sol-quoi">cartes</small></p>' +

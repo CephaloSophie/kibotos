@@ -24,3 +24,4 @@
 .reliure i::after { content: ''; position: absolute; inset: 7px 0 auto; height: 5px; border-radius: 5px; background: inherit; box-shadow: inherit; }
 .page--carton h2 { font-weight: 500; font-size: 27px; } .main__infos h2, .volet__tete h2 { font-weight: 550; font-size: 24px; } .main__n b { font-weight: 550; }
 .main__face { box-shadow: 0 0 0 8px #fbf8ee, 0 18px 34px rgba(47, 36, 24, .42); }
+.bande h2 { font-weight: 550; font-size: 27px; } .page__pied i { font-style: italic; }

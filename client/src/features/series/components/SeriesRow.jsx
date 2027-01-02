@@ -23,7 +23,7 @@ export function SeriesRow({ series, expand }) {
             <Link to={`/series/${series._id}`} className="truncate font-display text-[1.08rem] font-semibold hover:text-accent">
               {series.name}
             </Link>
-            <span className="tabular rounded-md bg-[var(--surface-3)] px-1.5 py-px text-[0.7rem] font-semibold text-[var(--text-2)]">
+            <span className="tabular rounded-md bg-[var(--surface-3)] px-1.5 py-px text-[0.72rem] font-semibold text-[var(--text-2)]">
               {series.setNumber}
             </span>
             {/* Replié : le nombre de fois que la série est faite. */}
@@ -36,7 +36,7 @@ export function SeriesRow({ series, expand }) {
             {available > runs && (
               <span
                 title={`Vous avez de quoi la faire ${available} fois`}
-                className="tabular rounded-md border border-dashed border-[var(--line-strong)] px-1.5 py-px text-[0.7rem] text-[var(--text-3)]"
+                className="tabular rounded-md border border-dashed border-[var(--line-strong)] px-1.5 py-px text-[0.72rem] text-[var(--text-3)]"
               >
                 {available} possibles
               </span>
@@ -107,7 +107,7 @@ export function SeriesRow({ series, expand }) {
               <div key={n} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                 <span className={cx('w-28 shrink-0 text-[0.8rem] font-semibold', beyond && 'text-[var(--text-3)]')}>
                   {label ?? levelName(n)}
-                  {beyond && <span className="block text-[0.68rem] font-normal text-faint">non déclarée</span>}
+                  {beyond && <span className="block text-[0.75rem] font-normal text-faint">non déclarée</span>}
                 </span>
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <ProgressBar value={s.completion} tone={s.completion >= 100 ? 'mint' : 'volt'} className="flex-1" />

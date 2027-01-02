@@ -26,7 +26,7 @@ export function ArrangeSlot({ pocket, card, arrange, children }) {
           mine ? 'ring-[3px] ring-[var(--accent)]' : held ? 'ring-2 ring-[var(--accent)]/45 hover:ring-[var(--accent)]' : 'cursor-grab hover:ring-2 hover:ring-[var(--accent)]',
         )}
       >
-        {hole && <span className="text-[0.7rem] text-[var(--text-2)]">vide</span>}
+        {hole && <span className="text-[0.72rem] text-[var(--text-2)]">vide</span>}
       </button>
     </div>
   );

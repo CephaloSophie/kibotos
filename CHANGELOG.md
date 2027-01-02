@@ -3,6 +3,78 @@
 Une entrée par version de Kibôtos. La version est une seule, partout : celle du
 `package.json` racine (`npm run version:set`, `CLAUDE.md` section 20).
 
+## 2.10.0 — 1er janvier 2027
+
+Version mineure : la vitrine est refaite. Ce n'est plus un classeur dessiné avec
+des cartes floutées, c'est un vrai classeur, avec de vraies cartes dedans.
+
+### La vitrine
+
+- **De vraies cartes** de Règne Delta et du 30ᵉ Anniversaire, dans des pochettes
+  noires. On en touche une, elle sort ; les trois pochettes vides d'une page se
+  garnissent, et la page est complète.
+- **La vraie application, filmée** : les sept thèmes feuilletés sur les deux
+  séries, avec des pages complètes et des cartes manquantes ; une page debout,
+  deux pages couché, en plein écran ; le lecteur, le carnet, le mur de classeurs.
+- **Sept sections, sept couleurs, sept lettres** : ΚΙΒΩΤΟΣ. La table change de
+  couleur avec la section.
+- **Téléphone et tablette debout** : une page à la fois, tournée du doigt,
+  intercalaires et flèches sous le pouce.
+- Une animation ne se charge que lorsque sa page s'ouvre.
+- Deux tests permanents la parcourent et mesurent chaque page dans cinq formats
+  et deux langues.
+- Une carte touchée juste après un balayage s'ouvre toujours, même sur un
+  téléphone lent.
+- **À savoir avant de la mettre en ligne** : elle publie des visuels dont
+  l'éditeur n'a pas donné l'accord (`docs/juridique.md`, sujet 1).
+
+### Les sept thèmes mobiles
+
+- **Le classeur prend toute la place** : une page entière, avec ses flèches, sur
+  chaque téléphone, et des cartes jusqu'à moitié plus grandes sur tablette.
+- **Les écrans communs portent le thème** : Réglages, « Mon classeur », céder,
+  historique ont sa palette, sa lettre et son ornement. Ils étaient les mêmes
+  partout.
+- **Téléphone couché** : la barre du bas passe sur le côté ou se réduit, les
+  étagères prennent la hauteur, rien n'est plus coupé.
+- Titres entiers, même sur un petit écran ; les ornements ne mordent plus sur
+  les cartes ; le grand classeur debout dit son titre et où en est chaque page.
+- **107 défauts mesurés, 0 aujourd'hui** : un test lit chaque écran des sept
+  thèmes dans quatre formats, contrastes compris.
+- **Une feuille tirée vite, puis tenue immobile, retombe** : elle gardait l'élan
+  du début du geste et tournait toute seule. Corrigé aussi sur la vitrine.
+
+### L'application web
+
+- **Le classeur tient tout entier à l'écran**, deux pages d'office sur
+  ordinateur ; une seule ligne de commandes, le reste dans une feuille.
+- **Une feuille à deux faces** se lève d'un côté et retombe de l'autre. Avant,
+  la page de gauche restait blanche un instant.
+- **Deux fois moins à télécharger** pour la première page : 100 Ko au lieu de
+  196. Les autres écrans arrivent ensuite, sans qu'on attende.
+- **Tout se lit et se touche** : textes agrandis, mots jamais coupés, boutons à
+  la taille du doigt. Un test mesure les 18 écrans, sur quatre appareils.
+
+### La base de données
+
+- **MongoDB refuse lui-même** une donnée qui n'est à personne, une quantité sans
+  ses exemplaires, des compteurs qui ne s'additionnent pas, un solde négatif.
+  Aucune donnée à migrer.
+- **`npm run data:check`** relit toute la base et dit ce qui s'y contredit, sans
+  rien écrire.
+- Un test ouvre chaque page, chaque tri et chaque filtre, et échoue si une seule
+  requête lit une collection entière.
+
+### L'infrastructure
+
+- **`npm run backup:fetch`** rapporte sur votre ordinateur les copies
+  quotidiennes du serveur, et recharge la dernière pour prouver qu'elle sert.
+- `/api/health` dit quand une sauvegarde manque depuis deux jours.
+- **Aucune faille connue** dans les dépendances des cinq applications, outils de
+  compilation compris ; le back-office passe à Angular 22. `npm run deps:check`
+  le redit quand on veut, et GitHub chaque lundi.
+- Les deux contrôles passent côte à côte sur GitHub, aussi sur `mainV2`.
+
 ## 2.9.0 — 31 décembre 2026
 
 Version mineure : le classeur de Kibôtos devient le vôtre, celui qui est posé

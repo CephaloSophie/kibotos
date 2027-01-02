@@ -1,0 +1,23 @@
+# Une faille se découvre dans une dépendance sans que le code ait bougé : on la
+# cherche chaque lundi. Ne corrige rien, n'écrit rien.
+name: Dépendances
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  failles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # npm lit les verrous : rien à installer.
+      - run: npm run deps:check

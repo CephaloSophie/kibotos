@@ -6,6 +6,7 @@
   var B = KB.bibliotheque;
   var esc = KB.esc;
   var PAR_BLOC = 48;
+  var PEU = 24;
   var APPUI = 420;
   var CLE = "kb.mur.ordre";
   var FORMATS = [[2, 2], [3, 3], [4, 3], [3, 4], [4, 4], [4, 5]];
@@ -58,9 +59,16 @@
       return garde(e.c) && B.repond(e.c, mots);
     });
     groupes = R.binderWall(vus, choix.ordre);
-    const zone = $(".mur-zone"), colonnes = racine.clientWidth >= 1e3 ? 12 : racine.clientWidth >= 600 ? 6 : 4;
+    const peu = vus.length <= PEU, zone = $(".mur-zone");
+    if (peu && choix.ordre === "name") groupes = [{ label: "", entries: groupes.reduce(function(l, g) {
+      return l.concat(g.entries);
+    }, []) }].filter(function(g) {
+      return g.entries.length;
+    });
+    const colonnes = peu ? Math.max(3, Math.floor(zone.clientWidth / 125)) : racine.clientWidth >= 1e3 ? 12 : racine.clientWidth >= 600 ? 6 : 4;
     const pas = (zone.clientWidth - 24 - (colonnes - 1) * 8) / colonnes * 4 / 3 + 8;
     zone.style.setProperty("--colonnes", colonnes);
+    zone.classList.toggle("mur-zone--peu", peu);
     zone.innerHTML = groupes.map(function(g, i) {
       let blocs = "";
       for (let k = 0; k < g.entries.length; k += PAR_BLOC) {

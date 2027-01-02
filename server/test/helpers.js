@@ -157,7 +157,7 @@ export async function startServer() {
   // Les bases laissées par une exécution terminée partent, celles du back-office comprises.
   const { databases } = await db.getDb().admin().listDatabases({ nameOnly: true });
   const restes = databases.map((d) => d.name).filter((name) => {
-    const pid = Number(name.match(/^kibotos(?:_backoffice)?_autotest_(\d+)$/)?.[1]);
+    const pid = Number(name.match(/^kibotos(?:_backoffice)?_autotest_(\d+)(?:_neuve)?$/)?.[1]);
     return pid && name !== TEST_DB && !vivant(pid);
   });
   if (restes.length) {

@@ -13,14 +13,9 @@ export function SeriesIdentity({ series, level, measures }) {
   return (
     <div className="flex min-w-0 items-center gap-4">
       <ProgressRing value={completion} size={78} stroke={7}>
-        <div className="text-center">
-          <div className="tabular font-display text-[0.95rem] font-semibold leading-none">
-            {Math.floor(completion)}%
-          </div>
-          <div className="text-[0.52rem] uppercase tracking-wide text-faint">
-            {level > 1 ? levelName(level) : goal?.short ?? 'complétée'}
-          </div>
-        </div>
+        <span className="tabular font-display text-[1.05rem] font-semibold" title={level > 1 ? levelName(level) : goal?.name ?? 'complétée'}>
+          {Math.floor(completion)} %
+        </span>
       </ProgressRing>
 
       <div className="min-w-0 flex-1">

@@ -2,65 +2,34 @@
 
 .onglet {
   position: absolute;
-  top: calc(var(--ph) * (.09 + var(--rang) * .135));
+  top: calc(var(--ph) * (.045 + var(--rang) * .132));
   left: 100%;
-  width: calc(var(--pw) * .09);
-  height: calc(var(--ph) * .118);
-  display: grid;
-  place-items: center end;
-  padding: 0 calc(var(--pw) * .016) 0 0;
+  width: calc(var(--pw) * .078);
+  height: calc(var(--ph) * .122);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .3em;
+  padding: 0;
   border: 0;
-  border-radius: 0 calc(var(--pw) * .02) calc(var(--pw) * .02) 0;
-  background:
-    linear-gradient(to right, rgba(0, 0, 0, .18), transparent 30%),
-    linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 45%),
-    var(--onglet);
+  border-radius: 0 calc(var(--pw) * .022) calc(var(--pw) * .022) 0;
+  background: linear-gradient(to right, rgba(0, 0, 0, .35), transparent 24%), var(--onglet);
   color: var(--onglet-encre);
+  font-size: max(11px, calc(var(--pw) * .0225));
   cursor: pointer;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow: 2px 2px 5px rgba(0, 0, 0, .35);
-  transition: width .2s, filter .2s;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .22);
+  transition: width .2s;
 }
-.onglet span {
-  writing-mode: vertical-rl;
-  font: 700 calc(var(--pw) * .0205)/1 var(--sans);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.onglet:hover { filter: brightness(1.1); width: calc(var(--pw) * .1); }
-.onglet--actif { width: calc(var(--pw) * .1); }
+.onglet b { font: 800 1.55em/1 var(--police); font-variation-settings: 'FLAR' 100; }
+.onglet span { writing-mode: vertical-rl; font: 650 1em/1 var(--police); white-space: nowrap; }
+.feuillet--planche .onglet--droite, .feuillet--planche .onglet--gauche { top: calc(var(--ph) * (.065 + var(--rang) * .132)); left: calc(100% - var(--pw) * .024); }
+.onglet:hover, .onglet--actif { width: calc(var(--pw) * .092); }
 .onglet--gauche {
   transform: rotateY(180deg);
-  border-radius: calc(var(--pw) * .02) 0 0 calc(var(--pw) * .02);
-  place-items: center start;
-  padding: 0 0 0 calc(var(--pw) * .016);
-  background:
-    linear-gradient(to left, rgba(0, 0, 0, .18), transparent 30%),
-    linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 45%),
-    var(--onglet);
+  border-radius: calc(var(--pw) * .022) 0 0 calc(var(--pw) * .022);
+  background: linear-gradient(to left, rgba(0, 0, 0, .35), transparent 24%), var(--onglet);
 }
 .onglet--gauche span { transform: rotate(180deg); }
-.feuillet--planche .onglet { top: calc(var(--ph) * (.09 + .024 + var(--rang) * .135)); }
-
-/* En page simple, les intercalaires restent collés au bord droit de la page. */
-.onglets-simples {
-  position: absolute;
-  top: 0;
-  left: 100%;
-  width: 40px;
-  height: var(--ph);
-  z-index: 2;
-}
-.onglet--simple {
-  left: 0;
-  top: calc(var(--ph) * (.06 + var(--rang) * .145));
-  width: 32px;
-  height: calc(var(--ph) * .128);
-  padding: 0 6px 0 0;
-  border-radius: 0 10px 10px 0;
-  opacity: .9;
-}
-.onglet--simple span { font-size: 11px; }
-.onglet--simple.onglet--actif, .onglet--simple:hover { width: 40px; opacity: 1; }

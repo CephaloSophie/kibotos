@@ -6,6 +6,7 @@ import { useQueryState } from '../../../shared/hooks/useQueryState.js';
 import { Button } from '../../../shared/ui/Button.jsx';
 import { Chip } from '../../../shared/ui/Chip.jsx';
 import { EmptyState } from '../../../shared/ui/EmptyState.jsx';
+import { FilterRow } from '../../../shared/ui/FilterRow.jsx';
 import { Input } from '../../../shared/ui/Input.jsx';
 import { Pagination } from '../../../shared/ui/Pagination.jsx';
 import { Select } from '../../../shared/ui/Select.jsx';
@@ -79,7 +80,7 @@ export function MySeries() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">Mes séries</h1>
-          <p className="mt-1 text-[0.86rem] text-muted">
+          <p className="mt-1 text-[0.86rem] text-muted max-sm:hidden">
             Les séries que vous collectionnez, et combien de fois vous les faites.
           </p>
           <BinderCount />
@@ -88,7 +89,7 @@ export function MySeries() {
           <Button variant="secondary" onClick={() => setCreating(true)}>
             <Plus className="size-4" /> Série personnelle
           </Button>
-          <Button as={Link} to="/series" variant="ghost">
+          <Button as={Link} to="/series" variant="ghost" className="max-sm:hidden">
             <Boxes className="size-4" /> Catalogue
           </Button>
         </div>
@@ -106,33 +107,35 @@ export function MySeries() {
           />
         </div>
 
-        <ShelfViews view={view} onChange={chooseView} />
+        <FilterRow>
+          <ShelfViews view={view} onChange={chooseView} />
 
-        <Chip active={starred} onClick={() => showStarred(!starred)} title="Seulement les classeurs marqués d'un cœur">
-          <Heart className="size-3.5" fill={starred ? 'currentColor' : 'none'} /> Favoris
-        </Chip>
-
-        {!wall && (
-          <Chip active={expand} onClick={toggleExpand}>
-            {expand ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-            {view === 'shelf' ? 'Un classeur par fois' : 'Détailler chaque fois'}
+          <Chip active={starred} onClick={() => showStarred(!starred)} title="Seulement les classeurs marqués d'un cœur">
+            <Heart className="size-3.5" fill={starred ? 'currentColor' : 'none'} /> Favoris
           </Chip>
-        )}
 
-        <Select
-          value={wall ? order : query.sort ?? 'completion'}
-          onChange={(e) => (wall ? chooseOrder(e.target.value) : setQuery({ sort: e.target.value, page: 1 }))}
-          className="w-auto min-w-44"
-          aria-label="Trier mes séries"
-        >
-          {(wall ? WALL_ORDERS : SORTS).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-        </Select>
+          {!wall && (
+            <Chip active={expand} onClick={toggleExpand}>
+              {expand ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+              {view === 'shelf' ? 'Un classeur par fois' : 'Détailler chaque fois'}
+            </Chip>
+          )}
 
-        {query.q && (
-          <Chip onClick={() => setQuery({ q: undefined, page: 1 })}>
-            <X className="size-3.5" /> Effacer
-          </Chip>
-        )}
+          <Select
+            value={wall ? order : query.sort ?? 'completion'}
+            onChange={(e) => (wall ? chooseOrder(e.target.value) : setQuery({ sort: e.target.value, page: 1 }))}
+            className="w-auto min-w-44"
+            aria-label="Trier mes séries"
+          >
+            {(wall ? WALL_ORDERS : SORTS).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </Select>
+
+          {query.q && (
+            <Chip onClick={() => setQuery({ q: undefined, page: 1 })}>
+              <X className="size-3.5" /> Effacer
+            </Chip>
+          )}
+        </FilterRow>
       </div>
 
       {wall ? (

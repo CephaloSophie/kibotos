@@ -35,9 +35,10 @@ export function coquilleSVG(vide) {
 
 const MOT = 'Kib<span class="o">o<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1.4 7.6C3.6 7.6 4.6 2.1 8.2 1.6c2.4-.3 3.9 1.4 3.3 3.1-.5 1.3-2.2 1.4-2.6.4"/></svg></span>tos';
 
-export function tete(nom, droite, sansSonde) {
+/** `gauche` prend la place du mot-symbole : sur un classeur, ce qu'on vise vaut mieux que la marque. */
+export function tete(nom, droite, sansSonde, gauche) {
   const p = LIEUX[nom].prof;
-  return '<header class="tete"><a class="marque" href="#/accueil" aria-label="Kibôtos, remonter à l’accueil">' + MOT + '</a>' +
+  return '<header class="tete">' + (gauche || '<a class="marque" href="#/accueil" aria-label="Kibôtos, remonter à l’accueil">' + MOT + '</a>') +
     '<div class="tete__droite">' + (droite || '') +
     (sansSonde ? '' : '<span class="sonde">' + ico('i-sonde') + '<span class="vh">Profondeur : </span><span class="sonde__m" data-prof="' + p + '">' + fmtProf(p) + '</span></span>') +
     '</div></header>';

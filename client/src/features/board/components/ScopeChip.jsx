@@ -6,7 +6,7 @@ export function ScopeChip({ active, onClick, icon: Icon, children }) {
       type="button"
       onClick={onClick}
       className={cx(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.8rem] transition-colors',
+        'inline-flex pointer-coarse:min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.8rem] transition-colors',
         active
           ? 'border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--text-1)]'
           : 'border-[var(--line)] text-muted hover:border-[var(--line-strong)]',

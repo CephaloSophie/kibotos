@@ -21,7 +21,7 @@ export function choixObjectif() {
   const o = BUT.actif(), a = Math.PI * (1 - o.pct / 100), pct = Math.floor(o.pct);
   return '<button class="objectif" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(o.nom) + ', ' + pct + ' %. Changer">' +
     '<svg viewBox="0 0 26 16" aria-hidden="true"><path d="M3 13a10 10 0 0 1 20 0"/><path d="M1 13.6h24"/><circle cx="' + (13 + 10 * Math.cos(a)).toFixed(1) + '" cy="' + (13 - 10 * Math.sin(a)).toFixed(1) + '" r="3"/></svg>' +
-    '<span class="objectif-nom">' + esc(o.nom.length > 14 ? o.court : o.nom) + '</span><span class="objectif-pct">· ' + pct + ' %</span></button>';
+    '<span class="objectif-nom">' + (o.nom.length > 14 ? esc(o.court) : '<span class="but-long">' + esc(o.nom) + '</span><span class="but-court">' + esc(o.court) + '</span>') + '</span><span class="objectif-pct"><i class="objectif-sep">· </i>' + pct + ' %</span></button>';
 }
 
 export function vueAccueil() {

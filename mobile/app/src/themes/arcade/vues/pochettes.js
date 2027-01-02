@@ -36,7 +36,6 @@ export function paintBinder(n, celebrate) {
   if (clear) {
     pk.insertAdjacentHTML('beforeend', '<p class="plaque' + (celebrate ? ' play' : '') + '">' + ic('etoile', 'pl-st') + '<span>Page complète</span>' + ic('etoile', 'pl-st') + '</p>');
   }
-  $('#stageNo').innerHTML = 'Page ' + pad(n, 2);
   $('#pgLbl').innerHTML = nums(KB.classeur.etiquette(n) + ' sur ' + KB.classeur.tome(total).page) + '<span class="pg-st">' + (info.owned + '/' + info.slots) + '</span>';
   let dots = '';
   for (let p = 1; p <= total; p++) {

@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { SettingEditor } from '../services/setting-editor';
 
 /** Pied d'un réglage : qui l'a enregistré en dernier, annuler, enregistrer. */
 @Component({
   selector: 'bo-save-bar',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DatePipe],
   template: `
     <div class="bar card">

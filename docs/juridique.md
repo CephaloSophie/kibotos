@@ -30,7 +30,7 @@ intellectuelle, droit de la consommation), avant tout lancement payant.
 
 | # | Sujet | Bloque une publication payante ? | Statut |
 |---|---|---|---|
-| 1 | Visuels et textes des cartes | **oui** | usage décidé (21 décembre) ; accord des éditeurs à vérifier — avocat |
+| 1 | Visuels et textes des cartes | **oui** | usage décidé (21 décembre), vitrine publique comprise (1er janvier 2027) ; accord des éditeurs à vérifier — avocat |
 | 2 | Catalogues récupérés (PokéCardex, TCGdex, Cardmarket, Bandai, Scryfall, YGOPRODeck, Lorcast) | **oui** | usage décidé (21 décembre) ; accord des éditeurs à vérifier — avocat |
 | 3 | Marques : Pokémon, Yu-Gi-Oh!, One Piece, Dragon Ball, Magic, Lorcana, Panini, Topps… et Kibôtos | oui (Kibôtos) | à vérifier |
 | 4 | ML Kit : mesures d'usage envoyées à Google | non, si déclaré | accord demandé dans l'application (2.8.0) ; à déclarer |
@@ -209,14 +209,36 @@ plus haut, dans « Les visuels et les catalogues, expliqués simplement ».
 
    La règle 4 du projet interdit d'afficher une image hébergée ailleurs.
 
-**La vitrine (2.4.0, 22 décembre 2026)** est la seule page **publique** de
-Kibôtos : elle ne montre **aucun visuel de carte**. Chaque carte de Règne
-Delta n'y est qu'une grille de 3 × 4 couleurs moyennes, prises une fois sur
-le visuel après un flou fort (`client/src/vitrine/demonstration/regne-delta.js`) : ni
-dessin, ni nom, ni texte reconnaissable. À notre avis, rien de l'œuvre n'y
-est reproduit ; c'est à confirmer avec l'avocat en même temps que le reste.
-Si la réponse est non, des couleurs tirées au hasard donnent le même effet,
-sans aucun lien avec les cartes.
+**La vitrine montre de vraies cartes depuis la 2.10.0 (1er janvier 2027).**
+Décision de l'architecte : « des images des classeurs vrais, sans flouter les
+images des cartes ». Jusque-là, chaque carte n'y était qu'une grille de couleurs.
+
+Ce que cela change, dit clairement :
+
+- la vitrine est la seule page **publique** de Kibôtos, ouverte à tous et aux
+  moteurs de recherche. Elle publie **29 cartes en grand** (Règne Delta et
+  30ᵉ Anniversaire) et des animations où l'on voit des pages entières des deux
+  séries ;
+- c'est une **reproduction** d'œuvres de The Pokémon Company, dans une page qui
+  **fait la promotion** d'un produit : le cas le plus exposé de ce sujet, plus
+  que le catalogue derrière un compte. L'exception de courte citation ne couvre
+  pas, à notre avis, une illustration montrée en entier ;
+- le risque concret : une demande de retrait, à laquelle il faut pouvoir
+  répondre le jour même ; au pire, une action en contrefaçon ;
+- la page 12 dit que Pokémon et les noms des séries appartiennent à leurs
+  éditeurs et que Kibôtos n'est affilié à aucun. C'est une mention, **pas une
+  autorisation**.
+
+**Comment s'en protéger.**
+
+1. Poser la question à l'avocat **avant de mettre cette version en ligne**, ou
+   au plus tard avant d'ouvrir au grand public.
+2. Repli prêt : les cartes et les animations sont deux dossiers
+   (`client/src/vitrine/cartes/`, `client/src/vitrine/captures/`), écrits par
+   deux scripts. Donner à ces scripts les visuels d'une série **autorisée**, ou
+   photographiée par l'architecte, refait toute la vitrine sans toucher au code.
+3. En cas de demande de retrait, la vitrine d'avant (2.9.0) se remet par un
+   `git revert` et une mise en ligne.
 
 **Lié à** : `OBJECTIF.md`, Q2 (d'où viendront les catalogues ?).
 
@@ -248,6 +270,8 @@ automatiquement** :
 - 30 décembre 2026 : les listes de tirages (reverses), les dates de sortie et
   trois illustrateurs ont été recoupés avec le dépôt ouvert de TCGdex
   (licence MIT) ; aucun visuel nouveau n'a été copié ;
+- 1er janvier 2027 (2.10.0) : les 29 cartes de la vitrine et celles de ses
+  captures viennent des visuels en haute définition de TCGdex ;
 - les dix séries de test du 21 décembre 2026 : listes officielles de Bandai
   (One Piece, Dragon Ball, sans prix), Scryfall (Magic, prix Cardmarket),
   YGOPRODeck (Yu-Gi-Oh!, prix Cardmarket) et Lorcast (Lorcana, prix
@@ -283,9 +307,10 @@ autorisation est interdit, même si chaque donnée isolée est libre. Le
   The Pokémon Company, Nintendo, Konami, Bandai, Wizards of the Coast,
   Ravensburger, Disney, Panini ou Topps » dans les
   mentions légales et la fiche du magasin.
-- **La vitrine** (2.4.0) cite huit jeux, en texte seulement, sans logo, avec
-  la mention « Les noms des jeux appartiennent à leurs éditeurs. Kibôtos
-  n'est affilié à aucun d'eux. » (page 8, en français et en anglais).
+- **La vitrine** (2.10.0) cite Pokémon et deux de ses séries, sans logo ajouté
+  (celui de l'éditeur figure sur les cartes montrées), avec la mention
+  « Pokémon et les noms des séries appartiennent à leurs éditeurs. Kibôtos
+  n'est affilié à aucun d'eux. » (page 12, en français et en anglais).
 - **Le nom Kibôtos** : jamais recherché comme marque. Il faut consulter
   l'INPI et l'EUIPO (classes 9 et 42), puis le déposer et réserver les noms
   sur les magasins d'applications. C'est la question Q6 de `OBJECTIF.md`.
@@ -529,8 +554,8 @@ L'APK et le site redistribuent des logiciels sous licence :
 
 - **Tesseract.js** et **CameraX / AndroidX** : Apache 2.0 ;
 - **Capacitor**, **React** et la plupart des paquets npm : MIT ;
-- les **polices** embarquées : par npm sur le web (Inter, Outfit, EB
-  Garamond) ; dix-sept dans l'application mobile, toutes sous SIL Open Font
+- les **polices** embarquées : par npm sur le web (Inter, Outfit,
+  Commissioner) ; dix-sept dans l'application mobile, toutes sous SIL Open Font
   License 1.1 sauf Special Elite (Craft), sous Apache 2.0 ;
 - **ML Kit** : ses propres conditions (sujet 4), pas une licence libre.
 

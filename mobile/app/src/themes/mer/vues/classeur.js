@@ -22,6 +22,7 @@ export function ecranClasseur(el, r, calque) {
   el.innerHTML = gabarit(page);
   calque.innerHTML = feuilleDesPages();
 
+  KB.caler();
   const vitre = $('#vitre', el), hublot = $('#hublot', el), medaille = $('.perle-medaille', el);
   const feuille = $('#reglages', calque), voile = $('.feuille-voile', calque);
 

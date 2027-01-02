@@ -12,7 +12,7 @@
  *     le focus à la tuile ;
  *   • `role="menubar"` vertical, ↑ ↓ entre les tuiles (un seul arrêt de tabulation).
  * ========================================================================== */
-import { Component, ElementRef, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { NavigationService } from '../services/navigation.service';
 import { NavTreeComponent } from './nav-tree.component';
@@ -22,6 +22,7 @@ const FAVORITES = 'favorites';
 
 @Component({
   selector: 'k-nav-rail',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [IconComponent, NavTreeComponent],
   templateUrl: './nav-rail.component.html',
   styleUrl: './nav-rail.component.scss',

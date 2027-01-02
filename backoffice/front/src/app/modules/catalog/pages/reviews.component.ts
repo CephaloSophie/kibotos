@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EMPTY_PAGE, type Page } from '../../../core/api/page.model';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -17,6 +17,7 @@ import { ReviewService } from '../services/review.service';
 
 @Component({
   selector: 'bo-reviews',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, RouterLink, ChipGroupComponent, PageHeaderComponent, PaginatorComponent, SignatureLineComponent, ReviewerPickerComponent, StatusBadgeComponent],
   template: `
     <k-page-header title="Validations" icon="check-circle" subtitle="Chaque envoi est confié à une personne ; personne ne valide le sien." />

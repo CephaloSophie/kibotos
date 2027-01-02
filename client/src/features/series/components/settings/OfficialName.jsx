@@ -5,7 +5,7 @@ import { Input } from '../../../../shared/ui/Input.jsx';
 export function OfficialName({ series, value, onChange }) {
   return (
     <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-2)]/60 px-3.5 py-3">
-      <div className="flex items-center gap-1.5 text-[0.7rem] uppercase tracking-wide text-faint">
+      <div className="flex items-center gap-1.5 text-[0.72rem] uppercase tracking-wide text-faint">
         <Lock className="size-3.5" /> Nom officiel
       </div>
       {series.custom ? (

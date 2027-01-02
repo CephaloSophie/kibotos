@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ChipGroupComponent, type ChipItem } from '../../../shared/components/chip-group.component';
 import { EmptyComponent } from '../../../shared/components/empty.component';
@@ -18,6 +18,7 @@ import { OfferService } from '../services/offer.service';
 
 @Component({
   selector: 'bo-offers-list',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, DatePipe, RouterLink, ChipGroupComponent, IconComponent, PageHeaderComponent],
   template: `
     <k-page-header title="Boutique" icon="bag" subtitle="Classeurs, jours VIP, scans et plans à vendre.">

@@ -1,0 +1,15 @@
+/* Kibôtos · La forge — les écrans communs : une plaque de fer, chauffée par le haut. */
+:host {
+  --fond: #17100d; --fond-2: #2a1f1a; --fond-3: #43332a; --texte: #fbeee2; --texte-2: #cdb6a5; --bord: #8a6c5b; --filet: #4a382f;
+  --or: #ffc24a; --sur-or: #1a0d05; --rouge: #ff9a86; --sur-rouge: #1a0d05;
+  --lettre: 'Red Hat Display', system-ui, sans-serif; --titre: 800 28px/1 'Big Shoulders Display', 'Arial Narrow', sans-serif; --rubrique: 800 18px/1.1 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --r-feuille: 0px; --r-carte: 0px; --r-bouton: 0px; --r-puce: 0px;
+}
+.feuille { border: 0; border-top: 3px solid #ff7a1f; background: radial-gradient(ellipse 80% 130px at 50% 0, rgba(255, 122, 31, .3), transparent), var(--fond); box-shadow: 0 -12px 50px rgba(255, 90, 20, .3); }
+.feuille__tete h2, .carte h2, .entree__marque h1 { text-transform: uppercase; letter-spacing: .01em; }
+.entree__marque h1 { font-size: 40px; }
+.section h3 { color: #ffc24a; letter-spacing: .05em; }
+.puce { clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); border-color: transparent; background: var(--fond-3); }
+.bouton--plein, .puce[aria-checked="true"], .puce[aria-pressed="true"], .puce[aria-selected="true"] { background: linear-gradient(180deg, #fff0c2, #ffc24a 38%, #ff9a2e); color: #1a0d05; }
+.bouton--plein { border-color: #ffc24a; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.message { border-color: #ff7a1f; }

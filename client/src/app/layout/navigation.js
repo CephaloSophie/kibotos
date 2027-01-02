@@ -46,4 +46,7 @@ export const MOBILE_REST = NAV_GROUPS
   .map((g) => ({ ...g, items: g.items.filter((n) => !MOBILE_TABS.includes(n)) }))
   .filter((g) => g.items.length);
 
+/** Une série ouverte se range sous « Mes séries », où mène son retour ; « Catalogue » garde sa seule page. */
+export const rubriqueDe = (pathname) => (/^\/series\/./.test(pathname) ? '/mes-series' : pathname);
+
 export const sous = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);

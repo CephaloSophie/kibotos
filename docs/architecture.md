@@ -114,6 +114,8 @@ lucide-react pour les icônes, polices par `@fontsource-variable`.
 
 - **Une fonctionnalité, un dossier** : `client/src/features/<fonction>/`, avec
   ses pages, ses composants, ses règles et ses appels.
+- **Un fichier par écran** : `client/src/app/pages.js` charge chaque page à la
+  demande, puis les autres au repos.
 - **L'état serveur** est dans TanStack Query. Toute écriture passe par
   `useWrite()` (`client/src/shared/query/useWrite.js`), qui réinvalide les vues
   dérivées.
@@ -227,7 +229,7 @@ Le projet en a peu, toutes par npm (règle 4 : rien d'externe).
 | web | `@tanstack/react-query` 5 | état serveur, cache, invalidation |
 | web | `lucide-react` | icônes en SVG |
 | web | `tailwindcss` 4, `@tailwindcss/vite`, `vite` 6, `@vitejs/plugin-react` | compilation et styles |
-| web | `@fontsource-variable/inter`, `outfit`, `eb-garamond` | polices embarquées |
+| web | `@fontsource-variable/inter`, `outfit`, `commissioner` | polices embarquées |
 | mobile | `@capacitor/core`, `@capacitor/android` 9.2, `@capacitor/app` | l'APK |
 | mobile | `tesseract.js` 7 et `@tesseract.js-data/eng`, copiés dans `www/vendor/` par `tools/vendor.mjs` | lecture des cartes dans un navigateur |
 | maquettes et thèmes mobiles | `@fontsource…` (`mobile/package.json`) | les polices des sept thèmes, copiées dans `www/themes/<id>/fonts/` |

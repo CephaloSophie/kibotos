@@ -6,7 +6,7 @@ export function rubanObjectif(avecPct) {
   if (!KB.objectifs.liste().length) return '';
   const a = KB.objectifs.actif();
   return '<button class="objectif" type="button" data-kb="objectifs" aria-haspopup="dialog" aria-label="Objectif : ' + esc(a.nom) + ', ' + pct(a.pct) + '. En changer">' +
-    '<span class="objectif-ruban" style="--p:' + Math.floor(a.pct) + '%">' + esc(a.nom) + (avecPct ? ' · ' + pct(a.pct) : '') + '<i class="metre"></i></span></button>';
+    '<span class="objectif-ruban" style="--p:' + Math.floor(a.pct) + '%"><span class="but-long">' + esc(a.nom) + '</span><span class="but-court">' + esc(a.court) + '</span>' + (avecPct ? ' · ' + pct(a.pct) : '') + '<i class="metre"></i></span></button>';
 }
 /** « Tampon (Professor Program) » : la parenthèse ne tient pas sur une pochette. */
 function tirageCourt(nom) { return nom.split(' (')[0]; }

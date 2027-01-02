@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, inject, input, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EMPTY_PAGE, type Page } from '../../../core/api/page.model';
@@ -20,6 +20,7 @@ const STATES: Partial<Record<string, string>> = { done: 'Fait', pending: 'En cou
 
 @Component({
   selector: 'bo-player-detail',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, DatePipe, DecimalPipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent, PaginatorComponent, StatTileComponent, GrantFormComponent],
   templateUrl: './player-detail.component.html',
   styleUrl: './player-detail.component.scss',

@@ -1,5 +1,5 @@
 /** La couche des écrans communs, dans son Shadow DOM. */
-import { RACINE } from './config.js';
+import { RACINE, script } from './config.js';
 
 /* Couche système : voile, messages, feuilles (Shadow DOM).
    Isolée des styles du thème, qui changent tout jusqu'au <body>. */
@@ -19,10 +19,15 @@ export function couche() {
   hote.id = 'kb-systeme';
   document.body.appendChild(hote);
   ombre = hote.attachShadow({ mode: 'open' });
-  const lien = document.createElement('link');
-  lien.rel = 'stylesheet';
-  lien.href = RACINE + 'kb/kb-systeme.css';
-  ombre.appendChild(lien);
+  // La structure commune, puis la palette, la lettre et le rayon du thème. La page d'entrée n'a
+  // pas de thème, donc pas ses polices : elle garde le repli.
+  const theme = script && script.dataset.theme;
+  ['kb/kb-systeme.css'].concat(theme ? 'themes/' + theme + '/systeme.css' : []).forEach(function (f) {
+    const lien = document.createElement('link');
+    lien.rel = 'stylesheet';
+    lien.href = RACINE + f;
+    ombre.appendChild(lien);
+  });
   return ombre;
 }
 

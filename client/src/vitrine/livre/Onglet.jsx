@@ -10,6 +10,7 @@ export function Onglet({ onglet, cote, onClick, actif, cache }) {
       aria-hidden={cache || undefined}
       tabIndex={cache ? -1 : undefined}
     >
+      <b aria-hidden="true">{onglet.lettre}</b>
       <span>{onglet.label}</span>
     </button>
   );

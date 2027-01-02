@@ -28,9 +28,16 @@ export async function rotatingBackup({ keepDays = config.backupDays() || 30, now
   return { ...saved, removed: old.length };
 }
 
+const lastDaily = async () => Math.max(0, ...(await dailyFiles()).filter(({ file }) => file.endsWith('.gz')).map(({ at }) => at));
+
+/** `ok`, `late` après deux jours sans copie, `off` quand l'environnement n'en fait pas : ce que /api/health en dit. */
+export async function dailyBackupState({ keepDays = config.backupDays(), now = Date.now() } = {}) {
+  if (!keepDays) return 'off';
+  return now - await lastDaily() > 2 * DAY_MS ? 'late' : 'ok';
+}
+
 /** La sauvegarde du jour, si la dernière a plus de 24 heures. `KIBOTOS_BACKUP_DAYS=0` : aucune. */
 export async function dailyBackup({ keepDays = config.backupDays(), now = Date.now() } = {}) {
   if (!keepDays) return null;
-  const last = Math.max(0, ...(await dailyFiles()).filter(({ file }) => file.endsWith('.gz')).map(({ at }) => at));
-  return now - last < DAY_MS ? null : rotatingBackup({ keepDays, now });
+  return now - await lastDaily() < DAY_MS ? null : rotatingBackup({ keepDays, now });
 }

@@ -13,11 +13,12 @@
  *     <a class="btn btn-primary" routerLink="/tournaments/new">+ Nouveau</a>
  *   </k-page-header>
  * ========================================================================== */
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { IconComponent } from './icon.component';
 
 @Component({
   selector: 'k-page-header',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [IconComponent],
   template: `

@@ -41,7 +41,7 @@ export function CoverEditor({ series, level, value, onChange, stats }) {
               placeholder={defaultCoverTitle(series, level) || 'Titre du classeur'}
               maxLength={COVER_TITLE_MAX}
             />
-            <span className="mt-1 block text-[0.7rem] text-faint">Vide : le nom de ce classeur, sinon celui de la série.</span>
+            <span className="mt-1 block text-[0.72rem] text-faint">Vide : le nom de ce classeur, sinon celui de la série.</span>
           </label>
           <div>
             <span className="mb-1 block text-[0.74rem] font-semibold text-[var(--text-2)]">Ce qu'elle affiche</span>
@@ -86,7 +86,7 @@ export function CoverEditor({ series, level, value, onChange, stats }) {
                 <span className={cx('block rounded-[0.9rem]', active && 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface-1)]')}>
                   <BinderBook series={series} cover={preview(l.key)} stats={stats} compact />
                 </span>
-                <span className={cx('mt-1 block truncate text-center text-[0.7rem]', active ? 'font-semibold text-[var(--text-1)]' : 'text-[var(--text-2)]')}>
+                <span className={cx('mt-1 block truncate text-center text-[0.72rem]', active ? 'font-semibold text-[var(--text-1)]' : 'text-[var(--text-2)]')}>
                   {l.label}
                 </span>
               </button>

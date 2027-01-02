@@ -18,7 +18,7 @@
  *     rubrique courte et la suivante) ; OÙ L'ON EST : rubrique, page et onglet en
  *     cours marqués (« Vous êtes ici », `aria-current`).
  * ========================================================================== */
-import { Component, ElementRef, type OnDestroy, type OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, type OnDestroy, type OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { NavigationService } from '../services/navigation.service';
@@ -28,6 +28,7 @@ import type { NavEntry, NavItem } from '../domain/nav-types';
 
 @Component({
   selector: 'k-mega-menu',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, IconComponent],
   templateUrl: './mega-menu.component.html',
   styleUrl: './mega-menu.component.scss',

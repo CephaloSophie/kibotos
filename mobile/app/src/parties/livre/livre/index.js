@@ -3,6 +3,7 @@
    par thème (themes/<id>/livre.css) ; ses autres pièces : pose.js (l'orientation), tourner.js (la
    feuille), carte.js (une carte en main), volets.js (trouver, plan des pages), ranger.js. Il vit dans
    son propre Shadow DOM, sous les feuilles du noyau. */
+import { direBandes, htmlBandes, mesurerBandes } from './bandes.js';
 import { ico } from './icones.js';
 import { elCarton, elEnvers, elPage, enTrop, titre } from './pages.js';
 
@@ -51,6 +52,7 @@ function dire() {
   const ps = pagesDe(ici), t = C.tome(ps[0]), dernier = C.tome(ps[ps.length - 1]).page, n = t.derniere - t.premiere + 1;
   $('.rep__pages').textContent = ps.length > 1 ? t.page + ' – ' + dernier : t.page;
   $('.rep__sur').textContent = 'sur ' + n;
+  direBandes(racine, ps);
   $('.rep__tome').textContent = C.tomes() > 1 ? 'Tome ' + t.tome : '';
   const reste = ps.reduce(function (x, p) { return x + C.cartes(p).filter(filtre === 'doubles' ? enTrop : KB.objectifs.aTrouver).length; }, 0);
   $('.rep__reste').textContent = filtre === 'doubles' ? reste + ' en trop' : reste ? reste + ' à trouver' : 'complète';
@@ -70,7 +72,7 @@ function dire() {
   tourne.classList.toggle('bt--invite', KB.pose.invite());
   const hash = '#/classeur/' + ps[0];
   // L'adresse suit la page sans que le thème, dessous, se redessine à chaque feuille.
-  if (/^#\/classeur/.test(location.hash) && location.hash !== hash) history.replaceState(history.state, '', hash);
+  if (/^#\/classeur(\/|$|\?)/.test(location.hash) && location.hash !== hash) history.replaceState(history.state, '', hash);
 }
 function prochaine() {
   const ps = pagesDe(ici), n = C.pages(), dernier = ps[ps.length - 1];
@@ -150,12 +152,14 @@ function mesurer() {
   const scene = $('.scene'), b = C.reglages();
   const marge = nombre('--marge'), jeu = nombre('--jeu'), bord = nombre('--bord-couv'), reliure = pages === 2 ? nombre('--reliure') : 0;
   const l = (scene.clientWidth - 12 - 2 * bord - reliure) / pages - 2 * marge - (b.cols - 1) * jeu;
-  const h = scene.clientHeight - 12 - 2 * bord - 2 * marge - (b.rows - 1) * jeu;
+  const pied = pages === 2 ? marge : nombre('--pied'), bords = 2 * bord + marge + pied + (b.rows - 1) * jeu;
+  const h = scene.clientHeight - 12 - bords;
   const cw = Math.max(16, Math.min(l / b.cols, h / b.rows * 63 / 88));
   racine.style.setProperty('--cw', cw.toFixed(2) + 'px');
   racine.toggleAttribute('data-serre', cw < 74);
   racine.toggleAttribute('data-petit', cw < 100);
   racine.style.setProperty('--cols', b.cols);
+  mesurerBandes(racine, pages === 2 ? 0 : (scene.clientHeight - bords - cw * 88 / 63 * b.rows) / 2);
 }
 function remesurer() {
   if (!racine) return;
@@ -177,6 +181,7 @@ function monter() {
   const bt = function (act, icone, nom, aide) { return '<button type="button" class="bt bt--' + act + '" data-act="' + act + '"' + (aide ? ' aria-label="' + aide + '"' : '') + '>' + ico(icone) + (nom ? '<span>' + nom + '</span>' : '') + '</button>'; };
   racine = KB.el('<div class="livre livre--' + KB.themeCourant() + '" lang="fr" role="dialog" aria-modal="true" aria-label="Le classeur ' + esc(titre()) + '">' +
     '<div class="decor" aria-hidden="true"></div>' +
+    htmlBandes() +
     '<div class="scene"><div class="album" data-reliure="' + (b.binding || 'auto') + '"><div class="cote cote--g"></div><div class="reliure" aria-hidden="true">' + '<i></i>'.repeat(b.rows > 3 ? 4 : 3) + '</div><div class="cote cote--d"></div></div></div>' +
     '<div class="rail rail--a">' + bt('fermer', 'fermer', '', 'Fermer le grand classeur') + bt('filtre', 'tout', 'Tout') + bt('prec', 'prec', '', 'Page précédente') + bt('trouver', 'loupe', 'Trouver') + bt('plan', 'plan', 'Pages') + '</div>' +
     '<div class="rail rail--b">' + bt('pose', 'coucher', '', 'Deux pages, téléphone couché') +
@@ -286,7 +291,7 @@ function fermer() {
   hote.remove();
   hote = ombre = racine = moteur = null;
   // Le thème, dessous, reprend à la même page, avec ce qui a changé entre-temps.
-  if (/^#\/classeur/.test(location.hash)) history.replaceState(history.state, '', '#/classeur/' + p);
+  if (/^#\/classeur(\/|$|\?)/.test(location.hash)) history.replaceState(history.state, '', '#/classeur/' + p);
   KB.redessinerTheme('livre', p);
   return true;
 }

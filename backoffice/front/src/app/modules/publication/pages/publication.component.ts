@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { EmptyComponent } from '../../../shared/components/empty.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
@@ -17,6 +17,7 @@ const LABELS: Record<PublicationStatus, { text: string; tone: string }> = {
 
 @Component({
   selector: 'bo-publication',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, DatePipe, IconComponent, PageHeaderComponent],
   template: `
     <k-page-header title="Envoi des réglages" icon="send" subtitle="Comptes, récompenses, classeurs, offres et publicité partent ensemble vers Kibôtos, à chaque enregistrement.">

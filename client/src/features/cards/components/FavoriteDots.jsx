@@ -9,14 +9,14 @@ export function FavoriteDots({ favorites }) {
         <span
           key={f._id}
           title={f.name}
-          className="grid size-5 place-items-center rounded-full text-[0.6rem] shadow-sm ring-1 ring-ink-950/30"
+          className="grid size-5 place-items-center rounded-full text-[0.72rem] shadow-sm ring-1 ring-ink-950/30"
           style={{ background: f.color }}
         >
           {f.emoji ?? '★'}
         </span>
       ))}
       {favorites.length > SHOWN && (
-        <span className="tabular rounded-full bg-ink-950/70 px-1.5 text-[0.62rem] font-semibold text-white/85">
+        <span className="tabular rounded-full bg-ink-950/70 px-1.5 text-[0.72rem] font-semibold text-white/85">
           +{favorites.length - SHOWN}
         </span>
       )}

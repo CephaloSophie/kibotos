@@ -110,6 +110,7 @@ export const KINDS = { trade: { label: 'Échange', needsIn: true }, … };
 | `core/config/version.js` | la version, du `package.json` racine |
 | `core/database/connection.js` · `collections.js` | connexion ; `col.<collection>()` |
 | `core/database/indexes.js` | `ensureIndexes()` : tous les index |
+| `core/database/schemas.js` | `ensureSchemas()` : ce que MongoDB refuse d'écrire |
 | `core/database/objectId.js` · `bulkWrite.js` | `oid(valeur, 'libellé')` ; écritures en masse par paquets |
 | `core/http/HttpError.js` · `apiErrors.js` | l'erreur prévue ; sa traduction en réponse |
 | `core/http/respond.js` · `inTurn.js` · `Reply.js` · `asyncRoute.js` | d'une route à un cas d'usage |
@@ -129,6 +130,7 @@ export const KINDS = { trade: { label: 'Échange', needsIn: true }, … };
 | `cards` | `/api/cards` | identification par la caméra ; référence, identifiant, prix, instantané d'une carte |
 | `collection` | `/api/collection` | cartes possédées, lots, saisie en texte, import et export ; **les seules primitives qui changent un nombre d'exemplaires** (`services/copies.js`) |
 | `binders` | `/api/binders`, `/api/series/:id/binder` | classeur page à page, **quelle carte dans quelle pochette** (`domain/pocketPlan.js`), couvertures, limite de classeurs, fichier d'export |
+| `integrity` | — | `npm run data:check` : ce qui se contredit dans la base, sans rien corriger |
 | `tradebook` | `/api/tradebook` | le carnet d'échange : ce qu'on cherche, ce qu'on peut échanger, et où c'est rangé, pour toutes les séries à la fois |
 | `board` | `/api/board`, `/api/stats` | les tableaux de bord |
 | `favorites` · `inventory` · `movements` | `/api/<module>` | listes de favoris ; pointages et anomalies ; échanges, dons, ventes, pertes |

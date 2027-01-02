@@ -21,7 +21,7 @@ export function SpineCover(cover) {
               {done ? '100 %' : `${Math.floor(share * 100)} %`}
             </p>
           )}
-          {hasStats && show.has('cartes') && <p className="tabular text-[0.66rem] font-semibold">{count(owned)} / {count(total)}</p>}
+          {hasStats && show.has('cartes') && <p className="tabular text-[0.75rem] font-semibold">{count(owned)} / {count(total)}</p>}
           <CoverValue {...cover} />
           {hasStats && <CoverGauge theme={theme} share={share} />}
         </div>
@@ -32,7 +32,7 @@ export function SpineCover(cover) {
         style={{ background: labelWindow(theme), boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14)' }}
       >
         <p
-          className={cx('line-clamp-2 max-h-full rotate-180 font-display font-bold leading-tight [writing-mode:vertical-rl]', compact ? 'text-[0.66rem]' : 'text-[0.86rem]')}
+          className={cx('line-clamp-2 max-h-full rotate-180 font-display font-bold leading-tight [writing-mode:vertical-rl]', compact ? 'text-[0.75rem]' : 'text-[0.86rem]')}
         >
           {title}
         </p>

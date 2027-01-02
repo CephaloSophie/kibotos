@@ -1,0 +1,65 @@
+/* ─────────────── Les vraies cartes ─────────────── */
+
+.poche:has(> .carte), .poche--vide { padding: 2.2%; }
+.carte {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4.6% / 3.35%;
+  background: none;
+  cursor: pointer;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--zoom, 1));
+  transition: transform .18s ease-out, box-shadow .2s;
+  box-shadow: 0 .12em .3em rgba(0, 0, 0, .8);
+}
+.carte img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+@media (hover: hover) {
+  .carte:not(.carte--grande):hover { --zoom: 1.045; z-index: 3; box-shadow: 0 .9em 1.6em rgba(0, 0, 0, .7); }
+}
+.carte:focus-visible { z-index: 3; }
+/* La brillance d'une carte rare : un reflet, et l'arc-en-ciel du foil, là où l'on regarde. */
+.carte__brillance {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .5), transparent 46%),
+    repeating-linear-gradient(115deg, rgba(255, 90, 140, .34) 0%, rgba(255, 220, 90, .34) 8%, rgba(80, 255, 190, .3) 16%, rgba(90, 170, 255, .34) 24%, rgba(200, 120, 255, .34) 32%, rgba(255, 90, 140, .34) 40%);
+  background-size: 100% 100%, 260% 260%;
+  background-position: 0 0, var(--mx, 50%) var(--my, 50%);
+  mix-blend-mode: color-dodge;
+  transition: opacity .25s;
+}
+.carte:hover .carte__brillance { opacity: .5; }
+
+/* La pochette vide : au travers, le dos de la carte rangée derrière. */
+.vide { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4.6% / 3.35%; }
+.dos-carte { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; font-family: var(--police); font-variation-settings: 'FLAR' 100; }
+.vide__numero { position: absolute; left: .6em; bottom: .5em; font: 700 1.25em/1 var(--police); color: #fff; opacity: .8; }
+.vide__plus {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3em;
+  height: 3em;
+  border-radius: 50%;
+  background: #fff;
+  color: #131416;
+  box-shadow: 0 .2em .8em rgba(0, 0, 0, .6);
+  animation: appel 2.2s ease-in-out infinite;
+}
+.vide__plus svg { width: 1.6em; height: 1.6em; }
+.vide:hover .vide__plus { background: #ffdb7d; }
+@keyframes appel { 50% { transform: scale(1.13); box-shadow: 0 0 0 .7em rgba(255, 255, 255, .14); } }
+
+/* La carte glisse dans la pochette par le haut, puis la page complète prend la lumière. */
+.poche--arrivee { overflow: hidden; }
+.poche--arrivee .carte { animation: glisse .62s cubic-bezier(.2, .9, .25, 1) both; }
+@keyframes glisse { from { transform: translateY(-104%) rotate(-3deg); } 70% { transform: translateY(1.5%); } }
+.page--complete.page--manquantes .poche { animation: page-complete .9s .5s ease-out; }
+@keyframes page-complete { 35% { box-shadow: inset 0 0 0 2px #58e0ad, 0 0 1.4em rgba(88, 224, 173, .6); } }

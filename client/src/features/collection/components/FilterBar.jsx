@@ -64,7 +64,7 @@ export function FilterBar({
             <button
               type="button"
               onClick={() => debounced('')}
-              className="absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-lg text-[var(--text-3)] hover:bg-[var(--surface-3)] hover:text-[var(--text-1)]"
+              className="absolute right-1 top-1/2 grid size-8 pointer-coarse:size-10 -translate-y-1/2 place-items-center rounded-lg text-[var(--text-3)] hover:bg-[var(--surface-3)] hover:text-[var(--text-1)]"
               aria-label="Effacer"
             >
               <X className="size-3.5" />
@@ -100,7 +100,7 @@ export function FilterBar({
           >
             <SlidersHorizontal className="size-4" />
             {activeExtras > 0 && (
-              <span className="tabular absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-aqua-500 text-[0.6rem] font-bold text-white">
+              <span className="tabular absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-aqua-500 text-[0.72rem] font-bold text-white">
                 {activeExtras}
               </span>
             )}

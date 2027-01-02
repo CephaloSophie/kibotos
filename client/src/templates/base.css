@@ -130,7 +130,7 @@ html[data-nav="rail"] .tpl-page {
   padding: 0.25rem 0.125rem;
   border-radius: var(--tpl-radius-control);
   color: var(--text-2);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.15;
   text-align: center;
@@ -213,7 +213,7 @@ html[data-device="phoneLandscape"] .tpl-header {
   min-width: 0;
   min-height: var(--tpl-touch-target);
   color: var(--text-2);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   transition: color var(--tpl-dur-fast) ease;
 }
@@ -466,101 +466,85 @@ html[data-motion-modal="sheet"] .tpl-overlay[data-presentation="fullscreen"][dat
 }
 
 /* ====================================================== feuille de classeur
-   Ce n'est pas le classeur qui bouge, c'est une feuille : elle pivote sur la
-   reliure, donc autour du bord intérieur de la page — à droite pour la planche
-   de gauche, à gauche pour celle de droite. La page d'en face se découvre
-   (.tpl-leaf-reveal). En mode `slide`, la feuille glisse à plat. */
+   Ce n'est pas le classeur qui bouge, c'est une feuille, et elle a deux faces :
+   l'une se lève (.tpl-leaf-lift-*), l'autre retombe (.tpl-leaf-land-*), sur la
+   reliure. Dessous, une page se découvre (.tpl-leaf-beneath), une autre se fait
+   couvrir (.tpl-leaf-covered). En mode `slide`, la feuille glisse à plat.
 
-.tpl-binder-stage {
-  perspective: var(--tpl-leaf-perspective);
-  perspective-origin: 50% 46%;
-}
-
-.tpl-leaf-fall-left,
-.tpl-leaf-fall-right {
+   `perspective()` est dans chaque transformation : le point de fuite est alors
+   sur la reliure, et les deux faces se rejoignent de chant. */
+.tpl-leaf-lift-left, .tpl-leaf-lift-right,
+.tpl-leaf-land-left, .tpl-leaf-land-right {
+  z-index: 2;
   position: relative;
   animation-duration: var(--tpl-leaf-duration);
   animation-timing-function: var(--tpl-leaf-ease);
   animation-fill-mode: both;
 }
+.tpl-leaf-lift-left, .tpl-leaf-lift-right { position: absolute; }
+.tpl-leaf-lift-left, .tpl-leaf-land-left { transform-origin: right center; }
+.tpl-leaf-lift-right, .tpl-leaf-land-right { transform-origin: left center; }
 
-html[data-motion-leaf="turn"] .tpl-leaf-fall-left,
-html[data-motion-leaf="turn"] .tpl-leaf-fall-right {
+html[data-motion-leaf="turn"] :is(.tpl-leaf-lift-left, .tpl-leaf-lift-right, .tpl-leaf-land-left, .tpl-leaf-land-right) {
   backface-visibility: hidden;
   will-change: transform;
 }
-html[data-motion-leaf="turn"] .tpl-leaf-fall-left {
-  animation-name: tpl-leaf-turn-left;
-  transform-origin: right center;
-}
-html[data-motion-leaf="turn"] .tpl-leaf-fall-right {
-  animation-name: tpl-leaf-turn-right;
-  transform-origin: left center;
-}
-html[data-motion-leaf="slide"] .tpl-leaf-fall-left {
-  animation-name: tpl-leaf-slide-next;
-}
-html[data-motion-leaf="slide"] .tpl-leaf-fall-right {
-  animation-name: tpl-leaf-slide-prev;
-}
+html[data-motion-leaf="turn"] .tpl-leaf-lift-right { --tpl-leaf-to: -180deg; animation-name: tpl-leaf-lift; }
+html[data-motion-leaf="turn"] .tpl-leaf-land-right { --tpl-leaf-to: -180deg; animation-name: tpl-leaf-land; }
+html[data-motion-leaf="turn"] .tpl-leaf-lift-left { --tpl-leaf-to: 180deg; animation-name: tpl-leaf-lift; }
+html[data-motion-leaf="turn"] .tpl-leaf-land-left { --tpl-leaf-to: 180deg; animation-name: tpl-leaf-land; }
 
-/* L'ombre que la feuille jette en tombant, puis le reflet qui la quitte. */
-html[data-motion-leaf="turn"] .tpl-leaf-fall-left::after,
-html[data-motion-leaf="turn"] .tpl-leaf-fall-right::after {
+/* Sur une feuille qui tourne, Chrome décale les flous d'arrière-plan : ils coupaient les numéros. */
+html[data-motion-leaf="turn"] :is(.tpl-leaf-lift-left, .tpl-leaf-lift-right, .tpl-leaf-land-left, .tpl-leaf-land-right) * { backdrop-filter: none !important; }
+
+/* À plat, la feuille qui arrive glisse par-dessus l'autre. */
+html[data-motion-leaf="slide"] :is(.tpl-leaf-lift-left, .tpl-leaf-lift-right) { animation-name: tpl-leaf-fade; }
+html[data-motion-leaf="slide"] .tpl-leaf-land-left { --tpl-leaf-slide: var(--tpl-leaf-slide-distance); animation-name: tpl-leaf-slide; }
+html[data-motion-leaf="slide"] .tpl-leaf-land-right { --tpl-leaf-slide: calc(var(--tpl-leaf-slide-distance) * -1); animation-name: tpl-leaf-slide; }
+
+/* L'ombre : sur la feuille quand elle est de chant, sur ce qu'elle découvre et ce qu'elle couvre. */
+html[data-motion-leaf="turn"] :is(.tpl-leaf-lift-left, .tpl-leaf-lift-right, .tpl-leaf-land-left, .tpl-leaf-land-right, .tpl-leaf-beneath, .tpl-leaf-covered)::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 5;
   border-radius: var(--tpl-radius-panel);
   pointer-events: none;
+  background: var(--tpl-leaf-shade);
   animation: tpl-leaf-shade var(--tpl-leaf-duration) var(--tpl-leaf-ease) both;
 }
-html[data-motion-leaf="turn"] .tpl-leaf-fall-left::after {
-  background: linear-gradient(
-    265deg,
-    var(--tpl-leaf-shade) 0%,
-    color-mix(in srgb, var(--tpl-leaf-shade) 34%, transparent) 55%,
-    transparent 100%
-  );
-}
-html[data-motion-leaf="turn"] .tpl-leaf-fall-right::after {
-  background: linear-gradient(
-    95deg,
-    var(--tpl-leaf-shade) 0%,
-    color-mix(in srgb, var(--tpl-leaf-shade) 34%, transparent) 55%,
-    transparent 100%
-  );
-}
+.tpl-leaf-beneath { position: relative; }
+/* Leur ombre reste sur elles, sous la feuille. */
+.tpl-leaf-beneath, .tpl-leaf-covered { isolation: isolate; }
+html[data-motion-leaf="turn"] .tpl-leaf-beneath::after { animation-name: tpl-leaf-uncover; }
+html[data-motion-leaf="turn"] .tpl-leaf-covered::after { animation-name: tpl-leaf-cover; }
 
-.tpl-leaf-reveal {
-  animation: tpl-leaf-reveal var(--tpl-leaf-reveal-duration) var(--tpl-leaf-reveal-ease)
-    var(--tpl-leaf-reveal-delay) both;
+@keyframes tpl-leaf-lift {
+  from { transform: perspective(var(--tpl-leaf-perspective)) rotateY(0deg); }
+  to { transform: perspective(var(--tpl-leaf-perspective)) rotateY(var(--tpl-leaf-to)); }
 }
-
-@keyframes tpl-leaf-turn-left {
-  from { transform: rotateY(calc(var(--tpl-leaf-angle) * -1)); }
-  to { transform: rotateY(0deg); }
+@keyframes tpl-leaf-land {
+  from { transform: perspective(var(--tpl-leaf-perspective)) rotateY(var(--tpl-leaf-to)); }
+  to { transform: perspective(var(--tpl-leaf-perspective)) rotateY(0deg); }
 }
-@keyframes tpl-leaf-turn-right {
-  from { transform: rotateY(var(--tpl-leaf-angle)); }
-  to { transform: rotateY(0deg); }
-}
-@keyframes tpl-leaf-slide-next {
-  from { opacity: 0; transform: translateX(var(--tpl-leaf-slide-distance)); }
+@keyframes tpl-leaf-slide {
+  from { opacity: 0; transform: translateX(var(--tpl-leaf-slide)); }
   to { opacity: 1; transform: none; }
 }
-@keyframes tpl-leaf-slide-prev {
-  from { opacity: 0; transform: translateX(calc(var(--tpl-leaf-slide-distance) * -1)); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes tpl-leaf-shade {
-  from { opacity: 0.85; }
-  70% { opacity: 0.25; }
+@keyframes tpl-leaf-fade {
   to { opacity: 0; }
 }
-@keyframes tpl-leaf-reveal {
-  from { opacity: 0.35; transform: scale(0.988); }
-  to { opacity: 1; transform: none; }
+@keyframes tpl-leaf-shade {
+  from, to { opacity: 0; }
+  50% { opacity: 0.55; }
+}
+@keyframes tpl-leaf-uncover {
+  from { opacity: 0.5; }
+  60%, to { opacity: 0; }
+}
+@keyframes tpl-leaf-cover {
+  from, 40% { opacity: 0; }
+  to { opacity: 0.4; }
 }
 
 /* ========================================================= écrans tactiles
@@ -610,19 +594,12 @@ html[data-motion-page="none"] .tpl-route {
   .tpl-route,
   .tpl-scrim,
   .tpl-panel,
-  .tpl-leaf-fall-left,
-  .tpl-leaf-fall-right,
-  .tpl-leaf-reveal {
+  [class*='tpl-leaf-'] {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
   }
 
-  .tpl-binder-stage {
-    perspective: none;
-  }
-
-  .tpl-leaf-fall-left::after,
-  .tpl-leaf-fall-right::after {
+  [class*='tpl-leaf-']::after {
     content: none !important;
   }
 

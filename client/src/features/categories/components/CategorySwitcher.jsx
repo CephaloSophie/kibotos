@@ -58,7 +58,7 @@ export function CategorySwitcher({ variant = 'full' }) {
         {variant !== 'icon' && (
           <>
             <span className="min-w-0 flex-1">
-              {variant === 'full' && <span className="block text-[0.66rem] uppercase tracking-wider text-faint">Collection</span>}
+              {variant === 'full' && <span className="block text-[0.75rem] uppercase tracking-wider text-faint">Collection</span>}
               <span className="block truncate text-[0.88rem] font-semibold">{label}</span>
             </span>
             <ChevronsUpDown className="size-4 shrink-0 text-[var(--text-3)]" />

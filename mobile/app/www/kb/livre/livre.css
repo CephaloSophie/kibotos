@@ -13,11 +13,11 @@ h2, h3, p, ul, ol { margin: 0; padding: 0; list-style: none; }
   --fond: #14161d; --encre: #f2efe8; --encre-2: #b9bdc9; --accent: #f5b83d; --sur-accent: #1a1205;
   --surface: #1f232d; --filet: #565d6e; --la: #7fe0a2; --manque: #ff9d8f;
   --page: #1b1e27; --page-encre: #ffffff; --couverture: #30384a; --couverture-encre: #ffffff;
-  --marge: 10px; --jeu: 6px; --reliure: 24px; --bord-couv: 7px; --rayon: 6px; --duree: 520;
+  --marge: 10px; --pied: 26px; --jeu: 6px; --reliure: 24px; --bord-couv: 7px; --rayon: 6px; --duree: 520;
   --texte: system-ui, sans-serif; --titre: var(--texte); --chiffre: var(--texte);
   position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0;
   display: grid; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-  background: var(--fond); color: var(--encre); font: 500 14px/1.25 var(--texte);
+  background: var(--fond); color: var(--encre); font: 500 14px/1.25 var(--texte); font-variant-numeric: lining-nums;
 }
 .livre:not(.livre--pret) { visibility: hidden; }
 .decor { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -39,7 +39,7 @@ h2, h3, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .bt {
   position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 46px; margin: 1px; padding: 3px 0;
-  border: 0; border-radius: 12px; background: none; color: var(--encre); font: 600 11px/1.15 var(--texte); cursor: pointer; transition: opacity .2s, background .2s, transform .12s;
+  border: 0; border-radius: 12px; background: none; color: var(--encre); font: 600 12px/1.15 var(--texte); cursor: pointer; transition: opacity .2s, background .2s, transform .12s;
 }
 .bt svg { width: 24px; height: 24px; }
 .livre svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -54,11 +54,25 @@ h2, h3, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .rep { position: relative; align-self: center; justify-self: center; display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 6px; text-align: center; font-size: 12px; color: var(--encre-2); }
 .rep b { font: 700 19px/1.1 var(--chiffre); color: var(--encre); white-space: nowrap; }
 .rep__reste { color: var(--accent); font-weight: 700; white-space: nowrap; }
-.livre[data-pose="couche"] .rep { flex-direction: column; align-items: center; gap: 1px; font-size: 11px; }
+.livre[data-pose="couche"] .rep { flex-direction: column; align-items: center; gap: 1px; font-size: 12px; }
 .livre[data-pose="couche"] .rep b { font-size: 16px; }
 .livre[data-pose="couche"] .rep__reste { max-width: 64px; white-space: normal; }
 /* Toucher à côté du classeur : il ne reste que lui. */
-.livre[data-nu] .bt, .livre[data-nu] .rep { opacity: 0; pointer-events: none; }
+.livre[data-nu] .bt, .livre[data-nu] .rep, .livre[data-nu] .bande { opacity: 0; pointer-events: none; }
+
+/* ── Debout : le titre au-dessus, le fil des pages au-dessous, quand la page leur laisse la place ── */
+.bande { position: relative; grid-area: scene; display: none; height: var(--air); padding: 0 16px; align-content: center; justify-items: center; gap: 7px; min-width: 0; text-align: center; pointer-events: none; transition: opacity .2s; }
+.livre[data-air] .bande { display: grid; }
+.bande--titre { align-self: start; } .bande--fil { align-self: end; }
+.bande h2 { max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; font: 700 25px/1.15 var(--titre); color: var(--encre); }
+.bande p { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 5px; font-size: 13.5px; color: var(--encre-2); } .bande p b { color: var(--encre); font-weight: 700; }
+.bande--fil p { gap: 0 14px; }
+.fil { display: flex; align-items: center; gap: 3px; width: 100%; max-width: 420px; height: 20px; }
+.fil[data-long=""] { gap: 1px; }
+.fil i { flex: 1; min-width: 1px; height: 8px; border-radius: 2px; background: var(--la); }
+.fil .partielle { background: linear-gradient(0deg, var(--la) 50%, color-mix(in srgb, var(--filet) 65%, transparent) 50%); }
+.fil .vide { background: color-mix(in srgb, var(--filet) 65%, transparent); }
+.fil .ici { height: 20px; box-shadow: 0 0 0 2px var(--encre); }
 
 /* ── Le classeur ── */
 .scene { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; touch-action: none; }
@@ -81,10 +95,11 @@ h2, h3, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .page--g::after { background: linear-gradient(270deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, .06) 9%, transparent 22%); }
 .page--d::after, .page--seule::after { background: linear-gradient(90deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, .06) 9%, transparent 22%); }
 .page__poches { display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); gap: var(--jeu); }
-.page__pied { position: absolute; left: 0; right: 0; bottom: 0; height: var(--marge); display: grid; place-items: center; }
-.page__pied i { font: 600 9px/1 var(--chiffre); opacity: .55; }
-.livre[data-pose="debout"] .page__pied i { font-size: 11px; }
-.page--complete .page__pied i { opacity: 1; color: var(--la); }
+/* Deux pages : leurs numéros sont au rail, en grand ; la hauteur va aux cartes. Une page : le sien est en pied. */
+.page__pied { display: none; }
+.livre[data-pages="1"] .page { padding-bottom: var(--pied); }
+.livre[data-pages="1"] .page__pied { position: absolute; left: 0; right: 0; bottom: 0; height: var(--pied); display: grid; place-items: center; }
+.page__pied i { font: 600 14px/1 var(--chiffre); font-style: normal; }
 .page--carton, .page--envers { align-self: stretch; }
 .page--carton { display: grid; align-content: center; justify-items: center; gap: 8px; text-align: center; background: var(--couverture); color: var(--couverture-encre); font-size: 13px; }
 .page--carton h2 { font: 700 21px/1.15 var(--titre); overflow-wrap: anywhere; }

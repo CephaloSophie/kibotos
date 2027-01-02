@@ -1,0 +1,13 @@
+/* Kibôtos · Haute tension — les écrans communs : la façade d'une baie, sous sa bande de danger. */
+:host {
+  --fond: #0f1216; --fond-2: #181d23; --fond-3: #2a313a; --texte: #eef1f5; --texte-2: #b3bcc8; --bord: #66727f; --filet: #2f3741;
+  --or: #ffd60a; --sur-or: #0a0c0f; --rouge: #ff8d85; --sur-rouge: #0a0c0f;
+  --lettre: 'JetBrains Mono', ui-monospace, monospace; --titre: 700 17px/1.25 'Unbounded', system-ui, sans-serif; --rubrique: 700 12.5px/1.3 var(--lettre);
+  --nuances: 4; --r-feuille: 10px; --r-carte: 8px; --r-bouton: 8px; --r-puce: 6px;
+}
+.feuille::before { content: ''; flex: none; height: 7px; margin: 0 -1px; border-radius: 10px 10px 0 0; background: repeating-linear-gradient(-55deg, #ffd60a 0 10px, #0a0c0f 10px 20px); }
+.feuille__corps, .bouton, .puce, .champ input { letter-spacing: -.02em; }
+.bouton, .serie__nom { font-family: 'Unbounded', system-ui, sans-serif; font-size: 13px; letter-spacing: -.02em; }
+.section h3 { justify-self: start; padding: 4px 8px; border-radius: 3px; background: #efe9da; color: #14181d; letter-spacing: .06em; }
+.bouton--plein { box-shadow: 0 3px 0 #7d6300, inset 0 1px 0 rgba(255, 255, 255, .6); }
+.message { border-color: #66727f; }

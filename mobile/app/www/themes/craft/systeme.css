@@ -1,0 +1,17 @@
+/* Kibôtos · L'atelier papier — les écrans communs : une feuille de papier cousue, des étiquettes de kraft. */
+:host {
+  --fond: #f6efe0; --fond-2: #fffaf0; --fond-3: #e6d9bd; --texte: #221a14; --texte-2: #574b3f; --bord: #827767; --filet: #cdbfa2;
+  --or: #8f2a20; --sur-or: #fffaf0; --rouge: #a33327; --sur-rouge: #fffaf0;
+  --lettre: 'Bricolage', 'Trebuchet MS', sans-serif; --titre: 800 22px/1.15 var(--lettre); --rubrique: 400 14px/1.3 'Special Elite', 'Courier New', monospace;
+  --r-feuille: 5px; --r-carte: 4px; --r-bouton: 8px 10px 7px 11px; --r-puce: 5px 7px 4px 8px;
+}
+.feuille { border: 0; background: radial-gradient(circle, rgba(130, 119, 103, .28) .8px, transparent 1.2px) 0 0 / 16px 16px, var(--fond); box-shadow: 0 -8px 26px rgba(40, 24, 8, .5); }
+.feuille__tete { border-bottom: 0; background: repeating-linear-gradient(90deg, #b0362b 0 9px, transparent 9px 15px) 12px 100% / calc(100% - 24px) 2px no-repeat; }
+.section { border-bottom-style: dashed; }
+.section h3 { letter-spacing: .02em; text-transform: none; }
+.serie, .catalogue__ligne, .compte, .choix-ligne, .carte { box-shadow: 1px 2px 3px rgba(40, 24, 8, .2); }
+.puce, .bouton { border: 1.4px solid #221a14; } .puce { background: #e3cb9f; }
+.bouton--plein { background: #221a14; border-color: #221a14; outline: 1.3px dashed rgba(246, 239, 224, .5); outline-offset: -5px; }
+.puce[aria-checked="true"], .puce[aria-pressed="true"], .puce[aria-selected="true"] { background: #221a14; border-color: #221a14; color: #fffaf0; }
+.pastille { border-radius: 3px; }
+.message { border: 0; background: #fffaf0; box-shadow: 0 0 0 1.4px #221a14, 2px 4px 10px rgba(40, 24, 8, .4); transform: rotate(-.6deg); } .message--part { transform: translateY(6px); }

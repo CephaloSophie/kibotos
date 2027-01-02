@@ -28,7 +28,7 @@ async function* readLines(file) {
   if (!ended) throw new Error('Fichier incomplet : la copie a été coupée');
 }
 
-async function assertEmpty(db) {
+export async function assertEmpty(db) {
   for (const { name } of await db.listCollections({}, { nameOnly: true }).toArray()) {
     if (await db.collection(name).findOne({}, { projection: { _id: 1 } })) {
       throw new Error(`La base « ${db.databaseName} » contient déjà des données : donnez le nom d'une base neuve`);

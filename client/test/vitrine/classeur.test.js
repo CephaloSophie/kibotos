@@ -40,8 +40,10 @@ describe('mouvement des feuillets', () => {
     const geste = { avant: true };
     const lent = [[0, 0], [1000, -100]];
     const vif = [[0, 0], [50, -100]];
-    assert.equal(finitSonTour(geste, angleDuGeste(geste, -50, 100), lent), true);
-    assert.equal(finitSonTour(geste, angleDuGeste(geste, -20, 100), lent), false);
-    assert.equal(finitSonTour(geste, angleDuGeste(geste, -20, 100), vif), true);
+    assert.equal(finitSonTour(geste, angleDuGeste(geste, -50, 100), lent, 1010), true);
+    assert.equal(finitSonTour(geste, angleDuGeste(geste, -20, 100), lent, 1010), false);
+    assert.equal(finitSonTour(geste, angleDuGeste(geste, -20, 100), vif, 60), true);
+    // Tirée vite, puis tenue immobile : elle n'a plus d'élan.
+    assert.equal(finitSonTour(geste, angleDuGeste(geste, -20, 100), vif, 200), false);
   });
 });

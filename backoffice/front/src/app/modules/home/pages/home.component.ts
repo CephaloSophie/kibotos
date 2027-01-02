@@ -15,7 +15,7 @@
  *   6. ALLER PLUS VITE : les raccourcis clavier.
  * Ajouter une rubrique au catalogue l'ajoute ici, sans toucher à cette page.
  * ========================================================================== */
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { NavSearchComponent } from '../../../core/navigation/components/nav-search.component';
@@ -29,6 +29,7 @@ import { DragReorder } from '../../../core/navigation/services/drag-reorder';
 
 @Component({
   selector: 'app-home',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, IconComponent, NavSearchComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',

@@ -8,13 +8,14 @@
  *   • `optional` : un champ vide veut dire « automatique » (bouton ×).
  * Usage : `<k-color-field label="Papier" [(value)]="style.faceColor" />`.
  * ========================================================================== */
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 @Component({
   selector: 'k-color-field',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [FormsModule],
   template: `

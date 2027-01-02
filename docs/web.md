@@ -5,7 +5,7 @@ L'espace des collectionneurs, à `/` une fois connecté. Code :
 
 **Pile** : React 18, React Router 7, TanStack Query 5, Tailwind CSS 4
 (par `@tailwindcss/vite`), Vite 6, icônes `lucide-react`, polices
-`@fontsource-variable` (Inter, Outfit, EB Garamond). Modules ES, JSX, sans
+`@fontsource-variable` (Inter, Outfit ; Commissioner pour la vitrine). Modules ES, JSX, sans
 TypeScript.
 
 ## Lancer
@@ -95,6 +95,12 @@ qu'aucun écran n'a traité.
 | `/compte` | `Account` | compte, mot de passe, appareils, collections, suppression du compte |
 | `*` | → `/` | |
 
+**Un fichier par écran** (`app/pages.js`) : la première page ne charge que le
+sien, ≈ 100 Ko compressés au lieu de 196. `preloadPages()` demande les autres
+quand le navigateur n'a plus rien à faire, et passer de l'un à l'autre n'attend
+pas. Après une mise en ligne, `reloadWhenOutdated()` recharge une page restée
+ouverte dont les fichiers n'existent plus. Un écran de plus s'ajoute à `PAGES`.
+
 `useDailyDiamonds()` (`features/economy/economyQueries.js`) reçoit les diamants du jour à l'ouverture ;
 `DiamondsLink` (`app/layout/`) montre le solde et mène à la boutique.
 
@@ -180,7 +186,9 @@ Dans `client/src/features/`, sauf mention contraire.
 |---|---|
 | `shared/ui/` | la boîte à outils, un composant par fichier : `Button`, `Field`, `Input`, `Select`, `Modal`, `ToastProvider`, `Pagination`, `ProgressBar`, `EmptyState`… |
 | `binders/components/Binder.jsx` | le classeur : il assemble ce que tiennent `useBinderLayout` (format), `useBinderPages` (où l'on est), `useBinderGestures` (balayage) et `useImmersive` (plein écran) |
-| `binders/components/BinderStage.jsx` · `Pocket.jsx` · `GhostPocket.jsx` | la planche, une pochette, ce qu'on voit au travers |
+| `binders/components/BinderStage.jsx` · `Pocket.jsx` · `GhostPocket.jsx` | la planche, calée sur la hauteur de la fenêtre ; une pochette ; ce qu'on voit au travers |
+| `binders/components/BinderSide.jsx` · `domain/leafTurn.js` | un côté du classeur, et la feuille à deux faces qui s'y tourne |
+| `binders/components/BinderToolbar.jsx` · `BinderSettingsSheet.jsx` | la ligne au-dessus du classeur, et la feuille de ses réglages |
 | `binders/components/PhysicalBinder.jsx` · `physical/` | la fenêtre « Mon classeur » : pochettes, feuilles, couleur des pages, reliure, rangement, emplacement |
 | `binders/components/arrange/` · `hooks/useArrange.js` | déplacer une carte, laisser une pochette vide, commencer une page |
 | `binders/components/BinderBook.jsx` · `cover/` | un classeur fermé, et ses quatre mises en page |
@@ -241,6 +249,10 @@ le guide détaillé est `client/src/templates/README.md`.
 - Graphiques : une seule teinte par graphique, chaque barre porte sa valeur
   écrite (`CLAUDE.md` § 8).
 - Moins de mouvement demandé par le système : les animations se coupent.
+- **Rien sous 11 px**, les libellés à 0,72 rem ; un titre ou un nom de mesure ne
+  se coupe pas ; 40 px sous le doigt (`pointer-coarse:`), 28 à la souris.
+  `e2e/web-legibility.test.mjs` le mesure sur chaque écran, dans les deux modèles
+  et les deux modes.
 
 ## Ajouter un écran
 

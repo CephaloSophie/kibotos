@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ColorFieldComponent } from '../../../shared/components/color-field.component';
 import { EmptyComponent } from '../../../shared/components/empty.component';
@@ -15,6 +15,7 @@ import { ReviewService } from '../services/review.service';
 
 @Component({
   selector: 'bo-categories',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, FormsModule, ColorFieldComponent, IconComponent, PageHeaderComponent, ReviewerPickerComponent, StatusBadgeComponent],
   templateUrl: './categories.component.html',
 })

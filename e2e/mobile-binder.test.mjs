@@ -67,6 +67,18 @@ describe('le grand classeur du téléphone', { concurrency: 3 }, () => {
       assert.deepEqual(await cramped(page), []);
     });
 
+    it('laisse retomber une feuille tirée vite, puis tenue immobile', async () => {
+      const [x, y] = await centre(page, '#kb-livre .page');
+      await page.mouse.move(x + 90, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 30, y, { steps: 4 });
+      await page.waitForTimeout(200);
+      await page.mouse.up();
+      await page.waitForTimeout(700);
+      assert.match(page.url(), /#\/classeur\/2$/);
+      assert.deepEqual(await pagesShown(), [2]);
+    });
+
     it('tourne la page au doigt', async () => {
       const [x, y] = await centre(page, '#kb-livre .page');
       await page.mouse.move(x + 90, y);

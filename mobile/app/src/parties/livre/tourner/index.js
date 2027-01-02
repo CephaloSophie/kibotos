@@ -4,7 +4,7 @@
    il ne sait rien des cartes. */
 import { loupe } from './loupe.js';
 
-const SEUIL = 9, APPUI = 480;
+const SEUIL = 9, APPUI = 480, ARRET = 80;
 
 window.KBLivreTourner = function (scene, album, o) {
   let attente = 0;
@@ -129,7 +129,12 @@ window.KBLivreTourner = function (scene, album, o) {
     const g = depart;
     depart = null;
     if (!g) return;
-    if (g.geste === 'tourne' && tour) { lacher(e.type !== 'pointercancel' && (tour.t > 0.32 || g.vx * -tour.sens > 0.35)); return; }
+    if (g.geste === 'tourne' && tour) {
+      // Un doigt resté immobile n'a plus d'élan : sa dernière vitesse ne compte plus.
+      const elan = e.timeStamp - g.dert < ARRET ? g.vx * -tour.sens : 0;
+      lacher(e.type !== 'pointercancel' && (tour.t > 0.32 || elan > 0.35));
+      return;
+    }
     if (g.geste === 'porte') { o.deposer(e, !!g.bouge && e.type !== 'pointercancel'); return; }
     if (g.geste === 'bute') { album.style.transform = ''; return; }
     if (g.geste || e.type === 'pointercancel') return;

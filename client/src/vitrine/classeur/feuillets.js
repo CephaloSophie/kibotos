@@ -1,12 +1,13 @@
-import { DEBUT_SECTION, dernierEtat, FEUILLETS_DOUBLE, ORDRE, pagesVues, sectionDe, SOMBRES } from './ordre.js';
+import { CARTONS, DEBUT_SECTION, dernierEtat, FEUILLETS_DOUBLE, ORDRE, pagesVues, sectionDe } from './ordre.js';
 import { SECTIONS } from './sections.js';
 
 /** L'intercalaire d'une section : son nom, ses couleurs, sa place et la page qu'il ouvre. */
 export function ongletDe(section, t) {
-  const { fond, texte } = SECTIONS[section];
+  const { fond, texte, lettre } = SECTIONS[section];
   const debut = DEBUT_SECTION[section];
   return {
     label: t.onglets[section],
+    lettre,
     couleur: fond,
     encre: texte,
     rang: section,
@@ -17,7 +18,7 @@ export function ongletDe(section, t) {
 
 /** Les feuillets du classeur : deux faces en double page, une seule page chacun sinon. */
 export function construireFeuillets(mode, contenu, t) {
-  const face = (id) => ({ contenu: contenu[id], sombre: SOMBRES.has(id) });
+  const face = (id) => ({ contenu: contenu[id], carton: CARTONS.has(id) });
   if (mode === 'simple') return ORDRE.map((id) => ({ cle: id, recto: face(id), verso: null }));
   return FEUILLETS_DOUBLE.map((f) => ({
     cle: f.cle,

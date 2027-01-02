@@ -15,7 +15,10 @@ import { ToastProvider } from '../shared/ui/ToastProvider.jsx';
 import { TemplateProvider } from '../templates/TemplateProvider.jsx';
 import { App } from './App.jsx';
 import { UnhandledRefusals } from './UnhandledRefusals.jsx';
+import { reloadWhenOutdated } from './pages.js';
 import { queryClient } from './queryClient.js';
+
+reloadWhenOutdated();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

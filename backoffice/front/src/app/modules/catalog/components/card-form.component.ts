@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { ActionService } from '../../../shared/services/action.service';
@@ -15,6 +15,7 @@ const MARKUP = 1.6;
 
 @Component({
   selector: 'bo-card-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CurrencyPipe, FormsModule, IconComponent],
   template: `
     @if (draft; as d) {

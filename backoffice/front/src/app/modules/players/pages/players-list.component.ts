@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY_PAGE, type Page } from '../../../core/api/page.model';
@@ -15,6 +15,7 @@ import { PlayerService } from '../services/player.service';
 
 @Component({
   selector: 'bo-players-list',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, DatePipe, DecimalPipe, FormsModule, RouterLink, ChipGroupComponent, IconComponent, PageHeaderComponent, PaginatorComponent],
   templateUrl: './players-list.component.html',
 })

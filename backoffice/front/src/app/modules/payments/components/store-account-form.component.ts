@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, input, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActionService } from '../../../shared/services/action.service';
 import { StoreProvider } from '../enums/store-provider.enum';
@@ -9,6 +9,7 @@ import { StoreAccountService } from '../services/store-account.service';
 /** Le compte d'un store. La clé s'écrit, ne se relit jamais : seule son empreinte revient. */
 @Component({
   selector: 'bo-store-account-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DatePipe, FormsModule],
   template: `
     @if (draft; as d) {

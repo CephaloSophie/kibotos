@@ -30,6 +30,7 @@ export function render(r, surPlace) {
   else if (r.name === 'ajout') bindAjout();
   const titles = { accueil: 'Tableau de bord', series: 'Mes séries', classeurs: 'Mes classeurs', classeur: 'Classeur · page ' + r.arg, cartes: 'Mes cartes', carte: 'Fiche carte', ajout: 'Ajouter des cartes' };
   document.title = `${titles[r.name]} · Kibôtos`;
+  $('#cl-lieu').textContent = { classeur: 'Classeur', carte: 'Carte', ajout: 'Ajouter' }[r.name] || titles[r.name];
   if (surPlace) return;
   if (state.nav > 0 && r.name !== 'ajout') v.focus({ preventScroll: true });
   state.nav++;

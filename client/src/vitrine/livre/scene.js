@@ -51,20 +51,13 @@ export function poserOmbre(ombre, tours, pw) {
   ombre.style.opacity = (levee * 0.9).toFixed(3);
 }
 
-/** Fermé, le classeur se centre sur sa couverture ; ouvert, sur sa reliure. */
-export function poserDecalage({ livre, anneaux }, tours, etat, { pw, double, n }) {
-  if (!double) {
-    if (anneaux) anneaux.style.opacity = '1';
-    return;
-  }
+/** Les anneaux n'apparaissent que le classeur ouvert : fermé, la couverture ou le dos les cache. */
+export function poserAnneaux(anneaux, tours, etat, { double, n }) {
+  if (!anneaux || !double) return;
   const tournee = (i) => {
     const tour = tours.find((x) => x.i === i);
     if (tour) return -tour.angle / 180;
     return i < etat ? 1 : 0;
   };
-  const premiere = tournee(0);
-  const derniere = tournee(n - 1);
-  const decalage = (-0.5 * (1 - premiere) + 0.5 * derniere) * pw;
-  if (livre) livre.style.transform = `translateX(${decalage.toFixed(1)}px)`;
-  if (anneaux) anneaux.style.opacity = String(borne(Math.min(premiere, 1 - derniere) * 1.6 - 0.3, 0, 1).toFixed(3));
+  anneaux.style.opacity = String(borne(Math.min(tournee(0), 1 - tournee(n - 1)) * 1.6 - 0.3, 0, 1).toFixed(3));
 }

@@ -7,13 +7,14 @@
  *
  * Ajouter une icône = ajouter une entrée dans `icon-paths.ts`. Le nom est libre.
  * ========================================================================== */
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { ICON_PATHS } from './icon-paths';
 
 
 @Component({
   selector: 'k-icon',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   // On INJECTE le SVG COMPLET (racine + enfants) comme trusted-HTML
   // dans un wrapper `<span>`. Avant, on ne mettait que les enfants dans

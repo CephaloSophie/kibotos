@@ -185,6 +185,8 @@ img { display: block; max-width: 100%; }
 .btn--rond { width: 52px; height: 52px; padding: 0; border-radius: 50%; }
 .btn--rond::after { border-radius: 50%; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
+/* Un lot vide se lit encore : la pièce est découpée, pas effacée. */
+.btn--encre[disabled] { opacity: 1; background: rgba(34, 26, 20, .1); color: #2a1f15; --ip: #2a1f15; --it: #2a1f15; box-shadow: inset 0 0 0 1.5px rgba(34, 26, 20, .45); }
 
 /* Pastille d'exemplaires : la gommette ronde de brocante. */
 .pastille {
@@ -282,7 +284,7 @@ img { display: block; max-width: 100%; }
 }
 .pa-poche {
   position: absolute; right: 0; bottom: 0; width: 100px; height: calc(100px + var(--bas));
-  background: var(--grain-kraft), linear-gradient(135deg, #a97c49, #8f6a40);
+  background: var(--grain-kraft), linear-gradient(135deg, #9a6d3c, #7d5a33);
   /* La diagonale tombe 100 px sous le haut, puis la bande de la barre du système : sinon,
      plus cette barre est haute, plus le mot « Ajouter » est rogné. */
   clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--bas)));
@@ -298,7 +300,7 @@ img { display: block; max-width: 100%; }
 .pa-plus { position: absolute; right: 16px; bottom: calc(var(--bas) + 40px); width: 30px; height: 30px; --ip: var(--bristol); overflow: visible; }
 .pa-txt {
   position: absolute; right: 8px; bottom: calc(var(--bas) + 12px);
-  font: 400 13px/1 var(--f-machine); color: var(--bristol); letter-spacing: .05em;
+  font: 700 13px/1 var(--f-machine); color: #fffdf6; text-shadow: 0 1px 2px rgba(50, 28, 8, .85); letter-spacing: .05em;
 }
 .pa-carte {
   position: absolute; width: 38px; height: 52px; border-radius: 4px;
@@ -325,7 +327,7 @@ img { display: block; max-width: 100%; }
   clip-path: var(--dechire);
   transform: rotate(-2deg);
 }
-.marque-grec { font: 400 12px/1 var(--f-machine); letter-spacing: .38em; color: var(--encre-2); padding-left: 4px; }
+.marque-grec { font: 400 12px/1 var(--f-machine); letter-spacing: .38em; color: var(--encre); padding-left: 4px; }
 .date-tape { margin: 0 0 6px; font: 400 13px/1.2 var(--f-machine); color: var(--encre-2); text-align: right; }
 .accroche { margin: 2px 0 18px; }
 
@@ -365,7 +367,7 @@ img { display: block; max-width: 100%; }
 .metre::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--p); width: 3px; margin-left: -1.5px; background: var(--encre); border-radius: 1px; }
 
 /* L'objectif poursuivi, sur une étiquette bordée d'un mètre ruban. La cible déborde du papier, sans pousser la page. */
-.objectif { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; padding: 0; border: 0; background: none; text-align: left; }
+.objectif { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; padding: 0; border: 0; background: none; text-align: left; }
 .objectif-ruban {
   position: relative; display: block; padding: 4px 21px 0 8px; font: 700 13.5px/1.15 var(--f-texte); font-stretch: 84%; white-space: nowrap;
   background: var(--bristol); box-shadow: 0 0 0 1.3px var(--encre), 1px 2px 0 1px rgba(34, 26, 20, .25);
@@ -457,7 +459,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
   position: relative; flex: none; min-height: 44px; padding: 0 12px 0 25px; border: 0;
   font: 700 14.5px/1 var(--f-texte); font-stretch: 84%; color: var(--encre);
   background: linear-gradient(var(--t, var(--kraft-clair)), var(--t, var(--kraft-clair))) 0 50% / 100% 34px no-repeat;
-  --coupe: polygon(10px 5px, 100% 5px, 100% 39px, 10px 39px, 0 30px, 0 14px);
+  --coupe: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 10px 39px, 0 30px, 0 14px, 10px 5px); /* 34 px se voient, 44 se touchent */
   -webkit-clip-path: var(--coupe); clip-path: var(--coupe);
 }
 .et-filtre::before {
@@ -471,7 +473,7 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 
 /* La planche traverse l'écran, gouttière comprise : le carnet du milieu est au milieu du téléphone. */
 .etagere {
-  --cw: min(50vw, calc((100dvh - 356px) * .585), 230px);     /* une couverture */
+  --cw: clamp(132px, min(50vw, (100dvh - 356px) * .585), 230px);     /* une couverture */
   --h: clamp(200px, calc(100dvh - 356px), calc(var(--cw) * 1.8));
   --pas: 40px;                                                /* la place d'un carnet, vu de dos */
   --ecart: calc(var(--cw) * .5 + var(--h) * .07 - 28px);      /* le voisin s'écarte, et s'appuie sur la couverture */
@@ -615,13 +617,20 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 .et-vide-carnets i:nth-child(3) { transform-origin: 0 100%; transform: rotate(-9deg); margin-left: 24px; }
 
 /* ---------- Classeur ---------- */
-.tete--classeur { align-items: center; margin-bottom: 8px; }
-.tete--classeur .titre { font-size: 27px; }
+/* Le nom a sa ligne à lui ; dessous, ce qu'on vise et les trois réglages. */
+.tete--classeur { display: grid; grid-template: "titre titre" auto "but gestes" 48px / minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; margin: 0 0 8px; }
+.tete--classeur > div { display: contents; }
+.tete--classeur .titre { grid-area: titre; font-size: 29px; line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tete--classeur .sous { grid-area: but; margin: 0; flex-wrap: nowrap; min-width: 0; }
+.tete--classeur .etiq:has(+ .objectif) { display: none; }
+/* Sur un écran étroit, l'objectif prend son nom court : « Série », « Master ». */
+.but-court { display: none; }
+@media (max-width: 380px) { .tete--classeur .but-long { display: none; } .tete--classeur .but-court { display: inline; } }
 .sous { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 5px 0 0; }
 .sous .main { margin: 0; font-size: 19px; }
 .btn-reglages { flex: none; min-height: 48px; padding: 8px 12px; font-size: 15px; }
 
-.album-cadre { position: relative; overflow-x: clip; overflow-y: visible; }
+.album-cadre { position: relative; width: var(--kb-l, 100%); margin: 0 auto; overflow-x: clip; overflow-y: visible; }
 .album {
   position: relative;
   touch-action: pan-y; user-select: none; -webkit-user-select: none;
@@ -669,18 +678,21 @@ a.ticket:active { transform: rotate(var(--r, 0deg)) translateY(1px); }
 }
 .languette:last-child { max-width: calc(100% + 6px); }
 .tuile .languette { bottom: -4px; }
-.feuille .tampon { right: 6px; top: 4px; }
+/* Sur la ligne du titre, jamais sur une carte : la date est dans l'historique. */
+.feuille .tampon { right: 4px; top: -7px; padding: 5px 8px 4px; font-size: 16px; transform: rotate(-4deg); }
+.feuille .tampon small { display: none; }
 .feuille.complete { box-shadow: 0 0 0 1px rgba(34, 26, 20, .22), 1px 3px 8px rgba(40, 24, 8, .25), inset 0 0 0 4px rgba(176, 54, 43, .0); }
 
-.pager { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; margin: 16px 0 0; }
+.pager { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; margin: calc(12px + var(--kb-reste, 0px) * .1) 0 0; }
 .pager .btn { width: 56px; height: 56px; padding: 0; border-radius: 50%; }
 .pager .btn::after { border-radius: 50%; }
 .pager .btn .ico { width: 26px; height: 26px; }
-.pager-txt { margin: 0; text-align: center; font-size: 17px; font-weight: 600; }
+.pager-txt { justify-self: center; min-height: 48px; margin: 0; padding: 0 14px; border: 0; background: none; color: inherit; text-align: center; font: 600 17px/1.2 var(--f-texte); text-decoration: underline 1.5px dashed var(--crayon); text-underline-offset: 6px; }
 .pager-txt b { font-weight: 800; font-size: 22px; font-variation-settings: 'opsz' 96; }
 .points-pages { display: flex; justify-content: center; gap: 4px; margin: 6px 0 0; }
 .classeur-pied { display: grid; gap: 10px; margin: 18px 0 0; }
 .classeur-pied .main { margin: 0; color: var(--encre-2); font-size: 19px; }
+@media (max-height: 760px) { .classeur-pied .main { display: none; } }
 .classeur-pied .btn { justify-self: start; max-width: calc(100% - 46px); font-size: 15.5px; }
 .classeur-pied .btn small { font: 600 18px/1 var(--f-main); white-space: nowrap; }
 .points-pages i { width: 7px; height: 3px; border-radius: 2px; background: rgba(87, 75, 63, .35); }
@@ -1177,7 +1189,7 @@ body, .saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond
 
 /* ---------- Moins de mouvement ---------- */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; }
+  *, *::before, *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: 0s !important; }
   .feuilletage { display: none; }
 }
 
@@ -1185,7 +1197,8 @@ body, .saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond
 @media (max-width: 374px) {
   .carnet { --marge-g: 21px; --marge-d: calc(10px + var(--gouttiere)); }
   .titre { font-size: 30px; }
-  .tete--classeur .titre { font-size: 24px; }
+  .tete--etagere .titre { font-size: 25.5px; white-space: nowrap; }
+  .tete--classeur .titre { font-size: 25px; }
   .canevas-nombre b { font-size: 52px; }
   .pct-tampon { width: 76px; height: 76px; }
   .pct-tampon b { font-size: 25px; }
@@ -1210,7 +1223,6 @@ body, .saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond
 .btn-reglages.carre { width: 48px; padding: 0; justify-content: center; }
 .btn-reglages .ico-mur { width: 24px; height: 24px; }
 .btn-reglages.carre .ico { width: 24px; height: 24px; }
-.album-cadre { max-width: max(220px, calc((100dvh - 330px) * var(--ratio, .716) + 30px)); margin: 0 auto; }
 .classeur-affiche {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 4px 0 22px; padding: 8px 14px 8px 8px;
   border: 0; color: var(--encre); text-align: left; font: inherit;
@@ -1234,3 +1246,16 @@ body, .saisie[data-kb-champ] { --lecteur-accent: var(--moutarde); --lecteur-fond
 [data-kb-serre] .pochettes .num { font-size: 19px; }
 [data-kb-serre] .pochettes .languette { font-size: 0; min-width: 0; padding: 1px 6px; }
 [data-kb-serre] .pochettes .languette::after { content: '+'; font-size: 14px; }
+
+/* Grand écran ou téléphone couché : plus de cartes, pas de plus grandes cartes. */
+@media (min-width: 600px) { .grille { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } }
+
+/* Téléphone couché : les cinq onglets tiennent sur la hauteur, leur nom plutôt que leur dessin. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .onglets { bottom: calc(var(--bas) + 100px); gap: 4px; }
+  .onglet { height: 56px; padding: 0 2px 0 6px; justify-content: center; }
+  .onglet .ico { display: none; }
+  .onglet-txt { font-size: 12.5px; letter-spacing: 0; }
+  .onglet--sommaire { height: 42px; }
+  .onglet--sommaire .ico { display: block; }
+}

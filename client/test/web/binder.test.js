@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { binderWall } from '../../src/features/binders/domain/binderWall.js';
 import { coverContent } from '../../src/features/binders/domain/coverContent.js';
 import { coverOf } from '../../src/features/binders/domain/covers.js';
-import { leafClass } from '../../src/features/binders/domain/leafClass.js';
+import { leafTurn } from '../../src/features/binders/domain/leafTurn.js';
 import { binderAtLevel, binderPatch, capacityText, pageLabel } from '../../src/features/binders/domain/physicalBinder.js';
 
 const serie = { _id: 's1', name: 'Règne Delta', setNumber: '103' };
@@ -35,10 +35,17 @@ describe('couverture d’un classeur', () => {
 });
 
 describe('feuille qui tourne', () => {
-  it('en double page, une seule planche tourne et l’autre se découvre', () => {
-    assert.deepEqual([0, 1].map((i) => leafClass('next', i, true)), ['tpl-leaf-fall-left', 'tpl-leaf-reveal']);
-    assert.deepEqual([0, 1].map((i) => leafClass('prev', i, true)), ['tpl-leaf-reveal', 'tpl-leaf-fall-right']);
-    assert.equal(leafClass(null, 0, true), null);
+  const moving = (direction, index, double) => Object.values(leafTurn(direction, index, double)).filter((name) => /lift|land/.test(name));
+
+  it('en double page, une seule feuille tourne : elle se lève d’un côté et retombe de l’autre', () => {
+    assert.deepEqual([0, 1].map((i) => moving('next', i, true)), [['tpl-leaf-land-left'], ['tpl-leaf-lift-right']]);
+    assert.deepEqual([0, 1].map((i) => moving('prev', i, true)), [['tpl-leaf-lift-left'], ['tpl-leaf-land-right']]);
+    assert.equal(leafTurn(null, 0, true), null);
+  });
+
+  it('une page à la fois, la reliure reste à gauche', () => {
+    assert.deepEqual(moving('next', 0, false), ['tpl-leaf-lift-right']);
+    assert.deepEqual(moving('prev', 0, false), ['tpl-leaf-land-right']);
   });
 });
 

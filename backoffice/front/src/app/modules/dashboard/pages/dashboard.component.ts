@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuditListComponent } from '../../../shared/components/audit-list.component';
 import { BarChartComponent } from '../../../shared/components/bar-chart.component';
@@ -21,6 +21,7 @@ const CHARTS: { key: Counter; title: string; unit: string }[] = [
 
 @Component({
   selector: 'bo-dashboard',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, AuditListComponent, BarChartComponent, PageHeaderComponent, StatTileComponent],
   template: `
     <k-page-header title="Tableau de bord" icon="dashboard" subtitle="Le catalogue, les joueurs et l'économie des trente derniers jours." />

@@ -1,0 +1,5 @@
+/* ─────────────── Moins de mouvement demandé ─────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .vitrine, .vitrine *, .visionneuse, .visionneuse * { animation: none !important; transition: none !important; }
+}

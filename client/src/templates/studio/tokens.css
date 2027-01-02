@@ -89,14 +89,10 @@
   --tpl-scrim-duration: 200ms;
   --tpl-exit-duration: 160ms;
 
-  --tpl-leaf-duration: 560ms;
-  --tpl-leaf-ease: cubic-bezier(0.26, 0.72, 0.22, 1);
-  --tpl-leaf-angle: 94deg;
+  --tpl-leaf-duration: 760ms;
+  --tpl-leaf-ease: cubic-bezier(0.42, 0.06, 0.24, 1);
   --tpl-leaf-perspective: 2600px;
   --tpl-leaf-slide-distance: 2.5rem;
-  --tpl-leaf-reveal-duration: 420ms;
-  --tpl-leaf-reveal-delay: 120ms;
-  --tpl-leaf-reveal-ease: cubic-bezier(0.3, 0.8, 0.35, 1);
 
   /* -------------------------------------------------- couleurs — clair */
   color-scheme: light;

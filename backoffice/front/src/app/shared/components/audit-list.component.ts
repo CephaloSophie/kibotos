@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { EmptyComponent } from './empty.component';
 import { ACTION_LABELS, FIELD_LABELS } from '../models/audit-labels';
 import type { AuditLine } from '../models/audit-line.model';
@@ -7,6 +7,7 @@ import type { AuditLine } from '../models/audit-line.model';
 /** Lignes de journal : qui, quoi, quand, et le détail avant → après. */
 @Component({
   selector: 'bo-audit-list',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, DatePipe],
   template: `
     <ul>

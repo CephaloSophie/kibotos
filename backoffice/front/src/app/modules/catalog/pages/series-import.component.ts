@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -11,6 +11,7 @@ import { SeriesService } from '../services/series.service';
 
 @Component({
   selector: 'bo-series-import',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, PageHeaderComponent],
   template: `
     <k-page-header title="Importer une série" icon="upload" subtitle="Un JSON (series et cards) ; les visuels en base64 dedans, ou dans une archive ZIP." />

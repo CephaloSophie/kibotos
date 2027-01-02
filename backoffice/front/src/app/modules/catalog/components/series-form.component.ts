@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActionService } from '../../../shared/services/action.service';
 import type { Category } from '../models/category.model';
@@ -8,6 +8,7 @@ import { CategoryService } from '../services/category.service';
 /** La fiche d'une série, à la création comme à la modification. */
 @Component({
   selector: 'bo-series-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule],
   template: `
     <form class="card stack" (ngSubmit)="saved.emit(draft())">

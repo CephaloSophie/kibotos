@@ -21,8 +21,22 @@
  *   • ARIA : `combobox` + `listbox` / `option`, `aria-activedescendant`.
  * ========================================================================== */
 import {
-  type AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, type OnDestroy, type OnInit, Output, ViewChild,
-  computed, effect, inject, signal, untracked,
+  ChangeDetectionStrategy,
+  type AfterViewInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  type OnDestroy,
+  type OnInit,
+  Output,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
 } from '@angular/core';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { NavigationService } from '../services/navigation.service';
@@ -39,6 +53,7 @@ let uid = 0;
 
 @Component({
   selector: 'k-nav-search',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [IconComponent],
   templateUrl: './nav-search.component.html',
   styleUrl: './nav-search.component.scss',

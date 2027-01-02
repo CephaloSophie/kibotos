@@ -1,37 +1,35 @@
-import { Pause, Play } from 'lucide-react';
-import { Simulateur } from '../simulateur/Simulateur.jsx';
-import { THEMES_SIM } from '../simulateur/themes.js';
+import { Smartphone } from 'lucide-react';
+import { CAPTURES } from '../captures/index.js';
 import { typo } from '../textes/typo.js';
-import { Feuille } from './elements/Feuille.jsx';
+import { Boucle } from './elements/Boucle.jsx';
+import { Page } from './elements/Page.jsx';
+import { Telephone } from './elements/Telephone.jsx';
 
-export function PageDemonstration({ t, langue, theme, choisirTheme, actif, reduit, pause, basculerPause, onTour }) {
-  const p = t.p5;
-  const info = THEMES_SIM.find((th) => th.id === theme);
+const SERIES = ['delta', '30'];
+
+/** Le classeur tel que l'application le montre, dans le thème choisi en face : on tourne les pages pour de vrai. */
+export function PageDemonstration({ t, langue, theme, serie, choisirSerie, pleinEcran }) {
   return (
-    <Feuille section={2} rarete="etoile" kicker={p.kicker} numero={5} langue={langue} className="feuille--demo">
-      <h2 className="feuille__titre feuille__titre--petit">{typo(p.titre, langue)}</h2>
-      <Simulateur theme={theme} actif={actif} reduit={reduit} pause={pause} textes={{ ...p, simulation: t.simulation }} onTour={onTour} />
-      <div className="demo__commandes">
-        <div className="demo__themes" role="group" aria-label={p.theme}>
-          {THEMES_SIM.map((th) => (
-            <button
-              key={th.id}
-              type="button"
-              className={`demo__pastille${theme === th.id ? ' est-choisi' : ''}`}
-              style={{ '--c1': th.nuancier[0], '--c2': th.nuancier[1] }}
-              aria-pressed={theme === th.id}
-              aria-label={`${p.theme} ${th.matiere}`}
-              title={th.matiere}
-              onClick={() => choisirTheme(th.id, false)}
-            />
-          ))}
+    <Page id="demonstration" section={2}>
+      <div className="demo">
+        <Telephone className="demo__telephone">
+          <Boucle capture={CAPTURES[`theme-${theme}-${serie}`]} t={t} />
+        </Telephone>
+        <div className="demo__cote">
+          <h2 className="demo__theme">{t.p4.noms[theme]}<small>{t.p4.themes[theme]}</small></h2>
+          <div className="choix" role="group" aria-label={t.p5.serie}>
+            {SERIES.map((s) => (
+              <button key={s} type="button" className={serie === s ? 'est-choisi' : undefined} aria-pressed={serie === s} onClick={() => choisirSerie(s)}>
+                {t.series[s]}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="bouton bouton--encre demo__coucher" onClick={() => pleinEcran({ theme })}>
+            <Smartphone aria-hidden="true" /> {t.p5.coucher}
+          </button>
+          <p className="demo__legende">{typo(t.p5.legende, langue)}</p>
         </div>
-        <span className="demo__nom">{info.matiere}</span>
-        <button type="button" className="demo__pause" onClick={basculerPause} aria-pressed={pause} aria-label={pause ? p.lecture : p.pause}>
-          {pause ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-        </button>
       </div>
-      <p className="feuille__note">{typo(p.texte, langue)}</p>
-    </Feuille>
+    </Page>
   );
 }

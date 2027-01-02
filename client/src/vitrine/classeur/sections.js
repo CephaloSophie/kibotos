@@ -1,9 +1,18 @@
-/** Les intercalaires : une couleur par section, son encre sur le papier, son encre sur l'onglet. */
+/*
+ * Sept sections, sept lettres : ΚΙΒΩΤΟΣ. Chacune a sa couleur, celle de son
+ * intercalaire, de ses fiches et de la table sur laquelle le classeur est posé.
+ * `texte` se lit sur `fond` : le contraste est mesuré par les tests.
+ */
 export const SECTIONS = [
-  { cle: 'entrer', fond: '#a8412f', encre: '#9a3a2a', texte: '#fff8ef' },
-  { cle: 'classeurs', fond: '#d39b35', encre: '#83571a', texte: '#2a1a05' },
-  { cle: 'themes', fond: '#3f7d62', encre: '#2f6a51', texte: '#f6fff9' },
-  { cle: 'lecteur', fond: '#2f6496', encre: '#2a5a88', texte: '#f3f8ff' },
-  { cle: 'collections', fond: '#6c4f9c', encre: '#5e4390', texte: '#faf6ff' },
-  { cle: 'partout', fond: '#a8496d', encre: '#94395d', texte: '#fff6fa' },
+  { cle: 'entrer', lettre: 'Κ', fond: '#c8341a', texte: '#ffffff' },
+  { cle: 'classeurs', lettre: 'Ι', fond: '#0a7a5e', texte: '#ffffff' },
+  { cle: 'themes', lettre: 'Β', fond: '#2355e0', texte: '#ffffff' },
+  { cle: 'ecran', lettre: 'Ω', fond: '#ff8a1f', texte: '#1b0d00' },
+  { cle: 'lecteur', lettre: 'Τ', fond: '#27bfe6', texte: '#04212b' },
+  { cle: 'bibliotheque', lettre: 'Ο', fond: '#6b3fe0', texte: '#ffffff' },
+  { cle: 'series', lettre: 'Σ', fond: '#cf2763', texte: '#ffffff' },
 ];
+/** Fermé, le classeur est posé sur un jaune d'or. */
+export const TABLE_FERMEE = { fond: '#ffc21a', texte: '#181204' };
+
+export const couleursDe = (section) => SECTIONS[section] ?? TABLE_FERMEE;

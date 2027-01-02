@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useBinder, usePreloadedPages } from '../binderQueries.js';
 
+const TURN_LIMIT_MS = 1200;
+
 /**
  * La page affichée, et toutes les façons d'en changer : page exacte, page d'une
- * carte, prochaine page qui a un trou. `turn` dit de quel côté la feuille tombe.
+ * carte, prochaine page qui a un trou. `turn` dit dans quel sens la feuille
+ * tourne, et ce qu'elle quitte ; `null` tant que la page demandée n'est pas là.
  */
 export function useBinderPages({ seriesId, layout, spread, level, goal }) {
   const [request, setRequest] = useState({ page: 1 });
@@ -11,7 +14,7 @@ export function useBinderPages({ seriesId, layout, spread, level, goal }) {
 
   /* Changer de format, de niveau ou d'objectif ramène au début : les pages n'ont plus
      la même contenance, donc l'ancien numéro ne veut plus rien dire. */
-  useEffect(() => { setRequest({ page: 1 }); }, [layout.rows, layout.cols, level, goal]);
+  useEffect(() => { setTurn(null); setRequest({ page: 1 }); }, [layout.rows, layout.cols, level, goal]);
 
   const shape = useMemo(() => ({
     rows: layout.rows,
@@ -23,13 +26,22 @@ export function useBinderPages({ seriesId, layout, spread, level, goal }) {
   }), [layout.rows, layout.cols, layout.transparent, level, spread, goal]);
   const params = useMemo(() => ({ ...shape, ...request }), [shape, request]);
 
-  const { data, isFetching } = useBinder(seriesId, params);
+  const { data, isFetching, isPlaceholderData: isWaiting } = useBinder(seriesId, params);
+  const turning = turn && !isWaiting && data && data.page !== turn.from.page ? turn : null;
+  const endTurn = useCallback(() => setTurn(null), []);
+
+  // Sans animation (réglage du système, onglet caché), rien n'annoncerait la fin : l'ancienne page resterait dessus.
+  useEffect(() => {
+    if (!turning) return undefined;
+    const timer = setTimeout(endTurn, TURN_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [turning, endTurn]);
 
   const go = useCallback((page, direction) => {
     if (!page) return;
-    setTurn(direction ?? null);
+    setTurn(direction && data ? { direction, from: data } : null);
     setRequest({ page });
-  }, []);
+  }, [data]);
 
   /** Aller à une page en tournant dans le bon sens. */
   const goTo = (page) => {
@@ -38,7 +50,7 @@ export function useBinderPages({ seriesId, layout, spread, level, goal }) {
   };
 
   const seek = (kind, dir) => {
-    setTurn(dir === 'prev' ? 'prev' : 'next');
+    setTurn(data ? { direction: dir === 'prev' ? 'prev' : 'next', from: data } : null);
     setRequest({
       page: data?.page ?? 1,
       seek: kind,
@@ -54,5 +66,5 @@ export function useBinderPages({ seriesId, layout, spread, level, goal }) {
   const next = useCallback(() => go(nav?.next, 'next'), [go, nav]);
   const previous = useCallback(() => go(nav?.prev, 'prev'), [go, nav]);
 
-  return { data, isFetching, turn, endTurn: () => setTurn(null), goTo, seek, find, nav, next, previous };
+  return { data, isFetching, isWaiting, turn: turning, endTurn, goTo, seek, find, nav, next, previous };
 }

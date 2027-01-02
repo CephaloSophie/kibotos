@@ -46,7 +46,6 @@ export function Entrer({ t, session, config, suite, expiree, focus, onSession })
 
   return (
     <div className="entrer">
-      <p className="entrer__kicker">{t.kicker}</p>
       <h2 className="entrer__titre">{t.titre}</h2>
 
       {user ? (

@@ -11,7 +11,7 @@ export function SheetAccount({ onClose }) {
   const tile = 'flex min-h-[3.25rem] items-center gap-2.5 rounded-2xl border border-[var(--line)] bg-[var(--surface-2)]/60 px-3 py-2.5 text-[0.86rem] font-semibold active:bg-[var(--surface-3)]';
   return (
     <section>
-      <p className="px-1 pb-1.5 text-[0.66rem] font-semibold uppercase tracking-wider text-faint">Compte</p>
+      <p className="px-1 pb-1.5 text-[0.75rem] font-semibold uppercase tracking-wider text-faint">Compte</p>
       <div className="grid grid-cols-2 gap-2">
         <NavLink to="/compte" onClick={onClose} className={tile}>
           <Avatar user={user} small />

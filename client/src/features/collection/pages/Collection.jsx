@@ -51,17 +51,17 @@ export function Collection() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">Ma collection</h1>
-          <p className="mt-1 text-[0.86rem] text-muted">
+          <p className="mt-1 text-[0.86rem] text-muted max-sm:hidden">
             Toutes les cartes obtenues, toutes séries confondues.
           </p>
         </div>
         <Button variant="secondary" onClick={() => setChecking(true)}>
-          <Scan className="size-4" /> Vérifier une carte
+          <Scan className="size-4" /> Vérifier<span className="max-sm:hidden">une carte</span>
         </Button>
       </header>
 
       {/* Ces pages ont quitté la navigation principale (2.2.0) : on y entre d'ici. */}
-      <nav className="flex flex-wrap gap-2" aria-label="Aller plus loin">
+      <nav className="hide-scrollbar flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap" aria-label="Aller plus loin">
         {[
           { to: '/carnet', icon: NotebookTabs, label: 'Carnet d\'échange' },
           { to: '/doublons', icon: Copy, label: 'Doublons par série' },
@@ -69,7 +69,7 @@ export function Collection() {
           { to: '/echanges', icon: ArrowLeftRight, label: 'Échanges et sorties' },
           { to: '/historique', icon: History, label: 'Historique des ajouts' },
         ].map(({ to, icon: Icon, label }) => (
-          <Button key={to} as={Link} to={to} variant="ghost" size="sm">
+          <Button key={to} as={Link} to={to} variant="ghost" size="sm" className="shrink-0">
             <Icon className="size-4" /> {label}
           </Button>
         ))}

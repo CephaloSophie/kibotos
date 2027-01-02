@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
@@ -6,6 +6,7 @@ import { ActionService } from '../../../shared/services/action.service';
 
 @Component({
   selector: 'bo-profile',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, PageHeaderComponent],
   template: `
     <k-page-header title="Mon profil" icon="user" [subtitle]="(auth.staff()?.username ?? '') + ' · ' + (auth.staff()?.roleLabel ?? '')" />

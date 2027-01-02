@@ -29,3 +29,5 @@
 .main__face { border-radius: 4.4% / 3.2%; box-shadow: 0 0 0 7px #fffaf0, 0 16px 26px rgba(34, 26, 20, .4); }
 .main__infos h2 { font: 700 32px/1 'Caveat', cursive; }
 .livre[data-pose="debout"] .volet { border-radius: 4px 4px 0 0; border-top: 6px dashed #b48a5a; }
+/* Sur le tapis de coupe, ce qui se lit est collé sur du papier. */
+.bande h2, .bande p, .fil { padding: 4px 14px; background: #fffaf0; box-shadow: 0 1px 3px rgba(20, 30, 20, .4); } .bande h2 { transform: rotate(-1deg); } .bande p { margin-top: -3px; transform: rotate(.6deg); } .fil { height: 32px; } .bande--fil p { margin: 0; }

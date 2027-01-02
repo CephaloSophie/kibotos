@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY_PAGE, type Page } from '../../../core/api/page.model';
@@ -19,6 +19,7 @@ import { SeriesService } from '../services/series.service';
 
 @Component({
   selector: 'bo-series-list',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EmptyComponent, CurrencyPipe, DecimalPipe, FormsModule, RouterLink, ChipGroupComponent, IconComponent, PageHeaderComponent, PaginatorComponent, SignatureLineComponent, StatusBadgeComponent],
   template: `
     <k-page-header title="Séries et cartes" icon="library" subtitle="Une série naît en brouillon, passe en validation, puis devient visible des joueurs.">
