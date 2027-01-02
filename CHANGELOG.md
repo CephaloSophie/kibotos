@@ -23,6 +23,8 @@ des cartes floutées, c'est un vrai classeur, avec de vraies cartes dedans.
 - Une animation ne se charge que lorsque sa page s'ouvre.
 - Deux tests permanents la parcourent et mesurent chaque page dans cinq formats
   et deux langues.
+- Une carte touchée juste après un balayage s'ouvre toujours, même sur un
+  téléphone lent.
 - **À savoir avant de la mettre en ligne** : elle publie des visuels dont
   l'éditeur n'a pas donné l'accord (`docs/juridique.md`, sujet 1).
 

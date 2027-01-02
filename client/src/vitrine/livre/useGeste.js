@@ -29,6 +29,8 @@ export function useGeste({ moteur, double, largeurPage, onDepart }) {
   };
 
   const onPointerDown = (e) => {
+    // Un nouvel appui : le clic à venir est le sien, plus celui du geste d'avant.
+    clicBloque.current = false;
     if (animation.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const interactif = e.target.closest(INTERACTIF);
     if (interactif && !aussiUnGeste(interactif)) return;

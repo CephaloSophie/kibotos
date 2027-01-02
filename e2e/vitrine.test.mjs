@@ -106,6 +106,8 @@ describe('la vitrine sur téléphone', () => {
     const { page, errors, context } = await visiter(PHONE, 'classeurs');
     await swipe(page, { from: [320, 420], to: [60, 430] });
     await page.waitForURL(/#page-complete$/);
+    // Sur une machine lente, les minuteries tardent : une carte touchée après un balayage doit s'ouvrir quand même.
+    await page.evaluate(() => { const vraie = window.setTimeout; window.setTimeout = (f, ms, ...a) => vraie(f, ms + 3000, ...a); });
     await swipe(page, { from: [60, 420], to: [320, 410] });
     await page.waitForURL(/#classeurs$/);
     assert.equal(await page.getByRole('dialog').count(), 0);
