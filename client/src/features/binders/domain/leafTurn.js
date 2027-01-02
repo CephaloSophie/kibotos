@@ -1,13 +1,20 @@
 /*
- * Quelle planche tourne, et autour de quel bord.
+ * Une feuille a deux faces. En avant, la page de **droite** se lève sur la
+ * reliure, et son dos — la nouvelle page de gauche — retombe sur l'ancienne. La
+ * page de droite suivante était dessous. En arrière, tout est inversé. Une page
+ * à la fois : c'est celle de droite, la reliure reste à sa gauche.
  *
- * En avant, la feuille qu'on vient de rabattre devient la page de **gauche** :
- * c'est elle qui pivote, sur son bord droit — la reliure. La page de droite ne
- * tourne pas, elle se découvre. En arrière, tout est inversé.
+ * Pour un côté du classeur, rend la classe de la page qui arrive et de celle qui part.
  */
-export function leafClass(turn, index, double) {
-  if (!turn) return null;
-  if (!double) return turn === 'next' ? 'tpl-leaf-fall-left' : 'tpl-leaf-fall-right';
-  if (turn === 'next') return index === 0 ? 'tpl-leaf-fall-left' : 'tpl-leaf-reveal';
-  return index === 1 ? 'tpl-leaf-fall-right' : 'tpl-leaf-reveal';
+export function leafTurn(direction, index, double) {
+  if (!direction) return null;
+  const right = double ? index === 1 : true;
+  if (right) {
+    return direction === 'next'
+      ? { arriving: 'tpl-leaf-beneath', leaving: 'tpl-leaf-lift-right' }
+      : { arriving: 'tpl-leaf-land-right', leaving: 'tpl-leaf-covered' };
+  }
+  return direction === 'next'
+    ? { arriving: 'tpl-leaf-land-left', leaving: 'tpl-leaf-covered' }
+    : { arriving: 'tpl-leaf-beneath', leaving: 'tpl-leaf-lift-left' };
 }

@@ -279,7 +279,7 @@ soit dans `base.css`.
 | `tpl-route` | posée par `RouteTransition` |
 | `tpl-overlay` + `data-presentation` / `data-size` / `data-state` | fond de fenêtre |
 | `tpl-scrim`, `tpl-panel`, `tpl-sheet-handle` | voile, fenêtre, poignée de feuille |
-| `tpl-binder-stage`, `tpl-leaf-fall-left`, `tpl-leaf-fall-right`, `tpl-leaf-reveal` | classeur |
+| `tpl-leaf-lift-*`, `tpl-leaf-land-*`, `tpl-leaf-beneath`, `tpl-leaf-covered` | la feuille qui tourne : la face qui se lève, celle qui retombe, la page qui se découvre, celle qui se fait couvrir |
 | `tpl-hit` | agrandit la zone tactile d'un petit contrôle à 44 px (pointeur tactile seulement) |
 
 Les classes `tpl-*` ne sont rangées dans aucune couche CSS : elles l'emportent

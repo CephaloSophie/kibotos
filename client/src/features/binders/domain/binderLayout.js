@@ -11,13 +11,14 @@ export const BINDER_FORMATS = [
 
 export const storeKey = (seriesId) => `binder:${seriesId}`;
 
-const VIEW = { spread: 1, showEmpty: false, markComplete: false };
+/** Ouvert sur la table, un classeur montre deux pages ; un petit écran n'en garde qu'une de lui-même. */
+const VIEW = { spread: 2, showEmpty: false, markComplete: false };
 
 /** La façon de regarder ce classeur sur cet écran : une ou deux pages, et les repères. */
 export function readView(seriesId) {
   try {
     const raw = JSON.parse(localStorage.getItem(storeKey(seriesId)) ?? 'null') ?? {};
-    return { spread: raw.spread === 2 ? 2 : 1, showEmpty: raw.showEmpty === true, markComplete: raw.markComplete === true };
+    return { spread: raw.spread === 1 ? 1 : 2, showEmpty: raw.showEmpty === true, markComplete: raw.markComplete === true };
   } catch {
     return VIEW; // préférence illisible : l'affichage ordinaire
   }

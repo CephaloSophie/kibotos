@@ -20,7 +20,7 @@ export function CheckHistory({ cards, onPick }) {
                 <CardVisual card={c} owned={(c.quantity ?? 0) > 0} />
               </span>
               <span className="min-w-0 text-left">
-                <span className="tabular block text-[0.68rem] font-semibold text-accent">{c.number}</span>
+                <span className="tabular block text-[0.75rem] font-semibold text-accent">{c.number}</span>
                 <span className="block max-w-28 truncate text-[0.74rem]">{c.name}</span>
               </span>
               {(c.quantity ?? 0) > 0

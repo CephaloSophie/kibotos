@@ -1,5 +1,6 @@
 import { Images, Search, X } from 'lucide-react';
 import { Chip } from '../../../shared/ui/Chip.jsx';
+import { FilterRow } from '../../../shared/ui/FilterRow.jsx';
 import { Input } from '../../../shared/ui/Input.jsx';
 import { Select } from '../../../shared/ui/Select.jsx';
 
@@ -36,29 +37,31 @@ export function CatalogFilters({ query, setQuery, preview, onTogglePreview }) {
           />
         </div>
 
-        <Chip
-          active={query.tracked === 'true'}
-          onClick={() => setQuery({ tracked: query.tracked === 'true' ? undefined : 'true', page: 1 })}
-        >
-          Suivies seulement
-        </Chip>
+        <FilterRow>
+          <Chip
+            active={query.tracked === 'true'}
+            onClick={() => setQuery({ tracked: query.tracked === 'true' ? undefined : 'true', page: 1 })}
+          >
+            Suivies seulement
+          </Chip>
 
-        <Chip
-          active={preview}
-          onClick={onTogglePreview}
-          title="Afficher un aperçu des cartes de chaque série"
-        >
-          <Images className="size-3.5" /> Aperçu des cartes
-        </Chip>
+          <Chip
+            active={preview}
+            onClick={onTogglePreview}
+            title="Afficher un aperçu des cartes de chaque série"
+          >
+            <Images className="size-3.5" /> Aperçu des cartes
+          </Chip>
 
-        <Select
-          value={query.sort ?? 'tracked'}
-          onChange={(e) => setQuery({ sort: e.target.value, page: 1 })}
-          className="w-auto min-w-44"
-          aria-label="Trier les séries"
-        >
-          {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-        </Select>
+          <Select
+            value={query.sort ?? 'tracked'}
+            onChange={(e) => setQuery({ sort: e.target.value, page: 1 })}
+            className="w-auto min-w-44"
+            aria-label="Trier les séries"
+          >
+            {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </Select>
+        </FilterRow>
       </div>
 
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 hide-scrollbar">

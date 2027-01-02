@@ -35,7 +35,7 @@ export function QuickPicks({ seriesId, onPick, disabled }) {
               <CardVisual card={c} owned={false} />
             </span>
             <span className="min-w-0">
-              <span className="tabular block text-[0.68rem] font-semibold text-accent">{c.number}</span>
+              <span className="tabular block text-[0.75rem] font-semibold text-accent">{c.number}</span>
               <span className="block max-w-24 truncate text-[0.74rem]">{c.name}</span>
             </span>
             <Plus className="size-3.5 shrink-0 text-[var(--text-3)] transition-colors group-hover:text-accent" />

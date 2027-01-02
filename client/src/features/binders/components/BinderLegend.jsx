@@ -11,10 +11,11 @@ export function BinderLegend({ transparent, hidden }) {
   return (
     <div className={cx('space-y-1.5', hidden && 'hidden')}>
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[0.74rem] text-faint">
-        <span>Flèches ← → pour feuilleter</span>
-        <span className="opacity-40">·</span>
-        <span>Clic sur une pochette pour la fiche</span>
-        <span className="opacity-40">·</span>
+        <span className="pointer-coarse:hidden">Flèches ← → pour feuilleter</span>
+        <span className="hidden pointer-coarse:inline">Un geste du doigt tourne la page</span>
+        <span aria-hidden className="h-3 w-px bg-[var(--line-strong)]" />
+        <span>Une carte touchée ouvre sa fiche</span>
+        <span aria-hidden className="h-3 w-px bg-[var(--line-strong)]" />
         <span>
           {transparent
             ? 'Pochette vide : on voit à travers le plastique, jusqu\'à la première carte posée'

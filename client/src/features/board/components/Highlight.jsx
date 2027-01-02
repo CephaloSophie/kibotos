@@ -14,7 +14,7 @@ export function Highlight({ label, card, note, onOpen }) {
       {...(onOpen ? { type: 'button', onClick: () => onOpen(card) } : {})}
       className="group rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-2.5 text-left transition-colors hover:border-[var(--line-strong)]"
     >
-      <div className="text-[0.7rem] uppercase tracking-wide text-faint">{label}</div>
+      <div className="text-[0.72rem] uppercase tracking-wide text-faint">{label}</div>
       <div className="mt-2 overflow-hidden rounded-lg">
         <CardVisual card={card} trueColor />
       </div>

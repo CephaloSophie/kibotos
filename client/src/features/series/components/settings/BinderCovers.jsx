@@ -26,7 +26,7 @@ export function BinderCovers({ draft, series, covers, runs, onChange }) {
               aria-selected={level === n}
               onClick={() => setSelected(n)}
               className={cx(
-                'tabular inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 text-[0.78rem] font-medium transition-colors',
+                'tabular inline-flex min-h-9 pointer-coarse:min-h-10 shrink-0 items-center rounded-lg px-3 text-[0.78rem] font-medium transition-colors',
                 level === n ? 'bg-[var(--surface-3)] text-[var(--text-1)]' : 'text-[var(--text-2)] hover:bg-[var(--surface-2)]',
               )}
             >

@@ -23,10 +23,10 @@ export function CenterCover(cover) {
         <p className={cx('mt-1.5 line-clamp-2 text-center font-display font-semibold leading-tight', compact ? 'text-[0.72rem]' : 'text-[0.9rem]')}>
           {title}
         </p>
-        {officialName && !compact && <p className="mt-0.5 truncate text-center text-[0.66rem]">{officialName}</p>}
+        {officialName && !compact && <p className="mt-0.5 truncate text-center text-[0.75rem]">{officialName}</p>}
       </div>
       <div className="space-y-0.5 text-center">
-        {hasStats && show.has('cartes') && <p className="tabular text-[0.66rem] font-semibold">{count(owned)} / {count(total)} cartes</p>}
+        {hasStats && show.has('cartes') && <p className="tabular text-[0.75rem] font-semibold">{count(owned)} / {count(total)} cartes</p>}
         <CoverValue {...cover} />
       </div>
     </>

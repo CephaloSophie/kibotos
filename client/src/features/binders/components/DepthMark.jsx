@@ -8,7 +8,7 @@ export function DepthMark({ depth }) {
       {Array.from({ length: Math.min(depth, 5) }).map((_, i) => (
         <span key={i} className="block size-[3px] rounded-full bg-white/75" />
       ))}
-      {depth > 5 ? <span className="text-[0.5rem] font-bold leading-none text-white/75">+</span> : null}
+      {depth > 5 ? <span className="text-[0.72rem] font-bold leading-none text-white/75">+</span> : null}
     </span>
   );
 }

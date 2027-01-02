@@ -38,17 +38,17 @@ export function SeriesList() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">Catalogue des séries</h1>
-          <p className="mt-1 text-[0.86rem] text-muted">
+          <p className="mt-1 text-[0.86rem] text-muted max-sm:hidden">
             Toutes les séries existantes, avec leurs cartes. Cherchez-en une, parcourez-la,
             et suivez celles que vous collectionnez.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button as={Link} to="/mes-series" variant="ghost">
+          <Button as={Link} to="/mes-series" variant="ghost" className="max-sm:hidden">
             <Layers className="size-4" /> Mes séries
           </Button>
           <Button as={Link} to="/import" variant="secondary">
-            <Download className="size-4" /> Importer une série
+            <Download className="size-4" /> Importer<span className="max-sm:hidden">une série</span>
           </Button>
         </div>
       </header>

@@ -17,7 +17,7 @@ export function AccountLink() {
       <Avatar user={user} />
       <span className="min-w-0">
         <span className="block truncate text-[0.82rem] font-semibold leading-tight">{user?.displayName}</span>
-        <span className="block truncate text-[0.68rem] text-faint">{user?.roleLabel}</span>
+        <span className="block truncate text-[0.75rem] text-faint">{user?.roleLabel}</span>
       </span>
     </NavLink>
   );

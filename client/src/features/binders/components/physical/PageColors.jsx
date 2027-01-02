@@ -16,7 +16,7 @@ export function PageColors({ value, onChange }) {
             type="button"
             aria-pressed={active}
             onClick={() => onChange(c.value)}
-            className="flex w-14 flex-col items-center gap-1 text-[0.7rem] text-[var(--text-2)]"
+            className="flex w-14 flex-col items-center gap-1 text-[0.72rem] text-[var(--text-2)]"
           >
             <span
               className={cx('grid size-10 place-items-center rounded-lg border border-[var(--line-strong)]', active && 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface-1)]')}
@@ -28,7 +28,7 @@ export function PageColors({ value, onChange }) {
           </button>
         );
       })}
-      <label className="flex w-14 cursor-pointer flex-col items-center gap-1 text-[0.7rem] text-[var(--text-2)]">
+      <label className="flex w-14 cursor-pointer flex-col items-center gap-1 text-[0.72rem] text-[var(--text-2)]">
         <span
           className={cx('relative grid size-10 place-items-center overflow-hidden rounded-lg border border-dashed border-[var(--line-strong)]', own && 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface-1)]')}
           style={own ? { background: own, color: inkOn(own) } : undefined}

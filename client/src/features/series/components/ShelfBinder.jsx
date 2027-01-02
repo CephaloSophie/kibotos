@@ -49,7 +49,7 @@ export function ShelfBinder({ series, level }) {
         </span>
         <Link
           to={`/series/${series._id}${n > 1 ? `?level=${n}` : ''}`}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[0.74rem] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]"
+          className="inline-flex min-h-7 pointer-coarse:min-h-10 shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[0.74rem] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]"
           title="Voir les cartes de la série"
         >
           <LayoutGrid className="size-3.5" /> Cartes

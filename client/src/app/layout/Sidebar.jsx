@@ -22,7 +22,7 @@ export function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
         <div className="min-w-0">
           <div className="truncate font-display text-[0.98rem] font-semibold leading-tight">Kibôtos</div>
           <div className="truncate text-[0.72rem] text-faint">Le coffre de vos collections</div>
-          <div className="truncate text-[0.68rem] tabular-nums text-faint">Version {VERSION}</div>
+          <div className="truncate text-[0.75rem] tabular-nums text-faint">Version {VERSION}</div>
         </div>
       </div>
 
@@ -36,7 +36,7 @@ export function Sidebar({ theme, toggleTheme, onAdd, onAppearance, stats }) {
       <nav className="mt-5 flex-1 space-y-4 overflow-y-auto px-3 pb-2">
         {NAV_GROUPS.map((group) => (
           <div key={group.title} className="space-y-1">
-            <p className="px-3 pb-1 text-[0.66rem] font-semibold uppercase tracking-wider text-faint">
+            <p className="px-3 pb-1 text-[0.75rem] font-semibold uppercase tracking-wider text-faint">
               {group.title}
             </p>
             {group.items.map(({ to, also, label, icon: Icon }) => (

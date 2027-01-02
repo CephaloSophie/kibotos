@@ -72,7 +72,7 @@ export function InventorySummary() {
             <Line label="Vendues" value={count(movements.sale)} />
             <Line label="Perdues" value={count(movements.loss)} />
           </dl>
-          <Link to="/echanges" className="mt-4 inline-block text-sm text-amber-300 hover:underline">
+          <Link to="/echanges" className="mt-3 inline-flex min-h-7 items-center pointer-coarse:min-h-10 text-sm text-amber-300 hover:underline">
             Voir le détail des mouvements →
           </Link>
         </div>

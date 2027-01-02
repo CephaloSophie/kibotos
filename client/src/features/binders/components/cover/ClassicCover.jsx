@@ -27,7 +27,7 @@ export function ClassicCover(cover) {
         <p className={cx('line-clamp-2 font-display font-semibold leading-tight', titleSize(title, compact))}>
           {title}
         </p>
-        {officialName && !compact && <p className="mt-0.5 truncate text-[0.7rem]">{officialName}</p>}
+        {officialName && !compact && <p className="mt-0.5 truncate text-[0.72rem]">{officialName}</p>}
       </div>
       {hasStats && (show.has('pourcentage') || show.has('cartes')) && (
         <div className="mt-2.5">

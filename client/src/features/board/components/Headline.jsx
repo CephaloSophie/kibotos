@@ -11,7 +11,7 @@ export function Headline({ data, hasCatalog }) {
         <ProgressRing value={counts.completion ?? 0} size={96} stroke={9}>
           <div className="text-center">
             <div className="tabular text-lg font-bold leading-none">{counts.completion ?? 0}%</div>
-            <div className="text-[0.6rem] uppercase tracking-wide text-faint">complétée</div>
+            <div className="text-[0.72rem] uppercase tracking-wide text-faint">complétée</div>
           </div>
         </ProgressRing>
       ) : null}

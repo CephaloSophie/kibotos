@@ -85,7 +85,7 @@ export const CardTile = memo(function CardTile({
           {!owned && (
             <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-ink-950/85 via-ink-950/25 to-transparent p-2.5 pt-8">
               {/* Posée sur l'image assombrie : texte clair dans les deux thèmes. */}
-              <span className="rounded-full border border-white/25 bg-ink-950/75 px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-wide text-white/85 backdrop-blur-sm">
+              <span className="rounded-full border border-white/25 bg-ink-950/75 px-2.5 py-1 text-[0.75rem] font-semibold uppercase tracking-wide text-white/85 backdrop-blur-sm">
                 {level > 1 ? `Pas de ${level}ᵉ exemplaire` : 'Non possédée'}
               </span>
             </div>
@@ -110,7 +110,7 @@ export const CardTile = memo(function CardTile({
 
           {/* Valeur cumulée quand la carte est détenue plusieurs fois. */}
           {quantity > 1 && card.priceEur != null && (
-            <div className="tabular text-[0.7rem] font-medium text-accent">
+            <div className="tabular text-[0.72rem] font-medium text-accent">
               {quantity} × {money(card.priceEur)} = {money(card.priceEur * quantity)}
             </div>
           )}
@@ -140,7 +140,7 @@ export const CardTile = memo(function CardTile({
           type="button"
           onClick={() => onOpen?.(card)}
           title="Voir le détail de la carte"
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.72rem] font-medium text-[var(--text-2)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--text-1)]"
+          className="inline-flex min-h-7 pointer-coarse:min-h-10 items-center gap-1 rounded-lg px-2 py-1 text-[0.72rem] font-medium text-[var(--text-2)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--text-1)]"
         >
           <Eye className="size-3.5" /> Détail
         </button>
@@ -152,7 +152,7 @@ export const CardTile = memo(function CardTile({
                 type="button"
                 onClick={() => onDecrement?.(card)}
                 title="Retirer un exemplaire"
-                className="grid size-7 place-items-center rounded-lg text-[var(--text-2)] transition-colors hover:bg-rose-500/15 hover:text-rose"
+                className="grid size-7 pointer-coarse:size-10 place-items-center rounded-lg text-[var(--text-2)] transition-colors hover:bg-rose-500/15 hover:text-rose"
               >
                 <Minus className="size-3.5" />
               </button>
@@ -162,7 +162,7 @@ export const CardTile = memo(function CardTile({
               onClick={() => onIncrement?.(card)}
               title={owned ? 'Ajouter un exemplaire' : 'Ajouter à ma collection'}
               className={cx(
-                'grid size-7 place-items-center rounded-lg transition-colors',
+                'grid size-7 pointer-coarse:size-10 place-items-center rounded-lg transition-colors',
                 owned ? 'text-accent hover:bg-volt-400/20' : 'text-mint hover:bg-mint-500/15',
               )}
             >

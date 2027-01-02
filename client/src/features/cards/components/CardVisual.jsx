@@ -20,7 +20,7 @@ export function CardVisual({ card, owned, className, eager, trueColor, fit = 'co
       <div className={cx(ratio ? 'card-ratio' : 'size-full', 'grid place-items-center bg-[var(--surface-3)]', className)}>
         <div className="flex flex-col items-center gap-1.5 px-2 text-center">
           <ImageOff className="size-5 text-[var(--text-3)]" />
-          <span className="tabular text-[0.7rem] text-faint">{card?.number}</span>
+          <span className="tabular text-[0.72rem] text-faint">{card?.number}</span>
         </div>
       </div>
     );

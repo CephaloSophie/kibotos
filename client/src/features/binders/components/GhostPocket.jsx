@@ -60,7 +60,7 @@ export function GhostPocket({ card, ghost, highlighted, backImage, showEmpty, im
 
         {/* Le numéro de la pochette reste lisible : c'est elle qui manque. */}
         {card && <span className="absolute inset-0 grid place-items-center">
-          <span className="tabular rounded-md border border-dashed border-[var(--line-strong)] bg-[var(--surface-1)]/70 px-1.5 py-0.5 text-[0.62rem] font-semibold text-[var(--text-2)] backdrop-blur-[1px]">
+          <span className="tabular rounded-md border border-dashed border-[var(--line-strong)] bg-[var(--surface-1)]/70 px-1.5 py-0.5 text-[0.72rem] font-semibold text-[var(--text-2)] backdrop-blur-[1px]">
             {card.number}
           </span>
         </span>}
@@ -76,7 +76,7 @@ export function GhostPocket({ card, ghost, highlighted, backImage, showEmpty, im
 
         <DepthMark depth={depth} />
 
-        <span className="tabular absolute inset-x-0 bottom-0 truncate bg-ink-950/60 px-1.5 py-0.5 text-center text-[0.6rem] text-white/60 backdrop-blur-sm">
+        <span className="tabular absolute inset-x-0 bottom-0 truncate bg-ink-950/60 px-1.5 py-0.5 text-center text-[0.72rem] text-white/60 backdrop-blur-sm">
           {provenance} p.{ghost.page}
         </span>
       </button>

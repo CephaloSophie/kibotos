@@ -6,7 +6,7 @@ export function CoverBadge({ theme, badge }) {
   if (!badge) return null;
   return (
     <span
-      className="tabular inline-flex items-center gap-0.5 rounded-md px-1 py-px text-[0.64rem] font-semibold"
+      className="tabular inline-flex items-center gap-0.5 rounded-md px-1 py-px text-[0.72rem] font-semibold"
       style={{ background: labelWindow(theme), color: theme.ink }}
       title={badge.hint}
     >

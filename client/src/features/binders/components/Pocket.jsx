@@ -78,17 +78,18 @@ export function Pocket({
         </span>
 
         {quantity > 1 && (
-          <span className="tabular absolute right-1 top-1 rounded-full border border-volt-300/70 bg-volt-400 px-1.5 text-[0.7rem] font-bold text-ink-950 @max-[5.5rem]:right-0.5 @max-[5.5rem]:top-0.5 @max-[5.5rem]:px-1">
+          <span className="tabular absolute right-1 top-1 rounded-full border border-volt-300/70 bg-volt-400 px-1.5 text-[0.72rem] font-bold text-ink-950 @max-[5.5rem]:right-0.5 @max-[5.5rem]:top-0.5 @max-[5.5rem]:px-1">
             ×{quantity}
           </span>
         )}
 
-        <span className="tabular absolute inset-x-0 bottom-0 truncate bg-ink-950/75 px-1.5 py-0.5 text-center text-[0.62rem] font-semibold text-white/85 backdrop-blur-sm @max-[5.5rem]:hidden">
+        <span className="tabular absolute inset-x-0 bottom-0 truncate bg-ink-950/75 px-1.5 py-0.5 text-center text-[0.72rem] font-semibold text-white/85 @max-[5.5rem]:hidden">
           {card.number}
           {card.printing && <span className="ml-1 text-aqua-300">{card.printing}</span>}
           {printings
             ? <span className="ml-1 text-volt-300">+ {printings}</span>
-            : !card.printing && card.priceEur != null && <span className="ml-1 text-white/45">{money(card.priceEur)}</span>}
+            // Une valeur coupée ne dit rien : elle attend une pochette assez large.
+            : !card.printing && card.priceEur != null && <span className="ml-1 text-white/65 @max-[8rem]:hidden">{money(card.priceEur)}</span>}
         </span>
       </button>
 
@@ -97,9 +98,9 @@ export function Pocket({
           type="button"
           onClick={() => onZoom?.(card)}
           title="Voir le visuel en grand"
-          className="absolute right-1 bottom-6 grid size-6 place-items-center rounded-lg bg-ink-950/70 text-white/80 opacity-0 backdrop-blur-sm transition-opacity hover:text-white group-hover:opacity-100"
+          className="absolute right-1 bottom-7 grid size-8 pointer-coarse:hidden place-items-center rounded-lg bg-ink-950/70 text-white/80 opacity-0 backdrop-blur-sm transition-opacity hover:text-white group-hover:opacity-100"
         >
-          <Maximize2 className="size-3" />
+          <Maximize2 className="size-3.5" />
         </button>
       ) : null}
     </div>

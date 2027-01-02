@@ -85,12 +85,8 @@
 
   --tpl-leaf-duration: 320ms;
   --tpl-leaf-ease: var(--tpl-ease-standard);
-  --tpl-leaf-angle: 80deg;
   --tpl-leaf-perspective: 2000px;
   --tpl-leaf-slide-distance: 1.5rem;
-  --tpl-leaf-reveal-duration: 260ms;
-  --tpl-leaf-reveal-delay: 60ms;
-  --tpl-leaf-reveal-ease: var(--tpl-ease-standard);
 
   /* -------------------------------------------------- couleurs — clair */
   color-scheme: light;

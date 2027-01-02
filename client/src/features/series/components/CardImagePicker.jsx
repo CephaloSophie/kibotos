@@ -24,7 +24,7 @@ export function CardImagePicker({ image, onPick, onError }) {
         <button
           type="button"
           onClick={() => onPick(null)}
-          className="grid size-7 place-items-center rounded-lg text-[var(--text-3)] hover:bg-rose-500/15 hover:text-rose"
+          className="grid size-7 pointer-coarse:size-10 place-items-center rounded-lg text-[var(--text-3)] hover:bg-rose-500/15 hover:text-rose"
           aria-label="Retirer le visuel"
         >
           <X className="size-4" />

@@ -2,7 +2,7 @@
 export function CoverCode({ theme, code }) {
   if (!code) return <span />;
   return (
-    <span className="tabular text-[0.68rem] font-bold uppercase tracking-[0.08em]" style={{ color: theme.accent }}>
+    <span className="tabular text-[0.75rem] font-bold uppercase tracking-[0.08em]" style={{ color: theme.ink }}>
       {code}
     </span>
   );

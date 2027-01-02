@@ -16,13 +16,14 @@ const VARIANTS = {
     'bg-mint-500/14 text-mint border border-mint-500/35 hover:bg-mint-500/22',
 };
 
+/** Au doigt, aucune cible sous 40 px ; `tpl-hit` l'étend encore quand la place le permet. */
 const SIZES = {
-  xs: 'tpl-hit h-7 px-2.5 text-xs rounded-lg gap-1',
-  sm: 'tpl-hit h-9 px-3 text-sm rounded-xl gap-1.5',
+  xs: 'tpl-hit h-7 px-2.5 text-xs rounded-lg gap-1 pointer-coarse:h-10',
+  sm: 'tpl-hit h-9 px-3 text-sm rounded-xl gap-1.5 pointer-coarse:h-10',
   md: 'h-11 px-4 text-sm rounded-xl gap-2',
   lg: 'h-12 px-5 text-[0.95rem] rounded-2xl gap-2',
-  icon: 'tpl-hit h-9 w-9 rounded-xl',
-  iconSm: 'tpl-hit h-7 w-7 rounded-lg',
+  icon: 'tpl-hit size-9 rounded-xl pointer-coarse:size-10',
+  iconSm: 'tpl-hit size-7 rounded-lg pointer-coarse:size-10',
   iconLg: 'h-11 w-11 rounded-xl',
 };
 
@@ -33,7 +34,7 @@ export function Button({
     <As
       className={cx(
         'inline-flex items-center justify-center whitespace-nowrap transition-all duration-200',
-        'disabled:opacity-45 disabled:pointer-events-none select-none',
+        'disabled:opacity-60 disabled:pointer-events-none select-none',
         VARIANTS[variant], SIZES[size], className,
       )}
       disabled={As === 'button' ? disabled || loading : undefined}

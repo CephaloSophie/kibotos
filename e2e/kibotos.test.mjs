@@ -131,3 +131,25 @@ describe('un grand collectionneur, sur le web', { concurrency: false }, () => {
     assert.deepEqual(errors, []);
   });
 });
+
+describe('une page de classeur qui tourne', () => {
+  it('garde la page quittée jusqu\'à ce que la feuille retombe, puis la retire', async () => {
+    const { client, password } = await kibotos.makeUser('feuilleteur');
+    const imported = await client.post('/api/series/import', SERIE);
+    const { page, errors, context } = await browser.page(kibotos.base, { ...DESKTOP, reducedMotion: 'no-preference' });
+    await context.request.post('/api/auth/login', { data: { username: 'feuilleteur', password }, headers: { origin: kibotos.base } });
+    // La page suivante se fait attendre : celle qu'on quitte ne doit ni bouger ni blanchir.
+    await page.route(/\/binder\?.*page=2/, async (route) => { await new Promise((r) => { setTimeout(r, 400); }); await route.continue(); });
+    await page.goto(`/series/${imported.data.series._id}?vue=classeur`);
+    await page.getByTitle(/^001\/012/).waitFor();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.getByTitle(/^001\/012/).count(), 1);
+    assert.equal(await page.locator('[inert]').count(), 0);
+    await page.getByTitle(/^010\/012/).waitFor();
+    assert.equal(await page.locator('[inert]').getByTitle(/^001\/012/).count(), 1);
+    await page.locator('[inert]').first().waitFor({ state: 'detached' });
+    assert.equal(await page.getByTitle(/^001\/012/).count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+});

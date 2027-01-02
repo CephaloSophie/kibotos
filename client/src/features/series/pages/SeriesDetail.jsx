@@ -58,16 +58,25 @@ export function SeriesDetail() {
   const chooseGoal = (key) => updateSeries.mutateAsync({ seriesId: series._id, goal: key })
     .then(() => setQuery({ page: 1 }), (err) => toast.error(err.message));
 
-  // Sur téléphone et tablette, qui ouvre un classeur veut voir ses pages : la fiche de la série passe dessous.
-  const binderFirst = query.vue === 'classeur' && 'max-lg:order-last';
+  // Qui ouvre un classeur veut voir ses pages : la fiche de la série passe dessous.
+  const binderFirst = query.vue === 'classeur';
+  const views = (
+    <SeriesViewSwitch
+      view={query.vue ?? 'grille'}
+      onView={(vue) => setQuery({ vue: vue === 'grille' ? undefined : vue })}
+    />
+  );
 
   return (
-    <div className="flex flex-col gap-5">
-      <Link to="/mes-series" className="inline-flex w-fit items-center gap-1.5 text-[0.82rem] text-muted hover:text-[var(--text-1)]">
-        <ArrowLeft className="size-4" /> Mes séries
-      </Link>
+    <div className={cx('flex flex-col', binderFirst ? 'gap-3' : 'gap-5')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link to="/mes-series" className="tpl-hit inline-flex min-h-9 w-fit items-center gap-1.5 text-[0.82rem] text-muted hover:text-[var(--text-1)]">
+          <ArrowLeft className="size-4" /> Mes séries
+        </Link>
+        {binderFirst && views}
+      </div>
 
-      <header className={cx('surface overflow-hidden rounded-3xl', binderFirst)}>
+      <header className={cx('surface overflow-hidden rounded-3xl', binderFirst && 'order-last mt-2')}>
         <div className="flex flex-col gap-4 p-4 sm:gap-5 sm:p-6 lg:flex-row lg:items-center">
           <SeriesIdentity series={series} level={level} measures={measures} />
           <SeriesActions
@@ -91,10 +100,7 @@ export function SeriesDetail() {
         <SeriesMeasures measures={measures} level={level} hidden={query.vue === 'classeur'} />
       </header>
 
-      <SeriesViewSwitch
-        view={query.vue ?? 'grille'}
-        onView={(vue) => setQuery({ vue: vue === 'grille' ? undefined : vue })}
-      />
+      {!binderFirst && views}
 
       {query.vue === 'tableau' ? (
         // Pas d'en-tête ici : la bannière de la série porte déjà la progression,

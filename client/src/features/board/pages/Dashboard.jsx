@@ -150,12 +150,12 @@ export function Dashboard() {
                   <div className="tabular mt-1 text-[0.72rem] text-faint">{dateLong(b.createdAt)}</div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {b.lines.slice(0, 4).map((l) => (
-                      <span key={l._id} className="tabular rounded-md bg-[var(--surface-3)] px-1.5 py-px text-[0.68rem] text-[var(--text-2)]">
+                      <span key={l._id} className="tabular rounded-md bg-[var(--surface-3)] px-1.5 py-px text-[0.75rem] text-[var(--text-2)]">
                         {l.card.number}
                       </span>
                     ))}
                     {b.lines.length > 4 && (
-                      <span className="text-[0.68rem] text-faint">+{b.lines.length - 4}</span>
+                      <span className="text-[0.75rem] text-faint">+{b.lines.length - 4}</span>
                     )}
                   </div>
                 </Link>

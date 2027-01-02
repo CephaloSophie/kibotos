@@ -17,7 +17,7 @@ export function LevelNames({ series, runs, labels, onChange }) {
             <div key={n} className="flex items-center gap-2">
               <span className="tabular w-24 shrink-0 text-[0.78rem] text-muted">
                 {levelName(n)}
-                <span className="block text-[0.68rem] text-faint">
+                <span className="block text-[0.75rem] text-faint">
                   {count(s.owned)} cartes
                 </span>
               </span>

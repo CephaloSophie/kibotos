@@ -24,7 +24,7 @@ export function CatalogCard({ series, onTrack }) {
         <Link to={`/series/${series._id}`} className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <h2 className="truncate font-display text-[1.05rem] font-semibold">{series.name}</h2>
-            <span className="tabular rounded-md bg-[var(--surface-3)] px-1.5 py-px text-[0.7rem] font-semibold text-[var(--text-2)]">
+            <span className="tabular rounded-md bg-[var(--surface-3)] px-1.5 py-px text-[0.72rem] font-semibold text-[var(--text-2)]">
               {series.setNumber}
             </span>
           </div>
@@ -67,7 +67,7 @@ export function CatalogCard({ series, onTrack }) {
               </span>
             ))}
             {series.totalCards > series.preview.length && (
-              <span className="card-ratio grid w-[3.25rem] shrink-0 place-items-center rounded-lg border border-dashed border-[var(--line-strong)] text-center text-[0.68rem] font-semibold text-[var(--text-3)] sm:w-16">
+              <span className="card-ratio grid w-[3.25rem] shrink-0 place-items-center rounded-lg border border-dashed border-[var(--line-strong)] text-center text-[0.75rem] font-semibold text-[var(--text-3)] sm:w-16">
                 +{count(series.totalCards - series.preview.length)}
               </span>
             )}
@@ -86,7 +86,7 @@ export function CatalogCard({ series, onTrack }) {
         {/* Ce qu'on en possède : une mention, pas le sujet. */}
         <Link
           to={`/series/${series._id}`}
-          className="tabular ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-[0.74rem] text-muted hover:text-[var(--text-1)]"
+          className="tabular ml-auto flex min-h-7 pointer-coarse:min-h-10 shrink-0 items-center gap-2 whitespace-nowrap text-[0.74rem] text-muted hover:text-[var(--text-1)]"
           title={`${count(st.ownedDistinct ?? 0)} cartes différentes sur ${count(series.totalCards)} · ${count(st.ownedQty ?? 0)} exemplaires · ${moneyShort(st.valueEur)}`}
         >
           {(st.ownedDistinct ?? 0) > 0 ? (

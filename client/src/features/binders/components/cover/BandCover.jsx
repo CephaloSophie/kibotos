@@ -20,7 +20,7 @@ export function BandCover(cover) {
         <p className={cx('line-clamp-2 font-display font-bold uppercase leading-tight tracking-[0.04em]', compact ? 'text-[0.72rem]' : 'text-[0.9rem]')}>
           {title}
         </p>
-        {officialName && !compact && <p className="mt-0.5 truncate text-[0.68rem] font-medium">{officialName}</p>}
+        {officialName && !compact && <p className="mt-0.5 truncate text-[0.75rem] font-medium">{officialName}</p>}
       </div>
       {hasStats && (show.has('pourcentage') || show.has('cartes')) && (
         <div>

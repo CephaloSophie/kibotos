@@ -17,7 +17,7 @@ export function SeriesViewSwitch({ view, onView }) {
           type="button"
           onClick={() => onView(key)}
           className={cx(
-            'inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[0.82rem] font-medium transition-colors',
+            'inline-flex h-9 pointer-coarse:h-10 items-center gap-1.5 rounded-lg px-3.5 text-[0.82rem] max-sm:gap-1 max-sm:px-2 font-medium transition-colors',
             view === key
               ? 'bg-[var(--surface-3)] text-[var(--text-1)]'
               : 'text-[var(--text-3)] hover:text-[var(--text-1)]',

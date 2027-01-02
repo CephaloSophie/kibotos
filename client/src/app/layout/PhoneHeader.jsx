@@ -12,7 +12,7 @@ export function PhoneHeader({ theme, toggleTheme, stats }) {
         <CategorySwitcher variant="compact" />
       </div>
       {stats && (
-        <div className="tabular hidden shrink-0 text-right text-[0.68rem] leading-tight text-faint min-[400px]:block">
+        <div className="tabular hidden shrink-0 text-right text-[0.75rem] leading-tight text-faint min-[400px]:block">
           {count(stats.cards.owned)} cartes<br />{moneyShort(stats.value.ownedEur)}
         </div>
       )}

@@ -19,12 +19,12 @@ export function BinderCover({ series, side, level }) {
       style={coverStyle(theme)}
     >
       <div className="relative space-y-1.5">
-        <p className="tabular text-[0.72rem] font-bold uppercase tracking-[0.1em]" style={{ color: theme.accent }}>
+        <p className="tabular text-[0.72rem] font-bold uppercase tracking-[0.1em]" style={{ color: theme.ink }}>
           {series?.setNumber}
         </p>
         <p className="font-display text-[1.05rem] font-semibold">{cover.title}</p>
         {cover.title !== series?.name && <p className="text-[0.78rem]">{series?.name}</p>}
-        <p className="pt-1 text-[0.74rem] font-medium" style={{ color: theme.accent }}>
+        <p className="pt-1 text-[0.74rem] font-medium" style={{ color: theme.ink }}>
           {side === 'left' ? 'Couverture' : 'Dos du classeur'}
           {level > 1 ? ` · ${levelName(level)}` : ''}
         </p>

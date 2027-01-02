@@ -38,7 +38,7 @@ export function CardCopies({ card }) {
             <button
               type="button"
               onClick={() => removeCopy.mutateAsync({ cardId: card._id, copyId: copy._id })}
-              className="grid size-6 shrink-0 place-items-center rounded-lg text-[var(--text-3)] hover:bg-rose-500/15 hover:text-rose"
+              className="grid size-7 pointer-coarse:size-10 shrink-0 place-items-center rounded-lg text-[var(--text-3)] hover:bg-rose-500/15 hover:text-rose"
               aria-label="Supprimer cet exemplaire"
             >
               <Trash2 className="size-3.5" />

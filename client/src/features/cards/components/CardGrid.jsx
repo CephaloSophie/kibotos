@@ -31,7 +31,7 @@ export function CardGrid({
             onClick={() => onDensity('confort')}
             title="Affichage confortable"
             className={cx(
-              'grid size-7 place-items-center rounded-lg transition-colors',
+              'grid size-8 pointer-coarse:size-10 place-items-center rounded-lg transition-colors',
               !dense ? 'bg-[var(--surface-3)] text-[var(--text-1)]' : 'text-[var(--text-3)] hover:text-[var(--text-1)]',
             )}
           >
@@ -42,7 +42,7 @@ export function CardGrid({
             onClick={() => onDensity('compact')}
             title="Affichage compact"
             className={cx(
-              'grid size-7 place-items-center rounded-lg transition-colors',
+              'grid size-8 pointer-coarse:size-10 place-items-center rounded-lg transition-colors',
               dense ? 'bg-[var(--surface-3)] text-[var(--text-1)]' : 'text-[var(--text-3)] hover:text-[var(--text-1)]',
             )}
           >
