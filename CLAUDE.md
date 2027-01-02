@@ -111,11 +111,14 @@ effacé**. Toute fonction qui touche à ces sujets y est reportée.
 | **`npm run check`** | **Tout ce qui doit être vrai avant de proposer du code** : tests, compilations, règles de code, architecture, contrastes, documentation, licences, version (moins d'une minute, rien d'écrit dans le projet) |
 | `npm run e2e` | Les parcours dans un vrai Chrome (web, back-office, **sept thèmes mobiles**), si un écran a changé |
 | `npm run licences` | Après une dépendance ou une police ajoutée ou mise à jour : réécrit `/licences` et la liste du mobile |
+| `npm run deps:check` | Une dépendance des cinq applications a-t-elle une faille connue ? |
 | `npm test` · `lint` · `architecture` · `docs:check` | Une étape seule : tests du serveur, règles de code, frontières entre couches, fichiers cités par la documentation |
 | `npm run backoffice` · `backoffice:init` · `backoffice:install` · `backoffice:test` · `backoffice:admin` · `backoffice:backup` | Le back-office sur <http://127.0.0.1:4050> (section 22) |
 | `npm run setup:admin -- --username <id>` | Crée le premier compte de Kibôtos et lui rattache les données sans propriétaire ; mot de passe par `KIBOTOS_ADMIN_PASSWORD='…'` ou saisi masqué |
+| `npm run data:check` | La base se contredit-elle ? La relit en entier, n'écrit rien (`docs/donnees.md`) |
 | `npm run backup` | Une sauvegarde par compte : `backups/collection-<id>-<horodatage>.json` |
 | `npm run backup:full` · `backup:daily` | Toute la base, en EJSON compressé, dans `backups/raw/` · la même dans la rotation du jour (`backups/quotidiennes/`) |
+| `npm run backup:fetch` · `backup:verify -- <fichier>` | Rapporte ici les copies quotidiennes du serveur, et vérifie la dernière · recharge une copie dans une base d'essai, effacée après |
 | `npm run restore:full -- <fichier> --vers <base neuve>` | Recharge une copie complète dans une base **neuve**, jamais par-dessus une autre |
 | `npm run backups` | Liste les sauvegardes de la base courante |
 | `npm run restore -- <fichier> --user <id> [--replace]` | Recharge une sauvegarde sur un compte |
@@ -186,7 +189,7 @@ server/src/           le serveur de Kibôtos (docs/serveur.md)
                       → domain/ (règles pures)
                       auth, users, categories, series, cards, collection, binders, board,
                       favorites, inventory, movements, tradebook, economy, media, backup,
-                      review, audit, backoffice
+                      review, audit, integrity, backoffice
 server/test/          ses tests, sur des bases jetables
 client/               l'application web et la vitrine (docs/web.md, docs/vitrine.md)
   src/app/            démarrage, routes, navigation
@@ -218,7 +221,9 @@ Serveur : Express 4 + driver MongoDB 7.
 
 **Règle d'or : toute donnée d'un collectionneur porte `userId`, et chacun de
 ses index commence par `userId`.** Une requête ne parcourt que les lignes de
-celui qui la fait, quel que soit le nombre de comptes.
+celui qui la fait, quel que soit le nombre de comptes : `query-plans.test.js` le
+prouve page par page. **MongoDB refuse lui-même** une donnée à personne ou une
+quantité sans ses exemplaires (`core/database/schemas.js`).
 
 | Collection | Contenu |
 |---|---|
@@ -445,12 +450,13 @@ emplacement, et ce qu'il a rangé à la main.
   côtés, flèches ← → du clavier, et plein écran (API du navigateur, repli
   maison si elle est refusée).
 - **Tourner la page** : ce n'est pas le classeur qui bouge, c'est **une
-  feuille**. Elle pivote sur son bord intérieur — la reliure —, part presque de
-  chant (94°) et retombe à plat en 560 ms, avec l'ombre qu'elle jette en
-  tombant ; la page d'en face ne tourne pas, elle se découvre (`leafClass()`,
-  `binders/domain/leafClass.js`, classes `tpl-leaf-fall-left` / `tpl-leaf-fall-right` /
-  `tpl-leaf-reveal` de `templates/base.css` ; angle, durée et courbe viennent
-  du modèle). Tout est désactivé si le système demande moins de mouvement.
+  feuille, et elle a deux faces**. L'une se lève d'un côté de la reliure,
+  l'autre retombe de l'autre ; dessous, la page suivante se découvre et
+  l'ancienne se fait couvrir (`leafTurn()`, `binders/domain/leafTurn.js`, et
+  `BinderSide.jsx`, qui garde la page quittée le temps du geste ; classes
+  `tpl-leaf-*` de `templates/base.css` ; durée et courbe viennent du modèle).
+  Le mouvement ne part que lorsque les nouvelles cartes sont là : jamais de page
+  blanche. Aucun si le système demande moins de mouvement.
 - **Les deux planches ont le même format.** La reliure est posée *entre* elles,
   jamais dans l'une des deux — sinon la page de droite perd la largeur de la
   reliure.
@@ -465,8 +471,12 @@ emplacement, et ce qu'il a rangé à la main.
   `Binder.jsx`). Une barre `‹ Page N sur M ›` aux cibles larges sous le
   classeur, et le **balayage du doigt** pour tourner (gestes franchement
   horizontaux seulement, sinon on bloquerait le défilement).
-- **Réglages sur petit écran** : une seule ligne au-dessus du classeur (page,
-  bouton « Réglages », plein écran). Les réglages, la carte des pages et le
+- **Tout le classeur à l'écran** (2.10.0) : la planche se cale sur la hauteur de
+  la fenêtre, deux pages d'office sur ordinateur. Une seule ligne au-dessus :
+  page, « Trouver une carte », prochaine manquante, « Mon classeur », « Ranger »,
+  réglages, plein écran.
+- **Réglages** : une feuille, sur ordinateur aussi. Sur petit écran, la ligne se
+  réduit à la page, aux réglages et au plein écran. Les réglages, la carte des pages et le
   saut à la prochaine manquante vivent dans une **feuille** qui monte du bas,
   et qui se referme dès qu'on choisit une page.
 - **Pages complètes** (`markComplete`, option à cocher) : une marque
@@ -941,7 +951,8 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
   session, chargement des données, écritures, Réglages, bouton retour
   d'Android, couleur des barres du système. Ses écrans communs (entrée,
   Réglages, messages) vivent dans un **Shadow DOM** (`#kb-systeme`) : aucun
-  style de thème ne les atteint, et ils n'en altèrent aucun.
+  style de thème ne les atteint, et ils n'en altèrent aucun. Ils s'habillent
+  par `themes/<id>/systeme.css` (2.10.0) : palette, lettre, rayon, un ornement.
 - **Les thèmes** (`www/themes/<id>/`) sont les maquettes de `mobile/designs/`,
   copiées puis branchées : ils lisent `window.KIBOTOS`, que le noyau remplit,
   et écrivent par `window.KB` (`ajouterLot`, `ajouterExemplaire`, `favori`).
@@ -961,8 +972,12 @@ Kibôtos) et se compile en APK Android par **Capacitor 9**. Guide complet :
 - **Le tirage d'une carte ajoutée** (2.8.0) : `KB.lot.puce(l)` pose sur la ligne
   du lot de chaque thème la puce « Standard / Reverse », `l.tirages` les porte,
   et le lecteur les demande sur la carte reconnue.
-- **Tests** (2.8.0) : `e2e/mobile.test.mjs` pilote les sept thèmes ; un écran
-  de thème qui change s'y vérifie.
+- **Tests** : `e2e/mobile.test.mjs` pilote les sept thèmes (2.8.0), et
+  `e2e/mobile-legibility.test.mjs` mesure chaque écran dans quatre formats
+  (2.10.0) ; un écran de thème qui change s'y vérifie.
+- **Le classeur à la taille de l'écran** (2.10.0) : `KB.caler()` lui donne toute
+  la place entre son en-tête et les commandes ; le thème ne marque que trois
+  éléments (`data-kb-cadre`, `-suite`, `-sol`).
 - **Lisibilité (2.2.0)** : aucun texte sous 11 px dans un thème, 12 px pour
   les libellés ; le jargon d'un thème habille les titres, jamais un chiffre ni
   une action (« pochettes vides », pas « pochettes éteintes ») ; un bouton qui
@@ -1254,8 +1269,8 @@ arrière : **`deploy/README.md`**.
 
 ### Version
 
-**Une seule source : `version` du `package.json` racine** (2.9.0 au
-31 décembre 2026). Chaque version a son entrée dans **`CHANGELOG.md`**.
+**Une seule source : `version` du `package.json` racine** (2.10.0 au
+1er janvier 2027). Chaque version a son entrée dans **`CHANGELOG.md`**.
 
 - `npm run version:set -- 2.1.0` la recopie là où elle ne peut pas être lue :
   `client/`, `backoffice/server/`, `backoffice/front/` et `mobile/app/`
@@ -1289,13 +1304,17 @@ dans la collection `migrations` (boosters, `categories-2.2.0`,
 Chaque jour, une copie complète dans `backups/quotidiennes/`, gardée
 `KIBOTOS_BACKUP_DAYS` jours (30 ; 0 : aucune). C'est ce que promet la page
 `/supprimer-mon-compte` : l'allonger, c'est corriger cette page. Elles sont
-**sur le même disque** que la base.
+**sur le même disque** que la base : `npm run backup:fetch` les rapporte sur
+l'ordinateur de l'architecte. `/api/health` dit `backup: "late"` quand il en manque.
 
 ## 21. Vitrine
 
-Demandée par l'architecte le 21 décembre 2026 (2.4.0) : Kibôtos présenté aux
-visiteurs comme **un classeur qu'on feuillette**, en français et en anglais.
-Une application à part : `client/vitrine.html` → `src/vitrine/`.
+Demandée par l'architecte le 21 décembre 2026 (2.4.0), refaite à sa demande le
+1er janvier 2027 (2.10.0) : Kibôtos présenté aux visiteurs comme **un vrai
+classeur à pochettes noires**, avec de **vraies cartes** de Règne Delta et du
+30ᵉ Anniversaire et de **vraies captures** de l'application, en français et en
+anglais. Une application à part : `client/vitrine.html` → `src/vitrine/`.
+Détail : `docs/vitrine.md`.
 
 ### Qui voit quoi
 
@@ -1318,79 +1337,49 @@ Une application à part : `client/vitrine.html` → `src/vitrine/`.
 
 ### Le classeur
 
-- **Ordre** : couverture → **page 0** (l'intérieur noir mat de la
-  couverture : se connecter, créer un compte) face à la page 1 → 2-3 → … →
-  10 face à la page 11 (l'intérieur du carton arrière) → **dos** :
-  « Cephalo Sophie, la maison de Kibôtos », avec le lien vers
-  <https://cephalosophie.com> — un lien, pas une ressource chargée : la
-  règle 4 tient.
-- Fermé, le classeur est **centré** sur sa couverture (ou son dos) ; ouvert,
-  sur la reliure.
-- Chaque page a son **ancre**, la même dans les deux langues (`#entrer`,
-  `#classeurs`, `#demonstration`, `#cephalo-sophie`…) : un lien ouvre la
+- **Ordre** : couverture → page 0 (le carton noir : se connecter, créer un
+  compte) → 1 → … → 13 (le carton arrière) → **dos** : « Cephalo Sophie, la
+  maison de Kibôtos », avec le lien vers <https://cephalosophie.com> — un
+  lien, pas une ressource chargée : la règle 4 tient.
+- **Sept sections, sept lettres** : Κ Ι Β Ω Τ Ο Σ. Chacune a sa couleur, celle
+  de son intercalaire, de ses fiches et de **la table** sous le classeur
+  (`classeur/sections.js`, contrastes mesurés par un test).
+- Chaque page a son **ancre**, la même dans les deux langues : un lien ouvre la
   page, et l'adresse suit la page affichée.
-- **Intercalaires** : six onglets de couleur, un par section (`classeur/sections.js`), collés au bord des feuilles ; ils changent de côté avec la
-  feuille. Sur téléphone, une colonne au bord droit ; le nom suit la hauteur
-  de l'onglet.
-- **Le moteur, `livre/`** : des feuillets à deux faces. En double page,
-  le verso du feuillet n−1 à gauche, le recto du feuillet n à droite ; en
-  page simple, un feuillet par page, recto seul. Chaque feuillet pivote en
-  3D sur la reliure : `perspective()` est dans son propre `transform`, et le
-  parent n'a pas de `preserve-3d`, pour que `z-index` décide quelle feuille
-  passe dessus. Les angles sont posés par `requestAnimationFrame`, pas par
-  React.
-- **Tourner** : Précédent / Suivant, menu déroulant des pages (clavier
-  compris), molette (un seuil cumulé, puis un verrou : l'élan d'un pavé
-  tactile ne tourne pas dix pages), flèches, PageUp / PageDown, Début / Fin,
-  geste de la souris ou du doigt (la feuille suit ; elle tourne au-delà de
-  42 % du chemin, ou sur un geste vif). Un saut de plusieurs pages passe
-  **en rafale**, feuille après feuille.
-- **Double ou simple** : double page si la fenêtre fait au moins 900 px de
-  large et qu'une page y tient à 340 px ; sinon, une page (téléphone,
-  tablette en portrait). Les pages sont mesurées en `cqi`, leur contenu en
-  `em` : chacune s'agrandit d'un bloc.
-- Sur un téléphone de moins de 740 px de haut, certaines pages défilent en
-  elles-mêmes (`touch-action: pan-y`) ; le balayage horizontal tourne
-  toujours la page.
-- Moins de mouvement demandé : les pages changent sans tourner, et la
-  démonstration attend qu'on la lance.
+- **Le moteur, `livre/`** : des feuillets à deux faces qui pivotent en 3D sur la
+  reliure. `perspective()` est dans le `transform` de chacun, et le parent n'a
+  pas de `preserve-3d`, pour que `z-index` décide quelle feuille passe dessus.
+  Les angles sont posés par `requestAnimationFrame`, pas par React.
+- **Deux pages ou une** : deux si la fenêtre fait au moins 900 px de large et
+  qu'une page y tient à 340 px ; sinon **une, la même** sur téléphone et sur
+  tablette debout, intercalaires et flèches sous le pouce. Un téléphone montre
+  ≈ 660 px de haut, barres du navigateur comprises : ce format commande.
+- Moins de mouvement demandé : les pages changent sans tourner, et les
+  animations attendent qu'on les lance.
 
-### La démonstration des sept thèmes (page 5)
+### Ce qu'on touche, au lieu de le lire
 
-- `simulateur/` dessine un téléphone qui montre le classeur **Règne
-  Delta** (141 cartes, 3 × 3, pochettes **transparentes**) aux couleurs,
-  aux pochettes et à l'animation de page de chacun des sept thèmes mobiles
-  (`DUREES`, keyframes `el-`, `pl-`, `mer-`, `sb-`, `feu-`, `cr-`, `ar-` de
-  `styles/simulateur/`). Ce sont des **simulations**, pas des captures : une capture
-  publierait les visuels et les noms des cartes.
-- Les fantômes suivent la règle de `seeThroughPosition` (section 9) : le dos
-  à profondeur impaire, le recto flou à profondeur paire.
-- Le thème change seul toutes les 4 pages, tant que le visiteur n'en a pas
-  choisi un.
-- **Aucune image de carte n'est publiée.** `regne-delta.js` garde, pour
-  chaque carte, une grille de **3 × 4 couleurs moyennes** et le nombre
-  d'exemplaires du compte `ameur` (instantané du 21 décembre 2026 : 109
-  cartes sur 141). Le navigateur en fait une image de 3 × 4 pixels, agrandie
-  et floutée (`imageFloue()`, `demonstration/`). Pour le refaire : chaque
-  `public/images/103/NNN.webp` réduit à 63 × 88, un flou gaussien de rayon
-  6, puis la moyenne en 3 × 4 ; les quantités lues, en lecture seule, dans
-  `items`. Le fichier ne suit pas la collection : c'est voulu.
+- Une **carte** sort de sa pochette ; les trois **pochettes vides** de la page
+  12 se garnissent jusqu'à « Page complète » ; un **thème** choisi anime le
+  téléphone d'en face ; « Coucher le téléphone » ouvre deux pages en plein écran.
+- **Rien n'est dessiné.** `scripts/vitrine/captures.mjs` filme l'application sur
+  une base jetable et une collection de démonstration. **À relancer quand un
+  écran montré change** : rien ne le fait seul.
+- MP4 seulement, ≈ 14 Mo au plus, chargés **page par page** : la couverture n'en
+  demande aucun.
 
-### Langues et polices
+### Ce que cela engage
 
-- `textes/` : `TEXTES.fr` et `TEXTES.en`, de même forme. Choix : `?lang=`,
-  puis `localStorage kb.vitrine.langue`, puis la langue du navigateur.
-  `typo()` pose les espaces insécables du français.
-- Les noms des sept thèmes restent ceux de l'application, dans les deux
-  langues.
-- EB Garamond (titres, grec de ΚΙΒΩΤΟΣ compris) et Inter, par npm
-  (`@fontsource-variable`).
+Jusqu'à la 2.9.0, la vitrine ne publiait aucune image de carte. **L'architecte
+en a décidé autrement** : 29 cartes en grand et des pages entières des deux
+séries sont sur une page publique, sans accord de l'éditeur. Le risque et les
+replis sont dans `docs/juridique.md`, sujet 1, **à lire avant de mettre en
+ligne**.
 
 ### Limites connues
 
-- Vérifiée dans Chrome seulement (ordinateur de 1024 à 1920 px, téléphones
-  de 360 à 412 px de large, émulés) : ni Firefox, ni Safari, ni un vrai
-  téléphone.
+- Vérifiée dans Chrome seulement, téléphones et tablette émulés : ni Firefox, ni
+  Safari, ni un vrai téléphone.
 - Les mentions légales, les CGU et la politique de confidentialité
   n'existent pas encore (`docs/juridique.md`, sujet 7) : leur place est au
   dos du classeur et sur la page 0.
@@ -1699,3 +1688,13 @@ l'application (`/fonctionnalites`) en est le reflet visible et doit être tenue
     trouver vite les cartes manquantes et le nombre de doublons ; un scan à part
     de l'ajout, pour savoir si l'on a une carte et en combien d'exemplaires. La
     demande de mise en ligne a été **retirée** par l'architecte.
+54. **La vitrine refaite** (2.10.0, 1er janvier 2027) : la première, « trop loin
+    de mes attentes ». De vrais classeurs, sans flouter les cartes ; de vraies
+    captures de Règne Delta et du 30ᵉ Anniversaire ; des animations qui montrent
+    un classeur feuilleté, avec des pages complètes et des cartes manquantes, dans
+    plusieurs thèmes ; une page, et deux pages en plein écran couché ; un design
+    hors du commun, sur le web et sur mobile.
+55. **Neuf sur dix au moins** (2.10.0, demandé le 31 décembre 2026) : le design et
+    les fonctions de chaque thème, le web, une interface riche, fluide et claire,
+    la base de données, le code et l'infrastructure. Compris comme : mesurer
+    d'abord, corriger, et garder chaque mesure comme test.

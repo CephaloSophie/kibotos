@@ -202,7 +202,8 @@ app/
     kb/accord.js, compte.js, boutique.js   l'accord avant ML Kit, la suppression
                         du compte, la boutique : à la demande aussi
     vendor/tesseract/   le moteur de lecture, copié par tools/vendor.mjs
-    themes/<id>/        les sept maquettes, branchées sur le noyau
+    themes/<id>/        les sept maquettes, branchées sur le noyau ; systeme.css y habille
+                        les écrans communs
   android/              projet Android généré par Capacitor (build ignoré par git)
   tools/icones.mjs      icône du lanceur et écran de démarrage, tirés de kb/icone.svg
   tools/vendor.mjs      copie Tesseract.js et ses données depuis node_modules
@@ -223,7 +224,8 @@ pour redire l'état réel.
 
 **Modifier un thème** : ses modules dans `app/src/themes/<id>/`, puis
 `npm run mobile:assemble` (`-- --suivre` recommence à chaque modification) ; son
-`styles.css` dans `app/www/themes/<id>/`. Les menus délèguent au noyau par un attribut
+`styles.css` dans `app/www/themes/<id>/`, avec `livre.css` (grand classeur, mur,
+carnet) et `systeme.css` (Réglages, catalogue, historique… aux couleurs du thème). Les menus délèguent au noyau par un attribut
 `data-kb` (`reglages`, `catalogue`, `serie:<id>`, `classeur:<id>:<n>`,
 `couverture:<id>:<n>`, `couvertures`, `reglages-classeur`, `choisir-classeur`,
 `livre`, `tous-les-classeurs`, `carnet`, `verifier`,

@@ -29,7 +29,7 @@ et 2 fichiers pour l'envoi multipart du back-office.
 
 | Méthode | Chemin | Réponse |
 |---|---|---|
-| GET | `/health` | `{ ok, db, version, uptime, now }` ; 503 si la base ne répond pas. Sert au déploiement pour attendre la nouvelle version |
+| GET | `/health` | `{ ok, db, backup, version, uptime, now }` ; 503 si la base ne répond pas. `backup` : `ok`, `late` (deux jours sans copie) ou `off`. Sert au déploiement pour attendre la nouvelle version |
 
 ## Comptes — `auth/auth.routes.js`
 

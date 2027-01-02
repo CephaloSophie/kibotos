@@ -5,7 +5,8 @@ Une base MongoDB par environnement ([environnements.md](environnements.md)) :
 bases jetables `kibotos_autotest_<pid>` pour `npm test`. Pas d'ODM : le
 pilote officiel (`mongodb` 7), et des collections décrites ici. Les index
 sont créés au démarrage par `ensureIndexes()` (`server/src/core/database/indexes.js`), qui
-retire aussi les index du prototype mono-utilisateur (`LEGACY_INDEXES`).
+retire aussi les index du prototype mono-utilisateur (`LEGACY_INDEXES`), et les
+règles que MongoDB vérifie par `ensureSchemas()` (« Ce que MongoDB vérifie », plus bas).
 
 > **Règle absolue.** `items`, `batches`, `favorites`, `userSeries`,
 > `movements`, `inventories` et les comptes ne se suppriment **jamais** sans
@@ -305,7 +306,8 @@ sans accord.
 ## Invariants
 
 Ils sont vérifiés par les tests ; une modification qui les casse est un
-défaut, même si l'écran a l'air juste.
+défaut, même si l'écran a l'air juste. Les trois premiers le sont aussi par
+MongoDB, à chaque écriture.
 
 | Invariant | Où il est tenu |
 |---|---|
@@ -321,6 +323,38 @@ défaut, même si l'écran a l'air juste.
 | un seul `userSeries.accueil` non nul par compte et catégorie | `PATCH /series/:id` |
 | chaque classeur suivi a un emplacement assez grand, sauf baisse de limite | `binderRoom()` (`binders/services/binderQuota.js`) |
 | un `opId` ne compte qu'une fois par compte ; débit et livraison en une écriture | `runOperation()` (`economy/services/wallet.js`) |
+
+### Ce que MongoDB vérifie
+
+`core/database/schemas.js` donne une **règle** à chaque collection qui porte une
+donnée d'un compte ou du catalogue : à qui elle est, ce qu'elle compte, les
+valeurs d'un statut, et les égalités ci-dessus. Une écriture qui la casse est
+refusée (code 121), d'où qu'elle vienne : un défaut du code, un script, une
+commande tapée à la main. Le détail d'un champ reste l'affaire de son module.
+
+- Les règles se posent au démarrage, et seulement si elles ont changé.
+- **Un document d'avant** qui ne les suivrait pas n'est pas bloqué
+  (`validationLevel: moderate`) : `npm run data:check` le montre.
+- Changer la règle d'une collection existante demande le droit `collMod`, que le
+  rôle `readWrite` n'a pas. Sans lui, le serveur ouvre quand même et le dit au
+  journal ; `deploy/README.md` donne la commande.
+
+### Ce qui se vérifie à la demande
+
+`npm run data:check` relit toute la base et n'écrit rien. Il cherche ce qu'une
+règle ne peut pas voir, parce que cela lie deux documents
+(`modules/integrity/domain/contradictions.js`) : une carte possédée que le
+catalogue n'a plus, un compte disparu dont il reste des données, des compteurs
+qui ne sont pas le compte des cartes, un propriétaire mal recopié. Il ne répare
+rien : ce qu'il montre se regarde avec son propriétaire, après une sauvegarde.
+
+### Aucune lecture d'une collection entière
+
+Une page d'un collectionneur ne lit que ses lignes, quel que soit le nombre de
+comptes. `server/test/query-plans.test.js` ouvre chaque page, chaque tri et
+chaque filtre, puis demande à MongoDB le plan de chaque requête : une seule
+qui lirait une collection entière fait échouer le test. Seules les collections
+de quelques lignes communes à tous (`categories`, `settings`) en sont dispensées.
 
 ## Migrations de données
 

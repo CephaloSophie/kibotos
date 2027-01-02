@@ -14,7 +14,7 @@
 Kibôtos, et Kibôtos n'ouvre jamais celle du back-office.
 
 ```
- équipe ─► backoffice/front (Angular 21) ─► backoffice/server (Express, Mongoose) ─► kibotos_backoffice
+ équipe ─► backoffice/front (Angular 22) ─► backoffice/server (Express, Mongoose) ─► kibotos_backoffice
                                                      │
                        canal de service 127.0.0.1:4010 (clé partagée + auteur signé)
                                                      ▼
