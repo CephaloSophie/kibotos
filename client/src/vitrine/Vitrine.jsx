@@ -1,32 +1,24 @@
 import { useCallback, useRef, useState } from 'react';
 import { VERSION } from '../app/version.js';
+import { Accueil } from './accueil/Accueil.jsx';
+import { Eventail } from './accueil/Eventail.jsx';
 import { BarreHaut } from './barre/BarreHaut.jsx';
-import { OngletsSimples } from './barre/OngletsSimples.jsx';
 import { Pied } from './barre/Pied.jsx';
 import { construireFeuillets, entreesDuMenu } from './classeur/feuillets.js';
 import { dernierEtat, etatDe, pagesVues, sectionDe } from './classeur/ordre.js';
+import { couleursDe } from './classeur/sections.js';
 import { useClavier } from './hooks/useClavier.js';
+import { useCouleurDuNavigateur } from './hooks/useCouleurDuNavigateur.js';
+import { useDemonstration } from './hooks/useDemonstration.js';
 import { useFenetre } from './hooks/useFenetre.js';
 import { useLangue } from './hooks/useLangue.js';
 import { useMolette } from './hooks/useMolette.js';
 import { useNavigation } from './hooks/useNavigation.js';
 import { useSession } from './hooks/useSession.js';
-import { useThemeDemonstration } from './hooks/useThemeDemonstration.js';
+import { useVisionneuse } from './hooks/useVisionneuse.js';
 import { Livre } from './livre/Livre.jsx';
-import { Couverture } from './pages/Couverture.jsx';
-import { Dos } from './pages/Dos.jsx';
-import { PageBienvenue } from './pages/PageBienvenue.jsx';
-import { PageClasseurs } from './pages/PageClasseurs.jsx';
-import { PageCollections } from './pages/PageCollections.jsx';
-import { PageCommencer } from './pages/PageCommencer.jsx';
-import { PageDemonstration } from './pages/PageDemonstration.jsx';
-import { PageEchanges } from './pages/PageEchanges.jsx';
-import { PageEntrer } from './pages/PageEntrer.jsx';
-import { PageLecteur } from './pages/PageLecteur.jsx';
-import { PagePartout } from './pages/PagePartout.jsx';
-import { PagePlusieursFois } from './pages/PagePlusieursFois.jsx';
-import { PageTableaux } from './pages/PageTableaux.jsx';
-import { PageThemes } from './pages/PageThemes.jsx';
+import { contenuDesPages } from './pages/contenu.jsx';
+import { Visionneuse } from './visionneuse/Visionneuse.jsx';
 
 /** La vitrine : Kibôtos présenté comme un classeur qu'on feuillette. */
 export function Vitrine() {
@@ -34,12 +26,14 @@ export function Vitrine() {
   const { langue, setLangue, t } = useLangue();
   const { dims, reduit } = useFenetre();
   const { session, setSession, config } = useSession();
-  const { mode, telephone } = dims;
+  const { mode } = dims;
+  const simple = mode === 'simple';
   const max = dernierEtat(mode);
   const { etat, vues, enTour, aTourne, annonce, focusEntrer, onDepart, onFin, allerA } = useNavigation({ livre, mode, langue });
-  const demo = useThemeDemonstration();
-  useMolette(livre);
-  useClavier(livre, max);
+  const demo = useDemonstration();
+  const { objet, setObjet, fermer, sortirCarte, pleinEcran } = useVisionneuse();
+  useMolette(livre, !objet);
+  useClavier(livre, max, !objet);
 
   const [demande] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -50,51 +44,33 @@ export function Vitrine() {
   const suivant = useCallback(() => livre.current?.suivant(), []);
   const precedent = useCallback(() => livre.current?.precedent(), []);
   const entrer = useCallback(() => allerA('p0', { focus: true }), [allerA]);
-  const choisirTheme = (id, depuisListe) => {
-    demo.choisir(id);
-    if (depuisListe && mode === 'simple') allerA('p5');
+  const choisirTheme = (id) => {
+    demo.choisirTheme(id);
+    if (simple) allerA('p5');
   };
 
-  // Une démonstration ne tourne que sur une page posée et vue.
-  const vue = (id) => !enTour && vues.includes(id);
-  const commun = { t, langue };
-  const contenu = {
-    couverture: <Couverture t={t} version={VERSION} />,
-    p0: <PageEntrer t={t} session={session} config={config} {...demande} focus={focusEntrer} version={VERSION} onSession={setSession} />,
-    p1: <PageBienvenue {...commun} suivant={suivant} />,
-    p2: <PageClasseurs {...commun} />,
-    p3: <PagePlusieursFois {...commun} />,
-    p4: <PageThemes {...commun} theme={demo.theme} choisirTheme={choisirTheme} />,
-    p5: (
-      <PageDemonstration
-        {...commun}
-        theme={demo.theme}
-        choisirTheme={choisirTheme}
-        pause={demo.pause}
-        basculerPause={demo.basculerPause}
-        onTour={demo.onTour}
-        reduit={reduit}
-        actif={vue('p5')}
-      />
-    ),
-    p6: <PageLecteur {...commun} actif={vue('p6')} />,
-    p7: <PageTableaux {...commun} />,
-    p8: <PageCollections {...commun} />,
-    p9: <PageEchanges {...commun} />,
-    p10: <PagePartout {...commun} allerA={allerA} />,
-    p11: <PageCommencer {...commun} session={session} allerA={allerA} />,
-    dos: <Dos {...commun} />,
-  };
-  const sectionCourante = sectionDe(pagesVues(etat, mode).find((id) => sectionDe(id) >= 0) ?? '');
+  const contenu = contenuDesPages({
+    t, langue, session, config, demande, focusEntrer, version: VERSION, demo, choisirTheme, suivant, allerA, sortir: sortirCarte, pleinEcran, onSession: setSession,
+  });
+  const section = sectionDe(pagesVues(etat, mode).find((id) => sectionDe(id) >= 0) ?? '');
+  const table = couleursDe(section);
+  useCouleurDuNavigateur(table.fond);
+  const ferme = etat === 0 ? 'debut' : etat === max ? 'fin' : null;
+  const connecte = !!session?.user;
+  const accueil = (place) => (
+    <Accueil t={t} langue={langue} place={place} connecte={connecte} ouvrir={suivant} entrer={entrer} relire={() => aller(0)} />
+  );
 
   return (
-    <div className={`vitrine vitrine--${mode}${telephone ? ' vitrine--telephone' : ''}`}>
-      <span className="vitrine__lumiere" aria-hidden="true" />
+    <div
+      className={`vitrine vitrine--${mode}${ferme ? ` vitrine--${ferme}` : ''}`}
+      style={{ '--table': table.fond, '--table-encre': table.texte }}
+    >
       <BarreHaut
         t={t}
         langue={langue}
-        telephone={telephone}
-        connecte={!!session?.user}
+        simple={simple}
+        connecte={connecte}
         etat={etat}
         max={max}
         entrees={entreesDuMenu(mode, t)}
@@ -115,23 +91,32 @@ export function Vitrine() {
           largeurPage={dims.pw}
           hauteurPage={dims.ph}
           reduit={reduit}
+          enTour={enTour}
+          cible={etat}
           onDepart={onDepart}
           onFin={onFin}
           etiquette={{ role: langue === 'fr' ? 'classeur' : 'binder', nom: 'Kibôtos' }}
-          enTete={mode === 'simple' ? <OngletsSimples t={t} sectionCourante={sectionCourante} onAller={allerA} /> : null}
+          enTete={(
+            <>
+              {ferme && (!simple || ferme === 'debut') && accueil(ferme)}
+              <Eventail range={etat > 0} />
+            </>
+          )}
         />
       </main>
 
       <Pied
         t={t}
-        telephone={telephone}
-        pageSimple={telephone || mode === 'simple'}
+        simple={simple}
+        section={section}
         etat={etat}
         max={max}
         aTourne={aTourne}
         onPrecedent={precedent}
         onSuivant={suivant}
+        onAller={allerA}
       />
+      <Visionneuse objet={objet} t={t} onChange={setObjet} onFermer={fermer} />
       <p className="sr" aria-live="polite">{annonce}</p>
     </div>
   );

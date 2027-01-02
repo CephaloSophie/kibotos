@@ -40,11 +40,14 @@ export function angleDuGeste({ avant }, dx, portee) {
   return avant ? -180 * part : -180 + 180 * part;
 }
 
-/** La feuille relâchée finit-elle son tour ? Au-delà de 42 % du chemin, ou sur un geste vif. */
-export function finitSonTour({ avant }, angle, traces) {
+/** Un doigt resté immobile plus longtemps n'a plus d'élan. */
+const ARRET_MS = 80;
+
+/** La feuille relâchée à l'instant `fin` finit-elle son tour ? Au-delà de 42 % du chemin, ou sur un geste vif. */
+export function finitSonTour({ avant }, angle, traces, fin) {
   const [t1, x1] = traces[0];
   const [t2, x2] = traces[traces.length - 1];
-  const vitesse = t2 > t1 ? (x2 - x1) / (t2 - t1) : 0;
+  const vitesse = t2 > t1 && fin - t2 < ARRET_MS ? (x2 - x1) / (t2 - t1) : 0;
   const fait = avant ? -angle / 180 : (angle + 180) / 180;
   const lance = avant ? vitesse < -0.45 : vitesse > 0.45;
   return fait > 0.42 || (lance && fait > 0.04);

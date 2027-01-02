@@ -1,0 +1,22 @@
+/* ─────────────── La table ─────────────── */
+
+.vitrine {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 68px 1fr 30px;
+  color: var(--table-encre);
+  background-color: var(--table);
+  background-image: radial-gradient(ellipse 85% 75% at 30% 12%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 62%), radial-gradient(ellipse 90% 80% at 62% 62%, transparent 40%, rgba(0, 0, 0, .3) 100%);
+  overflow: hidden;
+  transition: --table .9s ease;
+}
+.vitrine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  opacity: .16;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}

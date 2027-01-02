@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { avancer, borne, toursVers } from './mouvement.js';
-import { poserAngle, poserAPlat, poserDecalage, poserOmbre, poserProfondeurs } from './scene.js';
+import { poserAngle, poserAnneaux, poserAPlat, poserOmbre, poserProfondeurs } from './scene.js';
 
 /**
  * Le moteur du classeur. `etat` = le nombre de feuillets tournés ; il ne change
@@ -32,13 +32,13 @@ export function useFeuillets({ feuillets, double, etatInitial, largeurPage, haut
     for (const tour of tours) poserAngle(feuilles.current[tour.i], tour.angle, cadreRef.current);
     poserProfondeurs(feuilles.current, tours);
     poserOmbre(ombre.current, tours, cadreRef.current.pw);
-    poserDecalage({ livre: livre.current, anneaux: anneaux.current }, tours, etatRef.current, cadreRef.current);
+    poserAnneaux(anneaux.current, tours, etatRef.current, cadreRef.current);
   }, []);
 
   const poser = useCallback((e) => {
     poserAPlat(feuilles.current, e, cadreRef.current);
     poserOmbre(ombre.current, [], cadreRef.current.pw);
-    poserDecalage({ livre: livre.current, anneaux: anneaux.current }, [], e, cadreRef.current);
+    poserAnneaux(anneaux.current, [], e, cadreRef.current);
   }, []);
 
   const valider = useCallback((cible) => {

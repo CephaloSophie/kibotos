@@ -1,0 +1,79 @@
+/* ─────────────── Téléphone et écran qui portent les captures ─────────────── */
+
+/* La place de l'appareil : il la remplit en largeur ou en hauteur, sans déborder. */
+.appareil { container-type: size; display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+
+.telephone {
+  position: relative;
+  display: block;
+  width: min(100cqw, 100cqh * 390 / 844);
+  aspect-ratio: 390 / 844;
+  border-radius: 1.75em;
+  background: #050506;
+  box-shadow: 0 0 0 1px #6c727a, 0 0 0 .17em #24272b, 0 .9em 1.8em rgba(0, 0, 0, .65);
+}
+.telephone--couche { aspect-ratio: 844 / 390; width: min(100cqw, 100cqh * 844 / 390); }
+.telephone__ecran { position: absolute; inset: .32em; border-radius: 1.45em; overflow: hidden; background: #000; }
+.telephone__ecran :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+.telephone__reflet {
+  position: absolute;
+  inset: .32em;
+  border-radius: 1.45em;
+  pointer-events: none;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .09), transparent 30%);
+}
+.ecran {
+  position: relative;
+  display: block;
+  width: min(100cqw, (100cqh - 1.65em) * 1.6 + 1em);
+  padding: .5em .5em 1.15em;
+  border-radius: .8em;
+  background: linear-gradient(180deg, #2b2e33, #17191c);
+  box-shadow: 0 0 0 1px #555b63, 0 .8em 1.8em rgba(0, 0, 0, .6);
+}
+.ecran__vue { display: block; aspect-ratio: 1440 / 900; border-radius: .3em; overflow: hidden; background: #000; }
+.ecran__vue :is(img, video) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+
+/* Une animation, et ses deux commandes. */
+.boucle { position: relative; display: block; width: 100%; height: 100%; }
+.boucle__zone { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.boucle__icone {
+  display: grid;
+  place-items: center;
+  width: max(44px, 3em);
+  height: max(44px, 3em);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 11, 13, .8);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.boucle__icone svg { width: 20px; height: 20px; }
+.boucle__zone .boucle__icone { width: max(60px, 4.4em); height: max(60px, 4.4em); }
+.boucle__zone .boucle__icone svg { width: 28px; height: 28px; }
+.boucle__boutons { position: absolute; right: .7em; bottom: .7em; display: flex; flex-direction: row-reverse; gap: .4em; pointer-events: none; }
+.boucle__boutons button { pointer-events: auto; }
+.boucle--pause .boucle__icone, .boucle:has(:focus-visible) .boucle__icone, .boucle__icone--agrandir { opacity: 1; }
+@media (hover: hover) { .boucle:hover .boucle__icone { opacity: 1; } }
+
+/* Un thème, dans sa pochette. */
+.poche--theme { overflow: hidden; }
+.theme { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; border-radius: inherit; overflow: hidden; }
+.theme img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; transition: transform .35s ease-out; }
+.theme:hover img { transform: scale(1.05); }
+.theme__nom {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: .25em;
+  padding: 2.6em .8em .75em;
+  background: linear-gradient(to top, rgba(0, 0, 0, .92) 42%, transparent);
+  color: #e7eaee;
+  font: 500 1em/1.1 var(--police);
+}
+.theme__nom b { font: 780 1.5em/1 var(--police); font-variation-settings: 'FLAR' 100; color: #fff; }
+.theme.est-choisi::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .28em #fff; }
+.poche:has(.theme.est-choisi) { z-index: 2; box-shadow: 0 0 1.6em rgba(120, 165, 255, .75); }

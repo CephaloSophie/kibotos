@@ -1,29 +1,20 @@
 import { ArrowRight } from 'lucide-react';
-import { SECTIONS } from '../classeur/sections.js';
-import { typo } from '../textes/typo.js';
-import { Feuille } from './elements/Feuille.jsx';
-import { Rarete } from './elements/Rarete.jsx';
+import { CartePoche } from './elements/CartePoche.jsx';
+import { Fiche } from './elements/Fiche.jsx';
+import { Page } from './elements/Page.jsx';
 
-export function PageBienvenue({ t, langue, suivant }) {
-  const p = t.p1;
-  const formes = ['cercle', 'losange', 'etoile', 'eclat'];
-  const teintes = [SECTIONS[1].fond, SECTIONS[2].fond, SECTIONS[4].fond, SECTIONS[3].fond];
+/* Page 17 du 30ᵉ Anniversaire : la fiche de titre en occupe la première rangée. */
+const CARTES_VUES = ['anniv-148', 'anniv-149', 'anniv-150', 'anniv-151', 'anniv-152', 'anniv-153'];
+
+export function PageBienvenue({ t, langue, suivant, sortir }) {
   return (
-    <Feuille section={0} rarete="eclat" kicker={p.kicker} numero={1} langue={langue}>
-      <h2 className="feuille__titre">{typo(p.titre, langue)}</h2>
-      <p className="feuille__lede">{typo(p.lede, langue)}</p>
-      <ul className="atouts">
-        {p.atouts.map((a, k) => (
-          <li key={a.t} className="atout" style={{ '--teinte': teintes[k] }}>
-            <Rarete forme={formes[k]} />
-            <strong>{typo(a.t, langue)}</strong>
-            <span>{typo(a.d, langue)}</span>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="feuille__suite" onClick={suivant}>
-        {p.suite} <ArrowRight aria-hidden="true" />
-      </button>
-    </Feuille>
+    <Page id="bienvenue" section={0}>
+      <Fiche titre={t.p1.titre} texte={t.p1.texte} langue={langue}>
+        <button type="button" className="fiche__suite" onClick={suivant}>
+          {t.p1.suite} <ArrowRight aria-hidden="true" />
+        </button>
+      </Fiche>
+      {CARTES_VUES.map((cle) => <CartePoche key={cle} cle={cle} t={t} sortir={sortir} />)}
+    </Page>
   );
 }

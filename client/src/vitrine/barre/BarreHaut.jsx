@@ -4,22 +4,21 @@ import { MenuPages } from './MenuPages.jsx';
 
 /** La marque, le menu des pages, la langue et l'entrée dans l'application. */
 export function BarreHaut({
-  t, langue, telephone, connecte, etat, max, entrees, onAller, onPrecedent, onSuivant, onLangue, onEntrer,
+  t, langue, simple, connecte, etat, max, entrees, onAller, onPrecedent, onSuivant, onLangue, onEntrer,
 }) {
   return (
     <header className="barre">
       <a className="marque" href={`${window.location.pathname}${window.location.search}`} onClick={(e) => { e.preventDefault(); onAller(0); }}>
-        <span className="marque__grec" aria-hidden="true">ΚΙΒΩΤΟΣ</span>
-        <span className="marque__nom">Kibôtos</span>
+        Kibôtos
       </a>
       <nav className="barre__nav" aria-label={t.nav.menu}>
-        {!telephone && (
+        {!simple && (
           <button type="button" className="bouton-nav" onClick={onPrecedent} disabled={etat <= 0}>
             <ArrowLeft aria-hidden="true" /><span>{t.nav.precedent}</span>
           </button>
         )}
         <MenuPages entrees={entrees} courant={etat} onChoix={onAller} t={t} />
-        {!telephone && (
+        {!simple && (
           <button type="button" className="bouton-nav" onClick={onSuivant} disabled={etat >= max}>
             <span>{t.nav.suivant}</span><ArrowRight aria-hidden="true" />
           </button>

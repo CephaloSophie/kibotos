@@ -1,31 +1,30 @@
-import { THEMES_SIM } from '../simulateur/themes.js';
-import { typo } from '../textes/typo.js';
-import { Feuille } from './elements/Feuille.jsx';
+import { CAPTURES } from '../captures/index.js';
+import { THEMES } from '../classeur/themes.js';
+import { Fiche } from './elements/Fiche.jsx';
+import { Image } from './elements/Image.jsx';
+import { Page } from './elements/Page.jsx';
+import { Poche } from './elements/Poche.jsx';
 
+/** Les sept thèmes, un par pochette : chacun est une page du même classeur, photographiée dans l'application. */
 export function PageThemes({ t, langue, theme, choisirTheme }) {
-  const p = t.p4;
   return (
-    <Feuille section={2} rarete="etoile" kicker={p.kicker} numero={4} langue={langue}>
-      <h2 className="feuille__titre">{typo(p.titre, langue)}</h2>
-      <p className="feuille__texte">{typo(p.texte, langue)}</p>
-      <ul className="themes">
-        {THEMES_SIM.map((th) => (
-          <li key={th.id}>
-            <button
-              type="button"
-              className={`theme${theme === th.id ? ' est-choisi' : ''}`}
-              aria-pressed={theme === th.id}
-              onClick={() => choisirTheme(th.id, true)}
-            >
-              <span className="theme__nuancier" aria-hidden="true">
-                {th.nuancier.map((c) => <i key={c} style={{ background: c }} />)}
-              </span>
-              <span className="theme__nom">{th.matiere}<small>{th.nom}</small></span>
-              <span className="theme__desc">{typo(p.themes[th.id], langue)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Feuille>
+    <Page id="themes" section={2}>
+      <Fiche titre={t.p4.titre} langue={langue} l={2} />
+      {THEMES.map(({ id }) => (
+        <Poche key={id} className="poche--theme">
+          <button
+            type="button"
+            className={`theme${theme === id ? ' est-choisi' : ''}`}
+            data-geste
+            aria-pressed={theme === id}
+            aria-label={t.p4.choisir(t.p4.noms[id])}
+            onClick={() => choisirTheme(id, true)}
+          >
+            <Image src={CAPTURES[`page-${id}`].image} />
+            <span className="theme__nom"><b>{t.p4.noms[id]}</b>{t.p4.themes[id]}</span>
+          </button>
+        </Poche>
+      ))}
+    </Page>
   );
 }

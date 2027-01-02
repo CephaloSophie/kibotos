@@ -5,26 +5,38 @@
   align-items: center;
   justify-content: center;
   gap: .55em;
-  min-height: max(40px, 2.9em);
-  padding: 0 1.3em;
+  min-height: max(44px, 3em);
+  padding: 0 1.35em;
   border: 0;
   border-radius: 999px;
-  font: 600 .95em/1 var(--sans);
+  font: 650 1em/1 var(--police);
   text-decoration: none;
   cursor: pointer;
-  transition: filter .2s, background-color .2s;
+  transition: filter .2s, background-color .2s, transform .15s;
 }
-.bouton svg { width: 1.15em; height: 1.15em; flex: none; }
+.bouton svg { width: 1.2em; height: 1.2em; flex: none; }
+.bouton:active { transform: scale(.97); }
 .bouton:disabled { opacity: .6; cursor: progress; }
-.bouton--or {
-  color: #1c1408;
-  background: linear-gradient(180deg, #ecd08e, #b98e3f);
-  box-shadow: 0 .2em .6em rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .45);
-}
-.bouton--or:hover { filter: brightness(1.07); }
+.bouton--or { color: #1b1302; background: linear-gradient(180deg, #ffd56a, #e9ab2b); }
+.bouton--or:hover { filter: brightness(1.08); }
 .bouton--plein { width: 100%; }
-.bouton--discret { color: #e2d7c1; background: transparent; box-shadow: inset 0 0 0 1px rgba(236, 211, 149, .36); }
-.bouton--encre { color: #f6f0e3; background: var(--encre); }
-.bouton--encre:hover { background: #352e25; }
-.bouton--trait { color: var(--encre); background: transparent; box-shadow: inset 0 0 0 1.5px var(--encre); }
-.bouton--trait:hover { background: rgba(29, 25, 20, .06); }
+.bouton--discret { color: var(--blanc); background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5); }
+.bouton--discret:hover { background: rgba(255, 255, 255, .1); }
+.bouton--encre { color: #fff; background: #131416; }
+.bouton--encre:hover { background: #2c2e33; }
+.bouton--trait { color: inherit; background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+.bouton--trait:hover { background: rgba(0, 0, 0, .08); }
+
+/* Un choix entre quelques possibilités, côte à côte. */
+.choix { display: inline-flex; flex-wrap: wrap; gap: .25em; padding: .25em; border-radius: 1.6em; background: rgba(0, 0, 0, .5); }
+.choix button {
+  min-height: max(40px, 2.6em);
+  padding: 0 1em;
+  border: 0;
+  border-radius: 1.4em;
+  background: none;
+  color: #fff;
+  font: 600 max(11.5px, .95em)/1.1 var(--police);
+  cursor: pointer;
+}
+.choix button.est-choisi { background: #fff; color: #131416; }

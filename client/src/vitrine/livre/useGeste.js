@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import { angleDuGeste, finitSonTour, tourRelache } from './mouvement.js';
 
 const INTERACTIF = 'input, textarea, select, button, a, label, summary, [data-sans-geste]';
+// Une carte ou une capture se touche, mais la feuille peut aussi se saisir par là.
+const aussiUnGeste = (el) => el.hasAttribute('data-geste');
 
 /**
  * Tourner la page au doigt, ou à la souris : la feuille suit le geste.
@@ -28,7 +30,8 @@ export function useGeste({ moteur, double, largeurPage, onDepart }) {
 
   const onPointerDown = (e) => {
     if (animation.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    if (e.target.closest(INTERACTIF)) return;
+    const interactif = e.target.closest(INTERACTIF);
+    if (interactif && !aussiUnGeste(interactif)) return;
     geste.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, traces: [[e.timeStamp, e.clientX]], feuille: null };
   };
 
@@ -50,14 +53,14 @@ export function useGeste({ moteur, double, largeurPage, onDepart }) {
     montrer([{ ...g.feuille, angle: g.angle }]);
   };
 
-  const relacher = (annule) => {
+  const relacher = (fin, annule) => {
     const g = geste.current;
     geste.current = null;
     if (!g?.feuille) return;
     clicBloque.current = true;
     setTimeout(() => { clicBloque.current = false; }, 60);
     const { avant, etat } = g.feuille;
-    const tourne = !annule && finitSonTour(g.feuille, g.angle, g.traces);
+    const tourne = !annule && finitSonTour(g.feuille, g.angle, g.traces, fin);
     const cible = tourne ? etat + (avant ? 1 : -1) : etat;
     if (tourne) onDepart?.(cible);
     animation.current = null;
@@ -72,8 +75,8 @@ export function useGeste({ moteur, double, largeurPage, onDepart }) {
   return {
     onPointerDown,
     onPointerMove,
-    onPointerUp: () => relacher(false),
-    onPointerCancel: () => relacher(true),
+    onPointerUp: (e) => relacher(e.timeStamp, false),
+    onPointerCancel: (e) => relacher(e.timeStamp, true),
     onClickCapture,
   };
 }

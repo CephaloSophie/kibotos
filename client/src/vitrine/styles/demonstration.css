@@ -1,0 +1,14 @@
+/* ─────────────── La démonstration : le téléphone posé sur la page ─────────────── */
+
+.page--demonstration { display: block; }
+.demo { height: 100%; display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr); gap: 1.3em; align-items: center; padding: .6em .4em .6em .2em; }
+.demo__telephone { height: 100%; font-size: 1.25em; }
+.demo__cote { display: flex; flex-direction: column; align-items: flex-start; gap: 1em; min-width: 0; }
+.demo__theme { margin: 0; font: 820 2.9em/.95 var(--police); font-variation-settings: 'FLAR' 100; letter-spacing: -.03em; }
+.demo__theme small { display: block; margin-top: .45em; font: 500 .42em/1.2 var(--police); letter-spacing: 0; color: var(--gris); }
+.demo .choix { flex-direction: column; align-items: stretch; width: 100%; border-radius: 1.2em; }
+.demo .choix button { border-radius: 1em; }
+.demo__coucher { min-height: max(44px, 3.4em); padding: .5em 1em; background: #fff; color: #131416; line-height: 1.15; text-align: left; }
+.demo__coucher:hover { background: #ffeebc; }
+.demo__coucher svg { transform: rotate(90deg); }
+.demo__legende { margin: 0; font: 450 1em/1.4 var(--police); color: var(--gris); }

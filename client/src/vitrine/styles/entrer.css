@@ -1,0 +1,48 @@
+/* ─────────────── Se connecter, créer un compte ─────────────── */
+
+.entrer { display: flex; flex-direction: column; }
+.entrer__titre {
+  margin: 0 0 .85em;
+  font: 800 2.7em/1 var(--police);
+  font-variation-settings: 'FLAR' 100;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.entrer__modes { display: grid; grid-template-columns: 1fr 1fr; gap: .25em; padding: .25em; border-radius: 999px; background: #000; }
+.entrer__modes button {
+  min-height: max(42px, 2.7em);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #e3e6ea;
+  font: 600 1em/1 var(--police);
+  cursor: pointer;
+}
+.entrer__modes button.est-choisi { background: #fff; color: #131416; }
+.entrer__form { display: grid; gap: 1em; margin-top: 1.3em; }
+.champ { display: grid; gap: .45em; }
+.champ > span { font: 600 .95em/1.25 var(--police); }
+.champ small { font-weight: 450; font-size: 1em; color: var(--gris); }
+.champ input {
+  width: 100%;
+  min-height: max(46px, 3em);
+  padding: 0 1em;
+  border-radius: .7em;
+  border: 1.5px solid #8b929b;
+  background: #0c0d0f;
+  color: #fff;
+  font: 450 max(16px, 1.05em)/1 var(--police);
+}
+.champ input:focus { outline: 3px solid var(--or-clair); outline-offset: 1px; border-color: transparent; box-shadow: none; }
+.entrer__erreur {
+  margin: 0;
+  padding: .7em .95em;
+  border-radius: .6em;
+  background: #5c160b;
+  color: #ffe1da;
+  font-size: .95em;
+  line-height: 1.4;
+}
+.entrer__note { margin: .9em 0; font-size: .95em; line-height: 1.45; color: #d9dde2; }
+.entrer__connecte { display: grid; gap: .8em; justify-items: start; }
+.entrer__bonjour { margin: 0 0 .5em; font: 600 1.5em/1.2 var(--police); }

@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 
 /** La molette tourne la page : un geste, une page, même quand le pavé tactile prolonge son élan. */
-export function useMolette(livre) {
+export function useMolette(livre, actif = true) {
   useEffect(() => {
+    if (!actif) return undefined;
     let cumul = 0;
     let bloque = false;
     let relache = null;
@@ -32,5 +33,5 @@ export function useMolette(livre) {
     };
     window.addEventListener('wheel', surMolette, { passive: false });
     return () => { window.removeEventListener('wheel', surMolette); clearTimeout(relache); };
-  }, [livre]);
+  }, [livre, actif]);
 }

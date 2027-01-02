@@ -1,35 +1,23 @@
-import { CARTES } from '../demonstration/cartes.js';
-import { imageFloue } from '../demonstration/imageFloue.js';
-import { typo } from '../textes/typo.js';
-import { Feuille } from './elements/Feuille.jsx';
+import { CAPTURES } from '../captures/index.js';
+import { Fiche } from './elements/Fiche.jsx';
+import { Image } from './elements/Image.jsx';
+import { Page } from './elements/Page.jsx';
+import { Poche } from './elements/Poche.jsx';
+import { Telephone } from './elements/Telephone.jsx';
 
-export function PageLecteur({ t, langue, actif }) {
-  const p = t.p6;
-  const carte = CARTES[39];
+const ETAPES = ['lecteur-vise', 'lecteur-rideau', 'lecteur-trouvee'];
+
+/** Le lecteur de cartes en trois gestes. */
+export function PageLecteur({ t, langue }) {
   return (
-    <Feuille section={3} rarete="eclat" kicker={p.kicker} numero={6} langue={langue}>
-      <h2 className="feuille__titre">{typo(p.titre, langue)}</h2>
-      <div className="lecteur-bloc">
-        <div className={`lecteur${actif ? '' : ' lecteur--arret'}`} aria-hidden="true">
-          <span className="lecteur__ecran">
-            <span className="lecteur__carte" style={{ backgroundImage: imageFloue(carte) }} />
-            <span className="lecteur__cadre"><i /><i /><i /><i /></span>
-            <span className="lecteur__balai" />
-            <span className="lecteur__bulle">+1</span>
-            <span className="lecteur__fiche">
-              <span className="lecteur__fiche-carte" style={{ backgroundImage: imageFloue(carte) }} />
-              <span className="lecteur__boutons"><i className="oui" /><i className="non" /></span>
-            </span>
-          </span>
-        </div>
-        <div>
-          <p className="feuille__texte">{typo(p.texte, langue)}</p>
-          <ul className="etats">
-            {p.etats.map((e, k) => <li key={e} className={`etats__${['vert', 'orange', 'bleu'][k]}`}>{e}</li>)}
-          </ul>
-          <p className="feuille__note">{typo(p.clavier, langue)}</p>
-        </div>
-      </div>
-    </Feuille>
+    <Page id="lecteur" section={4}>
+      <Fiche titre={t.p8.titre} texte={t.p8.texte} langue={langue} />
+      {ETAPES.map((cle, k) => (
+        <Poche key={cle} className="poche--objet poche--etape">
+          <p className="etape"><b>{k + 1}</b>{t.p8.etapes[k]}</p>
+          <Telephone><Image src={CAPTURES[cle].image} alt={t.p8.etapes[k]} /></Telephone>
+        </Poche>
+      ))}
+    </Page>
   );
 }

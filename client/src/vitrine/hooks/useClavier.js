@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 
 /** Le clavier : flèches, Page suivante / précédente, Début, Fin. */
-export function useClavier(livre, max) {
+export function useClavier(livre, max, actif = true) {
   useEffect(() => {
+    if (!actif) return undefined;
     const surTouche = (e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const cible = e.target;
@@ -18,5 +19,5 @@ export function useClavier(livre, max) {
     };
     window.addEventListener('keydown', surTouche);
     return () => window.removeEventListener('keydown', surTouche);
-  }, [livre, max]);
+  }, [livre, max, actif]);
 }

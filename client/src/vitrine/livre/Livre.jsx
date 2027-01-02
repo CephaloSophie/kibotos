@@ -12,9 +12,11 @@ import { useGeste } from './useGeste.js';
  * en double page, on voit le verso du feuillet etat − 1 à gauche et le recto du
  * feuillet etat à droite. En page simple, chaque feuillet est une page, et l'on
  * ne voit que son recto.
+ *
+ * `cible` = l'état où l'on va : ses images se chargent pendant que la page tourne.
  */
 export const Livre = forwardRef(function Livre({
-  feuillets, mode, etatInitial, largeurPage, hauteurPage, reduit, onDepart, onFin, etiquette, enTete,
+  feuillets, mode, etatInitial, largeurPage, hauteurPage, reduit, enTour, cible, onDepart, onFin, etiquette, enTete,
 }, ref) {
   const double = mode === 'double';
   const moteur = useFeuillets({ feuillets, double, etatInitial, largeurPage, hauteurPage, reduit, onDepart, onFin });
@@ -37,6 +39,9 @@ export const Livre = forwardRef(function Livre({
     visibles.add(`${etat}:recto`);
   }
 
+  /* Les faces à un tour de page de l'endroit où l'on est, et de celui où l'on va. */
+  const proche = (i) => [etat, cible].some((e) => i >= e - 2 && i <= e + 1);
+
   return (
     <div
       className={`livre-scene livre-scene--${mode}`}
@@ -58,8 +63,8 @@ export const Livre = forwardRef(function Livre({
               ref={(el) => { moteur.feuilles.current[i] = el; }}
               className={`feuillet${f.planche ? ' feuillet--planche' : ''}`}
             >
-              <Face cote="recto" face={f.recto} visible={visibles.has(`${i}:recto`)} />
-              <Face cote="verso" face={f.verso} visible={visibles.has(`${i}:verso`)} />
+              <Face cote="recto" face={f.recto} visible={!enTour && visibles.has(`${i}:recto`)} proche={proche(i)} />
+              <Face cote="verso" face={f.verso} visible={!enTour && visibles.has(`${i}:verso`)} proche={proche(i)} />
               {/* Les intercalaires dépassent du feuillet et le suivent : à droite avant d'être tourné, à gauche après. */}
               {double && f.onglet && (
                 <>

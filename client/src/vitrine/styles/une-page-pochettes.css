@@ -1,0 +1,82 @@
+/* ─────────────── Une page : ses pochettes ─────────────── */
+
+/*
+ * La fiche de titre prend la place qui reste, jamais moins que son texte ; les
+ * cartes et les appareils prennent la hauteur que leur donne leur largeur, et
+ * rétrécissent quand l'écran est court. Une seule règle pour toutes les tailles.
+ */
+.vitrine--simple .page {
+  --case: calc((100cqi - 30px) / 3);
+  --moitie: calc((100cqi - 24px) / 2);
+  --entiere: calc(100cqi - 18px);
+  padding: 9px;
+  gap: 6px;
+  grid-template-rows: minmax(0, 1fr);
+  font-size: clamp(12.5px, 3.75cqi, 23px);
+}
+.vitrine--simple .fiche { padding: 1em 1.15em; }
+.vitrine--simple .fiche__titre { font-size: clamp(2.05em, calc(12cqb - 38px), 2.9em); }
+.vitrine--simple :is(.page--themes, .page--bourse, .page--series, .page--votre-classeur) .fiche__titre { font-size: clamp(2em, calc(8cqb - 16px), 2.3em); }
+.vitrine--simple .fiche__texte { margin-top: .6em; font-size: 1.06em; line-height: 1.38; }
+.vitrine--simple .fiche::before { font-size: 17em; top: 42%; }
+.vitrine--simple .fiche__suite { display: none; }
+
+/* Les pages de cartes. */
+.vitrine--simple :is(.page--manquantes, .page--complete, .page--bienvenue) {
+  grid-template-columns: repeat(3, calc(var(--rangee) * .724));
+  justify-content: center;
+}
+.vitrine--simple :is(.page--manquantes, .page--complete) {
+  --rangee: min(var(--case) * 1.381, (100cqb - 36px - 3em) / 3);
+  grid-template-rows: minmax(3em, 1fr) repeat(3, var(--rangee));
+}
+.vitrine--simple .page--bienvenue {
+  --rangee: min(var(--case) * 1.381, (100cqb - 30px - 12em) / 2);
+  grid-template-rows: minmax(0, 1fr) repeat(2, var(--rangee));
+}
+.vitrine--simple .etiquette { padding: 0 .2em; }
+.vitrine--simple .etiquette__consigne { display: none; }
+/* Une page haute laisse à l'étiquette la place d'une vraie fiche. */
+@container (aspect-ratio < .62) {
+  .vitrine--simple .etiquette { flex-direction: column; align-items: flex-start; justify-content: center; gap: .7em; padding: 0 1.2em; border-radius: .7em; background: var(--teinte); color: var(--encre); }
+  .vitrine--simple .etiquette__ruban { flex-wrap: wrap; align-items: baseline; gap: 0 .5em; padding: 0; box-shadow: none; font: 820 2.05em/1 var(--police); font-variation-settings: 'FLAR' 100; letter-spacing: -.025em; }
+  .vitrine--simple .etiquette__ruban span { opacity: .8; }
+  .vitrine--simple .etiquette__etat { padding: .45em .7em; border-radius: 999px; background: #131416; }
+  .vitrine--simple .etiquette__consigne { display: block; margin: 0 !important; color: inherit; }
+}
+
+/* Les pages d'appareils. */
+.vitrine--simple .poche--objet { padding: 9px 6px; }
+.vitrine--simple .poche--etape { padding: .8em .35em .5em; }
+.vitrine--simple .page--plein-ecran { grid-template-rows: minmax(min-content, 1fr) repeat(2, minmax(0, calc(var(--entiere) * .462 + 12px))); }
+.vitrine--simple .page--ordinateur { grid-template-rows: minmax(0, calc(var(--entiere) * .658 + 14px)) minmax(min-content, 1fr) minmax(6em, 9em); }
+.vitrine--simple .page--lecteur { grid-template-rows: minmax(min-content, 1fr) minmax(0, calc(var(--case) * 2.164 + 1.8em)); }
+.vitrine--simple .page--lecteur .telephone { font-size: .72em; }
+.vitrine--simple .page--lecteur .etape { gap: .35em; font-size: .98em; }
+.vitrine--simple .page--bourse { grid-template-rows: minmax(min-content, 1fr) minmax(0, calc(var(--moitie) * 2.164 + 1.6em)); }
+.vitrine--simple .page--bibliotheque { grid-template-rows: minmax(0, calc(var(--moitie) * 2.164 + 1.6em)) minmax(min-content, 1fr); }
+.vitrine--simple .page--series { grid-template-rows: minmax(min-content, 1fr) auto minmax(0, calc(var(--entiere) * .658 + 14px)) auto; }
+.vitrine--simple .page--themes { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.vitrine--simple .theme__nom { padding: 2em .6em .6em; font-size: .9em; }
+.vitrine--simple .theme__nom b { font-size: 1.35em; }
+
+/* Les pages de réglages. */
+.vitrine--simple .page--votre-classeur { grid-template-rows: minmax(min-content, .5fr) minmax(min-content, 1fr) minmax(min-content, 1fr); }
+.vitrine--simple .poche--papier { gap: .75em; padding: .9em 1.1em; }
+.vitrine--simple .formats { gap: .5em; }
+.vitrine--simple .format { width: 4.1em; }
+.vitrine--simple .dos-rang { height: 7.4em; }
+.vitrine--simple .objectifs { gap: 1.3em; }
+.vitrine--simple .objectifs :is(table, caption) { font-size: 1em; }
+
+/* La démonstration : le téléphone, puis ses commandes dessous. */
+.vitrine--simple .page--demonstration { display: block; }
+.vitrine--simple .demo { grid-template: minmax(0, 1fr) auto / 1fr; gap: 10px; justify-items: center; padding: 0; }
+.vitrine--simple .demo__telephone { font-size: 1em; }
+.vitrine--simple .demo__cote { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; width: 100%; }
+.vitrine--simple .demo__theme { font-size: 1.7em; }
+.vitrine--simple .demo__theme small { font-size: .55em; margin-top: .25em; }
+.vitrine--simple .demo__coucher { grid-area: 1 / 2; }
+.vitrine--simple .demo .choix { grid-column: 1 / -1; flex-direction: row; flex-wrap: nowrap; }
+.vitrine--simple .demo .choix button { flex: 1; }
+.vitrine--simple .demo__legende { display: none; }

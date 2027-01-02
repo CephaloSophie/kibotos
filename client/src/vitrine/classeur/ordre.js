@@ -1,25 +1,30 @@
 /* L'ordre des pages, de la couverture au dos, et leur ancre dans l'adresse. */
-export const ORDRE = ['couverture', 'p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'dos'];
 export const ANCRES = {
-  couverture: '', p0: 'entrer', p1: 'bienvenue', p2: 'classeurs', p3: 'plusieurs-fois', p4: 'themes',
-  p5: 'demonstration', p6: 'lecteur', p7: 'tableaux-de-bord', p8: 'collections', p9: 'echanges',
-  p10: 'partout', p11: 'commencer', dos: 'cephalo-sophie',
+  couverture: '', p0: 'entrer', p1: 'bienvenue', p2: 'classeurs', p3: 'page-complete', p4: 'themes',
+  p5: 'demonstration', p6: 'plein-ecran', p7: 'ordinateur', p8: 'lecteur', p9: 'echanges',
+  p10: 'votre-classeur', p11: 'bibliotheque', p12: 'series', p13: 'commencer', dos: 'cephalo-sophie',
 };
-/** Les cartons noir mat. */
-export const SOMBRES = new Set(['couverture', 'p0', 'p11', 'dos']);
-/** La première page de chaque section. */
-export const DEBUT_SECTION = ['p0', 'p2', 'p4', 'p6', 'p8', 'p10'];
+export const ORDRE = Object.keys(ANCRES);
+/** Les cartons du classeur : sa couverture, son dos et leurs faces intérieures. */
+export const CARTONS = new Set(['couverture', 'p0', 'p13', 'dos']);
 
-/* En double page : la couverture (et au dos, l'intérieur du carton) sont des planches, plus grandes que les pages. */
-export const FEUILLETS_DOUBLE = [
-  { cle: 'f0', planche: true, recto: 'couverture', verso: 'p0' },
-  { cle: 'f1', recto: 'p1', verso: 'p2', section: 0 },
-  { cle: 'f2', recto: 'p3', verso: 'p4', section: 1 },
-  { cle: 'f3', recto: 'p5', verso: 'p6', section: 2 },
-  { cle: 'f4', recto: 'p7', verso: 'p8', section: 3 },
-  { cle: 'f5', recto: 'p9', verso: 'p10', section: 4 },
-  { cle: 'f6', planche: true, recto: 'p11', verso: 'dos', section: 5 },
-];
+/* Une section par double page. */
+const pageDe = (id) => Number(/^p(\d+)$/.exec(id)?.[1] ?? -1);
+const DERNIERE_PAGE = ORDRE.length - 3;
+/** La première page de chaque section. */
+export const DEBUT_SECTION = ORDRE.filter((id) => pageDe(id) >= 0 && pageDe(id) % 2 === 0);
+
+/*
+ * En double page, un feuillet porte deux pages. La couverture et le dos sont
+ * des planches, plus grandes que les feuilles. Chaque feuillet porte
+ * l'intercalaire de la double page qu'il couvre, à sa droite.
+ */
+export const FEUILLETS_DOUBLE = DEBUT_SECTION.map((_, k) => ({
+  cle: `f${k}`,
+  recto: ORDRE[2 * k],
+  verso: ORDRE[2 * k + 1],
+  ...(k === 0 ? { planche: true } : { section: k - 1 }),
+})).concat({ cle: `f${DEBUT_SECTION.length}`, planche: true, recto: `p${DERNIERE_PAGE}`, verso: 'dos', section: DEBUT_SECTION.length - 1 });
 const MAX_DOUBLE = FEUILLETS_DOUBLE.length;
 
 /** Le dernier état du classeur : le nombre de feuillets, ou la dernière page. */
@@ -37,13 +42,9 @@ export function pagesVues(etat, mode) {
 export function etatDe(id, mode) {
   const i = Math.max(0, ORDRE.indexOf(id));
   if (mode === 'simple') return i;
-  if (id === 'couverture') return 0;
   if (id === 'dos') return MAX_DOUBLE;
-  return Math.floor((i - 1) / 2) + 1;
+  return Math.ceil(i / 2);
 }
 
 /** La section d'une page, ou −1 pour la couverture et le dos. */
-export function sectionDe(id) {
-  const m = /^p(\d+)$/.exec(id);
-  return m ? Math.floor(Number(m[1]) / 2) : -1;
-}
+export const sectionDe = (id) => Math.floor(pageDe(id) / 2);

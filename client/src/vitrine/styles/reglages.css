@@ -1,0 +1,37 @@
+/* ─────────────── Formats, couvertures, objectifs ─────────────── */
+
+.poche--papier { display: flex; flex-direction: column; justify-content: center; gap: .9em; padding: 1em 1.6em; }
+.poche--papier h3 { margin: 0; font: 750 1.45em/1 var(--police); font-variation-settings: 'FLAR' 100; }
+.poche--papier p { margin: 0; font: 480 1.06em/1.4 var(--police); color: #d5dae0; }
+.formats { display: flex; justify-content: space-between; align-items: flex-end; gap: 1em; margin: 0; padding: 0; list-style: none; }
+.formats li { display: grid; justify-items: center; gap: .6em; font: 650 1.05em/1 var(--police); }
+.format {
+  display: grid;
+  grid-template-columns: repeat(var(--c), 1fr);
+  gap: .14em;
+  width: 4.9em;
+  aspect-ratio: calc(var(--c) * 63) / calc(var(--r) * 88);
+  padding: .22em;
+  border-radius: .3em;
+  background: var(--teinte);
+}
+.format i { border-radius: .12em; background: rgba(255, 255, 255, .92); }
+.dos-rang { display: flex; align-items: flex-end; gap: .22em; height: 8.6em; padding: 0 .2em; border-bottom: .35em solid #43484f; }
+.dos-rang span {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  border-radius: .18em .18em 0 0;
+  background: var(--matiere), linear-gradient(100deg, var(--de), var(--a));
+  box-shadow: inset .12em 0 0 rgba(255, 255, 255, .2), inset -.14em 0 .2em rgba(0, 0, 0, .35);
+}
+.dos-rang span:nth-child(3n) { height: 92%; }
+.dos-rang span:nth-child(4n + 1) { height: 96%; }
+.dos-rang span::after { content: ''; position: absolute; left: 22%; right: 22%; top: 12%; height: .5em; border-radius: 1em; background: var(--accent); }
+
+.objectifs { display: grid; grid-template-columns: 1fr 1fr; gap: 2em; }
+.objectifs table { border-collapse: collapse; width: 100%; font: 550 1.06em/1.2 var(--police); }
+.objectifs caption { padding-bottom: .5em; text-align: left; font: 750 1.25em/1 var(--police); font-variation-settings: 'FLAR' 100; }
+.objectifs th { padding: .42em 0; text-align: left; font-weight: 500; color: #d5dae0; }
+.objectifs td { text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; font-size: 1.2em; }
+.objectifs tr + tr { border-top: 1px solid rgba(255, 255, 255, .16); }

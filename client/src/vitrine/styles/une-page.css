@@ -1,0 +1,40 @@
+/* ─────────────── Une seule page : téléphone, tablette debout ─────────────── */
+
+.vitrine--simple { grid-template-rows: 54px minmax(0, 1fr) 62px; }
+.vitrine--simple .barre { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 0 max(8px, 50vw - 320px); }
+.vitrine--simple .marque { font-size: 22px; }
+.vitrine--simple .menu-pages { width: 100%; }
+.vitrine--simple .menu-pages__bouton { width: 100%; height: 42px; padding: 0 10px 0 12px; }
+.vitrine--simple .menu-pages__liste { width: min(350px, calc(100vw - 20px)); }
+.vitrine--simple .barre__outils { gap: 6px; }
+.vitrine--simple .langues { padding: 2px; }
+/* La place manque : on ne propose que l'autre langue. */
+.vitrine--simple .langues button { min-width: 42px; height: 38px; color: #fff; }
+.vitrine--simple .langues .est-choisi { display: none; }
+@media (max-width: 560px) {
+  .vitrine--simple .bouton-nav--or { width: 42px; height: 42px; padding: 0; justify-content: center; }
+  .vitrine--simple .bouton-nav--or span { display: none; }
+}
+
+/* Les sept intercalaires dépassent sous la page, entre les deux flèches. */
+.pied--simple { grid-template-columns: 46px minmax(0, 1fr) 46px; gap: 6px; place-items: start center; width: min(100%, 640px); margin: 0 auto; padding: 0 8px; }
+.onglets-simples { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; width: 100%; }
+.onglets-simples .onglet { position: static; width: auto; height: 44px; border-radius: 0 0 11px 11px; font-size: 13.5px; background: linear-gradient(to bottom, rgba(0, 0, 0, .35), transparent 26%), var(--onglet); transition: height .2s; }
+.onglets-simples .onglet--actif { height: 54px; }
+.bouton-rond { display: grid; place-items: center; width: 46px; height: 46px; margin-top: 4px; padding: 0; border: 0; border-radius: 50%; background: #131416; color: #fff; }
+.bouton-rond svg { width: 21px; height: 21px; }
+.bouton-rond:disabled { opacity: .3; }
+
+.vitrine--simple .face { border-radius: 12px; }
+.vitrine--simple .face:not(.face--carton)::before { display: none; }
+.vitrine--simple .carton { padding: 7% 7% 5%; font-size: clamp(14px, 3.75cqi, 22px); overflow: hidden auto; scrollbar-width: none; }
+.vitrine--simple .entrer__titre { font-size: 2.2em; margin-bottom: .7em; }
+.vitrine--simple .entrer__form { gap: .8em; margin-top: 1em; }
+.vitrine--simple .couverture { padding-right: 6%; }
+
+/* Écran trop bas, comme un téléphone couché : la page garde sa hauteur et défile en elle-même. */
+@media (max-height: 480px) {
+  .vitrine--simple .face { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .vitrine--simple .face__page { position: relative; inset: auto; height: calc(var(--pw) * 1.5); }
+  .vitrine--simple .face--carton .face__page { height: max(100%, 400px); }
+}

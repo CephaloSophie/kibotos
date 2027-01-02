@@ -1,27 +1,24 @@
 import { Coffre } from './elements/Coffre.jsx';
+import { useInclinaison } from './elements/useInclinaison.js';
 
+const LETTRES = [...'ΚΙΒΩΤΟΣ'];
+
+/**
+ * La couverture : neuf pochettes gaufrées dans le cuir noir, et dedans les sept
+ * lettres de ΚΙΒΩΤΟΣ à la feuille d'or. L'or prend la lumière du pointeur.
+ */
 export function Couverture({ t, version }) {
-  // Le reflet de la fenêtre holographique suit le pointeur, comme une carte brillante qu'on incline.
-  const reflet = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-    e.currentTarget.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
-  };
+  const { onPointerMove, onPointerLeave } = useInclinaison();
   return (
-    <div className="couverture" onPointerMove={reflet}>
-      <span className="couverture__cadre" aria-hidden="true" />
-      <div className="couverture__haut">
-        <p className="couverture__grec" aria-hidden="true">ΚΙΒΩΤΟΣ</p>
-        <h1 className="couverture__nom">Kibôtos</h1>
-        <p className="couverture__sous">{t.couverture.sous}</p>
+    <div className="couverture" onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
+      <div className="couverture__grille" aria-hidden="true">
+        {LETTRES.map((l) => <span key={l}><b>{l}</b></span>)}
+        <span><Coffre className="couverture__coffre" /></span>
+        <span className="couverture__edition"><small>{t.couverture.edition}</small><b>{version}</b></span>
       </div>
-      <div className="couverture__fenetre" aria-hidden="true">
-        <span className="couverture__holo" />
-        <Coffre className="couverture__coffre" />
-      </div>
-      <div className="couverture__bas">
+      <div className="couverture__pied">
+        <p className="couverture__nom">Kibôtos</p>
         <p className="couverture__maison">Cephalo Sophie</p>
-        <p className="couverture__edition">{t.couverture.edition} {version}</p>
       </div>
     </div>
   );
